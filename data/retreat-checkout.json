@@ -5,8 +5,8 @@
   "kind": "deposit",
   "tier": "early",
   "amount": "1275",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304364",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-triple-deposit-early",
   "publish": "TRUE"
  },
  {
@@ -15,8 +15,8 @@
   "kind": "deposit",
   "tier": "standard",
   "amount": "1375",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304365",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-triple-deposit-standard",
   "publish": "TRUE"
  },
  {
@@ -25,8 +25,8 @@
   "kind": "balance",
   "tier": "early",
   "amount": "1275",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304366",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-triple-balance-early",
   "publish": "TRUE"
  },
  {
@@ -35,8 +35,8 @@
   "kind": "balance",
   "tier": "standard",
   "amount": "1375",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304367",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-triple-balance-standard",
   "publish": "TRUE"
  },
  {
@@ -45,8 +45,8 @@
   "kind": "deposit",
   "tier": "early",
   "amount": "1375",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304368",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-double-deposit-early",
   "publish": "TRUE"
  },
  {
@@ -55,8 +55,8 @@
   "kind": "deposit",
   "tier": "standard",
   "amount": "1475",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304369",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-double-deposit-standard",
   "publish": "TRUE"
  },
  {
@@ -65,8 +65,8 @@
   "kind": "balance",
   "tier": "early",
   "amount": "1375",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304370",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-double-balance-early",
   "publish": "TRUE"
  },
  {
@@ -75,8 +75,8 @@
   "kind": "balance",
   "tier": "standard",
   "amount": "1475",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304371",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-double-balance-standard",
   "publish": "TRUE"
  },
  {
@@ -85,8 +85,8 @@
   "kind": "deposit",
   "tier": "early",
   "amount": "1825",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304372",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-private-deposit-early",
   "publish": "TRUE"
  },
  {
@@ -95,8 +95,8 @@
   "kind": "deposit",
   "tier": "standard",
   "amount": "1925",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304373",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-private-deposit-standard",
   "publish": "TRUE"
  },
  {
@@ -105,8 +105,8 @@
   "kind": "balance",
   "tier": "early",
   "amount": "1825",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304374",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-private-balance-early",
   "publish": "TRUE"
  },
  {
@@ -115,8 +115,8 @@
   "kind": "balance",
   "tier": "standard",
   "amount": "1925",
-  "kit_product_id": "",
-  "checkout_url": "",
+  "kit_product_id": "304375",
+  "checkout_url": "https://embodied-philosophy-2.kit.com/products/way-of-the-waves-private-balance-standard",
   "publish": "TRUE"
  }
 ]
