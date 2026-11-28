@@ -1,0 +1,38 @@
+[
+ {
+  "retreat": "way-of-the-waves",
+  "room_type": "triple",
+  "label": "Triple shared",
+  "places": "3",
+  "price_early": "2550",
+  "price_standard": "2750",
+  "early_until": "",
+  "balance_due": "",
+  "order": "1",
+  "publish": "TRUE"
+ },
+ {
+  "retreat": "way-of-the-waves",
+  "room_type": "double",
+  "label": "Double shared",
+  "places": "10",
+  "price_early": "2750",
+  "price_standard": "2950",
+  "early_until": "",
+  "balance_due": "",
+  "order": "2",
+  "publish": "TRUE"
+ },
+ {
+  "retreat": "way-of-the-waves",
+  "room_type": "private",
+  "label": "Private room",
+  "places": "2",
+  "price_early": "3650",
+  "price_standard": "3850",
+  "early_until": "",
+  "balance_due": "",
+  "order": "3",
+  "publish": "TRUE"
+ }
+]
