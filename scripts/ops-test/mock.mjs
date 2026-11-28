@@ -312,6 +312,18 @@ const kitSent = [{ id: 31, subject: '[E002] Promo #3', published_at: daysAgo(2),
 // buyer address that must never leave; untagged=1 strips the campaign tag from the built-in purchases (tagging "not working").
 const extraSales = { kit: [], circle: [], untagged: false };
 const salesOf = (list, extra) => [...list.map(p => (extraSales.untagged ? { ...p, utm_campaign: '' } : p)), ...extra];
+// The customer ledger (Ads › Customer value; lib/ops/adscustomers.js). A designed set of buyers, set by POST /__ledger { kit: [spec], circle: [spec], pageSize, delayMs, circleMissing } (GET /__ledger?reset=1 clears it,
+// ?stats=1 says how many requests each source has had). spec = { who, ago (days before today, New York), cents, product, utm, src, med, status ('paid' | 'refunded' | 'failed'), currency, id, noEmail }.
+// While it is set, Kit's /purchases and Circle's paywall_purchases answer from it, a page at a time (Kit by an `after` cursor, Circle by `page`). Every buyer is "Ledger Marker <who>" at ledger.marker.<who>@example.invalid:
+// a test searches every stored row, answer, page and log line for those words.
+const ledger = { kit: null, circle: null, pageSize: 0, delayMs: 0, circleMissing: false, requests: { kit: 0, circle: 0 } };
+const nyAgo = n => { const t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), d = new Date(`${t}T17:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString(); };   // 17:00 UTC of the New York day n days ago: noon or one o'clock in New York, the same calendar day
+const ledgerKit = (x, i) => ({ id: 20000 + i, status: x.status || 'paid', ...(x.id === '' ? {} : { transaction_id: x.id || `LEDGER-MARKER-KIT-${i}` }), transaction_time: nyAgo(x.ago), total: x.cents / 100, currency: x.currency || 'USD',
+  ...(x.noEmail ? {} : { email_address: `ledger.marker.${x.who}@example.invalid`, subscriber: { id: 5000 + i, first_name: `Ledger Marker ${x.who}`, email_address: `ledger.marker.${x.who}@example.invalid` } }),
+  utm_campaign: x.utm || '', utm_source: x.src || '', utm_medium: x.med || '', products: [{ pid: 40, name: x.product || 'Meditation Pass', quantity: 1, unit_price: x.cents / 100 }] });
+const ledgerCircle = (x, i) => ({ id: x.id || 30000 + i, status: x.status || 'paid', created_at: nyAgo(x.ago), amount_cents: x.cents, currency: String(x.currency || 'USD').toLowerCase(), paywall: { id: 300, name: x.product || 'Meditation Pass' },
+  utm_campaign: x.utm || '', utm_source: x.src || '', utm_medium: x.med || '', member: x.noEmail ? { id: 8000 + i, name: `Ledger Marker ${x.who}` } : { id: 8000 + i, name: `Ledger Marker ${x.who}`, email: `ledger.marker.${x.who}@example.invalid` } });
+const pause = ms => new Promise(r => setTimeout(r, ms));
 const circleData = {
   spaces: [
     { id: 2001, name: 'Meditation Mondays: November', slug: 'mm-nov', space_type: 'course', status: 'published', cover_image_url: 'http://localhost:4555/img/cover.png' },
@@ -385,6 +397,11 @@ http.createServer(async (req, res) => {
           : { id: 9500 + n, status: 'paid', created_at: at, amount_cents: usd * 100, paywall: { id: 301, name: 'Meditation Pass' }, utm_campaign: utm, member: { id: 7000 + n, name: `Circle ${MARK} Sales ${n}`, email: `circle.sales.marker.${n}@example.invalid` } }); }
       return send(res, 200, { kit: extraSales.kit.length, circle: extraSales.circle.length, untagged: extraSales.untagged });
     }
+    if (p === '/__ledger') {
+      if (req.method === 'POST') { const b = await body(req); ledger.kit = (b.kit || []).map(ledgerKit); ledger.circle = (b.circle || []).map(ledgerCircle); ledger.pageSize = Number(b.pageSize) || 0; ledger.delayMs = Number(b.delayMs) || 0; ledger.circleMissing = !!b.circleMissing; ledger.requests = { kit: 0, circle: 0 }; }
+      if (url.searchParams.get('reset')) { ledger.kit = null; ledger.circle = null; ledger.pageSize = 0; ledger.delayMs = 0; ledger.circleMissing = false; ledger.requests = { kit: 0, circle: 0 }; }
+      return send(res, 200, { set: !!ledger.kit, kit: ledger.kit?.length || 0, circle: ledger.circle?.length || 0, requests: ledger.requests });
+    }
     if (p === '/__research') { for (const [k, v] of url.searchParams) research[k] = v; research.calls = 0; return send(res, 200, research); }
     if (p === '/__insights') { for (const [k, v] of url.searchParams) ins[k] = k === 'bad' || k === 'broadcasts' ? v === '1' : v; return send(res, 200, ins); }
     if (p === '/__anthropic-log') { const out = anthropicLog.slice(); if (url.searchParams.get('reset')) anthropicLog.length = 0; return send(res, 200, out); }
@@ -452,6 +469,12 @@ http.createServer(async (req, res) => {
       if (p === '/circle/events') return list(circleData.events);
       if (p === '/circle/course_sections') return list(circleData.sections.filter(x => String(x.space_id) === url.searchParams.get('space_id')));
       const sp = p.match(/^\/circle\/spaces\/([^/]+)$/); if (sp) { const x = circleData.spaces.find(s => String(s.id) === sp[1] || s.slug === sp[1]); return x ? send(res, 200, x) : send(res, 404, { message: 'not found' }); }
+      if ((p === '/circle/paywall_purchases' || p === '/circle/purchases') && ledger.circle && !ins.circle.match(/^(none|fail|401|403|429)$/)) {
+        if (ledger.circleMissing) return send(res, 404, { message: 'not found' });
+        ledger.requests.circle++; if (ledger.delayMs) await pause(ledger.delayMs);
+        const size = ledger.pageSize || Number(url.searchParams.get('per_page')) || 100, page = Number(url.searchParams.get('page')) || 1, rows = ledger.circle.slice((page - 1) * size, page * size);
+        return send(res, 200, { page, per_page: size, has_next_page: page * size < ledger.circle.length, count: ledger.circle.length, records: rows });
+      }
       if (p === '/circle/paywall_purchases') return ins.circle === 'none' ? send(res, 404, { message: 'not found' }) : /^(401|403|429)$/.test(ins.circle) ? send(res, Number(ins.circle), { message: 'mock refusal' }) : ins.circle === 'fail' ? send(res, 500, { message: 'mock failure' }) : list(salesOf(circlePurchases, extraSales.circle));
       if (p === '/circle/paywalls') return circleData.noPaywalls ? send(res, 404, { message: 'not found' }) : list(circleData.paywalls);
       if (p === '/circle/access_groups') return list([{ id: 7, name: 'SS 26-27 · Fall' }]);
@@ -614,6 +637,11 @@ http.createServer(async (req, res) => {
       return send(res, 404, {});
     }
     if (p.startsWith('/kit/')) {
+      if (req.method === 'GET' && p.endsWith('/purchases') && ledger.kit && ins.kit === 'ok') {
+        ledger.requests.kit++; if (ledger.delayMs) await pause(ledger.delayMs);
+        const size = ledger.pageSize || Number(url.searchParams.get('per_page')) || 500, start = Number((url.searchParams.get('after') || 'c0').slice(1)) || 0, rows = ledger.kit.slice(start, start + size), more = start + size < ledger.kit.length;
+        return send(res, 200, { purchases: rows, pagination: { has_next_page: more, end_cursor: more ? `c${start + size}` : null } });
+      }
       if (req.method === 'GET' && p.endsWith('/purchases')) return ins.kit === 'fail' ? send(res, 500, { error: 'mock failure' }) : /^(401|403|404|429)$/.test(ins.kit) ? send(res, Number(ins.kit), { error: 'mock refusal' }) : send(res, 200, { purchases: salesOf(kitPurchases, extraSales.kit), pagination: { has_next_page: false } });
       if (req.method === 'GET' && p.endsWith('/products')) return send(res, 200, { products: buyProducts.map(([name], i) => ({ id: 40 + i, name })), pagination: {} });
       { const sm = p.match(/\/broadcasts\/(\d+)\/stats$/); if (req.method === 'GET' && sm) { const b = [...kitSent, { id: 12, r: 800, o: 40, c: 5 }].find(x => x.id === Number(sm[1])); return ins.kit === 'fail' || !b ? send(res, ins.kit === 'fail' ? 500 : 404, {}) : send(res, 200, { broadcast: { id: b.id, stats: { recipients: b.r, open_rate: b.o, click_rate: b.c, emails_opened: Math.round(b.r * b.o / 100), total_clicks: Math.round(b.r * b.c / 100) } } }); }
