@@ -11,7 +11,7 @@ const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000
 const notOurs = (status, again) => status === 504 || status === 524 || status === 408
   ? `The server took too long to answer (${status}). ${again} the sales are read in small steps and pick up where they stopped.`
   : `The server answered with a problem instead of the sales (${status}). ${again} the sales are read in small steps and pick up where they stopped.`;
-const TABS = [['campaign', 'First campaign tag', 'By the campaign tag on a customer’s first purchase.'], ['medium', 'Source and medium', 'By the source and medium tags on a customer’s first purchase.'], ['product', 'First product', 'By what a customer bought first.']];
+const TABS = [['campaign', 'First campaign tag', 'By the campaign tag on a customer’s first purchase.'], ['medium', 'Source and medium', 'By the source and medium tags on a customer’s first purchase.'], ['product', 'First product', 'By what a customer bought first.'], ['channel', 'How they first bought', 'By how a customer made their first purchase (SamCart, Circle, a direct Stripe charge and so on), as your revenue sheet records it.']];
 
 function Group({ g }) {
   if (g.suppressed) return <li className="cv-g cv-small" data-group={g.key}><b>{g.label}</b><span className="sub">fewer than 5 people</span></li>;
@@ -48,36 +48,38 @@ export default function Customers() {
     } catch { setErr('Couldn’t read the sales just now. Check your connection and press again.'); }
     setBusy(false);
   };
-  const c = d?.coverage, ready = d && d.key.ok && (d.kit.connected || d.circle.connected);
+  const c = d?.coverage, sheet = d?.mode === 'ledger', ready = d && d.key.ok && (d.kit.connected || d.circle.connected || d.ledger?.connected);
   const head = (
-    <div className="ph"><div><h2>What a customer is worth</h2><p className="sub">Customers are grouped by what brought them in: the campaign tag, the source and medium, and the product of their first purchase. Only groups are shown, never a person.</p></div>
+    <div className="ph"><div><h2>What a customer is worth</h2><p className="sub">Customers are grouped by what brought them in: the campaign tag, the source and medium, the product and how they first bought. Only groups are shown, never a person.</p></div>
       <div className="acct-tools"><button type="button" className="soc-btn small ls-btn" onClick={run} disabled={busy || wait > 0 || !ready}>{busy ? 'Reading…' : wait > 0 ? `Read the sales now (${wait}s)` : 'Read the sales now'}</button></div></div>);
   let body;
   if (err && !d) body = <p className="hint err" role="alert">{err}</p>;
   else if (!d) body = <p className="ops-empty">Opening customer value…</p>;
   else if (d.db === false) body = <p className="ads-mode warn" role="status"><b>The dashboard’s database isn’t connected yet.</b> This page keeps its sales ledger there, so it has nothing to show until it is.</p>;
   else if (!d.key.ok) body = <p className="ads-mode warn" role="status" data-state="not-set-up"><b>Not set up.</b> {d.key.note.replace(/^Not set up:\s*/, '').replace(/^./, ch => ch.toUpperCase())}</p>;
-  else if (!d.kit.connected && !d.circle.connected) body = <p className="ads-mode warn" role="status" data-state="not-connected"><b>Kit and Circle aren’t connected yet.</b> Once either is, the sales are read here a few at a time.</p>;
+  else if (!d.kit.connected && !d.circle.connected && !d.ledger?.connected) body = <p className="ads-mode warn" role="status" data-state="not-connected"><b>Kit and Circle aren’t connected yet.</b> Once either is, the sales are read here a few at a time.</p>;
   else if (!d.exists) body = <p className="ops-empty ls-empty" data-state="empty">Nothing has been read yet. The sales are read automatically once a day. To start now, press “Read the sales now”.</p>;
   else {
-    const t = TABS.find(x => x[0] === tab), rows = d.groups[tab], hidden = d.more[tab];
+    const tabs = TABS.filter(x => d.groups[x[0]]), t = tabs.find(x => x[0] === tab) || tabs[0], rows = d.groups[t[0]], hidden = d.more[t[0]];
     body = (
       <>
         <div className="ls-cover" role="status" aria-label="How much has been read">
           <p className="ls-progress"><b>Sales read from {day(c.from)} to today, {plural(c.customers, 'customer', 'customers')}</b>{c.last_read_at ? `, last read ${ago(c.last_read_at)}` : ''}.</p>
-          {c.importing && <p className="ls-ads-progress" data-importing>Reading your sales for the first time: {[d.kit.connected && !d.kit.first_pass_done ? `Kit, ${num(c.progress.kit.rows)} purchases so far` : '', d.circle.connected && !d.circle.unavailable && !d.circle.first_pass_done ? `Circle, ${num(c.progress.circle.rows)} purchases so far` : ''].filter(Boolean).join('; ')}. The rest is read automatically every day; what follows is not complete until then.</p>}
+          {d.mode_text && <p className="sub" data-source>{d.mode_text}</p>}
+          {c.importing && <p className="ls-ads-progress" data-importing>Reading your sales for the first time: {sheet ? `your revenue sheet, ${num(c.progress.ledger.rows)} rows so far` : [d.kit.connected && !d.kit.first_pass_done ? `Kit, ${num(c.progress.kit.rows)} purchases so far` : '', d.circle.connected && !d.circle.unavailable && !d.circle.first_pass_done ? `Circle, ${num(c.progress.circle.rows)} purchases so far` : ''].filter(Boolean).join('; ')}. The rest is read automatically every day; what follows is not complete until then.</p>}
         </div>
         <ul className="cv-caveats" aria-label="What to keep in mind">
           <li>Each customer is counted once, under what brought them in on their <b>first purchase</b>. Nothing that happens after that changes the group.</li>
-          <li>People who bought before campaign tags started show as “No campaign tag”.</li>
-          <li>Kit and Circle only. Stripe and PayPal sales that don’t come through Kit or Circle aren’t included yet.</li>
-          <li>Money is in US dollars and leaves out refunds. A group of fewer than {d.thresholds.min_group} people shows no numbers, and a figure that rests on fewer than {d.thresholds.min_group} people says “too early”.</li>
+          <li>{sheet ? 'People who bought before campaign tags started have no campaign tag, and show under “Before tracking” where grouped by source.' : 'People who bought before campaign tags started show as “No campaign tag”.'}</li>
+          {sheet ? <li>Stripe and PayPal sales are included, which covers SamCart, Circle and direct charges, from {day(c.from)}. Sales from before your revenue sheet began are only as complete as its own backfill.</li>
+            : <li>Kit and Circle only. Stripe and PayPal sales that don’t come through Kit or Circle aren’t included yet.</li>}
+          <li>Money is in US dollars{sheet ? ', what customers paid minus what was refunded, before processing fees' : ' and leaves out refunds'}. A group of fewer than {d.thresholds.min_group} people shows no numbers, and a figure that rests on fewer than {d.thresholds.min_group} people says “too early”.</li>
         </ul>
         {d.notes.map(n => <p key={n} className="ads-mode warn" role="status">{n}</p>)}
         <div className="cv-tabs" role="tablist" aria-label="Group customers by">
-          {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`soc-btn small ls-btn${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
+          {tabs.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={t[0] === k} className={`soc-btn small ls-btn${t[0] === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
         </div>
-        <section className="ls-sec" aria-label={t[1]} data-dim={tab}>
+        <section className="ls-sec" aria-label={t[1]} data-dim={t[0]}>
           <h3>{t[1]} <span className="n">{rows.length + hidden}</span></h3>
           <p className="sub">{t[2]} “Enough to read” is {d.thresholds.enough} customers or more; between {d.thresholds.min_group} and {d.thresholds.enough - 1} is an “Early sign”.</p>
           {rows.length ? <ul className="cv-list">{rows.map(g => <Group key={g.key + g.label} g={g} />)}</ul> : <p className="ops-empty">No customers yet.</p>}

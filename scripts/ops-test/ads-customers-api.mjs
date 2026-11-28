@@ -1,11 +1,13 @@
 // Ads › Customer value, at API level (needs the app on :3100, started by ads-customers.sh; the Kit and Circle mocks serve the designed world in ads-customers-world.mjs). `source env.sh`, then:
 //   node ads-customers-api.mjs empty   nothing read yet: who may see it, the cron's gates, a preview that asks Kit and Circle nothing and keeps nothing, the empty answer
+//   node ads-customers-api.mjs ledger  the designed revenue sheet (ads-customers-ledger-world.mjs) as the source: "Read the sales now" and the cron read it, Kit and Circle are not asked (they have purchases to give), the groups, the Repeat buying answer, roles, no person anywhere
 //   node ads-customers-api.mjs full    "Read the sales now" and the cron read the world; the answers; the once-a-minute limit; no person, no key, no identity key anywhere (answers, pages, the app's log, the mock's log)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { KIT, CIRCLE } from './ads-customers-world.mjs';
+import { sheet, world as ledgerWorld } from './ads-customers-ledger-world.mjs';
 
 const PHASE = process.argv[2] || 'empty';
 const B = 'http://localhost:3100', MOCK = 'http://localhost:4555';
@@ -18,6 +20,7 @@ const call = async (method, url, ck_ = DIR, body) => { const r = await fetch(B +
 const CRON = { Authorization: `Bearer ${process.env.CRON_SECRET}` };
 const cron = (q = '', headers = CRON) => fetch(`${B}/api/ops/ads-customers-sync${q}`, { headers }).then(async r => ({ status: r.status, text: await r.text() })).then(r => ({ ...r, j: (() => { try { return JSON.parse(r.text); } catch { return {}; } })() }));
 const view = async (c = DIR) => (await call('GET', '/api/ops/ads-customers', c)).j;
+const txns = body => fetch(`${MOCK}/__txns`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()), txnStats = () => fetch(`${MOCK}/__txns`).then(r => r.json());
 const stats = () => fetch(`${MOCK}/__ledger?stats=1`).then(r => r.json());
 const world = () => fetch(`${MOCK}/__ledger`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kit: KIT, circle: CIRCLE, pageSize: 7 }) }).then(r => r.json());
 const log = f => { try { return fs.readFileSync(path.join(here, 'out', f), 'utf8'); } catch { return ''; } };
@@ -76,6 +79,31 @@ const everyone = [['Floss', 'floss@example.com'], ['Irene', 'irene@example.com']
     ck('the Kit and Circle mock’s log (what the app sent them) holds no identity key or secret', !HEX64.test(log('mock.log')) && !log('mock.log').includes(process.env.OPS_SECRET));
     const kw = log('mock.log').split('\n').filter(l => /^(WROTE|ADDED|APPENDED|CIRCLE WRITE|CIRCLE DATA|KIT (DRAFT|TAG|DESC|REFUSED)|BLOCKED)/.test(l));
     ck('nothing was written to Kit, Circle or any sheet by any of it', kw.length === 0, kw[0]);
+  }
+  if (PHASE === 'ledger') {
+    await txns({ values: sheet() });
+    console.log('-- the sheet is the source: reading it (the button, then the daily job)');
+    const run = note(await call('POST', '/api/ops/ads-customers', DIR, { action: 'run' }));
+    ck('“Read the sales now”: answers JSON, reads the whole sheet in a few reads, and returns the page data from the sheet (45 customers)', run.status === 200 && run.j.ok === true && run.j.run.ledger.done === true && run.j.run.ledger.rows === ledgerWorld().length && run.j.view.mode === 'ledger' && run.j.view.exists === true && run.j.view.coverage.customers === 45, run.text.slice(0, 300));
+    ck('Kit and Circle were not asked at all, though both have purchases to give', (await stats()).requests.kit === 0 && (await stats()).requests.circle === 0 && run.j.run.kit.rows === 0 && run.j.run.circle.rows === 0);
+    const v = note(await call('GET', '/api/ops/ads-customers', DIR)).j;
+    ck('the page data says the sales are read from the revenue sheet, 45 customers, sales back to 5 Mar 2025, nothing still being read', v.mode === 'ledger' && v.mode_text === 'Sales are read from your revenue sheet (Stripe and PayPal).' && v.coverage.customers === 45 && v.coverage.from === '2025-03-05' && v.coverage.importing === false);
+    ck('there is a fourth grouping, by how they first bought, and the campaign grouping shows a blank campaign as "No campaign tag" (24)', v.groups.channel.length === 3 && v.groups.campaign.find(g => g.label === 'No campaign tag').customers === 24 && v.groups.medium.find(g => g.label === 'Before tracking').customers === 24);
+    ck('groups of fewer than 5 customers have no numbers in the answer', v.groups.campaign.filter(g => g.suppressed).length === 3 && v.groups.campaign.filter(g => g.suppressed).every(g => Object.keys(g).sort().join() === 'key,label,suppressed,text'));
+    const again = await call('POST', '/api/ops/ads-customers', DIR, { action: 'run' });
+    ck('a second press inside a minute is refused with 429', again.status === 429 && again.j.wait > 0);
+    const reads = (await txnStats()).reads.length, q = await stats();
+    const c1 = note(await cron(''));
+    ck('the cron straight after: nothing due, so it reads neither the sheet nor Kit nor Circle, and changes nothing', c1.status === 200 && c1.j.preview === false && c1.j.ok === true && c1.j.changed === 0 && c1.j.ledger.rows === 0 && c1.j.kit.rows === 0 && /Revenue sheet: read recently/.test(c1.j.note) && (await txnStats()).reads.length === reads && (await stats()).requests.kit === q.requests.kit, c1.text.slice(0, 300));
+    const pre = note(await cron('?dry=1'));
+    ck('the preview says Kit and Circle would not be asked, and asks nothing of anyone', pre.j.preview === true && pre.j.would.kit === false && pre.j.would.circle === false && /Kit and Circle would not be asked/.test(pre.j.note) && (await txnStats()).reads.length === reads);
+    console.log('-- no person anywhere');
+    for (const u of ['/ops/ads?view=customers', '/ops/ads', '/ops/today', '/ops/settings?view=connections']) note(await call('GET', u, DIR));
+    const all = seen.join('\n'), MK = /marker|example\.invalid|cus_MARKER/i;
+    ck('no address, Stripe customer id, notes, name or marker in any answer or page that was fetched', !MK.test(all) && !PERSON.test(all), (all.match(MK) || [])[0]);
+    ck('no 64-character identity key (or scrambled transaction id) in any answer or page, and not the secret', !HEX64.test(all) && !all.includes(process.env.OPS_SECRET), (all.match(HEX64) || [])[0]);
+    ck('the app’s log has no address, id, notes, name, marker, identity key or secret', !MK.test(log('next.log')) && !HEX64.test(log('next.log')) && !log('next.log').includes(process.env.OPS_SECRET));
+    ck('the mock’s log (what the app sent) holds no identity key or secret, and nothing was written to any sheet, Kit or Circle', !HEX64.test(log('mock.log')) && !log('mock.log').includes(process.env.OPS_SECRET) && log('mock.log').split('\n').filter(l => /^(WROTE|ADDED|APPENDED|CIRCLE WRITE|CIRCLE DATA|KIT (DRAFT|TAG|DESC|REFUSED)|BLOCKED)/.test(l)).length === 0);
   }
   console.log(`${good} ok, ${bad} FAIL`);
   process.exit(bad ? 1 : 0);

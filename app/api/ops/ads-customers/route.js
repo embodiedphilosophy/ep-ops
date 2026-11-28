@@ -10,7 +10,7 @@ let lastRun = 0;
 
 // Ads › Customer value. Directors and the Ads role, like the rest of Ads; everyone else gets 403. READ ONLY: nothing here writes to Kit, Circle or Meta. Every answer is JSON, whatever goes wrong,
 // and nothing in any answer is a person: only counts, sums and percentages, with any group of fewer than 5 customers left without numbers.
-// GET                    → what has been read so far and the groups (by first campaign tag, by source and medium, by first product). Only reads what is saved.
+// GET                    → what has been read so far and the groups (by first campaign tag, by source and medium, by first product, and by how they first bought when the sales come from the revenue sheet). Only reads what is saved.
 // POST { action: 'run' } → "Read the sales now": the same job the daily cron runs (a few more pages, it resumes where it stopped), at most once a minute. It keeps to its own time budget and saves as it goes.
 export async function GET() {
   try {
