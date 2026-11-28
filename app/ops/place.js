@@ -11,7 +11,7 @@ const group = g => async () => { const { default: Group } = await import('./sett
 const LOADERS = {
   programs: {
     index: () => import('./programs/Index'), launches: () => import('./programs/LaunchesView'),
-    library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), recordings: () => import('./programs/Recordings'),
+    library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
   },
   people: { directory: () => import('./people/Directory'), invitations: () => import('./people/InvitationsView'), onboarding: () => import('./people/OnboardingView'), review: () => import('./people/ReviewView'), hours: () => import('./people/Hours') },
   publish: {

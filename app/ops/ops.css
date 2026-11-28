@@ -1263,3 +1263,22 @@
 .soc .soc-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 0 0 16px }
 .soc .soc-bar .soc-lead { font-family: var(--sans); font-size: 20px; font-weight: 600; margin: 0 }
 .soc .soc-bar .soc-lead-sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft) }
+
+/* Programs › Retreats (app/ops/programs/RetreatBookings.js) */
+.ops-shell .rt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px }
+.ops-shell .rt-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; margin-top: 6px }
+.ops-shell .rt-room { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--hair); font-size: 14px; min-width: 0 }
+.ops-shell .rt-room small { color: var(--mute); font-size: 12.5px }
+.ops-shell .rt-bar { display: flex; height: 8px; border-radius: 4px; background: var(--hair); overflow: hidden }
+.ops-shell .rt-bar i { display: block; height: 100% } .ops-shell .rt-bar .paid { background: var(--accent) } .ops-shell .rt-bar .held { background: var(--soon) }
+.ops-shell .rt-status { font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; color: var(--soft); white-space: nowrap }
+.ops-shell .rt-status::before { content: ''; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--none) }
+.ops-shell .rt-status.green { color: var(--ok-text) } .ops-shell .rt-status.green::before { background: var(--ok); box-shadow: none }
+.ops-shell .rt-status.amber { color: var(--soon-text) } .ops-shell .rt-status.amber::before { background: var(--soon); box-shadow: none }
+.ops-shell .rt-row .full { white-space: normal; max-width: 640px }
+.ops-shell .rt-dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 12px; font-size: 13.5px }
+.ops-shell .rt-dl dt { color: var(--mute) } .ops-shell .rt-dl dd { margin: 0; overflow-wrap: anywhere }
+.ops-shell .rt-f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--soft); margin-bottom: 10px }
+.ops-shell .rt-f input, .ops-shell .rt-f textarea { font: 400 14px var(--font-sans), sans-serif; color: var(--ink); padding: 9px 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--paper); min-height: 40px }
+.ops-shell .rt-actions { display: flex; flex-wrap: wrap; gap: 8px }
+.ops-shell .rt-danger { color: var(--risk) }
