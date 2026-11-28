@@ -26,8 +26,8 @@ const appLog = () => { try { return fs.readFileSync(path.join(here, 'out/next.lo
     ck(`${who}: the Quiz tab ${want === 200 ? 'opens' : 'is not shown'}`, want === 200 ? pg.status === 200 && />Quiz<\/a>/.test(pg.text) : pg.status !== 200 || !/>Quiz<\/a>/.test(pg.text));
   }
   ck('signed out, the API answers 403 and no page', (await fetch(B + '/api/ops/ads-quiz')).status === 403);
-  const tabs = (await call('/ops/ads?view=quiz')).text; const order = ['Campaigns', 'Creative results', 'Audience library', 'Safety net', 'Audience insights', 'Quiz', 'What we’ve learned'].map(n => tabs.indexOf(`>${n}</a>`));
-  ck('the Ads tabs: Campaigns, Creative results, Audience library, Safety net, Audience insights, Quiz, What we’ve learned, in that order', order.every((p, i) => p > 0 && (!i || p > order[i - 1])), order.join());
+  const tabs = (await call('/ops/ads?view=quiz')).text; const order = ['Campaigns', 'Creative results', 'Audience library', 'Safety net', 'Audience insights', 'Quiz', 'What we’ve learned', 'Customer value'].map(n => tabs.indexOf(`>${n}</a>`));
+  ck('the Ads tabs: Campaigns, Creative results, Audience library, Safety net, Audience insights, Quiz, What we’ve learned, Customer value, in that order', order.every((p, i) => p > 0 && (!i || p > order[i - 1])), order.join());
   const rb = cookie('rebecka@example.com');
   ck('Rebecka still cannot open Business', (await call('/ops/business', rb)).status !== 200);
 

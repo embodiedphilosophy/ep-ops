@@ -341,3 +341,15 @@
 .ops-shell .qz-more, .ops-shell .ai-more { margin: 0 }
 .ops-shell .ai-more a { display: inline-flex; align-items: center; min-height: 44px }
 @media (max-width: 800px) { .ops-shell .qz-row { grid-template-columns: minmax(0, 1fr) auto; } .ops-shell .qz-row .ads-bar { grid-column: 1 / -1; order: 3 } .ops-shell .qz-row .sub { order: 4 } }
+/* Customer value (Ads › Customer value): groups as cards, so nothing needs a wide table on a phone */
+.ops-shell .cv-caveats { margin: 0; padding: 10px 14px 10px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); background: var(--card); border-radius: var(--r-ctl) }
+.ops-shell .cv-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 }
+.ops-shell .cv-tabs .soc-btn.on { background: var(--pine); color: #fff }
+.ops-shell .cv-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px }
+.ops-shell .cv-g { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); min-width: 0; overflow-wrap: anywhere }
+.ops-shell .cv-g.cv-small { background: var(--card); gap: 2px; font-size: 13px }
+.ops-shell .cv-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 12px; margin: 0; font-size: 13px }
+.ops-shell .cv-nums > div { min-width: 0 }
+.ops-shell .cv-nums dt { color: var(--ink-soft); font-size: 12px }
+.ops-shell .cv-nums dd { margin: 0; font-weight: 500 }
+.ops-shell .cv-spend { margin: 0; padding-top: 8px; border-top: 1px solid var(--line-in); font-size: 13px; line-height: 1.5 }
