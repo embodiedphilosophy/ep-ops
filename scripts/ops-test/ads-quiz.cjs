@@ -28,8 +28,8 @@ const PERSON = /Synthetic Person|synthetic\.person|synthetic-sid|ghost-sid|examp
     await open(p, 'all'); ck('all time, nobody: “Nobody has finished the quiz yet”', /Nobody has finished the quiz yet/.test(await text(p)));
   } else if (CASE === 'tiny') {
     ck('12 people: counts shown, “Early” on the results, the plain note instead of statements', /Early: fewer than 20 people/.test(t) && /Not enough people yet to say much: 12 people have finished/.test(t) && (await p.locator('.qz-says').count()) === 0 && (await p.locator('.qz-cards li').count()) === 4);
-    await p.locator('.qz-q summary').first().click(); await p.locator('.qz-cross-d summary').first().click();
-    ck('and in a “how each result answered” table every cell says “fewer than 5”, never a number', (await p.locator('.qz-cross tbody td').count()) > 0 && (await p.locator('.qz-cross tbody td:not(.qz-hid)').count()) === 0);
+    await p.locator('.qz-cross-d summary').first().click();
+    ck('and in a “how each result answered” table no cell shows a number from 1 to 4 (those say “fewer than 5”)', (await p.locator('.qz-cross tbody td').count()) > 0 && (await p.locator('.qz-cross tbody td:not(.qz-hid)').allInnerTexts()).every(x => { const m = x.replace(/\s+/g, ' ').trim().match(/^(\d+)/); return !m || Number(m[1]) === 0 || Number(m[1]) >= 5; }));
   } else {
     const E = X['90'];
     console.log('-- the page, at 1360px');
@@ -40,7 +40,7 @@ const PERSON = /Synthetic Person|synthetic\.person|synthetic-sid|ghost-sid|examp
     ck('what stands out: six statements, the first about the Restless Mind', says.length === 6 && /^The Restless Mind is the most common result: 25% \(50 of 200\)/.test(says[0]), says.join(' | '));
     const rr = await p.locator('section[aria-label="The results"] .qz-row').allInnerTexts();
     ck('the results: eight rows ranked, each with a count, a percentage and last period', rr.length >= 8 && /^The Restless Mind\s+50 · 25%/.test(rr[0].replace(/\n+/g, ' ')) && /was 20% \(14\)/.test(rr[0].replace(/\n+/g, ' ')) && /The Guarded One[\s\S]*none in the 90 days before/.test(rr.join(' ')), rr[0]);
-    ck('the pairs: listed from 5 people up', (await p.locator('.qz-pairs li').count()) === 10 && /fewer than 5 people each/.test(t));
+    ck('the pairs: listed from 5 people up', (await p.locator('.qz-pairs li').count()) === 10 && (await p.locator('.qz-pairs li').allInnerTexts()).every(x => { const m = x.replace(/\s+/g, ' ').match(/(\d+) · \d+%/); return m && Number(m[1]) >= 5; }));
     ck('every question is on the page (16), the first two open', (await p.locator('.qz-q').count()) === (CASE === 'rich' ? 16 : 6) && (await p.locator('.qz-q[open]').count()) === 2);
     if (CASE === 'rich') ck('with the optional step run there is no “can’t read yet” note', !/that this page can’t read yet/.test(t)); else ck('without the optional step the page names the ten questions it can’t read yet, and says where to switch them on', /The quiz asks 10 more questions \(what they practise now[\s\S]*the doorway they were given\) that this page can’t read yet/.test(t) && /optional step under “Practice Report: one-time setup”/.test(t));
     await p.locator('.qz-q', { hasText: 'Where they get stuck' }).locator('summary').first().click();

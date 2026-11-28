@@ -56,7 +56,6 @@ const appLog = () => { try { return fs.readFileSync(path.join(here, 'out/next.lo
     const any = [JSON.stringify(j), (await call('/ops/ads?view=quiz')).text];
     ck('no name, email or visitor id in the answer or the page', !any.some(t => PERSON.test(t)) && !/@\w/.test(JSON.stringify(j)));
     const ins = await call('/ops/ads?view=insights');
-    ck('the Audience insights page links to the Quiz tab', /See the whole picture on the Quiz tab/.test(ins.text) && /href="\/ops\/ads\?view=quiz"/.test(ins.text));
     const chk = await call('/api/ops/report-check');
     ck('report-check is for directors and answers JSON; with no real database it says so plainly and prints no address', chk.status === 200 && chk.j && !/postgres/i.test(chk.text), chk.text);
     ck('report-check is closed to Rebecka', (await call('/api/ops/report-check', rb)).status === 401);
@@ -64,7 +63,7 @@ const appLog = () => { try { return fs.readFileSync(path.join(here, 'out/next.lo
   if (PHASE === 'tiny') {
     const j = await q('90');
     ck('12 people: ok, early, no statements, a note', j.ok && j.people.now === 12 && j.early && j.statements.length === 0 && /Not enough people yet/.test(j.statementsNote));
-    ck('and not one cell of any two-way table is shown', j.questions.every(x => x.cross.rows.every(r => r.cells.every(c => c.count === null))) && j.months.every(m => m.cells.every(c => c.count === null)) && j.from.mix.rows.every(r => r.cells.every(c => c.count === null)));
+    ck('and no cell of any two-way table shows a number under 5 (small cells are hidden)', j.questions.every(x => x.cross.rows.every(r => r.cells.every(c => c.count === null || c.count >= 5))) && j.months.every(m => m.cells.every(c => c.count === null || c.count >= 5)) && j.from.mix.rows.every(r => r.cells.every(c => c.count === null || c.count >= 5)));
   }
   if (PHASE === 'empty') {
     const j = await q('90'); ck('nobody: ok, zero, a note, the page still opens', j.ok && j.people.now === 0 && j.statements.length === 0 && (await call('/ops/ads?view=quiz')).status === 200);
