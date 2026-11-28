@@ -323,6 +323,10 @@ const ledgerKit = (x, i) => ({ id: 20000 + i, status: x.status || 'paid', ...(x.
   utm_campaign: x.utm || '', utm_source: x.src || '', utm_medium: x.med || '', products: [{ pid: 40, name: x.product || 'Meditation Pass', quantity: 1, unit_price: x.cents / 100 }] });
 const ledgerCircle = (x, i) => ({ id: x.id || 30000 + i, status: x.status || 'paid', created_at: nyAgo(x.ago), amount_cents: x.cents, currency: String(x.currency || 'USD').toLowerCase(), paywall: { id: 300, name: x.product || 'Meditation Pass' },
   utm_campaign: x.utm || '', utm_source: x.src || '', utm_medium: x.med || '', member: x.noEmail ? { id: 8000 + i, name: `Ledger Marker ${x.who}` } : { id: 8000 + i, name: `Ledger Marker ${x.who}`, email: `ledger.marker.${x.who}@example.invalid` } });
+// The revenue sheet's Transactions tab (also Ads › Customer value, the primary source). There is NO such tab until a test sets one: POST /__txns { values: [[row 1], [row 2], [headings], ...data], delayMs, status } sets the whole tab
+// (the test builds every row, so it can shuffle columns or drop a heading); status 403 makes every read of it a refusal; GET /__txns?reset=1 removes the tab again; GET /__txns says how many reads it has had and what range each asked for.
+// The fake buyers carry MARKER addresses (*.marker@example.invalid) and a Stripe customer id and notes, none of which may ever be kept.
+const txns = { delayMs: 0, status: 0, reads: [] };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const circleData = {
   spaces: [
@@ -397,6 +401,11 @@ http.createServer(async (req, res) => {
           : { id: 9500 + n, status: 'paid', created_at: at, amount_cents: usd * 100, paywall: { id: 301, name: 'Meditation Pass' }, utm_campaign: utm, member: { id: 7000 + n, name: `Circle ${MARK} Sales ${n}`, email: `circle.sales.marker.${n}@example.invalid` } }); }
       return send(res, 200, { kit: extraSales.kit.length, circle: extraSales.circle.length, untagged: extraSales.untagged });
     }
+    if (p === '/__txns') {
+      if (req.method === 'POST') { const b = await body(req); tabs.Transactions = (b.values || []).map(r => [...r]); txns.delayMs = Number(b.delayMs) || 0; txns.status = Number(b.status) || 0; txns.reads = []; }
+      if (url.searchParams.get('reset')) { tabs.Transactions = undefined; txns.delayMs = 0; txns.status = 0; txns.reads = []; }
+      return send(res, 200, { set: !!tabs.Transactions, rows: tabs.Transactions?.length || 0, reads: txns.reads });
+    }
     if (p === '/__ledger') {
       if (req.method === 'POST') { const b = await body(req); ledger.kit = (b.kit || []).map(ledgerKit); ledger.circle = (b.circle || []).map(ledgerCircle); ledger.pageSize = Number(b.pageSize) || 0; ledger.delayMs = Number(b.delayMs) || 0; ledger.circleMissing = !!b.circleMissing; ledger.requests = { kit: 0, circle: 0 }; }
       if (url.searchParams.get('reset')) { ledger.kit = null; ledger.circle = null; ledger.pageSize = 0; ledger.delayMs = 0; ledger.circleMissing = false; ledger.requests = { kit: 0, circle: 0 }; }
@@ -428,9 +437,11 @@ http.createServer(async (req, res) => {
       if (req.method === 'PUT') { setCells(range, (await body(req)).values); return send(res, 200, {}); }
       const { tab, row } = parseRange(range);
       if (req.method === 'GET') readLog.push(`${tab}!${range.split('!')[1] || ''}${url.searchParams.get('valueRenderOption') === 'FORMULA' ? ' (formula)' : ''}`);
+      if (tab === 'Transactions' && req.method === 'GET' && tabs[tab]) { txns.reads.push(range.split('!')[1]); if (txns.delayMs) await pause(txns.delayMs); if (txns.status) return send(res, txns.status, { error: { message: 'The caller does not have permission' } }); }
       if (!tabs[tab]) { log('sheet: no tab', tab); return send(res, 400, { error: { message: `Unable to parse range: ${range}` } }); }
       let values = computed(tab);
       if (tab !== 'Master Schedule') values = values.slice(row - 1);
+      if (tab === 'Transactions') { const end = Number((range.split('!')[1] || '').match(/:[A-Z]+(\d+)$/)?.[1]); if (end) values = values.slice(0, end - row + 1); while (values.length && !(values[values.length - 1] || []).some(c => c !== '')) values.pop(); }
       if (url.searchParams.get('valueRenderOption') === 'FORMULA' && tab === 'Schedule' && row === 4) values = [values[0].map((v, i) => i === 2 ? '={"Day";ARRAYFORMULA(...)}' : v), ...values.slice(1)];
       if (url.searchParams.get('valueRenderOption') === 'FORMULA' && tab === 'Event Details' && row === 4) values = [values[0].map((v, i) => i >= 1 && i <= 3 ? `={"${v}";ARRAYFORMULA(...)}` : v), ...values.slice(1)];
       return send(res, 200, { range, values });

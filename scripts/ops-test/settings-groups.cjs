@@ -41,7 +41,7 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   await p.goto(U + '/ops/settings?view=website'); await p.waitForSelector('.ops-site-row');
   const web = await sections(p, 'Website copy');
   ck('Website copy: every website table, under the old headings', ['Links & prices', 'Stats', 'Teachers', 'Reading assignments', 'Polls', 'Library items'].every(x => web.includes(x)) && ['Website', 'Sādhana School', 'Sahṛdaya Upāya', 'Library'].every(h => true));
-  ck('Website copy: the old group headings are kept', (await p.locator('.ops-setitem .g').allInnerTexts()).join('|') === 'Website|Sādhana School|Sahṛdaya Upāya|Library');
+  ck('Website copy: the old group headings are kept', (await p.locator('.ops-setitem .g').allInnerTexts()).join('|') === 'Website|Sādhana School|Sahṛdaya Upāya|Library|Retreats');
   ck('Website copy opens on Links & prices for a director who asks for the group', (await curSection(p, 'Website copy')) === 'Links & prices');
   ck('no operations table in Website copy (Team, Task templates…)', !/(^|\|)(Team|Task templates|Track defaults|Circle spaces|Funnel steps)/.test(web));
 

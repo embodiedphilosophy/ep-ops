@@ -1,6 +1,7 @@
 // Ads › Customer value, in a browser (run by ads-customers.sh). Modes:
 //   empty    nothing read yet: the empty page says so and how to start; both widths
 //   full     after one read of the designed world (ads-customers-world.mjs): the coverage line, the plain caveats, the three groupings as cards, "fewer than 5 people", "too early", no person anywhere, the button and its limit; both widths
+//   ledger   after one read of the designed revenue sheet (ads-customers-ledger-world.mjs): sales come from the sheet, the fourth grouping, the Repeat buying section (cohorts, what they buy next, the ladder, what stands out); both widths
 //   states   crafted answers for what the real data cannot show here: Not set up, not connected, the first read part-way, spend beside a campaign (and a shared tag), the database missing, and the server answering with an error page
 const { chromium } = require('./pw.cjs');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -43,6 +44,51 @@ fs.mkdirSync(path.join(OUT, 'ads'), { recursive: true });
       ck('the button is there, enabled and 44px tall; there are no groups yet', (await p.locator('button', { hasText: 'Read the sales now' }).isEnabled()) && (await p.locator('button', { hasText: 'Read the sales now' }).evaluate(e => e.getBoundingClientRect().height)) >= 44 && (await p.locator('.cv-g').count()) === 0);
       await p.screenshot({ path: path.join(OUT, 'ads', 'customers-empty-1360.png'), fullPage: true });
       await phone(DIRECTOR, 'empty');
+    }
+
+    if (MODE === 'ledger') {
+      ck('the top says where sales come from, how far back they go and how many customers', /Sales are read from your revenue sheet \(Stripe and PayPal\)\./.test(t) && /Sales read from 5 Mar 2025 to today, 45 customers, last read (just now|\d+ minutes? ago|\d+ hours? ago)\./.test(t), t.slice(0, 300));
+      ck('the caveats now include Stripe and PayPal, from the first date in the sheet, and say refunds are taken off and fees are not', /Stripe and PayPal sales are included, which covers SamCart, Circle and direct charges, from 5 Mar 2025/.test(t) && /minus what was refunded, before processing fees/.test(t) && /Before tracking/.test(t) && !/Kit and Circle only/.test(t));
+      ck('what was kept apart: refunds (3), the sale on both gateways, the free one, the rows with no ids (2), no address or date (2)', /3 refunded or cancelled purchases are kept but not counted/.test(t) && /shown in both Stripe and PayPal/.test(t) && /2 purchases in the revenue sheet had neither a Stripe charge ID nor a PayPal capture ID/.test(t) && /2 purchases had no email address or no date/.test(t), t.slice(0, 900));
+      const chips = await p.locator('button[role=tab]').allInnerTexts();
+      ck('four groupings as chips, the fourth being "How they first bought"; and a switch between Groups and Repeat buying', chips.join() === 'First campaign tag,Source and medium,First product,How they first bought' && (await p.locator('button[data-section]').allInnerTexts()).join() === 'Groups,Repeat buying', chips.join());
+      const al = await flat(p.locator('.cv-g[data-group="alpha-2026"]'));
+      ck('first campaign tag: alpha-2026 8 customers, $54.29 at 30 days (7 people), $65 at 90 days (5 people), 80% bought again, $615 value so far', /8 customers/.test(al) && /After 30 days \$54\.29 each \(7 people\)/.test(al) && /After 90 days \$65 each \(5 people\)/.test(al) && /Bought again 80% \(5 people\)/.test(al) && /Value so far \$615/.test(al), al);
+      ck('a blank campaign is "No campaign tag" (24 customers, Enough to read); gamma, delta and epsilon are "fewer than 5 people"', /24 customers/.test(await flat(p.locator('.cv-g[data-group=""]'))) && /Enough to read/.test(await flat(p.locator('.cv-g[data-group=""]'))) && (await flat(p.locator('.cv-g[data-group="gamma-2026"]'))) === 'gamma-2026 fewer than 5 people' && (await flat(p.locator('.cv-g[data-group="delta-2026"]'))) === 'delta-2026 fewer than 5 people');
+      await p.locator('button[role=tab]', { hasText: 'Source and medium' }).click();
+      ck('source and medium: "Before tracking" is its own group (24), not a campaign; "meta" 12; "email" 6; no "(none)"', /24 customers/.test(await flat(p.locator('.cv-g[data-group="before-tracking|"]'))) && /^Before tracking/.test(await flat(p.locator('.cv-g[data-group="before-tracking|"]'))) && /12 customers/.test(await flat(p.locator('.cv-g[data-group="meta|"]'))) && !/\(none\)/.test(await flat(p.locator('.ls-sec'))));
+      await p.locator('button[role=tab]', { hasText: 'First product' }).click();
+      ck('first product (the ledger\'s category): Meditation Pass 22, Kali 8, Spanda Intensive 6, Wisdom School 5, Refund Test Product hidden', /22 customers/.test(await flat(p.locator('.cv-g[data-group="Meditation Pass"]'))) && /8 customers/.test(await flat(p.locator('.cv-g[data-group="Kali: the dark mother"]'))) && /5 customers/.test(await flat(p.locator('.cv-g[data-group="Wisdom School"]'))) && /fewer than 5/.test(await flat(p.locator('.cv-g[data-group="Refund Test Product"]'))));
+      await p.locator('button[role=tab]', { hasText: 'How they first bought' }).click();
+      ck('how they first bought: SamCart 16, Circle 6, Stripe direct 23', /16 customers/.test(await flat(p.locator('.cv-g[data-group="SamCart"]'))) && /6 customers/.test(await flat(p.locator('.cv-g[data-group="Circle"]'))) && /23 customers/.test(await flat(p.locator('.cv-g[data-group="Stripe direct"]'))) && (await p.locator('section[data-dim=channel]').count()) === 1);
+      await p.screenshot({ path: path.join(OUT, 'ads', 'customers-ledger-1360.png'), fullPage: true });
+
+      console.log('-- Repeat buying');
+      await p.locator('button[data-section=retention]').click(); await p.waitForSelector('[data-section-body=retention]');
+      const rt = await flat(p.locator('[data-section-body=retention]'));
+      const st = p.locator('[data-part=stands] li');
+      ck('"What stands out": three plain statements, with the next purchase after Meditation Pass in numbers, and no advice or causes', (await st.count()) === 3 && /After Meditation Pass, the most common next purchase is Spanda Intensive: 7 of 22 customers \(31\.8%\), typically 30 days later\./.test(rt) && !/should|because|try |consider|worth it|waste/i.test(await flat(p.locator('[data-part=stands]'))), await flat(p.locator('[data-part=stands]')));
+      const mar = await flat(p.locator('[data-cohort="2025-03"]'));
+      ck('the March 2025 cohort: 6 customers; 16.7% (1 person) within 30 days, 33.3% (2) within 90, 50% (3) within 180, 66.7% (4) within 365; 16.7% (1 person) bought in the last 90 days', /6 customers/.test(mar) && /Within 30 days 16\.7% \(1 person\)/.test(mar) && /Within 90 days 33\.3% \(2 people\)/.test(mar) && /Within 180 days 50% \(3 people\)/.test(mar) && /Within 365 days 66\.7% \(4 people\)/.test(mar) && /Bought in the last 90 days 16\.7% \(1 person\)/.test(mar), mar);
+      ck('September 2025: the one who waited 31 days is not in "within 30 days" (80%); May 2025 (3 people) says "fewer than 5" and nothing else', /Within 30 days 80% \(4 people\)/.test(await flat(p.locator('[data-cohort="2025-09"]'))) && (await flat(p.locator('[data-cohort="2025-05"]'))) === 'May 2025 fewer than 5');
+      ck('a month that is too young for a window says "not old enough yet" for it (no figure)', (await p.locator('[data-cohort] [data-window] .sub', { hasText: 'not old enough yet' }).count()) > 0);
+      const nx = await flat(p.locator('[data-first="Meditation Pass"]'));
+      ck('what they buy next after Meditation Pass (22 customers): Spanda Intensive 7 (31.8%, 30 days), Other 5 (22.7%, 176 days), nothing yet 10 (45.5%)', /22 customers/.test(nx) && /Spanda Intensive 7 \(31\.8%, typically 30 days later\)/.test(nx) && /Other 5 \(22\.7%, typically 176 days later\)/.test(nx) && /Nothing yet \(including people who bought only recently\) 10 \(45\.5%\)/.test(nx), nx);
+      ck('a small first product shows "fewer than 5" for its rows, and a first product with 4 customers (Refund Test Product) is not listed', (await flat(p.locator('[data-first="Spanda Intensive"]'))).match(/fewer than 5/g).length === 2 && (await p.locator('[data-first="Refund Test Product"]').count()) === 0);
+      ck('the ladder: 4 or more days is 5 customers at $190 on average; 3 days has too few', /5 customers/.test(await flat(p.locator('[data-ladder="4"]'))) && /\$190 on average/.test(await flat(p.locator('[data-ladder="4"]'))) && /fewer than 5/.test(await flat(p.locator('[data-ladder="3"]'))) && /25 customers/.test(await flat(p.locator('[data-ladder="1"]'))));
+      ck('nothing on this section shows a person, an address or an identity key either', !PERSON.test(await p.content()) && !HEX64.test(await p.content()) && p.errs.length === 0, p.errs.join(' | '));
+      await p.screenshot({ path: path.join(OUT, 'ads', 'customers-retention-1360.png'), fullPage: true });
+      await p.locator('button[data-section=groups]').click();
+      ck('and back to Groups', (await p.locator('.cv-g[data-group="alpha-2026"]').count()) === 1 || (await p.locator('section[data-dim]').count()) === 1);
+      const q = await as(DIRECTOR, { width: 390, height: 800 }); await open(q);
+      await q.locator('button[data-section=retention]').click(); await q.waitForSelector('[data-section-body=retention]');
+      ck('phone, Repeat buying: no sideways scroll, every button and tab at least 44px tall, every card fits', !(await q.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) && (await q.evaluate(() => [...document.querySelectorAll('.ls button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).length)) === 0 && (await q.evaluate(() => [...document.querySelectorAll('.ls .cv-g')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length)) === 0);
+      await q.screenshot({ path: path.join(OUT, 'ads', 'customers-retention-390.png'), fullPage: true }); await q.context().close();
+      await phone(DIRECTOR, 'ledger');
+      const rb = await as(cookie('rebecka@example.com')), rs = await open(rb);
+      ck('Rebecka (Ads role) sees the same page', /45 customers/.test(await flat(rs)));
+      const other = await as(cookie('floss@example.com')); const r = await other.goto(U + '/ops/ads?view=customers');
+      ck('Floss (not Ads) does not get the page', !/What a customer is worth/.test(await other.content()) || r.status() !== 200);
     }
 
     if (MODE === 'full') {
