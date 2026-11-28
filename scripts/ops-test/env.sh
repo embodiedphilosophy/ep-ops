@@ -48,8 +48,12 @@ export ANTHROPIC_BASE=$M/anthropic ANTHROPIC_API_KEY=mock-anthropic-key-not-real
 if [ "$MOCK_NOKEY" = 1 ]; then unset ANTHROPIC_API_KEY; fi   # ads-drafts.sh: a run with no drafting key
 # Ads PR 4 (the Practice Report link): never the real quiz database. REPORT_TEST_DB=pglite (MOCK_REPORT=1, ads-library.sh only) gives a synthetic quiz in an in-process Postgres;
 # otherwise the link is not connected. Inert unless set; not set in production.
-unset REPORT_DATABASE_URL REPORT_TEST_DB
+unset REPORT_DATABASE_URL REPORT_TEST_DB REPORT_TEST_SET
 if [ "$MOCK_REPORT" = 1 ]; then export REPORT_TEST_DB=pglite; fi
+# Ads › Quiz (ads-quiz.sh): MOCK_QUIZ=rich | basic | tiny | empty picks the synthetic population (300 / 300 on the first view only / 12 / nobody); MOCK_QUIZ implies MOCK_REPORT. Inert unless set.
+if [ -n "$MOCK_QUIZ" ]; then export REPORT_TEST_DB=pglite REPORT_TEST_SET=$MOCK_QUIZ; fi
+# MOCK_QUIZ=broken: a connection string to nowhere (the loopback, port 1; never a real database) with a made-up password, to prove a failure answers JSON and never echoes the address or the password.
+if [ "$MOCK_QUIZ" = broken ]; then unset REPORT_TEST_DB REPORT_TEST_SET; export REPORT_DATABASE_URL=postgresql://ops_reader:made-up-password-xyz@127.0.0.1:1/nowhere; fi
 # Alerts (Ads safety net): text and WhatsApp go through Twilio. Never inherit real settings; TWILIO_BASE points at the Twilio mock (:4557) so even a stray call cannot reach Twilio.
 # MOCK_TWILIO=sms | both | template (alert flows only) gives the app throwaway settings so the alert channels have something to send through (at the mock only).
 unset TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_SMS_FROM TWILIO_WHATSAPP_FROM TWILIO_WHATSAPP_TEMPLATE_SID

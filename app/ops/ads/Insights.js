@@ -135,6 +135,7 @@ export default function Insights() {
       <section className="ads-panel" aria-label="What the quiz tells us">
         <div className="ph"><div><h2>What the quiz tells us</h2><p className="sub">The quiz’s own questions, counted over the 90 days to the end of the read’s week. Counts only: nobody’s answers are shown, only how many gave each.</p></div></div>
         <Breakdowns rows={breakdowns} source={rep} />
+        {rep?.connected && <p className="sub ai-more"><a href="/ops/ads?view=quiz">See the whole picture on the Quiz tab</a>: every result ranked, how each one answered, over time, and where people come from.</p>}
       </section>
 
       <section className="ads-panel" aria-label="Which topics convert in ads">
