@@ -1,4 +1,4 @@
-// Ads › Customer value, the revenue sheet as the primary source, (lib/ops/adscustomers.js), in node on PGlite and the mocks (:4555: the Google Sheets stand-in with a
+// Ads › Customer value, the revenue sheet as the primary source, and Repeat buying (lib/ops/adscustomers.js, lib/ops/adsretention.js), in node on PGlite and the mocks (:4555: the Google Sheets stand-in with a
 // Transactions tab set by /__txns, and the Kit and Circle stand-ins). `source scripts/ops-test/env.sh`, run.sh running. Nothing real is contacted.
 // Covers: headings found by name (columns shuffled, an extra column, the headings on another row); a missing heading says which; a sheet that can't be read (no tab, 403, no sales yet) falls back to Kit and Circle;
 // a readable sheet is the ONLY source (Kit and Circle are not asked: the mocks count their requests) and replaces what an earlier Kit and Circle read left (no double counting); stays the source when Google fails later;
@@ -15,7 +15,7 @@ const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 let bad = 0, good = 0;
 const ck = (n, c, extra = '') => { if (c) { good++; say('ok  ', n); } else { bad++; say('FAIL', n, extra); } };
 for (const k of ['DATABASE_URL', 'POSTGRES_URL', 'CUSTOMER_KEY_SECRET']) delete process.env[k];
-const S = await import('../../lib/ops/adsstore.js'), C = await import('../../lib/ops/adscustomers.js'), { adsQuery: sql } = await import('../../lib/ops/adsdb.js');
+const S = await import('../../lib/ops/adsstore.js'), C = await import('../../lib/ops/adscustomers.js'), R = await import('../../lib/ops/adsretention.js'), { adsQuery: sql } = await import('../../lib/ops/adsdb.js');
 const SY = await import('../../lib/ops/adssync.js');
 const { KIT, CIRCLE } = await import('./ads-customers-world.mjs'), { HEAD, world, sheet } = await import('./ads-customers-ledger-world.mjs');
 const post = (path, body) => fetch(`${MOCK}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
@@ -64,6 +64,29 @@ const groupOracle = (people, dim, label) => {
   const ps = people.filter(p => labelOf(dim, p) === label), elig = n => ps.filter(p => p.first_ago >= n), avg = (arr, f) => Math.round(arr.reduce((t, p) => t + p[f], 0) / arr.length);
   return { n: ps.length, first_avg: ps.length ? avg(ps, 'first_cents') : 0, total: ps.reduce((t, p) => t + p.total, 0), win: n => ({ e: elig(n).length, avg: elig(n).length ? avg(elig(n), 'v' + n) : 0 }), rep: { e: elig(90).length, r: elig(90).filter(p => p.n >= 2).length } };
 };
+const monthEnd = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10); };
+const pc = (a, b) => Math.round(1000 * a / b) / 10;
+const med = a => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+function retentionOracle(people) {
+  const months = [...new Set(people.map(p => p.first.slice(0, 7)))].sort(), cohorts = {};
+  for (const m of months) {
+    const ps = people.filter(p => p.first.slice(0, 7) === m), old = w => SY.addDays(monthEnd(m), w) <= TODAY, again = w => ps.filter(p => p.second && p.second.gap <= w).length;
+    cohorts[m] = { n: ps.length, win: Object.fromEntries([30, 90, 180, 365].map(w => [w, old(w) ? again(w) : null])), still: old(90) ? ps.filter(p => p.last >= ago(90) && p.last > p.first).length : null };
+  }
+  const nexts = {};
+  for (const fp of [...new Set(people.map(p => p.product))]) {
+    const ps = people.filter(p => p.product === fp);
+    if (ps.length < 5) continue;
+    const seconds = {}; let none = 0;
+    for (const p of ps) { if (!p.second) { none++; continue; } (seconds[p.second.product] ||= []).push(p.second.gap); }
+    const shown = Object.entries(seconds).filter(([, g]) => g.length >= 5), other = Object.entries(seconds).filter(([, g]) => g.length < 5).flatMap(([, g]) => g);
+    nexts[fp] = { total: ps.length, shown: Object.fromEntries(shown.map(([k, g]) => [k, { n: g.length, med: med(g) }])), other: other.length ? { n: other.length, med: med(other) } : null, none };
+  }
+  const ladder = {};
+  for (const p of people) { const k = Math.min(p.days, 4); (ladder[k] ||= []).push(p.total); }
+  return { cohorts, nexts, ladder };
+}
+
 await S.ensureAdsTables();
 const ids = C.makeIds();
 
@@ -265,11 +288,84 @@ say('-- (i) no person anywhere: every stored row, every answer, every log line')
   ck('the ledger tables have no column for an email, a Stripe customer, notes, a name or a phone number', !cols.some(c => /mail|name$|^name|phone|notes|customer_id|stripe|address/.test(c) && c !== 'first_product'), cols.join());
   const st = JSON.stringify(await stateOf());
   ck('the notes row holds only counts, cursors, times and short plain notes', !MARKER.test(st) && st.length < 2500, `${st.length}`);
-  const v = await C.customersView();
-  ck('the page answer carries no address, id, notes, name or marker, and no identity key', !MARKER.test(JSON.stringify(v)) && !/\b[0-9a-f]{64}\b/.test(JSON.stringify(v)));
+  const v = await C.customersView(), rv = await R.retentionView();
+  ck('the page answer and the repeat-buying answer carry no address, id, notes, name or marker, and no identity key', !MARKER.test(JSON.stringify(v)) && !MARKER.test(JSON.stringify(rv)) && !/\b[0-9a-f]{64}\b/.test(JSON.stringify([v, rv])));
   ck('the server log (every console line of this run) holds none either', !out.some(l => MARKER.test(l.replace(/^ok .*$/, ''))), out.find(l => MARKER.test(l)) || '');
   const err = await (async () => { await wipe(); await txns({ values: sheet(), status: 403 }); const r = await C.runCustomers({ now: new Date() }); await txns({ values: sheet() }); return JSON.stringify(r); })();
   ck('a failure reason is scrubbed: no address, link or long code', !/@|https?:|[0-9a-f]{40}/.test(err));
+}
+
+say('-- (j) Repeat buying: the cohorts, what they buy next and the ladder, by hand and against the oracle');
+{
+  await wipe(); await txns({ values: sheet() }); await C.runCustomers({ now: new Date() });
+  const rv = await R.retentionView(), O = retentionOracle(E), coh = m => rv.cohorts.find(c => c.month === m);
+  ck(`the answer: ${E.length} customers, from 2025-03-05, thresholds 5 and 15`, rv.exists && rv.customers === E.length && rv.from === '2025-03-05' && rv.thresholds.min_group === 5 && rv.thresholds.enough === 15);
+  const w = (c, d) => c.windows.find(x => x.days === d);
+  const mar = coh('2025-03');
+  ck('March 2025 by hand: 6 customers; within 30 days 1 (16.7%), 90 days 2 (33.3%), 180 days 3 (50%), 365 days 4 (66.7%); still buying in the last 90 days 1 (16.7%): the same-day extra purchase is not "again"', mar.customers === 6 && [30, 90, 180, 365].map(d => `${w(mar, d).again}/${w(mar, d).rate}`).join() === '1/16.7,2/33.3,3/50,4/66.7' && mar.still.again === 1 && mar.still.rate === 16.7, JSON.stringify(mar));
+  const apr = coh('2025-04');
+  ck('April 2025 by hand: 5 customers; 30 days 1 (20%), 90 days 2 (40%: p2 bought again 89 days later), 180 days 2 (40%), 365 days 2 (40%); nobody in the last 90 days (0%)', apr.customers === 5 && [30, 90, 180, 365].map(d => `${w(apr, d).again}/${w(apr, d).rate}`).join() === '1/20,2/40,2/40,2/40' && apr.still.again === 0 && apr.still.rate === 0, JSON.stringify(apr));
+  const sep = coh('2025-09');
+  ck('September 2025 by hand: 5 customers; 30 days 4 (80%: one waited 31 days), 90 days 5 (100%), 180 and 365 days 5 (100%); none in the last 90 days', sep.customers === 5 && [30, 90, 180, 365].map(d => `${w(sep, d).again}/${w(sep, d).rate}`).join() === '4/80,5/100,5/100,5/100' && sep.still.again === 0);
+  const may = coh('2025-05');
+  ck('May 2025 has 3 customers: the row says "fewer than 5" and carries no number at all', may.suppressed === true && may.text === 'fewer than 5' && Object.keys(may).sort().join() === 'label,month,suppressed,text');
+  let allC = true, shown = 0;
+  for (const c of rv.cohorts) {
+    const o = O.cohorts[c.month];
+    if (!o) { allC = false; say('   (cohort not in the oracle)', c.month); continue; }
+    if (o.n < 5) { if (!c.suppressed) { allC = false; say('   (should be hidden)', c.month); } continue; }
+    shown++;
+    const okW = [30, 90, 180, 365].every(d => (o.win[d] === null) === (w(c, d).status === 'early') && (o.win[d] === null || (w(c, d).again === o.win[d] && w(c, d).rate === pc(o.win[d], o.n))));
+    if (c.customers !== o.n || !okW || (o.still === null) !== (c.still.status === 'early') || (o.still !== null && c.still.again !== o.still)) { allC = false; say('   (differs)', c.month, JSON.stringify(c), JSON.stringify(o)); }
+  }
+  ck(`every cohort (${rv.cohorts.length} months, ${shown} with numbers) agrees with the independent calculation, including which windows are old enough yet`, allC && rv.cohorts.length === Object.keys(O.cohorts).length && shown >= 4);
+  const recent = rv.cohorts.filter(c => !c.suppressed && c.windows.some(x => x.status === 'early'));
+  ck('a cohort that is not old enough for a window says "not old enough yet" for it, with no figure', recent.length > 0 && recent.every(c => c.windows.filter(x => x.status === 'early').every(x => x.text === 'not old enough yet' && x.rate === undefined)), `${recent.length}`);
+  const nx = f => rv.next.find(x => x.first === f), row = (f, kind, name) => nx(f).rows.find(r => r.kind === kind && (!name || r.name === name));
+  ck('first products shown are those with 5 or more customers: Meditation Pass 22, Kali 8, Spanda Intensive 6, Wisdom School 5 (Refund Test Product has 4: not shown), biggest first', rv.next.map(x => `${x.first}:${x.customers}`).join() === 'Meditation Pass:22,Kali: the dark mother:8,Spanda Intensive:6,Wisdom School:5', rv.next.map(x => `${x.first}:${x.customers}`).join());
+  const sp = row('Meditation Pass', 'product', 'Spanda Intensive'), ot = row('Meditation Pass', 'other'), nn = row('Meditation Pass', 'none');
+  ck('after Meditation Pass by hand: Spanda Intensive 7 (31.8%, median 30 days); "Other" 5 (22.7%: Sādhana 2, Meditation Pass 1 and Kali 2 are each under 5 so are folded, median 176 days); nothing yet 10 (45.5%)', sp.customers === 7 && sp.share === 31.8 && sp.median_gap_days === 30 && ot.customers === 5 && ot.share === 22.7 && ot.median_gap_days === 176 && nn.customers === 10 && nn.share === 45.5 && nx('Meditation Pass').rows.length === 3, JSON.stringify(nx('Meditation Pass')));
+  ck('the folded products are not named anywhere in that group (Sādhana School, Kali, Meditation Pass as a second product)', !nx('Meditation Pass').rows.some(r => /Sādhana|Kali/.test(r.name)) && nx('Meditation Pass').rows.filter(r => r.name === 'Meditation Pass').length === 0);
+  const wi = row('Wisdom School', 'product', 'Wisdom School');
+  ck('after Wisdom School by hand: Wisdom School again 5 (100%, typically 30 days later), and no "nothing yet" row at all', wi.customers === 5 && wi.share === 100 && wi.median_gap_days === 30 && nx('Wisdom School').rows.length === 1);
+  ck('Spanda Intensive (6 customers): Sādhana School bought by only 2, folded into "Other" which is 2 so says "fewer than 5"; nothing yet 4 says "fewer than 5" too, with no numbers', nx('Spanda Intensive').rows.every(r => r.few === true && r.text === 'fewer than 5' && r.customers === undefined && r.share === undefined) && nx('Spanda Intensive').rows.length === 2);
+  const ka = nx('Kali: the dark mother');
+  ck('Kali (8 customers): nothing yet 7 (87.5%); the one who bought Meditation Pass is folded into "Other" (fewer than 5)', ka.rows.find(r => r.kind === 'none').customers === 7 && ka.rows.find(r => r.kind === 'none').share === 87.5 && ka.rows.find(r => r.kind === 'other').few === true);
+  let allN = true;
+  for (const f of rv.next) {
+    const o = O.nexts[f.first];
+    if (!o || f.customers !== o.total) { allN = false; say('   (first differs)', f.first); continue; }
+    for (const [name, v] of Object.entries(o.shown)) { const r = f.rows.find(x => x.kind === 'product' && x.name === name); if (!r || r.customers !== v.n || r.share !== pc(v.n, o.total) || r.median_gap_days !== v.med) { allN = false; say('   (second differs)', f.first, name); } }
+    const r = f.rows.find(x => x.kind === 'other'); if (!!o.other !== !!r || (o.other && (o.other.n >= 5 ? r.customers !== o.other.n || r.median_gap_days !== o.other.med : r.few !== true))) { allN = false; say('   (other differs)', f.first); }
+    const nr = f.rows.find(x => x.kind === 'none'); if ((o.none >= 5) ? nr.customers !== o.none : (o.none === 0 ? !!nr : nr.few !== true)) { allN = false; say('   (none differs)', f.first); }
+    if (f.rows.filter(x => x.kind === 'product').length !== Object.keys(o.shown).length) { allN = false; say('   (rows differ)', f.first); }
+  }
+  ck('every "what they buy next" group agrees with the independent calculation (counts, shares, median days, the folding into Other)', allN && rv.next.length === Object.keys(O.nexts).length);
+  const ld = k => rv.ladder.find(l => l.days === k);
+  ck('the ladder by hand: 4 or more purchase days = 5 customers at $190 on average; 3 days = 2 customers (fewer than 5); 1 day 25 and 2 days 13 customers', ld(4).customers === 5 && ld(4).avg_cents === 19000 && ld(4).label === '4 or more' && ld(3).few === true && ld(3).customers === undefined && ld(1).customers === 25 && ld(2).customers === 13, JSON.stringify(rv.ladder));
+  let allL = true;
+  for (const k of [1, 2, 3, 4]) { const t = O.ladder[k] || [], l = ld(k); if (t.length < 5 ? !l.few : (l.customers !== t.length || l.avg_cents !== Math.round(t.reduce((a, b) => a + b, 0) / t.length))) { allL = false; say('   (ladder differs)', k); } }
+  ck('every rung of the ladder agrees with the independent calculation', allL);
+  const N90 = Object.entries(O.cohorts).filter(([, c]) => c.n >= 5 && c.win[90] !== null), n90 = N90.reduce((t, [, c]) => t + c.n, 0), r90 = N90.reduce((t, [, c]) => t + c.win[90], 0);
+  const S90 = Object.entries(O.cohorts).filter(([, c]) => c.n >= 5 && c.still !== null), st = rv.stands.list;
+  ck('"What stands out": three statements, written by code, each with its numbers (the repeat rates over the windows with 15 or more customers; the last 90 days; what comes after Meditation Pass), and no statement about the ladder (only 13 customers bought on 2 days: under 15)', st.length === 3 && /bought again within 90 days/.test(st[0]) && st[0].includes(`${pc(r90, n90)}% bought again within 90 days (${r90} of ${n90})`) && st[1] === `${pc(S90.reduce((t, [, c]) => t + c.still, 0), S90.reduce((t, [, c]) => t + c.n, 0))}% of customers whose first purchase was at least 90 days ago (${S90.reduce((t, [, c]) => t + c.still, 0)} of ${S90.reduce((t, [, c]) => t + c.n, 0)}) bought something again in the last 90 days.` && st[2] === 'After Meditation Pass, the most common next purchase is Spanda Intensive: 7 of 22 customers (31.8%), typically 30 days later.' && !st.some(s => /different days/.test(s)), JSON.stringify(st));
+  ck('the statements give no advice and no causes', !st.some(s => /should|because|try|consider|need to|so that|means|due to|why/i.test(s)));
+  ck('with no stand-out note when there are statements', rv.stands.note === '');
+}
+
+say('-- (k) too few customers: no statements, and the page says why');
+{
+  await wipe(); await txns({ values: sheet(world().filter(x => /^(a[1-6]|m[1-3])$/.test(x.who))) }); await C.runCustomers({ now: new Date() });
+  const rv = await R.retentionView();
+  ck('with 9 customers there are no "what stands out" statements, and the note says a statement needs at least 15 customers behind it', rv.exists && rv.customers === 9 && rv.stands.list.length === 0 && /at least 15 customers/.test(rv.stands.note), JSON.stringify(rv.stands));
+  ck('with 9 customers the groups of 5 or more still show, smaller months are hidden', rv.cohorts.every(c => c.suppressed ? c.text === 'fewer than 5' && c.customers === undefined : c.customers >= 5));
+  await wipe();
+  const empty = await R.retentionView();
+  ck('with nothing read yet, the answer says so (no groups, no numbers)', empty.exists === false && empty.cohorts.length === 0 && empty.next.length === 0 && empty.stands.list.length === 0);
+  const nokey = process.env.OPS_SECRET; delete process.env.OPS_SECRET;
+  const ns = await R.retentionView();
+  process.env.OPS_SECRET = nokey;
+  ck('with no secret, it says Not set up and shows nothing', ns.key.ok === false && /^Not set up/.test(ns.key.note) && ns.exists === false);
 }
 
 await txnsOff(); await fetch(`${MOCK}/__ledger?reset=1`);

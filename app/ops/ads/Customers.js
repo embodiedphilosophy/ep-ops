@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Retention from './Retention';
 
-// Ads › Customer value. See lib/ops/adscustomers.js (how sales are read, what is and is not kept, and how a group is judged). Only groups ever appear here: no customer, no address, no name.
+// Ads › Customer value. See lib/ops/adscustomers.js (how sales are read, what is and is not kept, and how a group is judged) and lib/ops/adsretention.js (the Repeat buying section). Only groups ever appear here: no customer, no address, no name.
 const API = '/api/ops/ads-customers';
 const usd = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: (c || 0) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -32,7 +33,7 @@ function Group({ g }) {
 }
 
 export default function Customers() {
-  const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [wait, setWait] = useState(0), [tab, setTab] = useState('campaign');
+  const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [wait, setWait] = useState(0), [tab, setTab] = useState('campaign'), [section, setSection] = useState('groups');
   const timer = useRef(null);
   const load = () => fetch(API).then(async r => { const j = await r.json().catch(() => null); if (!j) setErr(notOurs(r.status, 'Reload the page in a moment:')); else if (r.ok) setD(j); else setErr(j.error || 'Couldn’t read customer value just now.'); }).catch(() => setErr('Couldn’t read customer value just now. Check your connection and reload the page.'));
   useEffect(() => { load(); return () => clearInterval(timer.current); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,6 +77,10 @@ export default function Customers() {
           <li>Money is in US dollars{sheet ? ', what customers paid minus what was refunded, before processing fees' : ' and leaves out refunds'}. A group of fewer than {d.thresholds.min_group} people shows no numbers, and a figure that rests on fewer than {d.thresholds.min_group} people says “too early”.</li>
         </ul>
         {d.notes.map(n => <p key={n} className="ads-mode warn" role="status">{n}</p>)}
+        <div className="cv-tabs" role="group" aria-label="What to look at">
+          {[['groups', 'Groups'], ['retention', 'Repeat buying']].map(([k, label]) => <button key={k} type="button" aria-pressed={section === k} className={`soc-btn small ls-btn${section === k ? ' on' : ''}`} onClick={() => setSection(k)} data-section={k}>{label}</button>)}
+        </div>
+        {section === 'retention' ? <Retention /> : <>
         <div className="cv-tabs" role="tablist" aria-label="Group customers by">
           {tabs.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={t[0] === k} className={`soc-btn small ls-btn${t[0] === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
         </div>
@@ -84,7 +89,7 @@ export default function Customers() {
           <p className="sub">{t[2]} “Enough to read” is {d.thresholds.enough} customers or more; between {d.thresholds.min_group} and {d.thresholds.enough - 1} is an “Early sign”.</p>
           {rows.length ? <ul className="cv-list">{rows.map(g => <Group key={g.key + g.label} g={g} />)}</ul> : <p className="ops-empty">No customers yet.</p>}
           {hidden > 0 && <p className="sub">and {plural(hidden, 'smaller group', 'smaller groups')}</p>}
-        </section>
+        </section></>}
       </>);
   }
   return (

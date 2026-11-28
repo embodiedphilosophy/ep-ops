@@ -92,6 +92,13 @@ const everyone = [['Floss', 'floss@example.com'], ['Irene', 'irene@example.com']
     ck('groups of fewer than 5 customers have no numbers in the answer', v.groups.campaign.filter(g => g.suppressed).length === 3 && v.groups.campaign.filter(g => g.suppressed).every(g => Object.keys(g).sort().join() === 'key,label,suppressed,text'));
     const again = await call('POST', '/api/ops/ads-customers', DIR, { action: 'run' });
     ck('a second press inside a minute is refused with 429', again.status === 429 && again.j.wait > 0);
+    console.log('-- Repeat buying');
+    const rt = note(await call('GET', '/api/ops/ads-customers?section=retention', DIR)).j;
+    ck('the Repeat buying answer: 45 customers, cohorts with the March 2025 one at 6 customers, four first products, the ladder and three statements', rt.exists === true && rt.customers === 45 && rt.cohorts.find(c => c.month === '2025-03').customers === 6 && rt.next.length === 4 && rt.ladder.length === 4 && rt.stands.list.length === 3, JSON.stringify(rt).slice(0, 300));
+    ck('May 2025 (3 customers) carries no number, only "fewer than 5"', Object.keys(rt.cohorts.find(c => c.month === '2025-05')).sort().join() === 'label,month,suppressed,text');
+    const rb = (await call('GET', '/api/ops/ads-customers?section=retention', cookie('rebecka@example.com'))).j;
+    ck('Rebecka (Ads role) sees the same Repeat buying answer', rb.customers === 45 && rb.stands.list.length === 3);
+    for (const [who, email] of everyone) ck(`${who}: the Repeat buying answer and the groups are both refused (403)`, (await call('GET', '/api/ops/ads-customers?section=retention', cookie(email))).status === 403 && (await call('GET', '/api/ops/ads-customers', cookie(email))).status === 403);
     const reads = (await txnStats()).reads.length, q = await stats();
     const c1 = note(await cron(''));
     ck('the cron straight after: nothing due, so it reads neither the sheet nor Kit nor Circle, and changes nothing', c1.status === 200 && c1.j.preview === false && c1.j.ok === true && c1.j.changed === 0 && c1.j.ledger.rows === 0 && c1.j.kit.rows === 0 && /Revenue sheet: read recently/.test(c1.j.note) && (await txnStats()).reads.length === reads && (await stats()).requests.kit === q.requests.kit, c1.text.slice(0, 300));
