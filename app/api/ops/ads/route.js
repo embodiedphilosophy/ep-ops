@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canAds } from '@/lib/ops/nav';
+import { dbReason } from '@/lib/ops/adsdb';
 import { adsTablesExist, campaignTree, createRow, getRow, listRows, updateRow, deleteRow } from '@/lib/ops/adsstore';
 import { adsMode, MODE_TEXT, metaAdsStatus } from '@/lib/ops/meta-ads';
 import { GOAL_LIST, TYPE_LIST, CTA_LIST, adDatesOf, adLink, campaignTotal, launchById, createDraft, refreshDraft, setStructure, setGoal, swapAudience, ensureRules, startingBudget, markEdited } from '@/lib/ops/adsdraft';
@@ -61,7 +62,7 @@ export async function GET(req) {
     const sum = await listSummary(cs);
     for (const r of rows) Object.assign(r, sum.byCampaign[r.id] || {});
     return NextResponse.json({ ...meta, campaigns: rows, today: sum.today || [], holds_today: sum.holds || 0, locks: sum.today?.length || rows.some(r => r.rules_on) ? await lockState() : null });
-  } catch (e) { console.error('Ads read failed', e.message); return bad('Couldn’t read the campaigns', 502); }
+  } catch (e) { console.error('Ads read failed', dbReason(e)); return bad(`Couldn’t read the campaigns: ${dbReason(e)}.`, 502); }
 }
 
 export async function POST(req) {

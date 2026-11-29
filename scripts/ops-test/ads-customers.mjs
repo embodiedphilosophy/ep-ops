@@ -270,5 +270,20 @@ say('-- (i) preview asks nothing, keeps nothing; no secret, or a changed one, fa
   ck('the mock world is cleared at the end', ls.set === false);
 }
 
+
+// Why the database couldn't be used: plain words, with keys and addresses taken out
+{
+  const { dbReason } = await import('../../lib/ops/adsdb.js');
+  const secret = 'postgres://user:hunter2hunter2hunter2hunter2@ep-cool-123.us-east-2.aws.neon.tech/db';
+  ck('db reason: no address set', /DATABASE_URL\) is not set/.test(dbReason(new Error('The database isn’t connected (DATABASE_URL is not set).'))));
+  ck('db reason: a changed password is named as such', /password may have been changed/.test(dbReason(new Error('password authentication failed for user "neondb_owner"'))));
+  ck('db reason: a limit or paused project', /limit was reached or the project is paused/.test(dbReason(new Error('Your project has exceeded the compute time quota'))));
+  ck('db reason: no answer in time', /didn’t answer in time/.test(dbReason(new Error('fetch failed'))));
+  ck('db reason: too many connections', /too many connections/.test(dbReason(new Error('sorry, too many connections already'))));
+  const leak = dbReason(new Error(`connection to ${secret} failed with token ${'a'.repeat(40)}`));
+  ck('db reason: no address, key or password gets through', !/hunter2|neon\.tech|postgres:|a{24}/i.test(leak), leak);
+  ck('db reason: always a short plain sentence, even with nothing to go on', dbReason(null).length > 0 && dbReason(new Error('x'.repeat(500))).length < 220);
+}
+
 say(`${good} ok, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

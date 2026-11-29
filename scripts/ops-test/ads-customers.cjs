@@ -151,7 +151,7 @@ fs.mkdirSync(path.join(OUT, 'ads'), { recursive: true });
           ck('a small group is a short grey line with no numbers, and "and 3 smaller groups" closes the list', (await flat(q.locator('.cv-g[data-group="tiny"]'))) === 'tiny-tag fewer than 5 people' && /and 3 smaller groups/.test(t));
         }, vp);
       await one('db-missing', q => answer(q, 200, { key: { ok: true, note: '' }, kit: { connected: true }, circle: { connected: true }, exists: false, db: false, thresholds: { min_group: 5, enough: 15 }, windows: [30, 90, 180, 365], notes: [], coverage: null, groups: null }),
-        async (q, t) => { ck('no database: said plainly', /database isn’t connected yet/.test(t)); }, vp);
+        async (q, t) => { ck('no database: said plainly', /database can’t be used right now/.test(t)); }, vp);
       await one('timeout', q => answer(q, 504, '<html><body>An error occurred</body></html>', 'text/html'),
         async (q, t) => { ck('a platform error page (504) is not shown raw: a plain message with the status, and what to do', /The server took too long to answer \(504\)\. Reload the page in a moment: the sales are read in small steps and pick up where they stopped\./.test(t), t.slice(0, 300)); }, vp);
     }

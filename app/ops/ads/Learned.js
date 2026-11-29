@@ -82,7 +82,7 @@ export default function Learned() {
   let body;
   if (err && !d) body = <p className="hint err" role="alert">{err}</p>;
   else if (!d) body = <p className="ops-empty">Opening what has been learned…</p>;
-  else if (d.db === false) body = <p className="ads-mode warn" role="status"><b>The dashboard’s database isn’t connected yet.</b> This page keeps what it learns there, so it has nothing to show until it is.</p>;
+  else if (d.db === false) body = <p className="ads-mode warn" role="status"><b>The dashboard’s database can’t be used right now.</b> This page keeps what it learns there, so it has nothing to show until it can.{d.dbReason ? ` Reason: ${d.dbReason}.` : ''}</p>;
   else if (!d.exists) body = (
     <>
       {!d.meta.connected && <p className="ads-mode warn" role="status"><b>Meta isn’t connected yet.</b> {d.meta.text.replace(/^Meta isn’t connected yet:\s*/, '')}</p>}
