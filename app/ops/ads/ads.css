@@ -361,3 +361,6 @@
 .ops-shell .cv-nums dt { color: var(--ink-soft); font-size: 12px }
 .ops-shell .cv-nums dd { margin: 0; font-weight: 500 }
 .ops-shell .cv-spend { margin: 0; padding-top: 8px; border-top: 1px solid var(--line-in); font-size: 13px; line-height: 1.5 }
+
+/* A link to Launch results inside a sentence: a 44px target on a phone */
+a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }

@@ -22,7 +22,7 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   await p.goto(U + '/ops/settings'); await p.waitForSelector('.ops-site-row');
   ck('Settings opens on Templates › Task templates for a director (as All settings did)', (await curGroup(p)) === 'Templates' && (await curSection(p, 'Templates')) === 'Task templates' && await p.locator('.ops-site-row').count() > 3);
   ck('the four groups, in order', (await groups(p)) === 'Team and roles|Templates|Website copy|Connections and jobs');
-  ck('Templates: Task templates, Track defaults, Recurring tasks, Agreements, Student reminders, Social rules', (await sections(p, 'Templates')) === 'Task templates|Track defaults|Recurring tasks|Agreements|Student reminders|Social rules');
+  ck('Templates: Task templates, Track defaults, Recurring tasks, Agreements, Student reminders, Social rules', (await sections(p, 'Templates')) === 'Task templates|Track defaults|Recurring tasks|Agreements|Student reminders|Email link tags|Social rules');
   ck('Task templates still show “done when” (the ticking rule)', /done when/i.test(await main(p)));
   ck('the title is the group’s name, under Settings', (await p.locator('h1').innerText()) === 'Templates' && /Settings/.test(await p.locator('.ops-eyebrow').first().innerText()));
   await p.goto(U + '/ops/settings?view=templates&s=defaults'); await p.waitForSelector('.ops-site-row'); ck('Track defaults opens by ?s=', (await curSection(p, 'Templates')) === 'Track defaults');
@@ -81,7 +81,7 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   // roles
   const fl = await as(cookie('floss@example.com')); await fl.goto(U + '/ops/settings'); await fl.waitForSelector('.ops-setgrid');
   ck('Floss sees Team and roles, Templates, Website copy (no Connections and jobs) and opens on Website copy', (await groups(fl)) === 'Team and roles|Templates|Website copy' && (await curGroup(fl)) === 'Website copy' && (await curSection(fl, 'Website copy')) === 'Links & prices');
-  await fl.goto(U + '/ops/settings?view=templates'); ck('Floss’s Templates has Student reminders only (the operations tables are directors only)', (await sections(fl, 'Templates')) === 'Student reminders');
+  await fl.goto(U + '/ops/settings?view=templates'); ck('Floss’s Templates has Student reminders and Email link tags only (the operations tables are directors only)', (await sections(fl, 'Templates')) === 'Student reminders|Email link tags');
   await fl.goto(U + '/ops/settings?view=team'); ck('Floss’s Team and roles has the Social sign-offs only', (await sections(fl, 'Team and roles')) === 'Social roles and sign-offs');
   await fl.goto(U + '/ops/settings?t=templates'); ck('Floss asking for a Task templates address does not get the table', !/Task templates/.test(await fl.locator('nav[aria-label$="sections"]').innerText()));
   await fl.goto(U + '/ops/settings?view=connections'); ck('Floss asking for Connections and jobs gets her first group', (await curGroup(fl)) !== 'Connections and jobs');

@@ -6,6 +6,7 @@ import { todayET } from '@/lib/events';
 import { readPlain } from '@/lib/ops/store';
 import { getBroadcast, createBroadcast, updateBroadcast, tagCount, kitConfigured } from '@/lib/kit';
 import { planRows, addPlan, savePlan, revisionsOf, commentsOf, addComment, parse, STATUSES, hashOf } from '@/lib/ops/emailplan';
+import { emailTagFor } from '@/lib/ops/emailtags';
 import { renderBlocks, filterOf, audienceText, etToIso, preSendChecks } from '@/lib/ops/emailrender';
 import { syncPlan, kitHashOf } from '@/lib/ops/emailsync';
 import { emailList, kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
@@ -24,7 +25,7 @@ async function teachersFor(blocks) {
   for (const b of blocks.filter(x => x.type === 'teacher' && x.teacher)) { const t = await teacherFacts(b.teacher).catch(() => null); if (t?.data) out[String(b.teacher).toLowerCase()] = t.data; }
   return out;
 }
-const bodyOf = async v => { const blocks = parse(v.blocks_json, []), ev = await eventOf(v.event_id), teachers = await teachersFor(blocks); return { blocks, ev, html: renderBlocks(blocks, { ev, teachers }), preview: renderBlocks(blocks, { ev, teachers, forPreview: true }) }; };
+const bodyOf = async v => { const blocks = parse(v.blocks_json, []), ev = await eventOf(v.event_id), teachers = await teachersFor(blocks); return { blocks, ev, html: renderBlocks(blocks, { ev, teachers, tag: await emailTagFor(v) }), preview: renderBlocks(blocks, { ev, teachers, forPreview: true }) }; };
 const descOf = (v, ev) => `[${ev ? evId(ev) : 'no event'}] ${v.type || 'email'}${v.step ? ` · ${v.step}` : ''} · ${audienceText(parse(v.audience_json, {}))}${v.note ? ` · ${v.note}` : ''}`;
 
 // Send the copy to Kit as a draft: creates it the first time, updates it after. Never touches send_at, so a scheduled email stays scheduled.

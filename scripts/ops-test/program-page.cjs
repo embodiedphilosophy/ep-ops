@@ -55,7 +55,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   // Circle and Recordings and Library
   await p.goto(PG + '?tab=circle'); await p.waitForSelector('h3:has-text("Circle")', { timeout: 15000 });
   ck('Circle tab shows the Circle panel for this program', await p.locator('h3:has-text("Circle")').count() === 1);
-  await p.goto(PG + '?tab=recordings'); await p.waitForSelector('[aria-label="Replays to post"]');
+  await p.goto(PG + '?tab=recordings'); await p.waitForSelector('[aria-label="Replay problems"]');
   ck('Recordings shows only replays, not the podcast or Tarka lists', await p.locator('[aria-label="CHITHEADS"]').count() === 0 && await p.locator('[aria-label="Tarka"]').count() === 0 && await p.locator('[aria-label="Posted"]').count() === 1);
   await p.goto(PG + '?tab=library'); ck('Library tab loads', await p.locator('section[aria-label="Library listing"]').count() === 1);
 

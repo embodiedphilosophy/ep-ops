@@ -4,6 +4,7 @@ import { Layout, useSide } from './EmailKit';
 import Campaigns from '../social/Campaigns';
 import { AdsChoice, AdsPanel, startValue, centsOf } from '../ads/AdsSwitch';
 import { Pill } from '../ads/Campaigns';
+import { LaunchResults } from './LaunchResults';
 import { adDates, startingBudget } from '@/lib/ops/adsplan';
 
 const API = '/api/ops/email/launches';
@@ -121,6 +122,7 @@ function Board({ id, scope, bare }) {
         <Timeline d={d} />
       </section>
       {d.canAds && <section className="soc-panel" aria-label="Meta ads"><div className="ph"><h2>Meta ads</h2></div><AdsPanel launchId={id} /></section>}
+      <section className="soc-panel" id="results" aria-label="Results"><div className="ph"><h2>Results</h2><span className="sub">What the emails and ads brought in</span></div><LaunchResults id={id} /></section>
       <section className="soc-panel" aria-label="Everything in this launch"><div className="ph"><h2>Everything in it</h2></div>
         {d.lanes.map(([k, label]) => { const its = d.items.filter(i => i.lane === k).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')); return (
           <div key={k}><h3 className="ops-sub">{label} <span>{its.length || ''}</span></h3>{!its.length ? <p className="ops-empty">Nothing yet.</p> : <ul className="em-list">{its.map(i => <li key={i.key} className="em-row"><div className="b"><span className="mono meta">{day(i.date)} · {i.status}</span><br />{i.href ? <a href={i.href}>{i.title}</a> : i.title}</div></li>)}</ul>}</div>); })}
