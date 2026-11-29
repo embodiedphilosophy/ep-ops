@@ -7,9 +7,9 @@ export default function EmailTags() {
   const [s, setS] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
   useEffect(() => { fetch(`${API}?setting=email_tags`).then(r => r.json().then(j => (r.ok ? setS(j) : setErr(j.error || 'Couldn’t read this setting')))).catch(() => setErr('Couldn’t read this setting')); }, []);
   const save = async on => {
-    setBusy(true); setErr(''); setMsg('');
-    try { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set_email_tags', on }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Couldn’t save that'); setS(x => ({ ...x, on })); setMsg(on ? 'Switched on. Emails made or sent to Kit from now on carry the tags.' : 'Switched off. Emails go to Kit exactly as before.'); }
-    catch (e) { setErr(e.message); } finally { setBusy(false); }
+    setBusy(true); setErr(''); setMsg(''); setS(x => ({ ...x, on }));   // the box moves at once; it goes back if the save fails
+    try { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set_email_tags', on }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Couldn’t save that'); setMsg(on ? 'Switched on. Emails made or sent to Kit from now on carry the tags.' : 'Switched off. Emails go to Kit exactly as before.'); }
+    catch (e) { setErr(e.message); setS(x => ({ ...x, on: !on })); } finally { setBusy(false); }
   };
   return (
     <section className="soc-panel" aria-label="Email link tags">

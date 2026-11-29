@@ -58,7 +58,7 @@
 .soc .em-camps { display: flex; flex-direction: column; gap: 16px; margin-top: 16px }
 
 /* Launch results (app/ops/email/LaunchResults.js) */
-.soc .lr { display: grid; gap: 4px; }
+.soc .lr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .soc .lr > * { min-width: 0; }
 .soc .lr-when { margin: 0 0 2px; font-size: 14px; } .soc .lr-fresh { margin: 0 0 8px; }
 .soc .lr-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 10px; }
 .soc .lr-tile { border: 1px solid var(--line, #e4ddcc); border-radius: 6px; background: #fffdf8; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }

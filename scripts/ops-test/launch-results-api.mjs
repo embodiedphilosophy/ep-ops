@@ -38,6 +38,8 @@ async function setup() {
   const head = (await (await fetch(`${MOCK}/v4/spreadsheets/mock-sheet/values/${encodeURIComponent("'Email Plan'!A1:Z1")}`)).json()).values[0], col = String.fromCharCode(65 + head.indexOf('kit_id'));
   const rows = (await (await fetch(`${MOCK}/v4/spreadsheets/mock-sheet/values/${encodeURIComponent("'Email Plan'!A1:A200")}`)).json()).values.map(r => r[0]);
   for (let i = 0; i < 5; i++) await fetch(`${MOCK}/v4/spreadsheets/mock-sheet/values/${encodeURIComponent(`'Email Plan'!${col}${rows.indexOf(E[i]) + 1}`)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [[String(KIT[i])]] }) });
+  // the kit ids above were written straight into the sheet, behind the app's back: any real save (here the harmless "switch stays off") expires the 5-minute cached sheet reads, as it does in real use
+  await post('/api/ops/launch-results', { action: 'set_email_tags', on: false });
   await mockPost('/__launchworld', { broadcasts: [...KIT.map((id, i) => ({ id, subject: `Cyber email ${i}`, description: `Launch ${i}`, published_at: iso(8 - i), r: STATS[i][0], o: STATS[i][1], c: STATS[i][2] })), { id: KIT_X, subject: 'Cyber bonus', description: '[E034] Cyber bonus', published_at: iso(5), r: 800, o: 50, c: 5 }] });
   await mockPost('/__txns', { values: W.sheet(W.sales(E, KIT_X), TODAY) });
   return { id, E };
@@ -82,7 +84,8 @@ if (phase === 'main') {
   await mockPost('/__txns', { values: W.sheet(W.sales(E, KIT_X), TODAY) });
   await fetch(`${MOCK}/__insights?kit=fail`);
   const kf = await get(Q);
-  ck('Kit not answering: the figures from the sheet stay, Kit’s numbers are dashes, and the page says so', kf.status === 200 && kf.j.grand.cents === 151100 && kf.j.emails.rows[0].recipients === null && kf.j.stats_unknown >= 1, `${kf.status} ${kf.j.stats_unknown}`);
+  ck('Kit not answering: the figures from the sheet stay, Kit’s numbers from the last 10 minutes are kept, an email never read shows a dash, and the page says so', kf.status === 200 && kf.j.grand.cents === 151100 && kf.j.emails.rows[0].recipients === 2000 && kf.j.emails.rows.find(r => r.id === E[5]).recipients === null && kf.j.stats_unknown >= 1, `${kf.status} ${kf.j.stats_unknown} ${kf.j.grand?.cents} ${JSON.stringify(kf.j.emails?.rows?.map(r => r.recipients))}`);
+  // (what Kit gave in the last 10 minutes is kept, so a blip in Kit does not blank the page; only an email never read stays a dash)
   await fetch(`${MOCK}/__insights?kit=ok`);
   await mode('failInsights=1');
   const mf = await get(`/api/ops/launch-results?launch=${id}&fresh=1&from=${ago(9)}`);
@@ -109,7 +112,7 @@ if (phase === 'tags') {
   const eps = (off1.match(/href="https:\/\/(?:[a-z0-9-]+\.)?embodiedphilosophy\.com[^"]*"/g) || []).length;
   ck('the email has EP links to tag (the logo, the text link, the button, the hand-tagged one)', eps === 4, String(eps));
   const s1 = await post('/api/ops/launch-results', { action: 'set_email_tags', on: true });
-  ck('on: saved', s1.status === 200 && s1.j.on === true && (await get(SET)).j.on === true);
+  ck('on: saved', s1.status === 200 && s1.j.on === true && (await get(SET)).j.on === true, `${s1.status} ${s1.text.slice(0, 200)}`);
   const p2 = await push(); ck('on: the same email is updated in Kit', p2.status === 200, `${p2.status} ${p2.text.slice(0, 200)}`);
   const on1 = await draft(), tag = `utm_content=${last.toLowerCase()}`;
   ck('on: each EP link without a tag carries all four, once (3 of 3)', (on1.match(new RegExp(tag, 'g')) || []).length === 3 && (on1.match(/utm_source=kit/g) || []).length === 3 && (on1.match(/utm_medium=email/g) || []).length === 3 && (on1.match(/utm_campaign=cyber-week-the-open-library/g) || []).length === 3, on1.slice(0, 300));

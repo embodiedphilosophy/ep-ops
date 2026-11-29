@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canAds, canEditEmail } from '@/lib/ops/nav';
-import { launchResults } from '@/lib/ops/launchresultsdata';
+import { launchResults } from '@/lib/ops/adslaunchresults';
 import { settingOn, setSetting, EMAIL_TAGS } from '@/lib/ops/opssettings';
 import { scrub } from '@/lib/ops/adscustomers';
+import { refreshSite } from '@/lib/ops/refresh';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -36,6 +37,7 @@ export async function POST(req) {
     if (b.action !== 'set_email_tags' || typeof b.on !== 'boolean') return bad('Unknown request');
     if (!canEditEmail(user)) return bad('Only people who edit email can change this', 403);
     await setSetting(EMAIL_TAGS, b.on, user.name || user.email || 'dashboard');
+    refreshSite();   // cached sheet reads expire, so the switch (and anything else read from the sheet) shows the new state at once
     return NextResponse.json({ ok: true, on: b.on });
   } catch (e) { console.error('Launch results setting failed', scrub(e)); return bad(`Couldn’t save that just now (${scrub(e) || 'no reason given'}).`, 502); }
 }
