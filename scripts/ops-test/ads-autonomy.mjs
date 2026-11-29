@@ -228,7 +228,7 @@ await resetLog(); mails.length = 0;
   ck('and it is emailed to both people as [URGENT]', mails.filter(m => /^\[URGENT\] Ads: Automatic changes were paused because too many happened in an hour/.test(m.subject)).length === 2);
   const next = await makeCampaign({}); await sync(); const w1 = await mark(); await R.runMorningRules({ now: at(-3) });
   ck('afterwards a new campaign’s decisions are only recommended (no write) until a director switches the kill switch off', (await mark()) === w1);
-  await AU.setKill({ on: false, who: 'Jacob Test' }); await AU.saveLimits({ step: 'scale_winners', values: { max_changes_hour: 6 }, who: 'Jacob Test' }); await retire(X); await retire(next);
+  await AU.setKill({ on: false, who: 'Jacob Test' }); await AU.saveLimits({ step: 'scale_winners', values: { max_changes_hour: 30 }, who: 'Jacob Test' }); await retire(X); await retire(next);
 }
 
 say('-- the track record: labels against hand-computed outcomes (independent oracle)');
