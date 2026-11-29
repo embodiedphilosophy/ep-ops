@@ -27,7 +27,7 @@ const who = u => u.name || u.email;
 async function follow(c, launch) {
   if (!c || c.status !== 'draft' || !c.dates_follow_launch || !launch) return c;
   const d = adDatesOf(launch);
-  return d.start_date !== c.start_date || d.end_date !== c.end_date ? updateRow('campaigns', c.id, d) : c;
+  return (d.start_date || null) !== (c.start_date || null) || (d.end_date || null) !== (c.end_date || null) ? updateRow('campaigns', c.id, d) : c;   // no date is null in the table, '' from the launch
 }
 const brief = (c, adsets) => ({ id: c.id, name: c.name, goal: c.goal, structure: c.structure, status: c.status, start_date: c.start_date, end_date: c.end_date, daily_cents: campaignTotal(c, adsets || []), launch_id: c.launch_id });
 

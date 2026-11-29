@@ -20,7 +20,7 @@ const setMake = m => fetch(`${SHEETS}/v4/spreadsheets/mock-metrics/values/${enco
 await j('/__reset');
 for (const k of ['META_ADS_TOKEN', 'META_AD_ACCOUNT_ID', 'META_PIXEL_ID', 'META_PAGE_ID', 'META_ADS_LIVE', 'DATABASE_URL', 'POSTGRES_URL']) delete process.env[k];
 process.env.METRICS_SHEET_ID = 'mock-metrics';
-const M = await import('../../lib/ops/meta-ads.js'), S = await import('../../lib/ops/adsstore.js'), SY = await import('../../lib/ops/adssync.js'), R = await import('../../lib/ops/adsrules.js'), V = await import('../../lib/ops/adsview.js'), DG = await import('../../lib/ops/adsdigest.js');
+const M = await import('../../lib/ops/meta-ads.js'), S = await import('../../lib/ops/adsstore.js'), SY = await import('../../lib/ops/adssync.js'), R = await import('../../lib/ops/adsrules.js'), V = await import('../../lib/ops/adsview.js'), DG = await import('../../lib/ops/adsdigest.js'), { esc } = await import('../../lib/ops/email.js');
 const TOKEN = 'ads-test-token-' + crypto.randomBytes(12).toString('hex');
 const gate = on => { if (on) process.env.META_ADS_LIVE = 'live'; else delete process.env.META_ADS_LIVE; };
 const cron = on => { process.env.OPS_LIVE = on ? '1' : '0'; };
@@ -94,12 +94,16 @@ const A = await makeCampaign({}); await SY.runResultsSync(); await setSales(A, {
   ck('raise, raise, hold, turn off, turn off, as before', kinds(ds) === 'raise_budget,raise_budget,hold,turn_off,turn_off', kinds(ds));
   ck('the reason shows both numbers in plain words', /Real sales agree with Meta/.test(b[1].detail) && /for the whole campaign/.test(b[1].detail), b[1].detail);
   ck('and the changes reached the Meta mock (4 writes)', (await mark()) - w0 === 4);
+  const dg = await DG.buildDigest({ run: res, base: 'https://ops.example.test', now: at(-3) }), sec = dg?.sections.find(x => x.id === A.c.id);
+  ck('the daily digest has a short "Real sales" line for this campaign: Meta’s number and the real number, with the count and the money', /^Meta says [\d.]+×; real sales say [\d.]+× \(\d+ real purchases?, \$[\d,.]+, /.test(sec?.real || '') && dg.html.includes('Real sales:') && dg.html.includes(esc(sec.real)), sec?.real);
+  ck('the digest line has no buyer, address or id', !/@|cus_|ch_|txn/i.test(sec?.real || ''));
 }
 
 say('-- no campaign tag on the ad link: Meta’s number only, so nothing is raised, but a turn-off still happens');
 const N = await makeCampaign({ tag: null }); await SY.runResultsSync(); await setSales(N, { kit: 1, tag: 'whatever' });
 {
-  const b = byPos(decisionsOf(await run(N), N.c)), ds = Object.values(b);
+  const rn = await run(N), b = byPos(decisionsOf(rn, N.c)), ds = Object.values(b), sn = (await DG.buildDigest({ run: rn, base: 'https://ops.example.test', now: at(-3) }))?.sections.find(x => x.id === N.c.id);
+  ck('the digest says "Meta’s number only" for the unmatched campaign, with the reason, and gives no real number', /^Meta’s number only: this campaign has no campaign tag on its link/.test(sn?.real || '') && !/real sales say/.test(sn?.real || ''), sn?.real);
   ck('no raise; the two good ad sets hold with the reason; the two bad ones are still turned off by Meta’s number', ds.map(d => d.kind).join() === 'hold,hold,hold,turn_off,turn_off', ds.map(d => d.kind).join());
   ck('it says “Meta’s number only” and why nothing was raised', /Meta’s number only/.test(b[1].detail) && /no campaign tag on its link/.test(b[1].detail) && /nothing was raised/.test(b[1].detail), b[1].detail);
 }
@@ -137,6 +141,8 @@ const UN = await makeCampaign({}); await SY.runResultsSync(); await setSales(UN,
 await insights('kit=fail&circle=fail');
 {
   const res = await run(UN), ds = decisionsOf(res, UN.c), b = byPos(ds);
+  const su = (await DG.buildDigest({ run: res, base: 'https://ops.example.test', now: at(-3) }))?.sections.find(x => x.id === UN.c.id);
+  ck('the digest says the real sales could not be read, and shows nothing invented', /couldn’t be read/.test(su?.real || '') && !/real sales say/.test(su?.real || ''), su?.real);
   ck('the run says neither source could be read', res.real.readable === false && !res.real.kit.ok && !res.real.circle.ok && res.real.kit.note.length > 0);
   ck('no raise; the reason says it couldn’t read the real sales', kinds(ds) === 'hold,hold,hold,turn_off,turn_off' && /couldn’t read your real sales/.test(b[1].detail) && /nothing was raised/.test(b[1].detail), b[1].detail);
 }
