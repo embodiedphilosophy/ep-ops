@@ -102,12 +102,12 @@ ck('needed to cover running costs: 13,776.06; everything: 15,943.09', near(f.bre
 ck('status On track, and the gap is negative (ahead): base 30,654.64 - 15,943.09', f.status.band === 'on_track' && near(f.gap.base.full, 15943.09 - 30654.64) && f.gap.base.operating < 0);
 ck('needed per day is 0 when the month is already covered', f.break_even.per_day_full === 0 && f.break_even.per_day_operating === 0);
 ck('no return is "needed" when nothing is short (gap 0 / 2,200 ads left = 0)', f.ads.return_needed === 0);
-ck('posture: push (covers everything with 15% to spare, and 18 of 30 days gone)', f.posture.state === 'push');
+ck('the old ads posture is gone: the output has no posture field (the revenue floor replaced it)', !('posture' in f) && f.version === 2);
 ck('recurring: Zoom (charged this month), Canva (not yet); Notion seen once and the person are not listed', f.recurring_tech.length === 2 && f.recurring_tech.find(v => /zoom/i.test(v.vendor)).charged_this_month === true && f.recurring_tech.find(v => /canva/i.test(v.vendor)).charged_this_month === false && f.recurring_tech.find(v => /canva/i.test(v.vendor)).usual_amount === 30);
 ck('still to come lists Canva, the ads left, the launch, and the pay', ['vendor', 'ads', 'launch', 'pay'].every(k => f.still_to_come.some(s => s.kind === k)));
 ck('freshness: sales live as of Nov 18, bank list manual as of Nov 12 and not stale', f.freshness[0].as_of === '2026-11-18' && f.freshness[2].as_of === '2026-11-12' && f.freshness[2].kind === 'manual' && !f.freshness[2].stale);
 ck('headline is one plain sentence with the numbers', /^November so far: \$17,350 in, expected to end around \$30,655; costs are about \$16,/.test(f.headline) && /ahead of covering all of them/.test(f.headline), f.headline);
-ck('the output says it is version 1 and never carries a buyer', f.version === 1 && !/marker|cus_|@/i.test(JSON.stringify(f)));
+ck('the output says it is version 2 and never carries a buyer', f.version === 2 && !/marker|cus_|@/i.test(JSON.stringify(f)));
 ck('nobody’s name is anywhere (the person in the bank list)', !/Priya|Raghunathan/.test(JSON.stringify(f)));
 
 // ===== against the oracle, in several worlds
@@ -120,34 +120,23 @@ function against(name, o, args, pay = PAY, tweak = {}) {
 against('the designed month', {}, {});
 { // a payroll of 20,300 puts everything just out of reach but the running costs inside: Watch (needed running 28,532; everything 30,699 > 30,654.64)
   const p = { ...PAY, staff: { ...PAY.staff, accrued: 10150, scheduled: 10150 } }, { f, x } = against('payroll 20,300', {}, { payroll: 20300 }, p);
-  ck('Watch: base covers running costs (28,532) but not everything (30,699)', f.status.band === 'watch' && x.base >= x.op && x.base < x.full && f.posture.state === 'normal', `${f.status.band} ${x.op} ${x.full} ${x.base}`);
+  ck('Watch: base covers running costs (28,532) but not everything (30,699)', f.status.band === 'watch' && x.base >= x.op && x.base < x.full , `${f.status.band} ${x.op} ${x.full} ${x.base}`);
   ck('Watch still has a gap: everything minus expected is positive, running costs negative', f.gap.base.full > 0 && f.gap.base.operating < 0);
 }
 { // a payroll of 25,000: Short
   const p = { ...PAY, staff: { ...PAY.staff, accrued: 12500, scheduled: 12500 } }, { f, x } = against('payroll 25,000', {}, { payroll: 25000 }, p);
-  ck('Short: base (30,654.64) does not cover running costs (33,382)', f.status.band === 'short' && f.posture.state === 'protect' && x.base < x.op);
+  ck('Short: base (30,654.64) does not cover running costs (33,382)', f.status.band === 'short' && x.base < x.op);
   const perDay = (x.full - x.net) / 12;
   ck('required per remaining day = (everything needed - net so far) / 12', near(f.break_even.per_day_full, perDay, 0.011) && near(f.break_even.per_day_operating, (x.op - x.net) / 12, 0.011), `${f.break_even.per_day_full} ${perDay}`);
   const need = Math.round(((x.full - x.base) / 2200) * 100) / 100;
   ck('the return the ads would need = (everything needed - expected) / 2,200 still planned', f.ads.return_needed === need && need > 1 && /rough measure/.test(f.ads.return_note) && /1\.50/.test(f.ads.return_note), `${f.ads.return_needed} ${need}`);
-  ck('the reason says how short', /short/.test(f.status.reason) && f.posture.reasons.length === 1);
+  ck('the reason says how short', /short/.test(f.status.reason));
 }
 // the exact edges of the bands: base equal to the need counts as covered
 { const f2 = compute(world()), base = f2.revenue.projections.base.net;
   const mk = full => { const k = 0.97 / 0.94, p = { ...PAY, staff: { ...PAY.staff, accrued: full / k - 2100 - (13350 - 6000) - 0, scheduled: 0 } }; return compute(world({ payroll: p })); };
   const e = mk(base);
   ck('base exactly equal to everything needed is On track (not Watch)', e.status.band === 'on_track' || near(e.break_even.full, base, 0.05), `${e.break_even.full} ${base}`);
-}
-{ // posture thresholds: push needs 15% over AND half the month; 18/30 = 0.6 passes, day 10 (0.33) does not
-  const ten = compute(world({ today: '2026-11-10' }));
-  ck('push needs the month to be at least half over: on day 10 the same books are "normal"', ten.status.band === 'on_track' && ten.posture.state === 'normal' && /half|not yet/.test(ten.posture.reasons[0]), ten.posture.reasons.join());
-  const fifteen = compute(world({ today: '2026-11-15' }));
-  ck('on day 15 (exactly half) and 15% over, push', fifteen.posture.state === 'push' && fifteen.revenue.projections.base.net >= fifteen.break_even.full * 1.15);
-  // just under 15%: scale payroll so base is 14% over the full need
-  const b = f.revenue.projections.base.net, k = 0.97 / 0.94;
-  const mkRatio = r => { const need = b / r, fixedAll = need / k, st = fixedAll - 2100 - (13350 - 6000); const pay = { ...PAY, staff: { ...PAY.staff, accrued: st / 2, scheduled: st / 2 } }; return compute(world({ payroll: pay })); };
-  const r14 = mkRatio(1.14), r16 = mkRatio(1.16);
-  ck('14% over is only "normal"; 16% over is "push"', r14.posture.state === 'normal' && r16.posture.state === 'push', `${r14.posture.state} ${r16.posture.state}`);
 }
 // the monthly ceiling caps what is still to be spent
 { const { f } = against('ceiling 3,000', {}, { ceiling: 3000 }, PAY, { ceiling: 3000 });
@@ -181,7 +170,7 @@ against('the designed month', {}, {});
 }
 // no ledger data
 { const g = compute(world({ ledger: ledgerFrom([['Date', 'Gross', 'Fees', 'Refunds']]) }));
-  ck('a month with no sales rows: "not enough to say", never protect', g.status.band === 'unknown' && g.posture.state === 'normal' && /no recent sales/.test(g.status.reason) && /Not enough/.test(g.status.label));
+  ck('a month with no sales rows: "not enough to say"', g.status.band === 'unknown' && /no recent sales/.test(g.status.reason) && /Not enough/.test(g.status.label));
   const dead = compute(world({ ledger: { ok: false, lacking: [], byDay: {}, asOf: '' } }));
   ck('a sales tab that could not be read: unknown, a warning, nothing invented', dead.status.band === 'unknown' && dead.revenue.projections.low.net === 0 && dead.warnings.some(w => /Transactions tab/.test(w)) && dead.freshness[0].ok === false);
 }
@@ -191,9 +180,9 @@ against('the designed month', {}, {});
 }
 // the next month, and a past month
 { const n = compute(world({ month: '2027-01' }));
-  ck('next month: nothing earned yet, 31 days to go, no posture, the Budget has no January column so a warning', n.phase === 'future' && n.revenue.net_so_far === 0 && n.days_left === 31 && n.posture === null && n.warnings.some(w => /no column for January/.test(w)));
+  ck('next month: nothing earned yet, 31 days to go, the Budget has no January column so a warning', n.phase === 'future' && n.revenue.net_so_far === 0 && n.days_left === 31 && n.warnings.some(w => /no column for January/.test(w)));
   const o = compute(world({ month: '2026-10' }));
-  ck('a past month: days left 0, projections all equal what happened, no posture', o.phase === 'past' && o.days_left === 0 && near(o.revenue.projections.low.net, o.revenue.net_so_far) && near(o.revenue.projections.base.net, o.revenue.net_so_far) && o.posture === null && near(o.revenue.net_so_far, 48900));
+  ck('a past month: days left 0, projections all equal what happened', o.phase === 'past' && o.days_left === 0 && near(o.revenue.projections.low.net, o.revenue.net_so_far) && near(o.revenue.projections.base.net, o.revenue.net_so_far) && near(o.revenue.net_so_far, 48900));
 }
 // the seasonal factor is held to a range
 { const wild = seasonFrom([['Month', '2024'], ['Oct', 1000], ['Nov', 90000]], MONTH);

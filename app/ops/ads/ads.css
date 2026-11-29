@@ -393,3 +393,4 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-adopt-card summary, .ops-shell .ads-make summary { min-height: 44px; display: flex; align-items: center; cursor: pointer }
 .ops-shell .ads-adopt-rule input { width: 120px }
 .ops-shell .acct-rules { text-decoration: none }
+.ops-shell .ads-floor a { display: inline-flex; align-items: center; min-height: 44px }

@@ -4,6 +4,7 @@ import { todayET } from '@/lib/events';
 import { addMonths, monthName } from '@/lib/ops/forecastmath';
 import Widen from '../ads/Widen';
 import ImportPayments from './ImportPayments';
+import FloorBasis from './FloorBasis';
 import './forecast.css';
 
 const usd = n => (n == null ? '—' : `${n < 0 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`);
@@ -33,6 +34,30 @@ function Chart({ f }) {
     </figure>);
 }
 
+
+// The floor: what the month needs, what subscriptions and launches cover, and what is left for the ads. Information only: it never changes a rule.
+const SRC = { real_sales: 'real sales', meta: 'Meta’s number', mixed: 'real sales where a campaign could be matched, Meta’s number for the rest', none: 'no ad sales yet' };
+function Floor({ fl }) {
+  if (!fl) return <section className="bz-panel" id="floor" aria-label="The floor"><h2 className="ops-sub">The floor</h2><p className="fc-sub">The floor is worked out for the month that is running now, so there is none to show for this month.</p></section>;
+  const sp = fl.spend_needed, p = fl.pace;
+  return (
+    <section className={`bz-panel fc-floor ${fl.status}`} id="floor" aria-label="The floor">
+      <div className="fc-floor-head"><h2 className="ops-sub">The floor</h2><span className={`fc-chip fc-st-${fl.status}`}>{fl.label}</span></div>
+      <p className="fc-head">{fl.headline}</p>
+      <div className="fc-scroll"><table className="fc-table"><thead><tr><th>The month’s floor</th><th className="n">Amount</th><th>What it is</th></tr></thead><tbody>
+        <tr><th scope="row">Needed ({fl.basis === 'bare' ? 'bare minimum' : 'target'})</th><td className="n">{usd(fl.needed.used)}</td><td>Revenue after refunds the month must bring in. Bare minimum {usd(fl.needed.bare)} (running costs); target {usd(fl.needed.target)} (everything, loan, tax and owner draw too).</td></tr>
+        <tr><th scope="row">Covered by subscriptions (MRR)</th><td className="n">{usd(fl.mrr.amount)}</td><td>{fl.mrr.note}</td></tr>
+        <tr><th scope="row">Covered by launches</th><td className="n">{usd(fl.launch.total)}</td><td>{fl.launch.lines.length ? `${usd(fl.launch.actual_so_far)} of email sales already in, plus ${usd(fl.launch.expected)} still expected (a launch whose ads haven’t begun counts at half its plan). Ad sales of a launch are counted under the ads.` : 'No launch is planned for this month in the Budget.'}</td></tr>
+        <tr className="fc-total"><th scope="row">The ads must bring</th><td className="n">{fl.ads_must_bring == null ? '—' : usd(fl.ads_must_bring)}</td><td>{fl.ads_must_bring == null ? 'Can’t be worked out yet.' : `To cover the month, about ${usd(fl.ads_must_bring)} still has to come from ad performance.`}</td></tr>
+        <tr><th scope="row">Brought so far</th><td className="n">{fl.brought_so_far == null ? '—' : usd(fl.brought_so_far)}</td><td>Ad revenue this month so far, from {SRC[fl.source] || 'Meta’s number'}. One campaign never uses both.</td></tr>
+        {p && <tr><th scope="row">Pace</th><td className="n">{usd(p.projected_by_month_end)}</td><td>{p.verdict} The ads brought about {usd(p.daily_rate)} a day over the last 7 days{p.daily_needed != null ? `; about ${usd(p.daily_needed)} a day is needed for the ${p.days_left} day${p.days_left === 1 ? '' : 's'} left` : ''}.</td></tr>}
+        {sp && <tr><th scope="row">Spend needed at today’s return</th><td className="n">{sp.closes === false ? '—' : usd(sp.amount)}</td><td>{sp.message}{sp.return_used != null ? ` Return used: ${sp.return_used}× (${fl.return_source || 'last 7 days'}).` : ''}</td></tr>}
+      </tbody></table></div>
+      <FloorBasis basis={fl.basis} />
+      <ul className="fc-caveats">{fl.caveats.map(c => <li key={c}>{c}</li>)}{(fl.notes || []).map(c => <li key={c}>{c}</li>)}</ul>
+    </section>);
+}
+
 // Business › Forecast (directors): does this month cover its costs? Read only; totals only.
 export default async function ForecastView({ searchParams }) {
   const user = await opsUser(u => !!u?.director);
@@ -49,8 +74,8 @@ export default async function ForecastView({ searchParams }) {
       <p className="fc-head">{f.headline}</p>
       <p className="fc-sub">{f.status.reason}</p>
       {f.days_left > 0 && B.per_day_full != null && <p className="fc-sub">{f.days_left} day{f.days_left === 1 ? '' : 's'} left: about {usd(B.per_day_operating)} a day covers the running costs, {usd(B.per_day_full)} a day covers everything.</p>}
-      {f.posture && <p className="fc-sub"><b>For the ads:</b> {({ protect: 'protect', normal: 'carry on as normal', push: 'room to widen' })[f.posture.state]}. {f.posture.reasons.join(' ')}</p>}
     </section>
+    <Floor fl={f.floor} />
     {f.warnings.length > 0 && <section className="fc-warn" aria-label="Things to know"><ul>{f.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
     <section className="bz-panel" aria-label="Money in and out"><h2 className="ops-sub">{monthName(f.month)} in one picture</h2><Chart f={f} />
       <p className="fc-sub">Revenue here is sales minus refunds, so refunds are not counted again as a cost. Projections, not promises.</p></section>

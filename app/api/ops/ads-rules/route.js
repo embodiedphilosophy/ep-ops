@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
 import { runMorningRules } from '@/lib/ops/adsrules';
-import { getForecastRules, shapeOf } from '@/lib/ops/forecastrules';
-import { currentPosture } from '@/lib/ops/forecast';
 import { runResultsSync } from '@/lib/ops/adssync';
 import { buildDigest, adsRecipients } from '@/lib/ops/adsdigest';
 import { loadTeam } from '@/lib/calendar';
@@ -13,6 +11,10 @@ import { layout } from '@/lib/ops/email';
 import { runOutage } from '@/lib/ops/adsoutage';
 import { dbProbe } from '@/lib/ops/adsdb';
 import { announce, evaluateTrackRecord } from '@/lib/ops/adsautonomy';
+import { forecastFor } from '@/lib/ops/forecast';
+import { loadOpportunities } from '@/lib/ops/forecastopps';
+import { adsViewOf, floorAlert } from '@/lib/ops/floormath';
+import { nyDate } from '@/lib/ops/adssync';
 
 // Every morning (vercel.json cron): the automatic rules, then the daily ad digest. Judges each running campaign whose rules a person switched on, ad set by ad set, on
 // the last 72 hours; records every decision; and changes Meta ONLY when all three locks are open (jobs live here, META_ADS_LIVE=live, and Make's Ad Agent OFF).
@@ -24,6 +26,17 @@ import { announce, evaluateTrackRecord } from '@/lib/ops/adsautonomy';
 // By hand: /api/ops/ads-rules?key=CRON_SECRET
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
+
+async function floorNote({ now, preview, team, base }) {
+  try {
+    const today = nyDate(now), f = await forecastFor(today.slice(0, 7), { today });
+    const view = f.ok ? adsViewOf(f.floor) : null;
+    if (!view) return null;
+    const widen = view.status === 'behind' ? (await loadOpportunities(now).catch(() => [])).slice(0, 3) : [];
+    const a = floorAlert(view, widen, today), sent = a ? await announce([a], { now, preview, team, base }) : [];
+    return { view, widen, alerted: sent.length > 0 };
+  } catch (e) { console.error('ads-rules floor', String(e.message || e).slice(0, 120)); return null; }
+}
 
 export async function GET(req) {
   const url = new URL(req.url), secret = process.env.CRON_SECRET;
@@ -40,13 +53,15 @@ export async function GET(req) {
       return NextResponse.json(await runOutage({ now, reason: probe.reason, short: probe.short, team, base, preview, send: !preview && (fromCron || url.searchParams.get('outage') === 'send'), due: true }));
     }
     const sync = preview ? null : await runResultsSync({ now, adoptedMs: 40000 });   // fresh numbers first
-    const setting = await getForecastRules(), shape = shapeOf(setting, setting.on ? await currentPosture() : null);   // the month forecast only matters when a director switched it on
-    const run = await runMorningRules({ now, preview, shape });
+    const run = await runMorningRules({ now, preview });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);
     // Autonomy (lib/ops/adsautonomy.js): tell people about what the steps really did or held back, and look at what happened three days after earlier decisions (the track record)
     const auto = { alerts: (await announce(run.autonomy?.alerts || [], { now, preview, team, base }).catch(e => (console.error('ads-rules autonomy alerts', String(e.message || e).slice(0, 120)), []))).length,
       track: preview ? null : await evaluateTrackRecord({ now }).catch(e => (console.error('ads-rules track record', String(e.message || e).slice(0, 120)), null)) };
-    const d = run.note ? null : await buildDigest({ run, base, now });
+    // The revenue floor (lib/ops/floormath.js): where the month stands against what the ads must bring. Information only: it changes no rule and no budget. When the month is behind, the digest and one
+    // Important alert a day (quiet hours respected) say so and list the strongest Room to widen offers.
+    const floor = await floorNote({ now, preview, team, base });
+    const d = run.note && floor?.view?.status !== 'behind' ? null : await buildDigest({ run, base, now, floor });
     // The ad safety net rides along: this daily job checks the hourly watchdog is alive (alerts if it has gone quiet) and puts any routine safety notes in the digest
     const heartbeat = await runHeartbeat({ now, preview, team, base }).catch(() => ({ error: 'The safety net check could not run' }));
     const routine = await routineAlerts().catch(() => []), extra = routineHtml(routine, base);
@@ -58,6 +73,6 @@ export async function GET(req) {
       try { for (const email of to) await sendEmail({ to: email, subject: mail.subject, html: mail.html }); digest.sent = true; }
       catch (e) { digest.error = 'The digest could not be sent just now'; console.error('ads digest', e.message); }
     }
-    return NextResponse.json({ ...run, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
+    return NextResponse.json({ ...run, floor: floor && { status: floor.view.status, alerted: floor.alerted }, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
   } catch (e) { console.error('ads-rules', e.message); return NextResponse.json({ error: 'The morning rules could not run just now' }, { status: 500 }); }
 }

@@ -7,7 +7,6 @@ import { hasToken, adsMode, managerUrl } from '@/lib/ops/meta-ads';
 import { twilioStatus } from '@/lib/ops/twilio';
 import { getConfig, saveConfig, ceilingsSet, CONFIG_FIELDS, loadPeopleSettings, resolvePeople, peopleView, saveRecipient, pageAlerts, acknowledge, sendTestAlert, makeDeps } from '@/lib/ops/alerts';
 import { dbProbe } from '@/lib/ops/adsdb';
-import { getForecastRules, saveForecastRules } from '@/lib/ops/forecastrules';
 import { getWatchState, heartbeatView, runWatch } from '@/lib/ops/adswatch';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +31,7 @@ export async function GET(req) {
     const cfg = await getConfig(), team = await loadTeam().catch(() => []), tw = twilioStatus();
     if (q.get('settings')) {
       if (!user.director) return bad('Settings are for directors', 403);
-      return NextResponse.json({ config: cfg, fields: fieldsOut(), people: peopleView(resolvePeople(team, await loadPeopleSettings(), cfg), user.email), twilio: { label: tw.label, note: tw.note, sms: tw.sms, whatsapp: tw.whatsapp }, me: user.email, forecast_rules: await getForecastRules() });
+      return NextResponse.json({ config: cfg, fields: fieldsOut(), people: peopleView(resolvePeople(team, await loadPeopleSettings(), cfg), user.email), twilio: { label: tw.label, note: tw.note, sms: tw.sms, whatsapp: tw.whatsapp }, me: user.email });
     }
     const state = await getWatchState().catch(() => null), accountSet = adsMode() !== 'not_connected' || !hasToken();
     const alerts = await pageAlerts().catch(() => ({ open: [], recent: [], error: true }));
@@ -67,11 +66,6 @@ export async function POST(req) {
       const no = director(); if (no) return no;
       const r = await saveConfig(b.values, me, logSettingChange);
       return NextResponse.json({ ok: true, config: r, changed: r.changed });
-    }
-    if (b.action === 'saveForecastRules') {
-      const no = director(); if (no) return no;
-      const r = await saveForecastRules({ on: b.on, ...(b.min_return !== undefined && b.min_return !== '' ? { min_return: b.min_return } : {}) }, me, logSettingChange);
-      return NextResponse.json({ ok: true, forecast_rules: { on: r.on, min_return: r.min_return }, changed: r.changed });
     }
     if (b.action === 'saveRecipient') {
       const no = director(); if (no) return no;

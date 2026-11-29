@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Adoption from './AdoptionPanel';
 import MakePanel from './MakePanel';
+import FloorLine from './FloorLine';
 
 const API = '/api/ops/ads-autonomy';
 const STATES = [['off', 'Off'], ['recommend', 'Recommend only'], ['on', 'On']];
@@ -69,6 +70,7 @@ export default function Autonomy() {
   return (
     <div className="ads ads-autonomy">
       {msg && <p className="hint" role="status">{msg}</p>}{err && <p className="hint err" role="alert">{err}</p>}
+      <FloorLine director={d.can_edit} />
       <section className="ads-panel" aria-label="The three locks">
         <div className="ph"><h2>The three locks</h2><span className={`ads-pill ${d.locks_open ? 'good' : 'warn'}`}>{d.locks_open ? 'All three open' : 'At least one closed'}</span></div>
         <p className="sub">A step set to On changes Meta only while all three locks are open. With any one closed, Ops still works out and writes down what it would do, and changes nothing.</p>
