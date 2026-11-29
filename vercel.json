@@ -63,6 +63,10 @@
     {
       "path": "/api/ops/ads-research",
       "schedule": "35 11 * * 1"
+    },
+    {
+      "path": "/api/ops/forecast-sheet",
+      "schedule": "12 11 * * *"
     }
   ]
 }

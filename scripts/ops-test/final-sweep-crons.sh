@@ -13,7 +13,8 @@ WRITES='^(WROTE|ADDED|APPENDED|COPIED|RENAMED|CIRCLE WRITE|CIRCLE DATA|DRIVE|GIT
 writes() { grep -cE "$WRITES" $LOG; }
 t "the app is running with the jobs paused (OPS_LIVE is not 1)" "${OPS_LIVE:-unset}" "0"
 PATHS=$(python3 -c "import json; print(' '.join(c['path'] for c in json.load(open('vercel.json'))['crons']))")
-t "vercel.json lists the sixteen crons" "$(echo $PATHS | wc -w | tr -d ' ')" "16"
+t "vercel.json lists the seventeen crons" "$(echo $PATHS | wc -w | tr -d ' ')" "17"
+t "the daily forecast tab job runs at 11:12 UTC, inside the Ads cluster (no extra database wake-up)" "$(python3 -c "import json; print({x['path'].split('/')[-1]: x['schedule'] for x in json.load(open('vercel.json'))['crons']}['forecast-sheet'])")" "12 11 * * *"
 t "the three hourly Ads jobs are clustered so the database wakes once an hour, results sync first (:10), then the safety net (:11), then the history (:12)" "$(python3 -c "import json; c={x['path'].split('/')[-1]: x['schedule'] for x in json.load(open('vercel.json'))['crons']}; print((c['ads-sync'], c['ads-watch'], c['ads-history']))")" "('10 * * * *', '11 * * * *', '12 * * * *')"
 BASE=$(writes)
 echo "-- each cron, the way Vercel Cron calls it"
@@ -29,7 +30,7 @@ echo "-- the dry-run and preview modes that exist (they work with the jobs pause
 # The mock's sheet starts without some tabs (Reminder Rules, Email Plan, Change Log): the first read of any of them sets the tab up, as every page does. So
 # run the modes once, require that all they did was that set-up, then run them again: the second round must write nothing at all.
 D=$(date -u -d "$(( (7 - $(date -u +%w)) % 7 - 14 )) days" +%F)   # a Sunday whose Weekly Scaffolding row is an unsent Draft in the mock
-MODES=("/api/zoom/sync?dry=1" "/api/ops/auto?dry=1" "/api/ops/reminders?dry=1" "/api/ops/mentee-digest?dry=1" "/api/ops/social-sync?dry=1" "/api/scaffolding?dry=1&date=$D" "/api/scaffolding?preview=1&date=$D" "/api/ops/daily?preview=21" "/api/ops/daily?digest=preview" "/api/ops/ads-sync?dry=1" "/api/ops/ads-customers-sync?dry=1" "/api/ops/ads-rules?dry=1" "/api/ops/ads-audiences?dry=1" "/api/ops/ads-watch?dry=1" "/api/ops/ads-insights?dry=1" "/api/ops/ads-history?dry=1" "/api/ops/ads-research?dry=1")
+MODES=("/api/ops/forecast-sheet?dry=1" "/api/zoom/sync?dry=1" "/api/ops/auto?dry=1" "/api/ops/reminders?dry=1" "/api/ops/mentee-digest?dry=1" "/api/ops/social-sync?dry=1" "/api/scaffolding?dry=1&date=$D" "/api/scaffolding?preview=1&date=$D" "/api/ops/daily?preview=21" "/api/ops/daily?digest=preview" "/api/ops/ads-sync?dry=1" "/api/ops/ads-customers-sync?dry=1" "/api/ops/ads-rules?dry=1" "/api/ops/ads-audiences?dry=1" "/api/ops/ads-watch?dry=1" "/api/ops/ads-insights?dry=1" "/api/ops/ads-history?dry=1" "/api/ops/ads-research?dry=1")
 SETUP="^(ADDED (TAB|COLUMNS)|WROTE '[^']*'!A1:|APPENDED Change Log .*(new tab|new column))"
 round() { for u in "${MODES[@]}"; do code=$(curl -s -o /dev/null -w '%{http_code}' -H "$AUTH" "$B$u"); t "$u answers 200" "$code" "200"; done; }
 round

@@ -77,7 +77,7 @@ const EMPTY = process.argv[2] === 'empty';
   ck('“Create a program from this idea” opens Add a program with the title filled in; nothing is saved until the person saves it', prefill === idea.title && /idea=/.test(p.url()) && p.posts.length === 0 && /New program/.test(await text()), `${prefill} / ${idea.title}`);
   console.log('-- Business, Settings, Rebecka');
   await p.goto(U + '/ops/business'); await p.waitForSelector('nav[aria-label="business views"]');
-  ck('Business shows Finance and Payroll only', (await p.locator('nav[aria-label="business views"] a').allInnerTexts()).join() === 'Finance,Payroll');
+  ck('Business shows Finance, Forecast and Payroll only', (await p.locator('nav[aria-label="business views"] a').allInnerTexts()).join() === 'Finance,Forecast,Payroll');
   await p.goto(U + '/ops/business?view=audience&f=365'); await p.waitForURL(/\/ops\/ads/);
   ck('the old Business address lands on the funnel in Ads with its period', /view=insights/.test(p.url()) && /f=365/.test(p.url()) && (await p.locator('nav[aria-label="Funnel period"] a[aria-current=page]').innerText()) === 'Year');
   await p.goto(U + '/ops/settings?view=connections'); await p.waitForSelector('[aria-label="Scheduled jobs"]');

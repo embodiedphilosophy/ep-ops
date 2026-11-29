@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { runMorningRules } from '@/lib/ops/adsrules';
+import { getForecastRules, shapeOf } from '@/lib/ops/forecastrules';
+import { currentPosture } from '@/lib/ops/forecast';
 import { runResultsSync } from '@/lib/ops/adssync';
 import { buildDigest, adsRecipients } from '@/lib/ops/adsdigest';
 import { loadTeam } from '@/lib/calendar';
@@ -37,7 +39,8 @@ export async function GET(req) {
       return NextResponse.json(await runOutage({ now, reason: probe.reason, short: probe.short, team, base, preview, send: !preview && (fromCron || url.searchParams.get('outage') === 'send'), due: true }));
     }
     const sync = preview ? null : await runResultsSync({ now });   // fresh numbers first
-    const run = await runMorningRules({ now, preview });
+    const setting = await getForecastRules(), shape = shapeOf(setting, setting.on ? await currentPosture() : null);   // the month forecast only matters when a director switched it on
+    const run = await runMorningRules({ now, preview, shape });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);
     const d = run.note ? null : await buildDigest({ run, base, now });
     // The ad safety net rides along: this daily job checks the hourly watchdog is alive (alerts if it has gone quiet) and puts any routine safety notes in the digest

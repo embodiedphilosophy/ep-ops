@@ -34,6 +34,18 @@ function Person({ p, reload }) {
     </li>);
 }
 
+function ForecastRules({ d, reload }) {
+  const [on, setOn] = useState(!!d?.on), [min, setMin] = useState(String(d?.min_return ?? 2)), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const save = async () => { setBusy(true); setErr(''); setMsg(''); try { const j = await post({ action: 'saveForecastRules', on, min_return: min }); setMsg(j.changed.length ? 'Saved.' : 'Nothing changed.'); await reload(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  return (
+    <div className="ads-facts">
+      <label className="ads-check-in"><input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} aria-label="Let the month forecast shape the morning rules" /> Let the month forecast shape the morning rules</label>
+      <label><span>Raise only above (return, times the money spent)</span><input type="number" step="0.1" min="1" max="20" inputMode="decimal" value={min} onChange={e => setMin(e.target.value)} aria-label="Raise only above" /></label>
+      <div className="soc-act"><button className="soc-btn primary" type="button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></div>
+      {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
+    </div>);
+}
+
 export default function SafetySettings() {
   const [d, setD] = useState(null), [vals, setVals] = useState({}), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [test, setTest] = useState(null);
   const load = () => fetch(`${API}?settings=1`).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error); if (j.db === false) throw new Error(`The dashboard’s database can’t be used right now, so these settings can’t be shown${j.dbReason ? ` (${j.dbReason})` : ''}.`); setD(j); setVals(Object.fromEntries(Object.entries(j.fields).map(([k, f]) => [k, shown(f, j.config[k])]))); })).catch(e => setErr(e.message || 'Couldn’t read the settings'));
@@ -62,6 +74,11 @@ export default function SafetySettings() {
             </fieldset>))}
           <div className="soc-act"><button className="soc-btn primary" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save'}</button></div>
         </form>
+      </section>
+      <section className="ads-panel" aria-label="Month forecast and the morning rules">
+        <div className="ph"><h2>Month forecast and the morning rules</h2></div>
+        <p className="sub">Off to begin with. When it is on and the month is short of covering its running costs (see Business › Forecast), the morning rules raise no budget unless an ad set is returning at least the number below. Turning ads off and everything else stays as it is, and the safety locks still decide whether anything reaches Meta. The daily digest says when this held a raise back.</p>
+        <ForecastRules d={d.forecast_rules} reload={load} />
       </section>
       <section className="ads-panel" aria-label="Who is told">
         <div className="ph"><h2>Who is told, and how</h2></div>

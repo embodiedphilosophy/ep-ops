@@ -71,7 +71,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
     t(`${u} redirects once to ${to}`, res.status === 307 && g && g.pathname === to && loc.includes(q), `${res.status} ${loc}`);
     if (g) { for (const [k, v] of new URLSearchParams(u.split('?')[1] || '')) t(`${u} keeps ?${k}=`, g.searchParams.get(k) === v, loc); const fin = await get(g.pathname + g.search); t(`${u} lands on a page that loads`, fin.status === 200, String(fin.status)); }
   }
-  for (const v of ['', '?view=finance', '?view=finance&m=2026-10', '?view=payroll', '?view=payroll&month=2026-10']) { const r = await get('/ops/business' + v); t(`/ops/business${v} loads`, r.status === 200, String(r.status)); }
+  for (const v of ['', '?view=finance', '?view=finance&m=2026-10', '?view=forecast', '?view=payroll', '?view=payroll&month=2026-10']) { const r = await get('/ops/business' + v); t(`/ops/business${v} loads`, r.status === 200, String(r.status)); }
   for (const [u, want] of [['/ops/business?view=audience', {}], ['/ops/business?view=audience&f=365', { f: '365' }]]) {   // the funnel's old Business address: the view name changes (audience → insights), everything else is kept
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to Ads › Audience insights`, res.status === 307 && g && g.pathname === '/ops/ads' && g.searchParams.get('view') === 'insights' && Object.entries(want).every(([k, v]) => g.searchParams.get(k) === v), `${res.status} ${loc}`);

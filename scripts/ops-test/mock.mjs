@@ -363,6 +363,7 @@ const ledgerCircle = (x, i) => ({ id: x.id || 30000 + i, status: x.status || 'pa
 // (the test builds every row, so it can shuffle columns or drop a heading); status 403 makes every read of it a refusal; GET /__txns?reset=1 removes the tab again; GET /__txns says how many reads it has had and what range each asked for.
 // The fake buyers carry MARKER addresses (*.marker@example.invalid) and a Stripe customer id and notes, none of which may ever be kept.
 const txns = { delayMs: 0, status: 0, reads: [] };
+const tabsOriginal = {};   // what /__tabs replaced, so GET /__tabs?reset=1 can put it back
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const circleData = {
   spaces: [
@@ -442,6 +443,13 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST') { const b = await body(req); tabs.Transactions = (b.values || []).map(r => [...r]); txns.delayMs = Number(b.delayMs) || 0; txns.status = Number(b.status) || 0; txns.reads = []; }
       if (url.searchParams.get('reset')) { tabs.Transactions = undefined; txns.delayMs = 0; txns.status = 0; txns.reads = []; }
       return send(res, 200, { set: !!tabs.Transactions, rows: tabs.Transactions?.length || 0, reads: txns.reads });
+    }
+    // Any tab of the books, set by a test: POST /__tabs { tabs: { 'Budget': [[row], ...], 'Expenses': null (removes it) } }; GET /__tabs?reset=1 puts back what the mock started with.
+    // (Forecast tests: Budget, Expenses, Ad Spend, Prior Years 2022-2025, Transactions, Payroll People. The tab's own rows are the test's; the mock only serves them.)
+    if (p === '/__tabs') {
+      if (req.method === 'POST') { const b = await body(req); for (const [name, rows] of Object.entries(b.tabs || {})) { if (!(name in tabsOriginal)) tabsOriginal[name] = tabs[name]; tabs[name] = rows ? rows.map(r => [...r]) : undefined; delete grid[name]; delete cgrid[name]; } }
+      if (url.searchParams.get('reset')) { for (const [name, rows] of Object.entries(tabsOriginal)) { tabs[name] = rows; delete grid[name]; delete cgrid[name]; delete tabsOriginal[name]; } }
+      return send(res, 200, { changed: Object.keys(tabsOriginal) });
     }
     if (p === '/__ledger') {
       if (req.method === 'POST') { const b = await body(req); ledger.kit = (b.kit || []).map(ledgerKit); ledger.circle = (b.circle || []).map(ledgerCircle); ledger.pageSize = Number(b.pageSize) || 0; ledger.delayMs = Number(b.delayMs) || 0; ledger.circleMissing = !!b.circleMissing; ledger.requests = { kit: 0, circle: 0 }; }
