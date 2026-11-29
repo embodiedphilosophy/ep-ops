@@ -46,5 +46,12 @@ ck('the ceiling test needs EVERY running ad set at it: one below it keeps the of
 ck('a ceiling set on the campaign’s rules counts too', !run({ rules: rules.map(r => (r.campaign_id === 'c2' ? { ...r, ceiling_cents: 6000 } : r)), adsets: adsets.map(a => (a.id === 's2' ? { ...a, budget_ceiling_cents: 0 } : a)) }).some(x => x.campaign_id === 'c2'));
 ck('the list is capped (5 audiences by default)', run({ audiences: [...audiences, ...['G', 'H', 'I', 'J', 'K'].map(i => aud(i, `New ${i}`, 'Not tested'))] })[0].candidates.length === 5);
 ck('no person or address is anywhere in what it returns', !/@|marker/i.test(JSON.stringify(out)));
+{ // the order is by the strength of the evidence (purchases), not by the return alone; the floor sits beside the list (lib/ops/floormath.js)
+  const strong = run({ adsets: adsets.map(a => (a.id === 's2' ? { ...a, budget_ceiling_cents: 0 } : a)), results: [...results.filter(r => r.campaign_id !== 'c2'), ...days('c2', 40000, 64000, 25)], real: { ...real, campaigns: { ...real.campaigns, c2: att(1.6, 1.6) } } });
+  ck('more purchases come first even at a lower return: At ceiling (25 purchases, 1.6×) before Kali winter (12 purchases, 2×)', strong.map(x => x.campaign_id).join() === 'c2,c1', JSON.stringify(strong.map(x => [x.campaign_id, x.purchases, x.adjusted_return])));
+  ck('each says how strong its evidence is in a word: 25 purchases is Strong, 12 is Good (the checks need 5)', strong[0].strength === 'Strong' && strong[1].strength === 'Good' && /^Strong evidence\./.test(strong[0].evidence));
+  const tie = run({ adsets: adsets.map(a => (a.id === 's2' ? { ...a, budget_ceiling_cents: 0 } : a)), results: [...results.filter(r => r.campaign_id !== 'c2'), ...days('c2', 40000, 80000, 12)], real: { ...real, campaigns: { ...real.campaigns, c2: att(2, 2) } } });
+  ck('the same purchases and the same return: by name (At ceiling, then Kali winter)', tie.map(x => x.campaign_id).join() === 'c2,c1');
+}
 console.log(`forecast-widen: ${good} ok, ${bad} FAIL`);
 process.exit(bad ? 1 : 0);

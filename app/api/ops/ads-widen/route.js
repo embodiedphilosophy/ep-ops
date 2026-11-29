@@ -3,6 +3,8 @@ import { currentUser } from '@/lib/ops/auth';
 import { canAds } from '@/lib/ops/nav';
 import { dbReason } from '@/lib/ops/adsdb';
 import { loadOpportunities, draftWiderTest } from '@/lib/ops/forecastopps';
+import { currentFloor } from '@/lib/ops/forecast';
+import { adsViewOf } from '@/lib/ops/floormath';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -13,7 +15,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 export async function GET() {
   const user = await currentUser();
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);
-  try { return NextResponse.json({ opportunities: await loadOpportunities() }); }
+  try { const [opportunities, floor] = await Promise.all([loadOpportunities(), currentFloor()]); return NextResponse.json({ opportunities, floor: adsViewOf(floor) }); }   // the floor beside the list: the ads' side only, never a cost or pay figure
   catch (e) { console.error('Ads widen read failed', dbReason(e)); return bad(`Couldn’t read the campaigns: ${dbReason(e)}.`, 502); }
 }
 export async function POST(req) {

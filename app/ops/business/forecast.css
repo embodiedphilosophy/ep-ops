@@ -38,3 +38,13 @@
 .ops-shell .fc-file { display: flex; align-items: center; min-height: 44px; margin: 8px 0; gap: 10px; flex-wrap: wrap }
 .ops-shell .fc-file input { min-height: 44px; max-width: 100% }
 .ops-shell .fc-sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block }
+.ops-shell .fc-floor { border-left: 6px solid var(--pine) }
+.ops-shell .fc-floor.behind { border-left-color: #b8861a }
+.ops-shell .fc-floor.not_enough_data { border-left-color: var(--soft) }
+.ops-shell .fc-floor-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.ops-shell .fc-floor-head .ops-sub { margin: 0 }
+.ops-shell .fc-st-behind { background: #f4e3c4 }
+.ops-shell .fc-st-ahead, .ops-shell .fc-st-on_pace { background: #dfe9dc }
+.ops-shell .fc-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0 }
+.ops-shell .fc-pick { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line, #e6e0d2); background: var(--panel); font: inherit; font-size: 14px; cursor: pointer }
+.ops-shell .fc-pick.on { background: var(--pine); color: #fff; border-color: var(--pine) }

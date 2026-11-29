@@ -1,8 +1,8 @@
 // Business › Forecast at API and page level (needs the app on :3100 started by forecast.sh). Modes:  main (the forecast key is set)  nokey (no FORECAST_API_KEY: only directors).
 // The books are built by the test, relative to today (New York), on the mock Google Sheets (:4555): Transactions (a sale of $400 a day for 40 days, fees 3%, refunds on every fifth day), Ad Spend ($50 a day),
 // Budget, Expenses, Prior Years, and two salaried people in Payroll People. An independent oracle (written below from the specs, using none of the app's code) works out every figure from the same rows.
-// Covers: roles and the API key (and failing closed), the schema (version 1), the figures against the oracle, a stale bank list, payroll that can't be worked out, no Budget tab, a month with no sales,
-// the sheet down, privacy (markers for names, addresses, individual pay), the settings switch and the morning rules, "Room to widen" gating, the daily sheet job (dry run, then live with the Change Log), and the nav.
+// Covers: roles and the API key (and failing closed), the schema (version 2), the figures against the oracle, a stale bank list, payroll that can't be worked out, no Budget tab, a month with no sales,
+// the sheet down, privacy (markers for names, addresses, individual pay), the old shaping setting being gone, "Room to widen" gating, the daily sheet job (dry run, then live with the Change Log), and the nav.
 // Nothing real is contacted: the Meta mock must see no write from any of it.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,9 +85,8 @@ function oracle({ payroll, month = M, stale = false }) {
   const costs = { payroll: pr, faculty: fa, software: bank(/Software/, 'software', toCome + canvaToCome), facility: bank(/Facility/, 'facility'), professional: bank(/Professional/, 'professional'), other: bank(/Other/, 'other'), ads: spent + remaining };
   const fixed = Object.values(costs).reduce((a, b) => a + b, 0), below = bank(/Loan/, 'loan') + bank(/Tax/, 'taxes') + bank(/Owner/, 'owner'), k = 1 / (1 - phi);
   const op = fixed * k, full = (fixed + below) * k, band = base >= full ? 'on_track' : base >= op ? 'watch' : 'short';
-  const posture = month !== M ? null : band === 'short' ? 'protect' : band === 'on_track' && base >= full * 1.15 && dom / dim >= 0.5 ? 'push' : 'normal';
   const ret = remaining > 0 ? Math.round((Math.max(0, full - base) / remaining) * 100) / 100 : null;
-  return { gross, refunds, net, pace, low, base, high, costs, fixed, below, op, full, band, posture, left, perDay: left > 0 ? Math.max(0, full - net) / left : null, ret, remaining, spent, season, phi };
+  return { gross, refunds, net, pace, low, base, high, costs, fixed, below, op, full, band, left, perDay: left > 0 ? Math.max(0, full - net) / left : null, ret, remaining, spent, season, phi };
 }
 // pay as the existing Payroll page says it (an independent source for the two pay lines)
 async function payrollOf(month) {
@@ -127,7 +126,7 @@ async function payrollOf(month) {
     ck('a malformed header changes nothing', (await get('/api/ops/forecast', null, { Authorization: 'Basic abc' })).status === 401);
   } else {
     ck('no sign-in and no key: 401', (await get('/api/ops/forecast', null)).status === 401);
-    ck('a wrong key: 401; the right key: 200 and version 1', (await get('/api/ops/forecast', null, { Authorization: 'Bearer wrong-key' })).status === 401 && (await get('/api/ops/forecast', null, { Authorization: `Bearer ${KEY}` })).j?.version === 1);
+    ck('a wrong key: 401; the right key: 200 and version 2', (await get('/api/ops/forecast', null, { Authorization: 'Bearer wrong-key' })).status === 401 && (await get('/api/ops/forecast', null, { Authorization: `Bearer ${KEY}` })).j?.version === 2);
     ck('a key of the wrong length or the same prefix is refused', (await get('/api/ops/forecast', null, { Authorization: `Bearer ${KEY}x` })).status === 401 && (await get('/api/ops/forecast', null, { Authorization: `Bearer ${KEY.slice(0, 10)}` })).status === 401);
     ck('the key can not force a fresh read (it gets the five-minute copy, same figures)', (await get('/api/ops/forecast?fresh=1', null, { Authorization: `Bearer ${KEY}` })).status === 200);
     ck('the key opens no other API', (await get('/api/ops/payroll', null, { Authorization: `Bearer ${KEY}` })).status === 401 && [401, 403].includes((await get('/api/ops/ads-widen', null, { Authorization: `Bearer ${KEY}` })).status));
@@ -148,7 +147,7 @@ async function payrollOf(month) {
   // ===== the designed books, against the oracle
   const pay = await payrollOf(M), x = oracle({ payroll: pay });
   const r = await fc(), f = r.j;
-  ck('the forecast answers 200, version 1, for this month, with the schema’s parts', r.status === 200 && f.version === 1 && f.ok === true && f.month === M && f.today === T && ['status', 'headline', 'posture', 'revenue', 'costs', 'break_even', 'gap', 'ads', 'recurring_tech', 'still_to_come', 'freshness', 'warnings', 'caveats', 'generated_at'].every(k => k in f), Object.keys(f).join());
+  ck('the forecast answers 200, version 2, for this month, with the schema’s parts', r.status === 200 && f.version === 2 && f.ok === true && f.month === M && f.today === T && !('posture' in f) && f.floor && ['status', 'headline', 'floor', 'revenue', 'costs', 'break_even', 'gap', 'ads', 'recurring_tech', 'still_to_come', 'freshness', 'warnings', 'caveats', 'generated_at'].every(k => k in f), Object.keys(f).join());
   ck('the staff pay is the Payroll page’s own total (two salaried people), and nothing else is mixed in', near(pay.staff, 3137.17 + 2461.33) && near(f.costs.lines.find(l => l.key === 'payroll').forecast, x.costs.payroll), `${pay.staff} ${JSON.stringify(f.costs.lines.find(l => l.key === 'payroll'))}`);
   ck('revenue so far: gross, refunds, net', near(f.revenue.gross_so_far, x.gross) && near(f.revenue.refunds_so_far, x.refunds) && near(f.revenue.net_so_far, x.net), `${f.revenue.net_so_far} ${x.net}`);
   ck('the pace: the 28 days to yesterday', near(f.revenue.trailing_daily_net, x.pace, 0.01), `${f.revenue.trailing_daily_net} ${x.pace}`);
@@ -160,7 +159,7 @@ async function payrollOf(month) {
   ck('below the line is kept apart: loan, taxes, owner', near(f.costs.below_the_line, x.below), `${f.costs.below_the_line} ${x.below}`);
   ck('break-even: running costs, then everything; the two totals differ by the below-the-line costs', near(f.break_even.operating, x.op) && near(f.break_even.full, x.full) && f.break_even.full > f.break_even.operating, JSON.stringify([f.break_even, x.op, x.full]));
   ck('the gaps are needed minus expected, for low, base and high', near(f.gap.base.full, x.full - x.base) && near(f.gap.low.operating, x.op - x.low) && near(f.gap.high.full, x.full - x.high));
-  ck('the status band and the posture follow the thresholds', f.status.band === x.band && f.posture.state === x.posture && f.posture.reasons.length >= 1, `${f.status.band} ${x.band} ${f.posture.state} ${x.posture}`);
+  ck('the status band follows the thresholds, and there is no ads posture any more (the floor replaced it)', f.status.band === x.band && !('posture' in f) && f.floor.needed.bare === f.break_even.operating && f.floor.needed.target === f.break_even.full, `${f.status.band} ${x.band}`);
   ck('required per remaining day, and the return the ads need', f.days_left === x.left && (x.perDay == null ? f.break_even.per_day_full == null : near(f.break_even.per_day_full, x.perDay, 0.02)) && f.ads.return_needed === x.ret && near(f.ads.remaining_planned, x.remaining), `${f.break_even.per_day_full} ${x.perDay} ${f.ads.return_needed} ${x.ret}`);
   ck('the headline is one plain sentence: so far, expected, costs, and ahead or short', new RegExp(`^${new Date(`${M}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} so far: \\$[\\d,]+ in, expected to end around \\$[\\d,]+; costs are about \\$[\\d,]+; that is \\$[\\d,]+ (short of|ahead of) covering all of them\\.$`).test(f.headline) || /hasn’t started/.test(f.headline), f.headline);
   ck('freshness says live / daily / by hand / plan for each source, with dates', ['live', 'daily', 'manual', 'plan'].every(k => f.freshness.some(s => s.kind === k)) && f.freshness[0].as_of === T && f.freshness[2].as_of === addD(T, -3) && f.freshness[2].stale === false, JSON.stringify(f.freshness.map(s => [s.kind, s.as_of, s.stale])));
@@ -180,14 +179,14 @@ async function payrollOf(month) {
   ck('the page says where the month stands, the money picture, revenue, costs, still to come, and where the numbers come from', ['Where the month stands', 'Money in and out', 'Revenue', 'Costs', 'Still to come', 'Where the numbers come from'].every(a => new RegExp(`aria-label="${a}`).test(page)), '');
   ck('the page has the band word, the sentence, a chart with a text alternative, and the month switcher', new RegExp(`>${x.band === 'on_track' ? 'On track' : x.band === 'watch' ? 'Watch' : 'Short'}<`).test(page) && page.includes(f.headline.replace(/’/g, '&#x27;').split(';')[0].slice(0, 20)) && /<svg[^>]*role="img"/.test(page) && /This month/.test(page) && /Next month/.test(page));
   const nx = await fc(NEXT), n = nx.j, xn = oracle({ payroll: await payrollOf(NEXT), month: NEXT });
-  ck('next month: nothing earned yet, every day still to come, base from the pace and the plan; no ad posture', n.phase === 'future' && n.revenue.net_so_far === 0 && n.days_left === dimOf(NEXT) && n.posture === null && near(n.revenue.projections.base.net, xn.base) && near(n.break_even.full, xn.full), JSON.stringify([n.revenue.projections.base.net, xn.base, n.break_even.full, xn.full]));
+  ck('next month: nothing earned yet, every day still to come, base from the pace and the plan; no floor', n.phase === 'future' && n.revenue.net_so_far === 0 && n.days_left === dimOf(NEXT) && n.floor === null && near(n.revenue.projections.base.net, xn.base) && near(n.break_even.full, xn.full), JSON.stringify([n.revenue.projections.base.net, xn.base, n.break_even.full, xn.full]));
   ck('next month on the page: the switcher marks it, and the sentence says it has not started', /hasn’t started|hasn&#x27;t started/.test((await get(`/ops/business?view=forecast&m=${NEXT}`)).text) || /not started/.test(n.headline), n.headline);
 
   // ===== short and watch months (payroll people with big pay), thresholds by the oracle
   for (const [name, monthly] of [['a watch month', null], ['a short month', 100000]]) {
     if (monthly) await setTabs({ 'Payroll People': [PEOPLE, ['big.marker@example.invalid', 'Big Marker', 'salary', '', String(monthly), '', '', 'yes', '', 'gusto', '']] });
     const py = await payrollOf(M), xo = oracle({ payroll: py }), g = (await fc()).j;
-    if (monthly) ck(`${name}: Short, with a plain reason, and the ads posture is protect`, g.status.band === 'short' && xo.band === 'short' && g.posture.state === 'protect' && /short/.test(g.status.reason) && g.break_even.per_day_full > 0 && g.ads.return_needed > 0 && /rough measure/.test(g.ads.return_note), `${g.status.band} ${xo.band}`);
+    if (monthly) ck(`${name}: Short, with a plain reason`, g.status.band === 'short' && xo.band === 'short' && /short/.test(g.status.reason) && g.break_even.per_day_full > 0 && g.ads.return_needed > 0 && /rough measure/.test(g.ads.return_note), `${g.status.band} ${xo.band}`);
   }
   await world();
 
@@ -207,7 +206,7 @@ async function payrollOf(month) {
   { const g = (await fc()).j; ck('no Budget tab: no plan projection, a warning, the costs Ops can see on its own', g.ok && g.revenue.projections.high.net === null && g.warnings.some(w => /Budget tab couldn’t be read/.test(w)) && near(g.costs.lines.find(l => l.key === 'ads').forecast, x.spent, 0.01), JSON.stringify(g.warnings)); }
   await world({ tabs: { Transactions: null } });
   { const g = (await fc()).j, pg = await get('/ops/business?view=forecast&fresh=1');
-    ck('no sales tab: "Not enough to say", never protect, no invented revenue', g.status.band === 'unknown' && g.posture.state === 'normal' && g.revenue.projections.low.net === 0 && /Not enough to say/.test(pg.text) && g.warnings.some(w => /Transactions/.test(w)), g.status.band); }
+    ck('no sales tab: "Not enough to say", no invented revenue', g.status.band === 'unknown' && g.revenue.projections.low.net === 0 && /Not enough to say/.test(pg.text) && g.warnings.some(w => /Transactions/.test(w)), g.status.band); }
   await world({ tabs: { Transactions: [['Date', 'Gross', 'Fees', 'Refunds']] } });
   { const g = (await fc()).j; ck('a sales tab with no rows in it: the same, saying there are no recent sales', g.status.band === 'unknown' && /no recent sales/.test(g.status.reason)); }
   await world({ tabs: { Budget: null, Transactions: null, 'Ad Spend': null, Expenses: null } });
@@ -215,21 +214,17 @@ async function payrollOf(month) {
     ck('every book unreadable (the sheet is down): a plain 502 with a sentence, the page says so and does not crash, nothing invented', r2.status === 502 && r2.j.ok === false && /couldn’t read the Revenue & Metrics sheet/.test(r2.j.error) && pg.status === 200 && /couldn’t read the Revenue/.test(pg.text.replace(/&#x27;/g, '’')), `${r2.status} ${pg.status}`); }
   await world();
 
-  // ===== the settings switch and the morning rules (a director switches it on; the locks stay as they were)
-  const sset = b => post('/api/ops/ads-safety', b, DIR);
-  const rules = async () => (await get(`/api/ops/ads-rules?dry=1&key=${CRON}`)).j;
-  ck('default OFF: the morning rules carry no forecast shaping', (await get('/api/ops/ads-safety?settings=1')).j.forecast_rules.on === false && (await rules()).shape === null);
-  ck('Rebecka (Ads role) can not switch it; Floss neither', (await post('/api/ops/ads-safety', { action: 'saveForecastRules', on: true }, cookie('rebecka@example.com'))).status === 403 && (await post('/api/ops/ads-safety', { action: 'saveForecastRules', on: true }, cookie('floss@example.com'))).status === 403);
-  ck('a silly line is refused in plain words', (await sset({ action: 'saveForecastRules', on: true, min_return: 0.1 })).status === 400);
-  ck('a director switches it ON, and it is read back', (await sset({ action: 'saveForecastRules', on: true })).j.forecast_rules.on === true && (await get('/api/ops/ads-safety?settings=1')).j.forecast_rules.on === true);
-  { const s = (await rules()).shape; ck('ON with the month on track: the rules are told "not short" and nothing is held back', s && s.protect === false, JSON.stringify(s)); }
-  await setTabs({ 'Payroll People': [PEOPLE, ['big.marker@example.invalid', 'Big Marker', 'salary', '', '100000', '', '', 'yes', '', 'gusto', '']] });
-  await fc();   // payroll is kept five minutes; this reads it again
-  { const s = (await rules()).shape; ck('ON with the month short: the rules are told to protect, with the 2.0 line', s && s.protect === true && s.min_return === 2 && s.unavailable === false, JSON.stringify(s)); }
-  await sset({ action: 'saveForecastRules', on: false });
-  ck('OFF again: the same short month changes nothing in the rules', (await rules()).shape === null);
-  ck('the setting change is on the Change Log, with who and from/to, never a number or a secret', /Month forecast and the morning rules[\s\S]*off|Let the month forecast shape the morning rules/.test(await changeLog()), '');
-  await world();
+  // ===== the old "month forecast shapes the morning rules" setting is gone (the floor replaced it, and the floor never changes a rule)
+  {
+    const rules = async () => (await get(`/api/ops/ads-rules?dry=1&key=${CRON}`)).j;
+    ck('the Safety net settings no longer carry the setting', !('forecast_rules' in (await get('/api/ops/ads-safety?settings=1')).j) && !/Month forecast and the morning rules|shape the morning rules/.test((await get('/ops/ads?view=safety')).text));
+    ck('and the old write is refused as an unknown request (a director too)', (await post('/api/ops/ads-safety', { action: 'saveForecastRules', on: true }, DIR)).status === 400);
+    await setTabs({ 'Payroll People': [PEOPLE, ['big.marker@example.invalid', 'Big Marker', 'salary', '', '100000', '', '', 'yes', '', 'gusto', '']] });
+    await fc();   // payroll is kept five minutes; this reads it again
+    const short = await rules();
+    ck('with the month SHORT the morning rules still carry no shaping at all (no shape in the answer, nothing held for the forecast)', !('shape' in short) && !/short of covering/.test(JSON.stringify(short)), Object.keys(short).join());
+    await world();
+  }
 
   // ===== importing Gusto's contractor payments: totals only (the file's names and bank digits are markers that must appear nowhere)
   {
