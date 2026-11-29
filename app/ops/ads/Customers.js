@@ -56,7 +56,7 @@ export default function Customers() {
   let body;
   if (err && !d) body = <p className="hint err" role="alert">{err}</p>;
   else if (!d) body = <p className="ops-empty">Opening customer value…</p>;
-  else if (d.db === false) body = <p className="ads-mode warn" role="status"><b>The dashboard’s database isn’t connected yet.</b> This page keeps its sales ledger there, so it has nothing to show until it is.</p>;
+  else if (d.db === false) body = <p className="ads-mode warn" role="status"><b>The dashboard’s database can’t be used right now.</b> This page keeps its sales ledger there, so it has nothing to show until it can.{d.dbReason ? ` Reason: ${d.dbReason}.` : ''}</p>;
   else if (!d.key.ok) body = <p className="ads-mode warn" role="status" data-state="not-set-up"><b>Not set up.</b> {d.key.note.replace(/^Not set up:\s*/, '').replace(/^./, ch => ch.toUpperCase())}</p>;
   else if (!d.kit.connected && !d.circle.connected && !d.ledger?.connected) body = <p className="ads-mode warn" role="status" data-state="not-connected"><b>Kit and Circle aren’t connected yet.</b> Once either is, the sales are read here a few at a time.</p>;
   else if (!d.exists) body = <p className="ops-empty ls-empty" data-state="empty">Nothing has been read yet. The sales are read automatically once a day. To start now, press “Read the sales now”.</p>;
