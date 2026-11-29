@@ -81,3 +81,8 @@ unset ADS_HISTORY_BUDGET_MS ADS_HISTORY_GUARD_MS
 export STRIPE_API_BASE=$M/stripe STRIPE_TRIALS_KEY=mock-stripe-key
 [ "$MOCK_NOSTRIPE" = 1 ] && unset STRIPE_TRIALS_KEY
 true
+# Month forecast (forecast.sh): MOCK_FORECAST_KEY=1 gives the app a throwaway forecast key (otherwise none, so the API fails closed); MOCK_FORECAST_WRITE=live switches the daily sheet tab on (at the mock only).
+unset FORECAST_API_KEY FORECAST_SHEET_WRITE
+[ "$MOCK_FORECAST_KEY" = 1 ] && export FORECAST_API_KEY=mock-forecast-key-not-real
+[ "$MOCK_FORECAST_WRITE" = live ] && export FORECAST_SHEET_WRITE=live
+true
