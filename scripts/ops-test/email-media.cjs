@@ -8,13 +8,13 @@ const U = 'http://localhost:3100'; let bad = 0; const ck = (n, c) => { if (!c) {
     const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
     await p.goto(U + '/ops/content?tab=media'); ck(`${name}: the old Content → Media link lands on the new page`, p.url().includes('view=recordings'));
-    await p.waitForSelector('[aria-label="Replays to post"] li');
+    await p.waitForSelector('[aria-label="Replay problems"] li');
     ck(`${name}: Recordings is a tab under Programs`, (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Recordings'));
     ck(`${name}: Tarka has its placeholder`, await p.locator('[aria-label="Tarka"]').count() === 1);
-    const li = p.locator('[aria-label="Replays to post"] li').first(), title = await li.locator('b').innerText();
-    await li.locator('input').fill('not a link'); await li.getByRole('button', { name: 'Mark posted' }).click(); await p.waitForSelector('text=Paste the Circle link');
+    const li = p.locator('[aria-label="Replay problems"] li').first(), title = await li.locator('b').innerText();
+    await li.locator('input').fill('not a link'); await li.getByRole('button', { name: 'Save link' }).click(); await p.waitForSelector('text=Paste the Circle link');
     ck(`${name}: a bad link is refused in plain words`, true);
-    await li.locator('input').fill(`https://community.example.com/c/replays/${name}`); await li.getByRole('button', { name: 'Mark posted' }).click();
+    await li.locator('input').fill(`https://community.example.com/c/replays/${name}`); await li.getByRole('button', { name: 'Save link' }).click();
     await p.waitForSelector(`text=${title}: replay link saved.`); await p.waitForSelector('[aria-label="Posted"] a');
     ck(`${name}: it moved to Posted with its link`, await p.locator('[aria-label="Posted"] a', { hasText: `/${name}` }).count() === 1);
     ck(`${name}: no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));

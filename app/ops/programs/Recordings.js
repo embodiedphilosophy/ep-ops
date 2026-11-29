@@ -10,7 +10,7 @@ export const metadata = { title: 'Media — Embodied Philosophy', robots: { inde
 export default async function Page() {
   const user = await opsUser(isStaff);
   return (
-    <Shell user={user} current="email-media" eyebrow="Programs" title="Recordings" desc="Recordings to post, the latest episodes, and what is coming for Tarka.">
+    <Shell user={user} current="email-media" eyebrow="Programs" title="Recordings" desc="Replays that got stuck, the latest episodes, and what is coming for Tarka.">
       <Media bare />
     </Shell>);
 }

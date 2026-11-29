@@ -3,7 +3,7 @@ import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditEmail } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
-import { waitingReplays } from '@/lib/ops/lanes';
+import { replayWatch, LIMIT_HOURS } from '@/lib/ops/replays';
 import { updateRow, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { getEpisodes, placeholder } from '@/lib/podcast';
 import { addDays } from '@/lib/ops/tasks';
@@ -11,21 +11,24 @@ import { refreshSite } from '@/lib/ops/refresh';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
-const slim = e => ({ id: e.sched_id || e.id, title: e.title, date: e.date, track: e.track, teachers: e.teachers || e.course_host || '', link: e.replay_link || '' });
+const slim = e => ({ id: e.sched_id || e.id, title: e.title, date: e.date, track: e.track, teachers: e.teachers || e.course_host || '', link: e.replay_link || '',
+  stage: e.stage || '', stage_at: e.stage_at || '', why: e.why || '' });
 
-// GET → replays still to post, replays posted in the last 30 days, the latest CHITHEADS episodes
+// GET → replays that are late (no replay in Circle 24 hours after the session; lib/ops/replays.js), how many are on
+// their way, replays posted in the last 30 days, the latest CHITHEADS episodes
 export async function GET() {
   const user = await currentUser();
   if (!isStaff(user)) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   try {
     const today = todayET(), from = addDays(today, -30);
-    const [waiting, cal, eps] = await Promise.all([waitingReplays().catch(() => null), loadCalendar().catch(() => []), getEpisodes(6).then(x => x.filter(e => !placeholder.includes(e))).catch(() => [])]);
-    return NextResponse.json({ canEdit: canEditEmail(user), today, error: waiting === null ? 'Couldn’t read the calendar.' : '', replays: (waiting || []).map(slim),
+    const [watch, cal, eps] = await Promise.all([replayWatch().catch(() => null), loadCalendar().catch(() => []), getEpisodes(6).then(x => x.filter(e => !placeholder.includes(e))).catch(() => [])]);
+    return NextResponse.json({ canEdit: canEditEmail(user), today, limit: LIMIT_HOURS, error: watch === null ? 'Couldn’t read the calendar.' : '',
+      replays: (watch?.late || []).map(slim), coming: (watch?.coming || []).length,
       posted: cal.filter(e => e.replay_link && e.date >= from && e.date < today).sort((a, b) => b.date.localeCompare(a.date)).map(slim), episodes: eps });
   } catch (e) { console.error('Media read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the media' }, { status: 502 }); }
 }
 
-// POST { action: 'posted', id, link } → writes the Circle link into the event's "Replay in Circle" (Event Details › Replay Link)
+// POST { action: 'posted', id, link } → the fix-by-hand fallback for a stuck replay: writes the Circle link into the event's "Replay in Circle" (Event Details › Replay Link)
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditEmail(user)) return NextResponse.json({ error: 'Only the email and media team can change this' }, { status: 403 });

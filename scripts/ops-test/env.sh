@@ -11,7 +11,7 @@ export ZENDESK_BASE=$M/zendesk ZENDESK_EMAIL=mock@example.com ZENDESK_API_TOKEN=
 export CALENDLY_API_BASE=$M/calendly CALENDLY_TOKEN=mock
 # Tasks and the time clock live in Neon when DATABASE_URL is set: unset it so tests never touch the real database
 # (tasks then come read-only from Motion through the mock; the time clock shows as unavailable).
-unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND
+unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND
 # Ads (Meta): never inherit real settings. The base address points at the Meta mock (:4556) so even a stray call cannot reach Meta; the ads flows set the rest themselves.
 unset META_ADS_TOKEN META_AD_ACCOUNT_ID META_PIXEL_ID META_PAGE_ID META_ADS_LIVE ADS_TEST_DB
 export META_ADS_BASE=http://localhost:4556
@@ -27,7 +27,7 @@ if [ -z "$GOOGLE_PRIVATE_KEY" ]; then
   export GOOGLE_PRIVATE_KEY="$(cat "$K/out/test_key.pem")" GOOGLE_SERVICE_ACCOUNT_EMAIL=mock@test.local
 fi
 # Course Library: a fake Circle (read only), a stand-in website sheet (the mock serves every sheet id) and site refresh
-export CIRCLE_API_TOKEN=mock CIRCLE_API_BASE=$M/circle WEBSITE_SHEET_ID=mock-website SITE_URL=$M/site COURSES_REVALIDATE_SECRET=mock-secret REVALIDATE_SECRET=mock-secret
+export CIRCLE_API_TOKEN=mock CIRCLE_API_BASE=$M/circle WEBSITE_SHEET_ID=mock-website SITE_URL=$M/site COURSES_REVALIDATE_SECRET=mock-secret REVALIDATE_SECRET=mock-secret REPLAY_REPORT_KEY=mock-replay-key
 export KALIGHAT_COVER_URL=$M/img/kalighat.png
 # Landing Pages: the website's /api/landing-pages feed comes from the mock (MOCK_NOLP=1 makes it a 404)
 export LANDING_PAGES_URL=$M/site/api/landing-pages
