@@ -76,7 +76,7 @@ if (PHASE === 'a') {
   v = (await get('/api/ops/ads-autonomy')).j;
   ck('saved limits show on the page, and are in the history', sl.status === 200 && v.steps[0].limits.max_pauses_day === 3 && v.steps[0].limits.max_changes_hour === 4 && v.history.some(h => /Most ad sets or ads paused in a day/.test(h.what) && h.from === '5' && h.to === '3'));
   ck('the Ads role cannot change a limit', (await post({ action: 'saveLimits', step: 'pause_non_converters', values: { max_pauses_day: 9 } }, rb)).status === 403);
-  await post({ action: 'saveLimits', step: 'pause_non_converters', values: { max_pauses_day: 5, max_changes_hour: 6 } });
+  await post({ action: 'saveLimits', step: 'pause_non_converters', values: { max_pauses_day: 5, max_changes_hour: 30 } });
 
   console.log('-- the kill switch');
   await post({ action: 'setState', step: 'pause_non_converters', state: 'on', confirm: true });
