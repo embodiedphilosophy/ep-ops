@@ -1267,6 +1267,8 @@
 /* Programs › Retreats (app/ops/programs/RetreatBookings.js) */
 .ops-shell .rt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px }
 .ops-shell .rt-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; margin-top: 6px }
+/* Ops → Retreats: a line and some space between one retreat and the next (and before Guests) */
+.ops-shell .rt > .ops-col + .ops-col { border-top: 1px solid var(--hair); padding-top: 24px; margin-top: 24px }
 .ops-shell .rt-room { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--hair); font-size: 14px; min-width: 0 }
 .ops-shell .rt-room small { color: var(--mute); font-size: 12.5px }
 .ops-shell .rt-bar { display: flex; height: 8px; border-radius: 4px; background: var(--hair); overflow: hidden }
