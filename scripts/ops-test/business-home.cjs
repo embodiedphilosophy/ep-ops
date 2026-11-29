@@ -20,7 +20,7 @@ const writes = () => (fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
   const p = await as(DIRECTOR);
   await p.goto(U + '/ops/business'); await p.waitForSelector('.ops-kpis');
   ck('Business opens on Finance for a director', (await p.locator('h1').innerText()) === 'Finance' && (await cur(p)) === 'Finance');
-  ck('the director sees Finance and Payroll (Audience moved to Ads › Audience insights in Ads PR 5)', (await tabs(p)) === 'Finance|Payroll');
+  ck('the director sees Finance, Forecast and Payroll (Audience moved to Ads › Audience insights in Ads PR 5)', (await tabs(p)) === 'Finance|Forecast|Payroll');
   ck('the page says it is for directors', /Business · directors/.test(await p.locator('.ops-eyebrow').first().innerText()));
   ck('Finance: this month’s six figures (revenue, Meta ad spend, return, after ads, operating profit, cash)', await p.locator('.ops-kpis').first().locator('li').count() === 6);
   ck('Finance: year to date, To pay, the goal, programs vs plan, month by month, Meta ad sets', await p.locator('.ops-ytd').count() === 1 && await p.locator('#to-pay').count() === 1 && /after ads/.test(await main(p)) && /Revenue by program vs plan/.test(await main(p)) && /Month by month/.test(await main(p)) && /Meta ad sets/.test(await main(p)));

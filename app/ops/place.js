@@ -25,7 +25,7 @@ const LOADERS = {
     pods: () => import('./students/PodsView'), 'one-to-ones': () => import('./students/OneToOnesView'), ce: () => import('./students/CeView'),
   },
   ads: { campaigns: () => import('./ads/CampaignsView'), creative: () => import('./ads/CreativeView'), library: () => import('./ads/LibraryView'), safety: () => import('./ads/SafetyView'), insights: () => import('./ads/InsightsView'), quiz: () => import('./ads/QuizView'), learned: () => import('./ads/LearnedView'), customers: () => import('./ads/CustomersView') },
-  business: { finance: () => import('./business/FinanceView'), payroll: () => import('./business/PayrollView') },
+  business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';

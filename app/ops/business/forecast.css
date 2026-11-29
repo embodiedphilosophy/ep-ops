@@ -1,0 +1,40 @@
+.ops-shell .fc-switch { display: flex; gap: 8px; margin: 0 0 12px }
+.ops-shell .fc-switch a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line, #d8d2c4); color: var(--ink); text-decoration: none }
+.ops-shell .fc-switch a.on { background: var(--pine); color: #fff; border-color: var(--pine) }
+.ops-shell .fc-band { padding: 16px 18px; border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--shadow); border-left: 6px solid var(--soft); margin: 0 0 12px }
+.ops-shell .fc-band h2 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px }
+.ops-shell .fc-band.bad { border-left-color: var(--risk) }
+.ops-shell .fc-band.warn { border-left-color: #b8861a }
+.ops-shell .fc-band.good { border-left-color: var(--pine) }
+.ops-shell .fc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--soft); display: inline-block }
+.ops-shell .fc-band.bad .fc-dot { background: var(--risk) }
+.ops-shell .fc-band.warn .fc-dot { background: #b8861a }
+.ops-shell .fc-band.good .fc-dot { background: var(--pine) }
+.ops-shell .fc-head { margin: 0 0 6px; font-size: 18px; line-height: 1.4 }
+.ops-shell .fc-sub { margin: 6px 0 0; color: var(--soft); font-size: 14px; line-height: 1.5 }
+.ops-shell .fc-warn { margin: 0 0 12px; padding: 10px 16px; background: #f4e3c4; border-radius: var(--r-panel) }
+.ops-shell .fc-warn ul, .ops-shell .fc-caveats { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5 }
+.ops-shell .fc-scroll { overflow-x: auto }
+.ops-shell .fc-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 520px }
+.ops-shell .fc-table th, .ops-shell .fc-table td { padding: 10px 8px; border-bottom: 1px solid var(--line, #e6e0d2); text-align: left; vertical-align: top }
+.ops-shell .fc-table .n { text-align: right; white-space: nowrap }
+.ops-shell .fc-muted { color: var(--soft) }
+.ops-shell .fc-total th, .ops-shell .fc-total td { font-weight: 700 }
+.ops-shell .fc-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; background: #ece6d6; font-size: 12px; font-weight: 600 }
+.ops-shell .fc-chip.old { background: #f4e3c4 }
+.ops-shell .fc-list { list-style: none; margin: 0; padding: 0 }
+.ops-shell .fc-list li { display: flex; justify-content: space-between; gap: 12px; min-height: 44px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line, #e6e0d2); font-size: 14px }
+.ops-shell .fc-h3 { font-size: 14px; margin: 16px 0 4px }
+.ops-shell .fc-chart { margin: 0; overflow-x: auto }
+.ops-shell .fc-chart svg { width: 100%; min-width: 520px; height: auto }
+.ops-shell .fc-lab { font-size: 12px; fill: var(--ink) }
+.ops-shell .fc-val { font-size: 12px; fill: var(--ink) }
+.ops-shell .fc-rev { fill: #2a78d6; background: #2a78d6 }
+.ops-shell .fc-cost { fill: #d95926; background: #d95926 }
+.ops-shell .fc-line { stroke-width: 2; stroke-dasharray: 5 3 }
+.ops-shell .fc-op { stroke: #6b5b95; background: #6b5b95 }
+.ops-shell .fc-full { stroke: #1e1a14; background: #1e1a14 }
+.ops-shell .fc-legend { font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 8px }
+.ops-shell .fc-file { display: flex; align-items: center; min-height: 44px; margin: 8px 0; gap: 10px; flex-wrap: wrap }
+.ops-shell .fc-file input { min-height: 44px; max-width: 100% }
+.ops-shell .fc-sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block }
