@@ -8,7 +8,7 @@ import { jobsHere, SKIPPED } from '@/lib/crongate';
 //   ?days=N    how far back to read (default 7, at most 60)
 // By hand: /api/ops/ads-sync?key=CRON_SECRET
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function GET(req) {
   const url = new URL(req.url), secret = process.env.CRON_SECRET;

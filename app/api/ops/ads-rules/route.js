@@ -39,7 +39,7 @@ export async function GET(req) {
       const fromCron = req.headers.get('authorization') === `Bearer ${secret}`, team = await loadTeam({ fresh: true }).catch(() => []);
       return NextResponse.json(await runOutage({ now, reason: probe.reason, short: probe.short, team, base, preview, send: !preview && (fromCron || url.searchParams.get('outage') === 'send'), due: true }));
     }
-    const sync = preview ? null : await runResultsSync({ now });   // fresh numbers first
+    const sync = preview ? null : await runResultsSync({ now, adoptedMs: 40000 });   // fresh numbers first
     const setting = await getForecastRules(), shape = shapeOf(setting, setting.on ? await currentPosture() : null);   // the month forecast only matters when a director switched it on
     const run = await runMorningRules({ now, preview, shape });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);

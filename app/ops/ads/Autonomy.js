@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Adoption from './AdoptionPanel';
+import MakePanel from './MakePanel';
 
 const API = '/api/ops/ads-autonomy';
 const STATES = [['off', 'Off'], ['recommend', 'Recommend only'], ['on', 'On']];
@@ -20,11 +22,13 @@ function Track({ step }) {
     </div>);
 }
 
-function Step({ step, canEdit, busy, ask, setLimit, saveLimits, limitVals }) {
+function Step({ step, canEdit, busy, ask, setLimit, saveLimits, limitVals, scopes, setScope }) {
   return (
     <section className="ads-panel ads-step" aria-label={step.title}>
       <div className="ph"><h2>{step.title}</h2><span className={`ads-pill ${step.effective === 'on' ? 'good' : 'calm'}`}>{step.effective === step.state ? STATES.find(s => s[0] === step.state)[1] : `${STATES.find(s => s[0] === step.state)[1]}, acting as Recommend only`}</span></div>
       <p className="sub"><b>Where it acts:</b> {step.scope_text}</p>
+      {canEdit && <div className="ads-seg" role="group" aria-label={`Where ${step.title} acts`}>{scopes.map(sc => <button key={sc.id} type="button" aria-pressed={step.scope === sc.id} disabled={busy} onClick={() => step.scope !== sc.id && setScope(step, sc)}>{sc.id === 'ops_made' ? 'Built in Ops only' : 'Built in Ops and adopted'}</button>)}</div>}
+      {!step.scope_set && <p className="sub">{step.scope === 'all_campaigns' ? 'This follows the campaigns you have adopted: once something is adopted, a step reaches it. Choose “Built in Ops only” to keep it away from them.' : 'Nothing is adopted yet, so this is “Built in Ops only”. Once you adopt a campaign below, it widens by itself (you can choose).'}</p>}
       <p className="sub">{step.does}</p>
       {canEdit ? (
         <div className="ads-seg" role="group" aria-label={`State of ${step.title}`}>{STATES.map(([v, l]) => <button key={v} type="button" aria-pressed={step.state === v} disabled={busy} onClick={() => step.state !== v && ask(step, v)}>{l}</button>)}</div>
@@ -60,6 +64,7 @@ export default function Autonomy() {
   const confirmOn = () => { const p = pending; setPending(null); run(async () => { await call({ action: 'setState', step: p.step.id, state: 'on', confirm: true }); setMsg(`“${p.step.title}” is now On.`); }); };
   const kill = on => run(async () => { await call({ action: 'kill', on }); setMsg(on ? 'All automatic changes are paused. Every step now only recommends.' : 'Automatic changes can work again, each step in its own state.'); });
   const saveLimits = step => run(async () => { const j = await call({ action: 'saveLimits', step: step.id, values: vals[step.id] || {} }); setVals(v => ({ ...v, [step.id]: {} })); setMsg(j.changed.length ? 'Limits saved.' : 'Nothing was different.'); });
+  const setScope = (step, sc) => run(async () => { await call({ action: 'setScope', step: step.id, scope: sc.id }); setMsg(`“${step.title}” now acts on: ${sc.word.toLowerCase()}.`); });
   const setLimit = (id, k, v) => setVals(x => ({ ...x, [id]: { ...(x[id] || {}), [k]: v } }));
   return (
     <div className="ads ads-autonomy">
@@ -74,7 +79,9 @@ export default function Autonomy() {
         <p className="sub">{d.kill.on ? `Switched on by ${d.kill.by}, ${at(d.kill.at)}. ${d.kill.why} Every step only recommends until a director switches this off.` : 'While this is on, every step behaves as Recommend only, whatever its own state says. Use it whenever you are unsure.'}</p>
         {d.can_edit ? <div><button className={`soc-btn small ${d.kill.on ? '' : 'danger'}`} type="button" disabled={busy} onClick={() => kill(!d.kill.on)}>{d.kill.on ? 'Let automatic changes work again' : 'Pause all automatic changes'}</button></div> : <p className="sub">Only directors can press this.</p>}
       </section>
-      {d.steps.map(s => <Step key={s.id} step={s} canEdit={d.can_edit} busy={busy} ask={ask} setLimit={setLimit} saveLimits={saveLimits} limitVals={vals[s.id] || {}} />)}
+      {d.steps.map(s => <Step key={s.id} step={s} canEdit={d.can_edit} busy={busy} ask={ask} setLimit={setLimit} saveLimits={saveLimits} limitVals={vals[s.id] || {}} scopes={d.scopes} setScope={setScope} />)}
+      <Adoption canEdit={d.can_edit} onChanged={load} />
+      <MakePanel />
       <section className="ads-panel" aria-label="Who changed what">
         <div className="ph"><h2>Who changed what</h2></div>
         {!d.history.length ? <p className="ops-empty">Nothing has been changed on this page yet. Every step is in its starting state, Recommend only.</p> : <ul className="ads-notes">{d.history.map((h, i) => <li key={i}>{at(h.at)}: {h.by} changed “{h.what}” from {h.from} to {h.to}.</li>)}</ul>}
