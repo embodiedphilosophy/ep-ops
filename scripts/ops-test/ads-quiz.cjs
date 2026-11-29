@@ -16,7 +16,7 @@ const PERSON = /Synthetic Person|synthetic\.person|synthetic-sid|ghost-sid|examp
   const p = await as(DIRECTOR);
   await open(p);
   const t = await text(p);
-  ck('the Ads tabs have Quiz after Audience insights, and it is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).join() === 'Campaigns,Creative results,Audience library,Safety net,Audience insights,Quiz,What we’ve learned,Customer value' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Quiz');
+  ck('the Ads tabs have Quiz after Audience insights, and it is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).join() === 'Campaigns,Creative results,Audience library,Safety net,Autonomy,Audience insights,Quiz,What we’ve learned,Customer value' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Quiz');
   ck('opening the page posts nothing and throws nothing', p.posts.length === 0 && p.errs.length === 0, p.errs.join(' | '));
 
   if (CASE === 'off') {
