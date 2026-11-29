@@ -12,6 +12,12 @@ export CALENDLY_API_BASE=$M/calendly CALENDLY_TOKEN=mock
 # Tasks and the time clock live in Neon when DATABASE_URL is set: unset it so tests never touch the real database
 # (tasks then come read-only from Motion through the mock; the time clock shows as unavailable).
 unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND
+# Ads database outage flows (ads-outage.sh): MOCK_DBFAIL=quota | auth | timeout makes every Ads database query throw what the real host says (honoured only with ADS_TEST_DB=pglite);
+# MOCK_RESEND=1 gives the app a throwaway mail key (mail goes to the recorder in the mock, nowhere else); MOCK_FALLBACK_EMAIL sets ADS_ALERT_FALLBACK_EMAIL (made-up addresses).
+unset ADS_TEST_DB_FAIL ADS_ALERT_FALLBACK_EMAIL
+[ -n "$MOCK_DBFAIL" ] && export ADS_TEST_DB_FAIL=$MOCK_DBFAIL
+[ "$MOCK_RESEND" = 1 ] && export RESEND_API_KEY=mock-resend-key-not-real
+[ -n "$MOCK_FALLBACK_EMAIL" ] && export ADS_ALERT_FALLBACK_EMAIL=$MOCK_FALLBACK_EMAIL
 # Ads (Meta): never inherit real settings. The base address points at the Meta mock (:4556) so even a stray call cannot reach Meta; the ads flows set the rest themselves.
 unset META_ADS_TOKEN META_AD_ACCOUNT_ID META_PIXEL_ID META_PAGE_ID META_ADS_LIVE ADS_TEST_DB
 export META_ADS_BASE=http://localhost:4556

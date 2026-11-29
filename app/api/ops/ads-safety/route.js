@@ -6,6 +6,7 @@ import { logSettingChange } from '@/lib/ops/store';
 import { hasToken, adsMode, managerUrl } from '@/lib/ops/meta-ads';
 import { twilioStatus } from '@/lib/ops/twilio';
 import { getConfig, saveConfig, ceilingsSet, CONFIG_FIELDS, loadPeopleSettings, resolvePeople, peopleView, saveRecipient, pageAlerts, acknowledge, sendTestAlert, makeDeps } from '@/lib/ops/alerts';
+import { dbProbe } from '@/lib/ops/adsdb';
 import { getWatchState, heartbeatView, runWatch } from '@/lib/ops/adswatch';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,9 @@ export async function GET(req) {
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);
   const q = new URL(req.url).searchParams, now = new Date();
   try {
+    // Everything here (settings, alert log, the last check, the numbers) is kept in the database: if it can't be used, say so plainly instead of showing an empty page
+    const probe = await dbProbe();
+    if (!probe.ok) return NextResponse.json({ db: false, dbReason: probe.reason, token: hasToken(), can_edit: !!user.director });
     const cfg = await getConfig(), team = await loadTeam().catch(() => []), tw = twilioStatus();
     if (q.get('settings')) {
       if (!user.director) return bad('Settings are for directors', 403);
@@ -77,5 +81,10 @@ export async function POST(req) {
       return r.ok ? NextResponse.json(r) : bad(r.error, r.status || 400);
     }
     return bad('Unknown request');
-  } catch (e) { console.error('Safety net write failed', String(e.message || e).slice(0, 200)); return bad(e.user ? e.message : 'Couldn’t do that. Try again in a moment.', e.user ? 400 : 502); }
+  } catch (e) {
+    console.error('Safety net write failed', String(e.message || e).slice(0, 200));
+    if (e.user) return bad(e.message);
+    const probe = await dbProbe();
+    return bad(probe.ok ? 'Couldn’t do that. Try again in a moment.' : `Couldn’t do that: the dashboard’s database can’t be used right now (${probe.reason}).`, 502);
+  }
 }

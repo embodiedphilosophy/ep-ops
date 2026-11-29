@@ -422,6 +422,7 @@ const gradientPng = (w = 1200, h = 800) => {
         
         return png;
       };
+const resendSent = [];
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const p = url.pathname;
@@ -736,6 +737,10 @@ http.createServer(async (req, res) => {
       }
       res.writeHead(r.status, { 'Content-Type': 'application/json' }); return res.end(text);
     }
+    // Resend stand-in: records each email (to, subject, text) so a test can count what was sent and to whom; nothing is delivered anywhere
+    if (p === '/resend/__reset') { resendSent.length = 0; return send(res, 200, {}); }
+    if (p === '/resend/__log') return send(res, 200, { total: resendSent.length, sent: resendSent });
+    if (p === '/resend/emails' && req.method === 'POST') { const b = await body(req).catch(() => ({})); resendSent.push({ to: b.to, subject: b.subject, html: b.html }); log('EMAIL SENT', Array.isArray(b.to) ? b.to.length : 1, 'recipient(s)'); return send(res, 200, { id: 'mock-email-' + resendSent.length }); }
     log('BLOCKED', req.method, p);
     return send(res, 403, { error: 'blocked in local test' });
   } catch (e) { log('mock error', e.message); send(res, 500, { error: e.message }); }

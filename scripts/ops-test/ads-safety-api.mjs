@@ -130,7 +130,7 @@ if (PHASE === 'a') {
   const hb = await cron('/api/ops/ads-rules?dry=1&now=' + encodeURIComponent(new Date(Date.now() + 5 * 3600e3).toISOString()));
   ck('five hours on with no hourly check, the daily job’s preview says the safety net has gone stale', hb.status === 200 && hb.j.safety?.heartbeat?.stale === true && hb.j.safety.heartbeat.alert.level === 'urgent', JSON.stringify(hb.j.safety));
   const s3 = (await get('/api/ops/ads-safety')).j;
-  ck('Settings › Connections and jobs: the alerts row says "Text and WhatsApp ready" by name only, and the Ad safety net job is listed hourly', await (async () => { const pg = (await get('/ops/settings?view=connections')).text; return /Text and WhatsApp ready/.test(pg) && /TWILIO_WHATSAPP_TEMPLATE_SID/.test(pg) && !/ACmock|mock-twilio-token/.test(pg) && /Ad safety net/.test(pg) && /Every hour, at 25 past/.test(pg); })());
+  ck('Settings › Connections and jobs: the alerts row says "Text and WhatsApp ready" by name only, and the Ad safety net job is listed hourly', await (async () => { const pg = (await get('/ops/settings?view=connections')).text; return /Text and WhatsApp ready/.test(pg) && /TWILIO_WHATSAPP_TEMPLATE_SID/.test(pg) && !/ACmock|mock-twilio-token/.test(pg) && /Ad safety net/.test(pg) && /Every hour, at 11 past/.test(pg); })());
 
   console.log('-- numbers and keys in no log');
   ck('the Change Log (the mock sheet’s log) says what changed and holds no number', /alert number/.test(mockLog()) && !NUM.test(mockLog()));
