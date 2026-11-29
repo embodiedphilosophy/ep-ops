@@ -18,6 +18,9 @@
 // Hands-on buttons (Ads account view): in world 'account' (and the others) a POST of status ACTIVE|PAUSED or daily_budget (cents) to a campaign id or to one of its ad sets (as_<campaign>[_n]) is
 // ACCEPTED and kept (so the next read shows it, and /__log records it); GET /__touch?id=W_OPEN&status=PAUSED&daily=4000 changes it as if someone did it in Meta's own tool (not logged as a write);
 // /__mode?failWriteId=as_W_SETS_2 makes a write to that id answer with a Meta error. A campaign read by id also answers account_id (MOCK1) and objective, as Meta does.
+// Campaigns made OUTSIDE Ops (Build 2, adoption): GET /__world?name=outside is an account of eight campaigns made in Meta (sales tagged and untagged, a shared campaign budget, a lifetime budget, a paused campaign, a lead
+// campaign, a traffic and an awareness campaign), every ad set with the SAME numbers on every day (so the three-day window is hand-computable): see OUT below. Ad sets and campaigns can be read, paused and changed
+// in budget (writes are kept and logged); insights answer at campaign and ad set level for any time_range, with the campaign.id filter. GET /__touch changes one as if a person did it in Meta.
 // The log records the method, the path, the body (hashes shortened) and whether a Bearer token was present, never the token itself.
 // The mock refuses a campaign, ad set or ad that is not PAUSED, as a check on the client.
 import http from 'node:http';
@@ -208,6 +211,42 @@ function largeInsights(since, until) {
   return rows;
 }
 
+// ---- The outside world. Per ad set: spend a day (dollars), roas (revenue = spend x roas), leads a day, daily budget (cents). Every day is the same.
+const OUT = [
+  { id: 'OC_SALES', name: 'Cyber Week test (tagged sales)', objective: 'OUTCOME_SALES', status: 'ACTIVE', sets: [
+    { id: 'OS_LOSE', name: 'Clearly losing', spend: 30, roas: 0.6, daily: 3000 }, { id: 'OS_MID', name: 'In between', spend: 20, roas: 1.35, daily: 2000 }, { id: 'OS_WIN', name: 'Winning', spend: 25, roas: 1.8, daily: 5000 },
+    { id: 'OS_LITTLE', name: 'Too little spend', spend: 1, roas: 0.2, daily: 500 }, { id: 'OS_PAUSED', name: 'Already paused', spend: 0, roas: 0, daily: 2000, status: 'PAUSED' }] },
+  { id: 'OC_UNTAGGED', name: 'Untagged sales campaign', objective: 'OUTCOME_SALES', status: 'ACTIVE', sets: [
+    { id: 'OU_LOSE', name: 'Weak untagged', spend: 40, roas: 0.5, daily: 4000 }, { id: 'OU_WIN', name: 'Strong untagged', spend: 30, roas: 2.5, daily: 3000 }] },
+  { id: 'OC_SHARED', name: 'Shared budget sales', objective: 'OUTCOME_SALES', status: 'ACTIVE', daily: 6000, sets: [
+    { id: 'OH_ONE', name: 'Shared one', spend: 20, roas: 2.0 }, { id: 'OH_TWO', name: 'Shared two', spend: 20, roas: 1.0 }] },
+  { id: 'OC_LIFE', name: 'Lifetime budget sales', objective: 'OUTCOME_SALES', status: 'ACTIVE', lifetime: 100000, sets: [
+    { id: 'OL_WIN', name: 'Lifetime winner', spend: 30, roas: 3.0 }, { id: 'OL_LOSE', name: 'Lifetime loser', spend: 20, roas: 0.5 }] },
+  { id: 'OC_PAUSED', name: 'Paused campaign', objective: 'OUTCOME_SALES', status: 'PAUSED', sets: [{ id: 'OP_ONE', name: 'Paused one', spend: 20, roas: 0.5, daily: 2000 }] },
+  { id: 'OC_LEADS', name: 'Sign-ups made in Meta', objective: 'OUTCOME_LEADS', status: 'ACTIVE', sets: [
+    { id: 'OD_CHEAP', name: 'Cheap leads', spend: 20, roas: 0, leads: 20, daily: 2500 }, { id: 'OD_DEAR', name: 'Dear leads', spend: 20, roas: 0, leads: 5, daily: 2500 }, { id: 'OD_MID', name: 'Middling leads', spend: 20, roas: 0, leads: 10, daily: 2500 }] },
+  { id: 'OC_TRAFFIC', name: 'Blog traffic', objective: 'OUTCOME_TRAFFIC', status: 'ACTIVE', sets: [{ id: 'OT_ONE', name: 'Traffic one', spend: 10, roas: 0, daily: 1000 }] },
+  { id: 'OC_AWARE', name: 'Be seen', objective: 'OUTCOME_AWARENESS', status: 'ACTIVE', sets: [{ id: 'OA_ONE', name: 'Aware one', spend: 10, roas: 0, daily: 1000 }] },
+];
+const outSet = (c, st) => { const o = over[st.id] || {}, daily = o.daily ?? st.daily, status = o.status || st.status || 'ACTIVE'; return { id: st.id, name: st.name, campaign_id: c.id, status, effective_status: c.status === 'PAUSED' ? 'CAMPAIGN_PAUSED' : status, ...(daily ? { daily_budget: String(daily) } : {}) }; };
+const outCamp = c => { const o = over[c.id] || {}, status = o.status || c.status, daily = o.daily ?? c.daily; return { id: c.id, name: c.name, objective: c.objective, status, effective_status: status, created_time: new Date(Date.now() - 30 * DAYS).toISOString(), ...(daily ? { daily_budget: String(daily) } : {}), ...(c.lifetime ? { lifetime_budget: String(c.lifetime) } : {}) }; };
+function outInsights(level, campaignId, since, until) {
+  const rows = [];
+  for (let n = 45; n >= 0; n--) {
+    const d = day(n); if ((since && d < since) || (until && d > until)) continue;
+    for (const c of OUT.filter(x => !campaignId || x.id === campaignId)) {
+      const agg = { spend: 0, rev: 0, leads: 0 };
+      for (const st of c.sets) {
+        const sp = st.spend, rev = sp * st.roas, leads = st.leads || 0; agg.spend += sp; agg.rev += rev; agg.leads += leads;
+        if (level === 'adset') rows.push({ date_start: d, date_stop: d, campaign_id: c.id, adset_id: st.id, spend: sp.toFixed(2), impressions: '1000', clicks: '20', actions: [...(rev ? [{ action_type: 'purchase', value: String(Math.max(1, Math.round(rev / 20))) }] : []), ...(leads ? [{ action_type: 'lead', value: String(leads) }] : [])], action_values: rev ? [{ action_type: 'purchase', value: rev.toFixed(2) }] : [] });
+      }
+      if (level === 'campaign') rows.push({ date_start: d, date_stop: d, campaign_id: c.id, spend: agg.spend.toFixed(2), impressions: '1000', clicks: '20', actions: [...(agg.rev ? [{ action_type: 'purchase', value: String(Math.max(1, Math.round(agg.rev / 20))) }] : []), ...(agg.leads ? [{ action_type: 'lead', value: String(agg.leads) }] : [])], action_values: agg.rev ? [{ action_type: 'purchase', value: agg.rev.toFixed(2) }] : [] });
+    }
+  }
+  return rows;
+}
+const parseTR = url => { let tr = {}; try { tr = JSON.parse(url.searchParams.get('time_range') || '{}'); } catch {} return tr; };
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = url.pathname;
   if (p === '/__log') { const out = { total: log.length, requests: log.slice() }; if (url.searchParams.get('reset')) log.length = 0; return send(res, 200, out); }
@@ -257,6 +296,23 @@ http.createServer(async (req, res) => {
         return page(res, url, histInsights(tr.since, tr.until));
       }
     }
+    if (worldName === 'outside') {
+      const sets = OUT.flatMap(c => c.sets.map(st => outSet(c, st)));
+      if (/^act_/.test(first) && second === 'campaigns') return page(res, url, OUT.map(outCamp));
+      if (/^act_/.test(first) && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, sets);
+      if (/^act_/.test(first) && second === 'insights') {
+        if (mode.failInsights) return fail(res, '(mock) Too many calls to this ad-account. Please try again later.', 17, 400);
+        const lvl = url.searchParams.get('level'), tr = parseTR(url); let only = ''; try { only = (JSON.parse(url.searchParams.get('filtering') || '[]').find(f => f.field === 'campaign.id') || {}).value || ''; } catch {}
+        if (lvl === 'account') return page(res, url, []);
+        return page(res, url, outInsights(lvl, only, tr.since, tr.until));
+      }
+      if (second === 'adsets') { const c = OUT.find(x => x.id === first); return c ? page(res, url, c.sets.map(st => outSet(c, st))) : fail(res, 'Unsupported get request', 100, 400); }
+      if (!second) {
+        const c = OUT.find(x => x.id === first), st = sets.find(x => x.id === first);
+        if (c) return send(res, 200, { ...outCamp(c), account_id: 'MOCK1' });
+        if (st) return send(res, 200, st);
+      }
+    }
     const W = worldCampaigns(worldName);
     if (W && second === 'campaigns') return page(res, url, W.map(asMeta));
     if (W && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, setsOf(W).filter(x => /^act_/.test(first) || x.campaign_id === first));
@@ -291,6 +347,14 @@ http.createServer(async (req, res) => {
     return send(res, 200, { audience_id: first, num_received: data.length, num_invalid_entries: data.length - valid.length });
   }
   if (!second && mode.failWriteId && first === mode.failWriteId) return fail(res, '(mock) Meta refused this change.', 100);
+  if (!second && worldName === 'outside') {
+    const known = OUT.some(c => c.id === first) || OUT.some(c => c.sets.some(st => st.id === first));
+    if (known) {
+      const o = {}; if (b.status !== undefined) { if (!['ACTIVE', 'PAUSED'].includes(b.status)) return fail(res, 'Invalid status (mock).'); o.status = b.status; }
+      if (b.daily_budget !== undefined) { const n = Number(b.daily_budget); if (!Number.isInteger(n) || n < 100) return fail(res, 'Invalid daily budget (mock).'); o.daily = n; }
+      over[first] = { ...(over[first] || {}), ...o }; return send(res, 200, { success: true });
+    }
+  }
   if (!second) {
     const W = worldCampaigns(worldName), wc = W && W.find(x => x.id === first), wa = W && setsOf(W).find(x => x.id === first);
     if (wc || wa) {   // a campaign or ad set of the world: a status and a daily budget may change, and are kept

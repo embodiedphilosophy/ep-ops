@@ -380,3 +380,16 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-dialog { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 20px; background: var(--panel); color: var(--ink) }
 .ops-shell .ads-dialog::backdrop { background: rgba(30, 26, 20, .45) }
 @media (max-width: 720px) { .ops-shell .ads-lamps { grid-template-columns: 1fr } }
+.ops-shell .ads-adopt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px }
+.ops-shell .ads-adopt-card { border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.ops-shell .ads-adopt-card[data-mode=on] { border-color: var(--green, #5a7a4a) }
+.ops-shell .ads-adopt-card .ph b { overflow-wrap: anywhere }
+.ops-shell .ads-adopt-would { margin: 0; font-size: 14px }
+.ops-shell .ads-adopt-scopes { margin: 0; padding-left: 18px }
+.ops-shell .ads-adopt-tag { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end }
+.ops-shell .ads-adopt-tag label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft); flex: 1 1 240px }
+.ops-shell .ads-adopt-tag input, .ops-shell .ads-adopt-rule input { min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 10px; font: inherit }
+.ops-shell .ads-adopt-tag small, .ops-shell .ads-adopt-rule small { flex-basis: 100%; color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .ads-adopt-card summary, .ops-shell .ads-make summary { min-height: 44px; display: flex; align-items: center; cursor: pointer }
+.ops-shell .ads-adopt-rule input { width: 120px }
+.ops-shell .acct-rules { text-decoration: none }

@@ -78,6 +78,7 @@ export default function AccountView() {
             <tr key={r.id} data-id={r.id}>
               <td className="c-name"><b>{r.name}</b>
                 <div className="acct-badges">{r.made_in_ops ? <a className="ads-pill good" href={`/ops/ads/${r.ops_id}`}>Made in Ops</a> : <span className="ads-pill calm">Not made in Ops</span>}
+                  {!r.made_in_ops && r.under_ops && <a className={`ads-pill ${r.under_ops === 'on' ? 'good' : r.under_ops === 'recommend' ? 'dry' : 'calm'} acct-rules`} href="/ops/ads?view=autonomy#campaigns-under-ops">Under Ops’ rules: {r.under_ops === 'on' ? 'On' : r.under_ops === 'recommend' ? 'Recommend only' : 'Not adopted'}</a>}
                   {r.needs.map(n => <span key={n} className="ads-pill warn acct-why">{n}</span>)}</div>
                 {d.can_act && !r.made_in_ops && r.act && (r.act.pause || r.act.resume) && (
                   <div className="acct-act" role="group" aria-label={`Change ${r.name}`}>

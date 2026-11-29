@@ -402,11 +402,14 @@ if (process.env.MOCK_NOCATALOG) delete tabs.catalog;
     ['Meta ads', '', 'Ad spend', ...ms.map(() => usd(2400))]];
   tabs.Config = [['Revenue-after-ads goal', '$1,000,000'], ['ROAS target', '1.5x'], ['Ad spend ceiling', '28%']];
   tabs.Overview = [['Revenue after ads, all months', '$85,000'], ['Months to goal', '40'], ['Relay balance', '$52,000'], ['Balance as of', `${yr}-${String(cur).padStart(2, '0')}-01`], ['Runway', '5']];
-  tabs['Ad Agent'] = [['Mode', 'AUTO'], ['Pause below ROAS', '1.5'], [],
+  tabs['Ad Agent'] = [['Mode (AUTO or RECOMMEND ONLY)', 'AUTO'], ['Pause below ROAS', '1.5'], ['Scale at ROAS', '2'], ['Min spend before judging ($)', '40'], ['No-sale cutoff spend ($)', '75'], ['Min purchases before scaling', '3'], ['Days between budget raises', '2'], [],
     ['Ad Set ID', 'Ad set', 'Campaign', 'Product', 'Objective', 'Spend', 'Purchases', 'Value', 'ROAS', 'Leads', 'CPL', '', '', 'Tier', 'Action', 'Why', 'Status'],
     ['a1', 'Meditation · warm audience', 'Mondays', 'Meditation Pass', '', '420', '11', '660', '1.57', '', '', '', '', 'WINNER', 'Scale +20%', 'Above target for 3 days', 'ACTIVE'],
     ['a2', 'Wisdom School · cold', 'Wisdom', 'Wisdom School', '', '300', '2', '200', '0.67', '', '', '', '', 'LOSING', 'Pause', 'Below the pause line', 'PAUSED']];
 }
+// Make's Ad Agent writes one row per action to the Agent Log tab (header names as on the real sheet; the tests fill the rows with PUT, dated relative to today)
+tabs['Agent Log'] = [['Log ID', 'Timestamp', 'Ad Set ID', 'Ad Set', 'Campaign', 'Action', 'Status Before', 'Status After', 'Budget Before (cents)', 'Budget After (cents)', 'Reason', 'Reversed', 'Reversed At', 'Today\'s changes (read by the daily digest — don\'t edit)']];
+const hiddenTabs = {};   // GET /__tab?name=Agent Log&gone=1 hides a tab (the sheet answers "unable to parse range"), gone=0 brings it back
 const grid = {};
 // Column grid like Google's: a tab is as wide as its widest row (at least 26); writing past it is a 400
 const cgrid = {};
@@ -451,6 +454,8 @@ http.createServer(async (req, res) => {
   try {
     if (p === '/token' && req.method === 'POST') return send(res, 200, { access_token: 'mock', expires_in: 3600 });
     // Sheet-read counter for the tests (EP Ops 2 step 9): GET /__reads lists every sheet read since the last GET /__reads?reset=1
+    if (p === '/__setrows' && req.method === 'POST') { const b = await body(req); tabs[b.tab] = b.rows; delete grid[b.tab]; delete cgrid[b.tab]; return send(res, 200, { rows: b.rows.length }); }   // tests: replace a whole tab (the Agent Log rows, dated relative to today)
+    if (p === '/__tab') { const n = url.searchParams.get('name'); if (url.searchParams.get('gone') === '1' && tabs[n]) { hiddenTabs[n] = tabs[n]; delete tabs[n]; } if (url.searchParams.get('gone') === '0' && hiddenTabs[n]) { tabs[n] = hiddenTabs[n]; delete hiddenTabs[n]; } return send(res, 200, { hidden: Object.keys(hiddenTabs) }); }
     if (p === '/__sales') {
       if (url.searchParams.get('reset')) { extraSales.kit = []; extraSales.circle = []; extraSales.untagged = false; }
       if (url.searchParams.get('untagged')) extraSales.untagged = url.searchParams.get('untagged') === '1';

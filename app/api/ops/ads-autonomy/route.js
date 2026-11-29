@@ -4,7 +4,7 @@ import { canAds } from '@/lib/ops/nav';
 import { logSettingChange } from '@/lib/ops/store';
 import { dbProbe } from '@/lib/ops/adsdb';
 import { lockState } from '@/lib/ops/adsrules';
-import { autonomyView, setStepState, setKill, saveLimits } from '@/lib/ops/adsautonomy';
+import { autonomyView, setStepState, setKill, saveLimits, setScope } from '@/lib/ops/adsautonomy';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -13,7 +13,7 @@ const who = u => u.name || u.email;
 
 // Ads › Autonomy: what Ops may change in Meta by itself, one step at a time. Directors and the Ads role can read it; only directors can change it. Everyone else gets 403.
 // GET   (?fresh=1 reads Make's setting again instead of the five-minute copy; the page never asks for it) → the three locks, the kill switch, each step (state, scope, limits, today's counts, track record). Light: it only reads what is saved and one cached read of Make's setting.
-// POST  → directors only: setState { step, state, confirm } (On needs confirm: true), kill { on }, saveLimits { step, values }
+// POST  → directors only: setState { step, state, confirm } (On needs confirm: true), kill { on }, saveLimits { step, values }, setScope { step, scope: ops_made | all_campaigns }
 export async function GET(req) {
   const user = await currentUser();
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);
@@ -32,6 +32,7 @@ export async function POST(req) {
   try {
     if (b.action === 'setState') { const r = await setStepState({ step: String(b.step || ''), state: String(b.state || ''), who: me, confirm: b.confirm === true, log: logSettingChange }); return NextResponse.json({ ok: true, ...r }); }
     if (b.action === 'kill') { const r = await setKill({ on: b.on === true, who: me, log: logSettingChange }); return NextResponse.json({ ok: true, ...r }); }
+    if (b.action === 'setScope') { const r = await setScope({ step: String(b.step || ''), scope: String(b.scope || ''), who: me, log: logSettingChange }); return NextResponse.json({ ok: true, ...r }); }
     if (b.action === 'saveLimits') { const r = await saveLimits({ step: String(b.step || ''), values: b.values, who: me, log: logSettingChange }); return NextResponse.json({ ok: true, ...r }); }
     return bad('Unknown request');
   } catch (e) {
