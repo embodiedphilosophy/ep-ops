@@ -70,7 +70,7 @@ export default function Customers() {
           {c.importing && <p className="ls-ads-progress" data-importing>Reading your sales for the first time: {sheet ? `your revenue sheet, ${num(c.progress.ledger.rows)} rows so far` : [d.kit.connected && !d.kit.first_pass_done ? `Kit, ${num(c.progress.kit.rows)} purchases so far` : '', d.circle.connected && !d.circle.unavailable && !d.circle.first_pass_done ? `Circle, ${num(c.progress.circle.rows)} purchases so far` : ''].filter(Boolean).join('; ')}. The rest is read automatically every day; what follows is not complete until then.</p>}
         </div>
         <ul className="cv-caveats" aria-label="What to keep in mind">
-          <li>To see what one launch’s emails and ads brought in, open <a href="/ops/programs?view=launches">Launch results</a>.</li>
+          <li>To see what one launch’s emails and ads brought in, open <a className="lr-link" href="/ops/programs?view=launches">Launch results</a>.</li>
           <li>Each customer is counted once, under what brought them in on their <b>first purchase</b>. Nothing that happens after that changes the group.</li>
           <li>{sheet ? 'People who bought before campaign tags started have no campaign tag, and show under “Before tracking” where grouped by source.' : 'People who bought before campaign tags started show as “No campaign tag”.'}</li>
           {sheet ? <li>Stripe and PayPal sales are included, which covers SamCart, Circle and direct charges, from {day(c.from)}. Sales from before your revenue sheet began are only as complete as its own backfill.</li>
