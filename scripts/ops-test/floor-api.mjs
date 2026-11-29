@@ -126,7 +126,7 @@ const sameFloor = (tag, g, x, ads) => {
   console.log('-- the figures against the oracle (Meta’s numbers only: nothing is tagged yet)');
   { const ads = adsOracle(), x = floorOracle({ f: f0, ads }), g = f0.floor;
     sameFloor('Meta only', g, x, ads);
-    ck('Meta only: the source is Meta’s number and the page says so', g.source === 'meta' && /Meta’s number/.test(g.return_source) && /Meta’s number/.test((await get('/ops/business?view=forecast')).text.replace(/&#x27;/g, '’')));
+    ck('Meta only: the source is Meta’s number and the page says so', g.source === 'meta' && /Meta’s number/.test(g.return_source) && /Meta’s number/.test((await get('/ops/business?view=forecast&fresh=1')).text.replace(/&#x27;/g, '’')));
     ck('the headline for a month behind is the plain sentence with the gap and the spend that would close it', x.status !== 'behind' || new RegExp(`^Behind the floor by about \\$[\\d,]+: about \\$[\\d,]+ more ad spend at today’s return would close it\\.$`).test(g.headline), g.headline);
     ck('this designed month is behind (so the rest of the test has something to say)', g.status === 'behind', `${g.status} ${JSON.stringify(x)}`);
     const nx = (await fc(DIR, `&month=${addM(M, 1)}`)).j; ck('next month has no floor (it is for the month that is running)', nx.floor === null);
@@ -151,7 +151,7 @@ const sameFloor = (tag, g, x, ads) => {
     for (const d of realDays) await fetch(`${MOCK}/__sales?add=kit&utm=cw&count=1&cents=5000&day=${d}`);
     const g = (await fc()).j.floor, ads = adsOracle(realDays), x = floorOracle({ f: f0, ads });
     sameFloor('mixed', g, x, ads);
-    ck('the source says so: real sales for the matched campaign, Meta’s number for the rest', g.source === 'mixed' && /real sales/.test(g.return_source) && /Meta/.test(g.return_source) && /real sales where a campaign could be matched/.test((await get('/ops/business?view=forecast')).text), g.return_source);
+    ck('the source says so: real sales for the matched campaign, Meta’s number for the rest', g.source === 'mixed' && /real sales/.test(g.return_source) && /Meta/.test(g.return_source) && /real sales where a campaign could be matched/.test((await get('/ops/business?view=forecast&fresh=1')).text), g.return_source);
     ck('the ad revenue is lower than Meta alone would say (real sales only ever lower a judgement here)', g.brought_so_far < adsOracle().mtd);
   }
 
@@ -161,7 +161,7 @@ const sameFloor = (tag, g, x, ads) => {
     for (const d of realDays) await fetch(`${MOCK}/__sales?add=kit&utm=cw&count=1&cents=500&day=${d}`);   // $5 a day: the campaign’s real return collapses
     const g = (await fc()).j.floor, spendDay = 256, revDay = 265 + 5, ret = revDay / spendDay;
     ck(`the last 7 days return ${ret.toFixed(2)}× (265 + 5 on 256) is under the 1.2 line: the plain message and no spend figure`, near(g.return_used, ret, 0.006) && ret < 1.2 && g.spend_needed.closes === false && g.spend_needed.amount === null && /At the current return \(1\.05×, under the 1\.2× line\) spending more would not close the gap/.test(g.spend_needed.message), JSON.stringify(g.spend_needed));
-    { const pg = (await get('/ops/business?view=forecast')).text; ck('the card says it on the page', /spending more would not close the gap/.test(pg), (pg.match(/.{120}Spend needed at today.{300}/s) || [pg.slice(0, 200)])[0].replace(/<[^>]+>/g, ' ').slice(0, 400)); }
+    { const pg = (await get('/ops/business?view=forecast&fresh=1')).text; ck('the card says it on the page', /spending more would not close the gap/.test(pg), (pg.match(/.{120}Spend needed at today.{300}/s) || [pg.slice(0, 200)])[0].replace(/<[^>]+>/g, ' ').slice(0, 400)); }
     await fetch(`${MOCK}/__sales?reset=1`); await post('/api/ops/ads-adoption', { action: 'saveTag', id: 'OC_SALES', tag: '' }, DIR);
   }
 
