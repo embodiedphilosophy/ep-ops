@@ -29,7 +29,7 @@ export default function Payroll({ initialMonth }) {
   const load = useCallback(async () => {
     setErr('');
     const res = await fetch(`${API}?month=${month}`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
-    if (!res?.ok) { setErr(j.error || 'Couldn’t read payroll'); setD({ lines: [] }); return; }
+    if (!res?.ok) { setErr(j.error || 'Couldn’t read payroll'); setD(cur => cur?.month === month ? cur : { lines: [], people: [] }); return; }
     setD(j);
   }, [month]);
   useEffect(() => { setD(null); setMsg(''); load(); const u = new URL(window.location.href); u.searchParams.set('month', month); window.history.replaceState(null, '', u); }, [month]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,8 +77,8 @@ export default function Payroll({ initialMonth }) {
           {status !== 'open' && <button className="chip" disabled={!!busy} onClick={() => act('reopen', 'Reopen this month to make changes? You’ll need to finalize it again.')}>Reopen</button>}
           <span className="sub">{d.settings?.admin_email ? <>Goes to <b>{d.settings.admin_name || d.settings.admin_email}</b> ({d.settings.admin_email}): a total per person with names and emails, every line, and a spreadsheet file.</> : <>No payroll admin yet. {d.director ? 'Add one under Settings below.' : 'Ask Jacob to add one.'}</>}</span>
         </section>
-        <People people={d.people} month={month} reload={load} setErr={setErr} />
-        {d.director && <Settings d={d} reload={load} setErr={setErr} setMsg={setMsg} />}
+        <People people={d.people || []} month={month} reload={load} setErr={setErr} />
+        {d.director && d.access && <Settings d={d} reload={load} setErr={setErr} setMsg={setMsg} />}
       </>}
     </div>
   );
