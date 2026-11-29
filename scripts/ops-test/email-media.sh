@@ -14,6 +14,8 @@ t "recent Meditation Mondays with no replay are problems" "$([ "$N" -ge 2 ] && e
 ID=$(echo "$m" | q "[r['id'] for r in d['replays'] if r['title']=='Meditation Mondays'][0]")
 t "sessions before the watch began aren't listed" "$(echo "$m" | q "len([r for r in d['replays'] if r['date']<'2026-11-01'])")" "0"
 t "each problem says which step it reached" "$(echo "$m" | q "all(r['why'] for r in d['replays'])")" "True"
+t "Wisdom School, Sādhana School and courses are watched too" "$(echo "$m" | q "sorted({r['track'] for r in d['replays']} & {'WSML','WSQ','SS','EVENT'})")" "['EVENT', 'SS', 'WSML', 'WSQ']"
+t "CHITHEADS isn't (it's a podcast)" "$(echo "$m" | q "'CHIT' in {r['track'] for r in d['replays']}")" "False"
 t "the limit is 24 hours" "$(echo "$m" | q "d['limit']")" "24"
 R() { curl -s -H "x-ops-key: $1" -H 'Content-Type: application/json' -X POST "$B/api/ops/replay-report" -d "$2"; }
 ID2=$(echo "$m" | q "[r['id'] for r in d['replays'] if r['title']=='Meditation Mondays'][1]")
