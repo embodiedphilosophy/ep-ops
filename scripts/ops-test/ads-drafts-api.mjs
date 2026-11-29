@@ -204,6 +204,22 @@ const tree = async (id, q = '') => (await get(`/api/ops/ads?id=${id}${q}`)).j;
   await post({ action: 'update', id: cid, changes: { dates_follow_launch: true } });
   ck('“Follow the launch’s dates” brings them back', (await tree(cid)).campaign.start_date === '2027-03-03');
 
+  // ---------------- a launch with no dates at all (the table takes null, never an empty string)
+  console.log('-- a launch with no dates');
+  {
+    const ln = await makeLaunch('Undated Seminar', { event_id: '', dates: {} });
+    const nd = await post({ action: 'saveSwitch', launch_id: ln, on: true, goal: 'Lead', structure: 'advantage', daily_cents: 5000 });
+    const ndt = nd.j.campaign ? await tree(nd.j.campaign.id, '&checks=1') : null, dc = ndt?.campaign;
+    ck('the draft is made even though the launch has no dates', nd.status === 200 && !!dc && dc.status === 'draft', JSON.stringify(nd.j).slice(0, 200));
+    ck('it has no dates and says "Set the dates"', !!dc && !dc.start_date && !dc.end_date && dc.dates_follow_launch === true && (dc.meta_settings.notes || []).some(n => /^Set the dates/.test(n)), JSON.stringify(dc?.meta_settings?.notes));
+    ck('opening it again does not make it rewrite its dates, and it stays dateless', (await tree(dc.id)).campaign.updated_at === dc.updated_at && !(await tree(dc.id)).campaign.start_date);
+    ck('Start is blocked by the missing dates, and says so', ndt.checks.items.find(i => i.key === 'dates').ok === false && /start date/.test(ndt.checks.items.find(i => i.key === 'dates').label) && (await post({ action: 'start', id: dc.id, confirm: true })).status === 409);
+    ck('choosing a date by hand works, and clearing it again puts back "no date" without an error', (await post({ action: 'update', id: dc.id, changes: { start_date: '2027-04-05', end_date: '2027-04-20' } })).status === 200 && (await tree(dc.id)).campaign.start_date === '2027-04-05'
+      && (await post({ action: 'update', id: dc.id, changes: { start_date: '', end_date: '' } })).status === 200 && !(await tree(dc.id)).campaign.start_date && !(await tree(dc.id)).campaign.end_date);
+    ck('refreshing it keeps the "Set the dates" note', (await post({ action: 'refresh', id: dc.id, what: 'link' })).status === 200 && ((await tree(dc.id)).campaign.meta_settings.notes || []).some(n => /^Set the dates/.test(n)));
+    await post({ action: 'deleteDraft', id: dc.id });
+  }
+
   // ---------------- switching type keeps everything but the audiences
   console.log('-- 5 × 5 and Advantage+');
   t = await tree(cid); const keep = { cr: JSON.stringify(t.creatives), cp: JSON.stringify(t.copysets), ru: JSON.stringify(t.rules), tot: t.total_cents };
