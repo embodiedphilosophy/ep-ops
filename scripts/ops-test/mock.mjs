@@ -261,46 +261,82 @@ const body = req => new Promise(r => { let b = ''; req.on('data', c => b += c); 
 const anthropicLog = [];
 const ins = { kit: 'ok', circle: 'ok', bad: false, broadcasts: false };
 // Ads outside research (lib/ops/adsresearch.js): a stand-in for Anthropic's web search tool, in the documented response shape (server_tool_use, web_search_tool_result, text blocks with citations).
-// research is changed by GET /__research?mode=good|bad|empty|fail|searcherror|pause (good: three sourced statements; bad: those plus one of every kind the code must drop;
-// empty: "NOTHING_FOUND"; fail: HTTP 500; searcherror: the search tool itself reports an error; pause: the first answer stops with pause_turn and the second finishes it). Every request is kept in anthropicLog.
+// research is changed by GET /__research?mode=good|bad|empty|fail|searcherror|pause&sug=good|bad|empty|fail (mode: the search answer. good: eight sourced statements across the six questions (a to f); bad: those plus one of every kind the code must drop;
+// empty: "NOTHING_FOUND"; fail: HTTP 500; searcherror: the search tool itself reports an error; pause: the first answer stops with pause_turn and the second finishes it.
+// sug: the SECOND request (no web tool: the suggestions, kind "outside_suggestions"), written from what it is sent. good: four suggestions; bad: those plus seven the code must drop; empty: none; fail: HTTP 500; slow: answers after 1.5 s.) Every request is kept in anthropicLog.
 // The pages' dates are worked out from today (so the tests do not go stale): research.d14 is the day 14 days ago as a page writes it ("14 November 2026"), research.bad14 a different day of that month.
 const MONTHN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ago = n => new Date(Date.now() - n * 864e5);
 const dfmt = n => `${ago(n).getUTCDate()} ${MONTHN[ago(n).getUTCMonth()]} ${ago(n).getUTCFullYear()}`;
 const pageAge = n => `${MONTHN[ago(n).getUTCMonth()]} ${ago(n).getUTCDate()}, ${ago(n).getUTCFullYear()}`;   // the way the search tool writes page_age
-const research = { mode: 'good', calls: 0, d14: dfmt(14), d200: dfmt(200), bad14: `${(ago(14).getUTCDate() % 27) + 2} ${MONTHN[ago(14).getUTCMonth()]} ${ago(14).getUTCFullYear()}`, year: ago(0).getUTCFullYear() };
+const research = { mode: 'good', sug: 'good', calls: 0, d14: dfmt(14), d200: dfmt(200), bad14: `${(ago(14).getUTCDate() % 27) + 2} ${MONTHN[ago(14).getUTCMonth()]} ${ago(14).getUTCFullYear()}`, year: ago(0).getUTCFullYear() };
+const YR = ago(0).getUTCFullYear();
 const RS = [
   { url: 'https://www.facebook.com/business/help/mock-policy', title: 'About ad policy updates for education advertisers', page_age: pageAge(14), cite: `From ${dfmt(14)}, ads for online courses will show the course provider’s name in the ad.` },   // new policy: recent
-  { url: 'https://www.wordstream.com/blog/mock-benchmarks', title: 'Facebook ad benchmarks by industry', page_age: pageAge(45), cite: `Education advertisers on Meta paid an average cost per click of $1.72 in ${ago(0).getUTCFullYear()}, the benchmark found.` },   // a benchmark (no recency needed)
+  { url: 'https://www.wordstream.com/blog/mock-benchmarks', title: 'Facebook ad benchmarks by industry', page_age: pageAge(45), cite: `Education advertisers on Meta paid an average cost per click of $1.72 in ${YR}, the benchmark found.` },   // an ad cost benchmark
   { url: 'https://searchengineland.com/mock-black-friday-costs', title: 'Meta ad costs during Black Friday week', page_age: pageAge(9), cite: 'Meta CPMs rose 18% in the week of Black Friday compared with the week before.' },   // this season
   { url: 'https://example-blog.invalid/mock-post', title: 'A blog that is not on the list', page_age: '', cite: 'Meta raised its prices by 40% on 2 February.' },
   { url: 'https://transparency.meta.com/policies/ad-standards/mock-health', title: 'Ad standards: before-and-after images', page_age: '', cite: 'Ads must not include before-and-after images that imply a result; ads with them are rejected.' },   // standing policy: no date at all
   { url: 'https://developers.facebook.com/blog/post/mock-old', title: 'Attribution window update', page_age: pageAge(200), cite: `From ${dfmt(200)} the default attribution window for sign-up ads is seven days.` },   // an old page
+  { url: 'https://www.thinkific.com/blog/mock-free-class-funnel', title: 'Free class funnels for course creators', page_age: pageAge(40), cite: `Thinkific found that 24% of people who attended a free class bought a course within a week in ${YR}.` },   // (a) what works
+  { url: 'https://kajabi.com/blog/mock-webinar-funnel', title: 'Webinar funnel results', page_age: pageAge(70), cite: `Kajabi reports that creators who used a webinar funnel had a 12% sign-up conversion in ${YR}.` },   // (a) a second, independent source
+  { url: 'https://www.yogaalliance.org/mock-teacher-training-demand', title: 'Demand for teacher training', page_age: pageAge(100), cite: `Yoga Alliance reports that searches for meditation teacher training were 31% higher in ${YR} than in ${YR - 1}.` },   // (b) demand
+  { url: 'https://www.podia.com/articles/mock-payment-plans', title: 'Payment plans and course sales', page_age: pageAge(30), cite: `Podia reports that creators offering payment plans saw 22% higher course sales in ${YR}.` },   // (c) pricing
+  { url: 'https://developers.facebook.com/blog/post/mock-attribution', title: 'New attribution option for sign-up ads', page_age: pageAge(20), cite: `From ${dfmt(20)}, advertisers can choose a one-day click attribution window for sign-up ads.` },   // (e) what Meta changed
+  { url: 'https://www.thinkific.com/blog/mock-old-pricing', title: 'Pricing a course (an older post)', page_age: pageAge(400), cite: 'Thinkific reports that bundles raised the average order by 19% in 2024.' },   // a page more than a year old
 ];
 const researchAnswer = mode => {
   const C = (i, text) => ({ type: 'text', text, citations: [{ type: 'web_search_result_location', url: RS[i].url, title: RS[i].title, encrypted_index: 'x', cited_text: RS[i].cite }] });
   const search = [{ type: 'server_tool_use', id: 'srvtoolu_mock1', name: 'web_search', input: { query: 'meta ads policy education' } }, { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_mock1', content: RS.map(r => ({ type: 'web_search_result', url: r.url, title: r.title, page_age: r.page_age, encrypted_content: 'mock-encrypted' })) }];
-  const good = [C(0, `(d) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name.`), { type: 'text', text: '\n\n' }, C(1, `(b) WordStream reports an average cost per click of $1.72 for education advertisers on Meta in ${ago(0).getUTCFullYear()}.`), { type: 'text', text: '\n\n' }, C(2, '(c) Search Engine Land reports that Meta CPMs rose 18% in the week of Black Friday compared with the week before.')];
+  const gap = { type: 'text', text: '\n\n' };
+  const good = [C(6, `(a) Thinkific reports that 24% of people who attended a free class bought a course within a week in ${YR}.`), gap, C(7, `(a) Kajabi reports that creators who used a webinar funnel had a 12% sign-up conversion in ${YR}.`), gap,
+    C(8, `(b) Yoga Alliance reports that searches for meditation teacher training were 31% higher in ${YR} than in ${YR - 1}.`), gap, C(9, `(c) Podia reports that creators offering payment plans saw 22% higher course sales in ${YR}.`), gap,
+    C(1, `(d) WordStream reports an average cost per click of $1.72 for education advertisers on Meta in ${YR}.`), gap, C(2, '(d) Search Engine Land reports that Meta CPMs rose 18% in the week of Black Friday compared with the week before.'), gap,
+    C(10, `(e) Meta says that from ${dfmt(20)} advertisers can choose a one-day click attribution window for sign-up ads.`), gap, C(0, `(f) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name.`)];
   if (mode === 'empty') return [...search.slice(0, 1), { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_mock1', content: [] }, { type: 'text', text: 'NOTHING_FOUND' }];
   if (mode === 'searcherror') return [search[0], { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_mock1', content: { type: 'web_search_tool_result_error', error_code: 'unavailable' } }, { type: 'text', text: 'NOTHING_FOUND' }];
   const cite = i => ({ type: 'web_search_result_location', url: RS[i].url, title: RS[i].title, cited_text: RS[i].cite });
   const T = (text, i) => [{ type: 'text', text: '\n\n' }, { type: 'text', text, citations: [cite(i)] }];
   if (mode === 'bad') return [...search, ...good,
-    ...T(`(d) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name.`, 0),   // a duplicate
-    { type: 'text', text: '\n\n' }, { type: 'text', text: '(d) Meta says the Learning Hub page confirms a new fee.', citations: [{ type: 'web_search_result_location', url: 'https://www.facebook.com/business/never-returned', title: 'Never returned', cited_text: 'a new fee' }] },   // an address the search never returned
-    ...T('(b) WordStream reports an average cost per lead of $4.80 for wellness advertisers.', 1),   // a number that is not in the source
-    ...T(`(d) Meta says from ${research.bad14} ads for online courses show the course provider’s name.`, 0),   // a date that is not in the source
-    ...T('(d) Meta says advertisers should add the course provider’s name to every online course ad.', 0),   // advice
-    ...T('(d) Meta says the course provider’s name appears on online course ads because trust matters.', 0),   // a reason
-    ...T('(a) Meta announced a brand new way to schedule reels for creators.', 0),   // words that are not in the source
-    ...T('(b) A blog says Meta raised its prices by 40% on 2 February.', 3),   // a site not on the list
+    ...T(`(f) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name.`, 0),   // a duplicate
+    { type: 'text', text: '\n\n' }, { type: 'text', text: '(f) Meta says the Learning Hub page confirms a new fee.', citations: [{ type: 'web_search_result_location', url: 'https://www.facebook.com/business/never-returned', title: 'Never returned', cited_text: 'a new fee' }] },   // an address the search never returned
+    ...T('(d) WordStream reports an average cost per lead of $4.80 for wellness advertisers.', 1),   // a number that is not in the source
+    ...T(`(f) Meta says from ${research.bad14} ads for online courses show the course provider’s name.`, 0),   // a date that is not in the source
+    ...T('(f) Meta says advertisers should add the course provider’s name to every online course ad.', 0),   // advice
+    ...T('(f) Meta says the course provider’s name appears on online course ads because trust matters.', 0),   // a reason
+    ...T('(e) Meta announced a brand new way to schedule reels for creators.', 0),   // words that are not in the source
+    ...T('(d) A blog says Meta raised its prices by 40% on 2 February.', 3),   // a site not on the list
     { type: 'text', text: '\n\nMeta will almost certainly change every rule in 2027, and nobody knows why.\n\n' },   // no source at all
-    { type: 'text', text: '(d) Meta says courses show a name.', citations: [{ type: 'web_search_result_location', url: RS[0].url, title: RS[0].title, cited_text: '' }] },   // a source with no text
-    ...T('(d) Meta’s ad standards list before-and-after images as content that gets ads rejected.', 4),   // standing policy with no date: not recent
-    ...T(`(a) Meta says the default attribution window for sign-up ads is seven days from ${dfmt(200)}.`, 5),   // a page 200 days old
-    ...T(`(d) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name,`, 0),   // cut off mid-sentence (ends in a comma)
-    ...T(`Meta says that from ${dfmt(14)} ads for online courses will show the course provider’s name in the ad.`, 0)];   // does not say which question it answers
+    { type: 'text', text: '(f) Meta says courses show a name.', citations: [{ type: 'web_search_result_location', url: RS[0].url, title: RS[0].title, cited_text: '' }] },   // a source with no text
+    ...T('(f) Meta’s ad standards list before-and-after images as content that gets ads rejected.', 4),   // standing policy with no date: not recent
+    ...T(`(e) Meta says the default attribution window for sign-up ads is seven days from ${dfmt(200)}.`, 5),   // a page 200 days old, for a question about what is new
+    ...T(`(f) Meta says that from ${dfmt(14)} ads for online courses show the course provider’s name,`, 0),   // cut off mid-sentence (ends in a comma)
+    ...T(`Meta says that from ${dfmt(14)} ads for online courses will show the course provider’s name in the ad.`, 0),   // does not say which question it answers
+    ...T('(c) Thinkific reports that bundles raised the average order by 19% in 2024.', 11)];   // a page more than a year old, for a question about what is working now
   return [...search, ...good];
+};
+// The SECOND request of a look (the suggestions, kind "outside_suggestions"): written only from what it was sent. Good = four suggestions that pass the checks (ids and numbers copied from what it was sent);
+// bad = those plus seven that must be dropped (an id that does not exist, a number in none of its sources, an outside claim in none of them, a promise, no outside statement, a duplicate, a number of ours that was not given).
+const suggestionsAnswer = (asked, mode) => {
+  const ss = asked.statements || [], ours = asked.ours || [], by = rx => ss.find(x => rx.test(x.text))?.id, e1 = ours[0], eOf = e => (e ? [e.id] : []), eSay = e => (e ? ` In our own numbers, ${e.label}: ${e.text}.` : '');
+  const [freeClass, webinar, demand, plans, cpc, cpm, attribution] = [/free class/, /webinar/, /teacher training/, /payment plans/, /cost per click/, /CPMs/, /attribution window/].map(by);
+  if (mode === 'empty') return { suggestions: [] };
+  const good = [
+    { headline: 'Try a free-class funnel before the next course opens', kind: 'ad angle', why: `Thinkific reports that 24% of free class attendees bought a course, and Kajabi reports a 12% sign-up conversion for webinar funnels.${eSay(e1)}`, try: 'Offer one free class to the email list before the next course and note how many attendees sign up.', outside_ids: [freeClass, webinar], ep_ids: eOf(e1) },
+    { headline: 'Worth watching ad costs closely over the holiday weeks', kind: 'timing', why: 'Search Engine Land reports that Meta CPMs rose 18% in the week of Black Friday, and WordStream reports an average cost per click of $1.72 for education advertisers on Meta. Meta says advertisers can choose a one-day click attribution window for sign-up ads.', try: 'Check the cost per click each morning this week and pause the weakest ad if it climbs.', outside_ids: [cpm, cpc, attribution], ep_ids: eOf(e1) },
+    { headline: 'Offer a payment plan on the next course', kind: 'offer', why: `Podia reports that creators offering payment plans saw 22% higher course sales.${eSay(e1)}`, try: 'Add a payment plan option to one upcoming course page and compare sign-ups with the last course.', outside_ids: [plans], ep_ids: eOf(e1) },
+    { headline: 'Consider a short meditation teacher training intensive', kind: 'course idea', why: `Yoga Alliance reports that searches for meditation teacher training were 31% higher than the year before.`, try: 'Ask the email list one question about a short teacher training intensive and count the replies.', outside_ids: [demand], ep_ids: [] },
+  ];
+  if (mode !== 'bad') return { suggestions: good };
+  return { suggestions: [...good,
+    { headline: 'Try a webinar funnel for the quiz takers', kind: 'strategy', why: 'Kajabi reports a 12% sign-up conversion for webinar funnels.', try: 'Run one webinar and count the sign-ups.', outside_ids: ['s999'], ep_ids: [] },   // an id that does not exist
+    { headline: 'Try a second free class funnel with a replay', kind: 'ad angle', why: 'Thinkific reports that 45% of free class attendees bought a course.', try: 'Send the replay to everyone who registered.', outside_ids: [freeClass], ep_ids: [] },   // a number in none of its sources
+    { headline: 'Try influencer takeovers on reels', kind: 'strategy', why: 'Thinkific reports that free class attendees bought a course. Hootsuite found that influencer takeovers attract younger viewers on reels.', try: 'Invite one teacher to take over the account for a day.', outside_ids: [freeClass], ep_ids: [] },   // an outside claim in none of its sources
+    { headline: 'Try payment plans that will double course sales', kind: 'offer', why: 'Podia reports that creators offering payment plans saw 22% higher course sales.', try: 'Add a payment plan to one course page.', outside_ids: [plans], ep_ids: [] },   // a promise
+    { headline: 'Try a teacher training waitlist', kind: 'course idea', why: 'Yoga Alliance reports that searches for meditation teacher training were 31% higher than the year before.', try: 'Open a waitlist page and count sign-ups.', outside_ids: [], ep_ids: eOf(e1) },   // no outside statement
+    { ...good[2] },   // a duplicate
+    { headline: 'Try a payment plan for our best seller', kind: 'offer', why: `Podia reports that creators offering payment plans saw 22% higher course sales. In our own numbers, ${e1 ? e1.label : 'the best seller'} is 73%.`, try: 'Add a payment plan to the best seller.', outside_ids: [plans], ep_ids: eOf(e1) },   // a number of ours that was not given
+  ] };
 };
 const daysAgo = (n, h = 10) => new Date(Date.now() - n * 864e5 + (h - 12) * 36e5).toISOString();
 const MARK = 'Marker';   // every made-up buyer is called "<Source> Marker Buyer N", with an address at example.invalid
@@ -567,6 +603,13 @@ http.createServer(async (req, res) => {
         return say(researchAnswer(research.mode));
       }
       const asked = (() => { try { return JSON.parse(user); } catch { return {}; } })();
+      if (asked.kind === 'outside_suggestions') {   // the suggestions: no web tool, only the checked statements and our aggregate numbers
+        research.calls++;
+        log('ANTHROPIC SUGGESTIONS', research.sug, 'statements=' + (asked.statements || []).length, 'ours=' + (asked.ours || []).length, req.headers['x-api-key'] ? 'key-sent' : 'NO-KEY');
+        if (research.sug === 'fail') return send(res, 500, { error: { message: 'mock failure' } });
+        if (research.sug === 'slow') await new Promise(r => setTimeout(r, 1500));
+        return send(res, 200, { id: 'msg_mock_s', type: 'message', role: 'assistant', content: [{ type: 'text', text: JSON.stringify(suggestionsAnswer(asked, research.sug === 'slow' ? 'good' : research.sug)) }] });
+      }
       if (asked.kind === 'weekly_read' || asked.kind === 'topic_ideas') {
         log('ANTHROPIC', asked.kind, 'metrics=' + (asked.metrics || []).length, ins.bad ? 'bad-answer' : 'good-answer');
         if (process.env.MOCK_ANTHROPIC_FAIL) return send(res, 500, { error: { message: 'mock failure' } });
