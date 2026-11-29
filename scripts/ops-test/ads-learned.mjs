@@ -197,7 +197,7 @@ ck('a deadline that has already passed asks Meta for nothing and answers partial
 await meta('?reset=1');
 
 const BUDGET = 1500, took = [];
-const timed = async () => { const t0 = Date.now(), res = await H.runHistory({ budgetMs: BUDGET }); took.push(Date.now() - t0); return res; };
+const timed = async (budgetMs = BUDGET) => { const t0 = Date.now(), res = await H.runHistory({ budgetMs }); took.push(Date.now() - t0); return res; };
 const cnt = async tb => Number((await Q.adsQuery(`SELECT COUNT(*) AS n FROM ${tb}`))[0].n);
 const one = async sql => (await Q.adsQuery(sql))[0];
 r = await timed();
@@ -207,7 +207,7 @@ const s1 = v.coverage.structure, saved1 = (await cnt('ads_history_adsets')) + (a
 ck('(b) progress was saved as it went: the page data says how far the structure got, and the rows are in the tables', !!s1 && s1.sets + s1.ads > 0 && saved1 === s1.sets + s1.ads && v.coverage.importing === true, JSON.stringify([s1, saved1]));
 let runs = 0, grew = true, last = saved1, sawPartial = null, structureRuns = 1;
 while (!(v.coverage.importing === false && v.read_no >= 1) && runs++ < 60) {
-  r = await timed(); v = await H.historyView();
+  r = await timed(700); v = await H.historyView();   // short on purpose: on a fast machine a longer run could finish a whole week, and then no week is ever seen part-read
   const now = (await cnt('ads_history_adsets')) + (await cnt('ads_history_ads')); if (now < last) grew = false; last = now;
   if (v.coverage.structure) structureRuns++;
   if (v.coverage.partial_week && !sawPartial) { const wk = v.coverage.partial_week.week, row = (await Q.adsQuery('SELECT status FROM ads_history_weeks WHERE week_start = $1', [wk]))[0], have = Number((await Q.adsQuery('SELECT COUNT(*) AS n FROM ads_history_results WHERE week_start = $1', [wk]))[0].n); sawPartial = { wk, row, have, rows: v.coverage.partial_week.rows, note: r.note, partial: r.partial }; }
