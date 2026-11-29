@@ -17,6 +17,7 @@
 // (one row per ad that was running, about 90% of them). Use ?pageSize=200 for pages of 200 (0 gives everything in one answer) and ?slowPageMs=N to make every list request take N ms longer, as a big real account is slow.
 // Hands-on buttons (Ads account view): in world 'account' (and the others) a POST of status ACTIVE|PAUSED or daily_budget (cents) to a campaign id or to one of its ad sets (as_<campaign>[_n]) is
 // ACCEPTED and kept (so the next read shows it, and /__log records it); GET /__touch?id=W_OPEN&status=PAUSED&daily=4000 changes it as if someone did it in Meta's own tool (not logged as a write);
+// /__mode?failActivate=1 refuses every change that turns something ON (creating paused still works).
 // /__mode?failWriteId=as_W_SETS_2 makes a write to that id answer with a Meta error. A campaign read by id also answers account_id (MOCK1) and objective, as Meta does.
 // Campaigns made OUTSIDE Ops (Build 2, adoption): GET /__world?name=outside is an account of eight campaigns made in Meta (sales tagged and untagged, a shared campaign budget, a lifetime budget, a paused campaign, a lead
 // campaign, a traffic and an awareness campaign), every ad set with the SAME numbers on every day (so the three-day window is hand-computable): see OUT below. Ad sets and campaigns can be read, paused and changed
@@ -269,6 +270,7 @@ http.createServer(async (req, res) => {
   if (!write && mode.rateLimitReads) return fail(res, '(mock) Too many calls to this ad-account. Please try again later.', 17, 400);
   if (!write && mode.permissionReads) return fail(res, '(mock) The key can’t read this.', 200, 403);
   if (write && mode.rejectWrites) return fail(res, '(mock) writes are switched off', 100);
+  if (write && mode.failActivate && b?.status === 'ACTIVE') return fail(res, '(mock) Meta refused to turn this on.', 100);   // ?failActivate=1: creating still works, turning anything ON is refused (the Launch button's second step)
 
   const [first, second] = path.split('/');
   if (req.method === 'GET') {
@@ -318,7 +320,7 @@ http.createServer(async (req, res) => {
     if (W && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, setsOf(W).filter(x => /^act_/.test(first) || x.campaign_id === first));
     if (W && second === 'ads') return page(res, url, worldName === 'trouble' ? WORLD_ISSUES : []);
     if (W && !second) { const c = W.find(x => x.id === first), a = setsOf(W).find(x => x.id === first); if (c) return send(res, 200, { ...asMeta(c), account_id: 'MOCK1' }); if (a) return send(res, 200, a); }
-    if (second === 'campaigns') return send(res, 200, { data: objects.campaigns });
+    if (second === 'campaigns') return send(res, 200, { data: objects.campaigns.map(c => ({ effective_status: c.status, ...c })) });   // what was made through the app shows as running in the safety net's account read once it is ACTIVE
     if (second === 'customaudiences') return send(res, 200, { data: objects.customaudiences });
     if (second === 'insights') {
       if (mode.failInsights) return fail(res, '(mock) Too many calls to this ad-account. Please try again later.', 17, 400);

@@ -12,5 +12,5 @@ export default function Campaign({ id }) {
   }, [id]);
   if (err) return <p className="hint err" role="alert">{err}</p>;
   if (!d) return <p className="ops-empty">Opening the campaign…</p>;
-  return d.campaign.status === 'draft' || steps ? <Draft id={id} /> : <Live id={id} first={d} />;
+  return d.campaign.status === 'draft' || steps || (d.campaign.status === 'sent_paused' && d.campaign.meta_settings?.suggestion) ? <Draft id={id} /> : <Live id={id} first={d} />;
 }
