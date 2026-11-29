@@ -77,4 +77,7 @@ if [ "$MOCK_META" = ready ]; then export META_ADS_TOKEN=mock-ads-token-for-the-s
 unset ADS_HISTORY_BUDGET_MS ADS_HISTORY_GUARD_MS
 [ -n "$MOCK_HISTORY_BUDGET" ] && export ADS_HISTORY_BUDGET_MS=$MOCK_HISTORY_BUDGET
 [ -n "$MOCK_HISTORY_GUARD" ] && export ADS_HISTORY_GUARD_MS=$MOCK_HISTORY_GUARD
+# Business › Finance › Free trials: a fake Stripe (read only) with a throwaway key only the mock accepts. MOCK_NOSTRIPE=1: no key (the card's "not connected" note).
+export STRIPE_API_BASE=$M/stripe STRIPE_TRIALS_KEY=mock-stripe-key
+[ "$MOCK_NOSTRIPE" = 1 ] && unset STRIPE_TRIALS_KEY
 true

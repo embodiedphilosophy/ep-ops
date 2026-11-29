@@ -5,6 +5,8 @@ import { loadMetrics, METRICS_URL } from '@/lib/ops/metrics';
 import { readTab } from '@/lib/sheet';
 import { todayET } from '@/lib/events';
 import Trend from './Trend';
+import AfterAdCosts from './AfterAdCosts';
+import Trials from './Trials';
 
 const usd = n => `${n < 0 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 const monthName = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -25,7 +27,7 @@ export default async function FinanceView({ searchParams }) {
     <h2 className="ops-sub">To pay</h2>
     <ToPay rows={await payablesView().catch(() => [])} />
   </section>);
-  if (error) return <Shell user={user} current="business" eyebrow="Business · directors" desc="Is EP healthy? Revenue, ad spend, what is owed and where the year stands against the plan." title="Finance"><p className="ops-note">{error}</p>{toPay}</Shell>;
+  if (error) return <Shell user={user} current="business" eyebrow="Business · directors" desc="Is EP healthy? Revenue, ad spend, what is owed and where the year stands against the plan." title="Finance"><p className="ops-note">{error}</p><AfterAdCosts /><Trials />{toPay}</Shell>;
 
   const now = todayET().slice(0, 7);
   // Every month of this year so far (none in the future)
@@ -96,6 +98,9 @@ export default async function FinanceView({ searchParams }) {
         </ul>
         {notImported.length > 0 && <p className="ops-empty">{span(notImported)} {notImported.length === 1 ? 'has' : 'have'} no sales imported yet and count as $0 here. Add their Stripe and PayPal transactions to the sheet to make the year-to-date figures complete.</p>}
       </section>
+
+      <AfterAdCosts />
+      <Trials />
 
       {toPay}
 

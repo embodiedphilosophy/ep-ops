@@ -1282,3 +1282,19 @@
 .ops-shell .rt-f input, .ops-shell .rt-f textarea { font: 400 14px var(--font-sans), sans-serif; color: var(--ink); padding: 9px 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--paper); min-height: 40px }
 .ops-shell .rt-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .ops-shell .rt-danger { color: var(--risk) }
+
+/* Business › Finance › After ad costs (app/ops/business/AfterAdCosts.js): the chart scrolls inside its panel on a phone, the band is the aim, and the numbers sit behind it in a table. */
+.ops-shell .aac .aac-h3 { font-size: 15px; font-weight: 600; margin: 22px 0 6px }
+.ops-shell .aac .aac-kpis .v { white-space: nowrap }
+.ops-shell .aac .aac-scroll { overflow-x: auto; max-width: 100% }
+.ops-shell .aac .aac-scroll svg { min-width: 600px }
+.ops-shell .aac .aac-bar { fill: var(--accent) }
+.ops-shell .aac .aac-bar.neg { fill: #B98A3E }
+.ops-shell .aac .aac-band { fill: rgba(185, 138, 62, .16) }
+.ops-shell .aac .aac-val { font-size: 10px; fill: #6f675a }
+.ops-shell .aac .ops-trend .sw.k-aim { background: rgba(185, 138, 62, .35); height: 12px }
+.ops-shell .aac .ops-tableview summary { min-height: 44px; display: flex; align-items: center; cursor: pointer }
+.ops-shell .aac .btn { min-height: 44px }
+.ops-shell .aac .aac-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px }
+.ops-shell .aac .aac-notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--soft) }
+@media (max-width: 620px) { .ops-shell .aac .aac-cols { grid-template-columns: minmax(0, 1fr) } }
