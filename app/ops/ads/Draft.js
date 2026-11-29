@@ -186,8 +186,8 @@ function Budget({ d, c, locked, act, upd, test }) {
             : <div className="ads-inline">{d.adsets.map(a => <label key={a.id}>{a.position} · {a.audience_name.replace(/^Interests · /, '').slice(0, 22)}<input inputMode="decimal" aria-label={`Budget per day, ad set ${a.position}`} defaultValue={dollars(a.daily_budget_cents)} disabled={locked} onBlur={e => cents(e.target.value) !== a.daily_budget_cents && act({ action: 'editAdset', id: c.id, adset_id: a.id, changes: { daily_budget_cents: cents(e.target.value) } })} /></label>)}</div>}
           <div className="ads-inline"><b>Total {usd(total)} / day</b>
             <label className="wide">Never spend more than<input inputMode="decimal" aria-label="Lifetime spending cap" defaultValue={c.spend_cap_cents ? dollars(c.spend_cap_cents) : ''} placeholder="no cap" disabled={locked} onBlur={e => cents(e.target.value) !== c.spend_cap_cents && upd({ spend_cap_cents: cents(e.target.value) })} /></label><span className="sub">on this campaign</span></div>
-          <div className="ads-inline"><label>Starts<input type="date" aria-label="Start date" value={c.start_date} disabled={locked} onChange={e => upd({ start_date: e.target.value })} /></label>
-            <label>Ends<input type="date" aria-label="End date" value={c.end_date} disabled={locked} onChange={e => upd({ end_date: e.target.value })} /></label>
+          <div className="ads-inline"><label>Starts<input type="date" aria-label="Start date" value={c.start_date || ''} disabled={locked} onChange={e => upd({ start_date: e.target.value })} /></label>
+            <label>Ends<input type="date" aria-label="End date" value={c.end_date || ''} disabled={locked} onChange={e => upd({ end_date: e.target.value })} /></label>
             {c.launch_id && !c.dates_follow_launch && !locked && <button className="soc-btn small" onClick={() => upd({ dates_follow_launch: true }, 'The dates follow the launch again.')}>Follow the launch’s dates</button>}
             {c.dates_follow_launch && <span className="sub">Following the launch’s key dates.</span>}</div>
         </section>
