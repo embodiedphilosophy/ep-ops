@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usd, Pill, ModeNote, TYPES } from './Campaigns';
+import Review from './Review';
 
 const API = '/api/ops/ads';
 const post = async body => { const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await res.json().catch(() => ({})); if (!res.ok) { const e = new Error(j.error || 'Couldn’t save that'); e.body = j; throw e; } return j; };
@@ -18,12 +19,16 @@ export default function Draft({ id }) {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(''), [step, setStepState] = useState(1), [result, setResult] = useState(null);
   const stepRef = useRef(1);
   const load = useCallback(async (s = stepRef.current) => {
-    const res = await fetch(`${API}?id=${encodeURIComponent(id)}${s === 2 ? '&art=1' : ''}${s === 4 ? '&checks=1' : ''}`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
+    const res = await fetch(`${API}?id=${encodeURIComponent(id)}${s === 2 ? '&art=1' : ''}${s === 4 || s === 0 ? '&checks=1' : ''}${s === 0 ? '&gallery=1&review=1' : ''}`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
     if (!res?.ok) { setErr(j.error || 'Couldn’t read this draft'); return; }
-    setErr(''); setD(prev => ({ ...(prev || {}), ...j, art: j.art || prev?.art, checks: j.checks || (s === 4 ? j.checks : undefined) }));
+    setErr(''); setD(prev => ({ ...(prev || {}), ...j, art: j.art || prev?.art, checks: j.checks || (s === 4 || s === 0 ? j.checks : undefined), gallery: j.gallery || prev?.gallery, crop_focus: j.crop_focus || prev?.crop_focus }));
   }, [id]);
   const go = useCallback(s => { stepRef.current = s; setStepState(s); setResult(null); try { history.replaceState(null, '', `?step=${s}`); } catch {} setD(x => x && { ...x, checks: undefined }); load(s); }, [load]);
-  useEffect(() => { const s = Number(new URLSearchParams(window.location.search).get('step')) || 1; stepRef.current = Math.min(4, Math.max(1, s)); setStepState(stepRef.current); load(stepRef.current); }, [load]);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('step'); let s = Number(raw); if (!Number.isFinite(s)) s = 1;
+    if (raw === null) { fetch(`${API}?id=${encodeURIComponent(id)}`).then(r => r.json()).then(j => { if (j.campaign?.meta_settings?.suggestion) { stepRef.current = 0; setStepState(0); load(0); } else load(1); }).catch(() => load(1)); return; }   // a draft that came from a suggestion opens on its review
+    stepRef.current = Math.min(4, Math.max(raw === '0' ? 0 : 1, s)); setStepState(stepRef.current); load(stepRef.current);
+  }, [load, id]);
   if (!d) return err ? <p className="hint err" role="alert">{err}</p> : <p className="ops-empty">Opening the draft…</p>;
   const c = d.campaign, locked = c.status !== 'draft', test = c.structure === 'test';
   // run one save, then refresh quietly
@@ -44,16 +49,17 @@ export default function Draft({ id }) {
       <ModeNote d={d} />
       {c.meta_settings.relaunched_from && <p className="ads-mode warn" role="status"><b>Relaunched from <a href={`/ops/ads/${c.meta_settings.relaunched_from.id}`}>{c.meta_settings.relaunched_from.name}</a>.</b>{!locked && ' This is a draft. Nothing has gone to Meta. Read the new words before you send it.'}{!locked && !c.start_date && ' Set the dates on step 3.'}</p>}
       {locked && <p className="ads-mode" role="status">This campaign is already in Meta{c.status === 'sent_paused' ? ' (paused)' : ''}. It is read-only here; changes are made in Meta.</p>}
-      <nav className="ads-steps" aria-label="The four steps">{STEPS.map((l, i) => <button key={l} type="button" aria-current={step === i + 1 ? 'step' : undefined} onClick={() => go(i + 1)}>{i + 1} · {l}</button>)}</nav>
+      <nav className="ads-steps" aria-label="The four steps">{c.meta_settings.suggestion && <button type="button" aria-current={step === 0 ? 'step' : undefined} onClick={() => go(0)}>Review</button>}{STEPS.map((l, i) => <button key={l} type="button" aria-current={step === i + 1 ? 'step' : undefined} onClick={() => go(i + 1)}>{i + 1} · {l}</button>)}</nav>
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
+      {step === 0 && <Review d={d} c={c} locked={locked} act={act} go={go} id={id} load={load} setErr={setErr} setMsg={setMsg} />}
       {step === 1 && ownNotes.length > 0 && <p className="ads-mode" role="note">{ownNotes.join(' ')}</p>}
       {step === 1 && <Audiences {...shared} test={test} />}
       {step === 2 && <Creative {...shared} />}
       {step === 3 && <Budget {...shared} test={test} />}
       {step === 4 && <Check {...shared} result={result} setResult={setResult} busy={busy} setBusy={setBusy} setErr={setErr} load={load} />}
       <div className="soc-act ads-next">
-        {step > 1 && <button className="soc-btn" onClick={() => go(step - 1)}>Back</button>}
-        {step < 4 && <button className="soc-btn primary" onClick={() => go(step + 1)}>Next: {STEPS[step].toLowerCase()}</button>}
+        {step > 1 && <button className="soc-btn" onClick={() => go(step - 1)}>Back</button>}{step === 0 && <button className="soc-btn primary" onClick={() => go(1)}>Next: audiences</button>}
+        {step > 0 && step < 4 && <button className="soc-btn primary" onClick={() => go(step + 1)}>Next: {STEPS[step].toLowerCase()}</button>}
       </div>
     </div>);
 }

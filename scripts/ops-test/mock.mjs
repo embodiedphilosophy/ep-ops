@@ -260,6 +260,7 @@ const body = req => new Promise(r => { let b = ''; req.on('data', c => b += c); 
 // Ads PR 5 (Audience insights): synthetic purchases in Circle and Kit and a few sent emails, each carrying MARKER names and addresses so a test can prove none of them ever leaves.
 // ins is changed by GET /__insights?kit=ok|fail|401|403|404|429&circle=ok|fail|none|401|403|429&bad=0|1&broadcasts=0|1 (kit=fail: purchases and stats answer 500; circle=none: Circle can't list purchases (404)).
 const anthropicLog = [];
+const whyMode = { mode: 'good' };
 const ins = { kit: 'ok', circle: 'ok', bad: false, broadcasts: false };
 // Ads outside research (lib/ops/adsresearch.js): a stand-in for Anthropic's web search tool, in the documented response shape (server_tool_use, web_search_tool_result, text blocks with citations).
 // research is changed by GET /__research?mode=good|bad|empty|fail|searcherror|pause&sug=good|bad|empty|fail (mode: the search answer. good: eight sourced statements across the six questions (a to f); bad: those plus one of every kind the code must drop;
@@ -503,6 +504,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, { broadcasts: lw.broadcasts.length });
     }
     if (p === '/__insights') { for (const [k, v] of url.searchParams) ins[k] = k === 'bad' || k === 'broadcasts' ? v === '1' : v; return send(res, 200, ins); }
+    if (p === '/__why') { whyMode.mode = url.searchParams.get('mode') || 'good'; return send(res, 200, whyMode); }
     if (p === '/__anthropic-log') { const out = anthropicLog.slice(); if (url.searchParams.get('reset')) anthropicLog.length = 0; return send(res, 200, out); }
     if (p === '/__reads') { const out = { total: readLog.length, reads: readLog.slice() }; if (url.searchParams.get('reset')) readLog.length = 0; return send(res, 200, out); }
     // Calendly (read only): the one-to-one bookings and what each invitee wrote (lib/mentee/calendly.js, CALENDLY_API_BASE=$M/calendly)
@@ -663,6 +665,13 @@ http.createServer(async (req, res) => {
         if (research.sug === 'fail') return send(res, 500, { error: { message: 'mock failure' } });
         if (research.sug === 'slow') await new Promise(r => setTimeout(r, 1500));
         return send(res, 200, { id: 'msg_mock_s', type: 'message', role: 'assistant', content: [{ type: 'text', text: JSON.stringify(suggestionsAnswer(asked, research.sug === 'slow' ? 'good' : research.sug)) }] });
+      }
+      if (asked.kind === 'suggestion_why') {   // Ads › Suggestions: the "why" worded from numbers with ids. GET /__why?mode=good|fail|nowords|promise|number|uncited|because makes it answer well, or badly in one way the code must drop.
+        const ms = asked.metrics || [], m0 = ms[0] || {}, mode = whyMode.mode;
+        log('ANTHROPIC SUGGESTION_WHY', mode, 'metrics=' + ms.length, req.headers['x-api-key'] ? 'key-sent' : 'NO-KEY');
+        if (mode === 'fail') return send(res, 500, { error: { message: 'mock failure' } });
+        const T = { good: `${m0.label}: ${m0.text}.`, promise: `${m0.label}: ${m0.text}. This will double your sales.`, number: `${m0.label}: ${m0.text}. It also returned 9.9× on $987,654.`, uncited: `${m0.label}: ${m0.text}.`, because: `${m0.label}: ${m0.text}, because the pictures were lovely.`, nowords: `${m0.label}: ${m0.text}. Mercury is in retrograde.` };
+        return send(res, 200, { id: 'msg_mock_w', type: 'message', role: 'assistant', content: [{ type: 'text', text: JSON.stringify({ why: { text: T[mode] || T.good, metric_ids: mode === 'uncited' ? ['m999'] : [m0.id] } }) }] });
       }
       if (asked.kind === 'weekly_read' || asked.kind === 'topic_ideas') {
         log('ANTHROPIC', asked.kind, 'metrics=' + (asked.metrics || []).length, ins.bad ? 'bad-answer' : 'good-answer');

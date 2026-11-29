@@ -394,3 +394,26 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-adopt-rule input { width: 120px }
 .ops-shell .acct-rules { text-decoration: none }
 .ops-shell .ads-floor a { display: inline-flex; align-items: center; min-height: 44px }
+
+/* Ads › Suggestions and the review page */
+.ops-shell .sug-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px }
+.ops-shell .sug-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .sug-card h3 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2 }
+.ops-shell .sug-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .sug-lines { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px }
+.ops-shell .sug-lines a, .ops-shell .sug-card a:not(.soc-btn) { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; color: var(--ink) }
+.ops-shell .sug-box, .ops-shell .sug-floor, .ops-shell .sug-results, .ops-shell .rev-box { background: #FBF9F4; border: 1px solid var(--line-in); border-radius: var(--r-ctl); padding: 10px 12px; font-size: 13.5px }
+.ops-shell .sug-box p, .ops-shell .sug-floor, .ops-shell .sug-results { margin: 4px 0 0 }
+.ops-shell .sug-worded { margin: 0; font-style: italic }
+.ops-shell .sug-act, .ops-shell .sug-dismiss { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.ops-shell .sug-act .soc-btn, .ops-shell .sug-dismiss .soc-btn, .ops-shell .rev-act .soc-btn { min-height: 44px }
+.ops-shell .sug-dismiss select, .ops-shell .rev-ad select, .ops-shell .rev-ad textarea, .ops-shell .rev-ad input, .ops-shell .rev-note textarea { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 10px; font: inherit; background: #fff; max-width: 100%; box-sizing: border-box }
+.ops-shell .rev-ads { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px }
+.ops-shell .rev-ad { border: 1px solid var(--line-in); border-radius: var(--r-ctl); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .rev-ad details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500 }
+.ops-shell .rev-ad details > div { display: grid; gap: 10px }
+.ops-shell .rev-copy { display: grid; gap: 8px; border-bottom: 1px solid var(--line-in); padding-bottom: 10px }
+.ops-shell .rev-copy textarea, .ops-shell .rev-copy input { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 10px; font: inherit; background: #FBF9F4 }
+.ops-shell .rev-act { display: flex; flex-wrap: wrap; gap: 10px }
+@media (max-width: 600px) { .ops-shell .sug-card h3 { font-size: 19px } .ops-shell .sug-act .soc-btn, .ops-shell .rev-act .soc-btn { flex: 1 1 100% } }
+.ops-shell [aria-label="Review"] .lnk { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center }

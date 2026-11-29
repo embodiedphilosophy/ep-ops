@@ -13,6 +13,9 @@ import { liveView, listSummary } from '@/lib/ops/adsview';
 import { lockState, reverseAction } from '@/lib/ops/adsrules';
 import { launchRows } from '@/lib/ops/launches';
 import { relaunch } from '@/lib/ops/adsrelaunch';
+import { launchDraft } from '@/lib/ops/adslaunch';
+import { rankedGallery, addReviewNote, recrop } from '@/lib/ops/adsqueuebuild';
+import { CROP_FOCUS } from '@/lib/ops/adsimages';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -53,6 +56,8 @@ export async function GET(req) {
       const out = { ...meta, ...t, launch: launch && { id: launch.id, name: launch.name, event_id: launch.event_id }, total_cents: campaignTotal(t.campaign, t.adsets), link: adLink(t.campaign), cta_list: CTA_LIST, goals: GOAL_LIST, types: TYPE_LIST };
       if (t.campaign.status !== 'draft') { out.live = await liveView(t); out.locks = await lockState({ fresh: true }); out.relaunches = (await listRows('campaigns')).filter(x => x.meta_settings?.relaunched_from?.id === t.campaign.id).map(x => ({ id: x.id, name: x.name, status: x.status })); }   // a campaign in Meta: its results, rules and changes (Make's Ad Agent setting is read fresh here: one read when this page opens, so the page never shows an old answer)
       if (q.get('checks')) out.checks = await runChecks(t);
+      if (q.get('gallery')) out.gallery = await rankedGallery(t).catch(() => []);
+      if (q.get('review')) out.crop_focus = CROP_FOCUS;
       if (q.get('art')) out.art = (await artChoices({ limit: 40 }).catch(() => [])).map(a => ({ id: a.id, name: a.name }));
       return NextResponse.json(out);
     }
@@ -93,6 +98,17 @@ export async function POST(req) {
       const r = await relaunch(c.id, { who: me, dailyCents: num(b.daily_cents, 0, 5_000_000) || 0 });
       return NextResponse.json({ ok: true, existing: r.existing, id: r.campaign.id, name: r.campaign.name, notes: r.notes });
     }
+    if (b.action === 'launch') {   // the Launch button: Send to Meta paused, then Start, behind one question (adslaunch.js); the same write gate, the same checks
+      if (!b.confirm) return bad('Please confirm first');
+      const r = await launchDraft(c.id, me);
+      return NextResponse.json(r, { status: r.ok ? 200 : 409 });
+    }
+    if (b.action === 'reviewNote') { const note = await addReviewNote(c.id, { ad: b.ad, text: b.text }, me); return NextResponse.json({ ok: true, note }); }
+    if (b.action === 'saveDraft') {   // "Save as paused draft": nothing to send to Meta; the draft is kept as it is and the history says who reviewed it
+      if (c.status !== 'draft') return bad('This campaign is already in Meta.', 409);
+      await createRow('actions', { campaign_id: c.id, kind: 'edit', by: me, dry_run: false, detail: 'Reviewed and saved as a paused draft. Nothing was sent to Meta.' }).catch(() => {});
+      return NextResponse.json({ ok: true, message: 'Saved as a paused draft. Nothing was sent to Meta.' });
+    }
     if (b.action === 'sendToMeta' || b.action === 'start') {
       if (!b.confirm) return bad('Please confirm first');
       const r = b.action === 'start' ? await startCampaign(c.id, me) : await sendPaused(c.id, me);
@@ -125,7 +141,7 @@ export async function POST(req) {
       if (b.action === 'addHint') { const n = (c.meta_settings.pool || []).find(p => p.key === b.key); const add = n?.targeting?.flexible_spec?.[0]?.interests || []; if (!add.length) return bad('That suggestion has no interests to add'); list = [...list, ...add.filter(i => !list.some(x => x.id === i.id))]; }
       else list = list.filter(i => String(i.id) !== String(b.interest_id));
       const t = { ...a.targeting }; if (list.length) t.flexible_spec = [{ interests: list }]; else delete t.flexible_spec;
-      await updateRow('adsets', a.id, { targeting: t }); await updateRow('campaigns', id, { meta_settings: markEdited(c, 'adsets', a.position) }); return NextResponse.json({ ok: true });
+      await updateRow('adsets', a.id, { targeting: t }); await updateRow('campaigns', id, { meta_settings: markEdited(c, 'adsets', a.position, me) }); return NextResponse.json({ ok: true });
     }
     if (b.action === 'deleteDraft') { await deleteRow('campaigns', id); return NextResponse.json({ ok: true }); }
     if (b.action === 'update') {
@@ -158,14 +174,14 @@ export async function POST(req) {
       if (ch.exclusions_note !== undefined) t._exclusions = str(ch.exclusions_note, 300);
       if (t.age_min && t.age_max && t.age_min > t.age_max) return bad('The youngest age can’t be above the oldest');
       await updateRow('adsets', a.id, { ...p, targeting: t });
-      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'adsets', a.position) }); return NextResponse.json({ ok: true });
+      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'adsets', a.position, me) }); return NextResponse.json({ ok: true });
     }
     if (b.action === 'editCopy') {
       const s = await getRow('copysets', String(b.copy_id)); if (!s || s.campaign_id !== id) return bad('No such copy set', 404);
       const main = str(b.main_text, 600), head = str(b.headline, 100), ph = isPlaceholder(main, head);
       const written = s.is_placeholder && !ph;   // a person wrote real words into a placeholder: it now has a source (the person)
       await updateRow('copysets', s.id, { main_text: main, headline: head, is_placeholder: ph, ...(written ? { source_kind: 'written', source_ref: `Written by ${me}`, source_text: '' } : {}), ...(ph && !s.is_placeholder ? { source_kind: 'placeholder', source_ref: 'Needs words and a source' } : {}) });
-      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'copy', s.position) }); return NextResponse.json({ ok: true });
+      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'copy', s.position, me) }); return NextResponse.json({ ok: true });
     }
     if (b.action === 'editCreative') {
       const x = await getRow('creatives', String(b.creative_id)); if (!x || x.campaign_id !== id) return bad('No such ad', 404);
@@ -173,8 +189,9 @@ export async function POST(req) {
       if (b.kind !== undefined) { if (!['image', 'video'].includes(b.kind)) return bad('An ad is a picture or a video'); p.kind = b.kind; if (b.kind !== x.kind) p.images = {}; }
       if (b.images) { const im = {}; for (const [k, v] of Object.entries(b.images)) { if (!['9:16', '4:5'].includes(k)) continue; const u = str(v, 600); if (u && !/^https:\/\//i.test(u)) return bad('A video link must start with https://'); im[k] = u; } p.images = im; p.video_url = im['9:16'] || ''; }
       await updateRow('creatives', x.id, p);
-      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'creatives', x.position) }); return NextResponse.json({ ok: true });
+      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'creatives', x.position, me) }); return NextResponse.json({ ok: true });
     }
+    if (b.action === 'recrop') { await recrop(id, String(b.creative_id), String(b.focus), me); return NextResponse.json({ ok: true }); }
     if (b.action === 'chooseArt') {
       const x = await getRow('creatives', String(b.creative_id)); if (!x || x.campaign_id !== id) return bad('No such ad', 404);
       let images, source;
@@ -186,7 +203,7 @@ export async function POST(req) {
         images = await cropFrom(a, `${id}/${x.position}`); source = a.source;
       }
       await updateRow('creatives', x.id, { kind: 'image', images, source, video_url: '' });
-      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'creatives', x.position) }); return NextResponse.json({ ok: true });
+      await updateRow('campaigns', id, { meta_settings: markEdited(c, 'creatives', x.position, me) }); return NextResponse.json({ ok: true });
     }
     if (b.action === 'saveRules') {
       if (c.goal === 'Traffic') return bad('Traffic campaigns have no automatic rules.');

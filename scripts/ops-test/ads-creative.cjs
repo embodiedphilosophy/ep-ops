@@ -46,7 +46,7 @@ const URL_ = '/ops/ads?view=creative';
   await p.goto(U + URL_); await p.waitForSelector('.ads-table tbody tr');
   const heading = await p.locator('.ops-shell h1, .ops-shell [class*=title]').first().innerText().catch(() => '');
   t = await p.innerText('.ads');
-  ck('the tab is in the Ads tabs after Campaigns and is selected', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).slice(0, 2).join('|') === 'Campaigns|Creative results' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Creative results', heading);
+  ck('the tab is in the Ads tabs after Campaigns and is selected', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).slice(1, 3).join('|') === 'Suggestions|Creative results' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Creative results', heading);
   ck('“how to read this” says Meta’s numbers, that Kit and Circle sales are not counted, the $1.50 line and that it changes nothing', /Meta’s numbers/.test(t) && /Real sales from Kit and Circle are not counted/.test(t) && /\$1\.50 back for every \$1 spent/.test(t) && /changes nothing and never chooses/.test(t));
   ck('it says when Meta’s numbers were last read', /Meta’s numbers were last read .* ET\./.test(t));
   for (const n of ['Pictures', 'Words', 'Pictures with words']) ck(`there is a “${n}” panel`, await p.locator(`section[aria-label="${n}"]`).count() === 1);
