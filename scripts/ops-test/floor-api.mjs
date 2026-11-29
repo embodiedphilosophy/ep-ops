@@ -17,7 +17,7 @@ const DIR = fs.readFileSync(path.join(here, 'out/cookie.txt'), 'utf8').trim().re
 const CRON = process.env.CRON_SECRET || 'mock-cron-secret', KEY = 'mock-forecast-key-not-real';
 let bad = 0, good = 0;
 const ck = (n, c, x = '') => { if (c) { good++; console.log('ok  ', n); } else { bad++; console.log('FAIL', n, x); } };
-const call = async (method, url, c = DIR, body, headers = {}) => { const r = await fetch(B + url, { method, redirect: 'manual', headers: { ...(c ? { Cookie: `ep_ops=${c}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined }); const text = await r.text(); let j = {}; try { j = JSON.parse(text); } catch { /* a page */ } return { status: r.status, j, text, headers: r.headers }; };
+const call = async (method, url, c = DIR, body, headers = {}) => { const r = await fetch(B + url, { method, redirect: 'manual', headers: { ...(c ? { Cookie: `ep_ops=${c}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined }); const text = (await r.text()).replace(/<!-- -->/g, ''); let j = {}; try { j = JSON.parse(text); } catch { /* a page */ } return { status: r.status, j, text, headers: r.headers }; };
 const get = (u, c, h) => call('GET', u, c, undefined, h), post = (u, b, c) => call('POST', u, c, b);
 const near = (a, b, d = 0.06) => a != null && b != null && Math.abs(a - b) <= d;
 const setTabs = tabs => fetch(`${MOCK}/__tabs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tabs }) });
@@ -161,7 +161,7 @@ const sameFloor = (tag, g, x, ads) => {
     for (const d of realDays) await fetch(`${MOCK}/__sales?add=kit&utm=cw&count=1&cents=500&day=${d}`);   // $5 a day: the campaign’s real return collapses
     const g = (await fc()).j.floor, spendDay = 256, revDay = 265 + 5, ret = revDay / spendDay;
     ck(`the last 7 days return ${ret.toFixed(2)}× (265 + 5 on 256) is under the 1.2 line: the plain message and no spend figure`, near(g.return_used, ret, 0.006) && ret < 1.2 && g.spend_needed.closes === false && g.spend_needed.amount === null && /At the current return \(1\.05×, under the 1\.2× line\) spending more would not close the gap/.test(g.spend_needed.message), JSON.stringify(g.spend_needed));
-    ck('the card says it on the page', /spending more would not close the gap/.test((await get('/ops/business?view=forecast')).text));
+    { const pg = (await get('/ops/business?view=forecast')).text; ck('the card says it on the page', /spending more would not close the gap/.test(pg), (pg.match(/.{120}Spend needed at today.{300}/s) || [pg.slice(0, 200)])[0].replace(/<[^>]+>/g, ' ').slice(0, 400)); }
     await fetch(`${MOCK}/__sales?reset=1`); await post('/api/ops/ads-adoption', { action: 'saveTag', id: 'OC_SALES', tag: '' }, DIR);
   }
 
@@ -195,12 +195,12 @@ const sameFloor = (tag, g, x, ads) => {
     ck('the real morning run raises the alert (Important, once) and a digest goes to the people on the ads list', first.status === 200 && first.j.floor?.status === 'behind', JSON.stringify(first.j.floor));
     const quiet = (h => h >= 22 || h < 7)(+new Intl.DateTimeFormat('en-US', { hour: '2-digit', hour12: false, timeZone: 'America/New_York' }).format(new Date()) % 24);
     ck(quiet ? 'it is quiet hours in New York: the Important alert is held for the morning (no alert email now), the digest still goes' : 'the alert email and the digest email both went, to directors and the Ads role, with the floor in their subject', quiet ? m1.every(x => !/^Ads: The month is behind/.test(x.subject)) : m1.some(x => /^Ads: The month is behind the revenue floor/.test(x.subject)) && m1.some(x => /Ads: the month is behind the revenue floor|Ads (yesterday|this morning)/.test(x.subject)), JSON.stringify(m1.map(x => x.subject)));
-    const n1 = (await mails()).length, second = await get(`/api/ops/ads-rules?key=${CRON}`);
-    ck('a second run the same day raises no second alert (once a day)', second.j.floor?.alerted === false && (await mails()).filter(x => /^Ads: The month is behind the revenue floor/.test(x.subject)).length <= 1, JSON.stringify(second.j.floor));
+    const alertMails = () => mails().then(m => m.filter(x => /^Ads: The month is behind the revenue floor/.test(x.subject)).length), n1 = await alertMails(), second = await get(`/api/ops/ads-rules?key=${CRON}`);
+    ck('a second run the same day raises no second alert (once a day)', second.j.floor?.alerted === false && (await alertMails()) === n1, JSON.stringify(second.j.floor));
     ck('the response has no shape and no posture, and nothing was written to Meta', !('shape' in first.j) && !JSON.stringify(first.j).includes('posture') && (await metaWrites()) === w0);
-    ck('no phone number, key or buyer marker in any mail', !(await mails()).some(x => PHONE.test(x.html || '') || MARK.test(x.html || '')) && n1 >= 0);
+    ck('no phone number, key or buyer marker in any mail', !(await mails()).some(x => PHONE.test(x.html || '') || MARK.test(x.html || '')));
     // ahead: nothing to say, but the digest line says nothing changes
-    await world({ pay: 1000 });
+    await world({ pay: 1000 }); await fc();   // read the books again (payroll is kept five minutes)
     const ahead = await get(`/api/ops/ads-rules?dry=1&html=1&now=${encodeURIComponent(noon)}&key=${CRON}`), ah = ahead.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     ck('when the month is ahead there is no alert and nothing is said to change anything', (await get(`/api/ops/ads-rules?dry=1&now=${encodeURIComponent(noon)}&key=${CRON}`)).j.floor?.alerted === false && !/behind the revenue floor/i.test(ah));
     await world(); }
