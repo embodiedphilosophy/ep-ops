@@ -18,17 +18,20 @@ export function Media({ only, bare }) {
       setMsg(`${e.title}: replay link saved.`); setLink(l => ({ ...l, [e.id]: '' })); await load(); } catch (x) { setErr(x.message); } setBusy('');
   };
   const only_ = e => !only || only.includes(String(e.id).toUpperCase()); // a program's Recordings tab: just its sessions
+  const STEP = { '': 'Nothing from Zoom yet', recording: 'Recording received', vimeo: 'On Vimeo', circle: 'Circle step ran' };
+  const when = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '';
   const row = (e, again) => (
     <li key={e.id} className="em-row"><div className="b"><span className="mono meta">{day(e.date)}{e.teachers ? ` · ${e.teachers}` : ''}</span><br /><b>{e.title}</b>
       {again && <><br /><a href={e.link} target="_blank" rel="noreferrer">{e.link}</a></>}
-      {d.canEdit && <div className="em-attach"><input aria-label={`Circle link for ${e.title}`} placeholder="Paste the Circle link (https://…)" value={link[e.id] ?? ''} onChange={x => setLink(l => ({ ...l, [e.id]: x.target.value }))} />
-        <button className="soc-btn small" disabled={!(link[e.id] || '').trim() || busy === e.id} onClick={() => mark(e, again)}>{again ? 'Change link' : 'Mark posted'}</button></div>}</div></li>);
+      {!again && <><br /><span className="st red"><span className="dot red" aria-hidden="true" />{STEP[e.stage] || STEP['']}{e.stage_at ? ` · ${when(e.stage_at)}` : ''}</span><br /><span className="sub">{e.why}</span></>}
+      {d.canEdit && <div className="em-attach"><input aria-label={`Circle link for ${e.title}`} placeholder={again ? 'Paste a new Circle link (https://…)' : 'Fixed it by hand? Paste the Circle link (https://…)'} value={link[e.id] ?? ''} onChange={x => setLink(l => ({ ...l, [e.id]: x.target.value }))} />
+        <button className="soc-btn small" disabled={!(link[e.id] || '').trim() || busy === e.id} onClick={() => mark(e, again)}>{again ? 'Change link' : 'Save link'}</button></div>}</div></li>);
   return (
-    <Layout embedded={!!only} bare={bare} title={<><em>Media</em></>} intro="Recordings to post, the latest episodes, and what is coming for Tarka." panel={panel} setPanel={setPanel} d={side}>
+    <Layout embedded={!!only} bare={bare} title={<><em>Media</em></>} intro="Replays that got stuck, the latest episodes, and what is coming for Tarka." panel={panel} setPanel={setPanel} d={side}>
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
       {!d ? <p className="ops-empty">Reading the calendar…</p> : <>
-        <section className="soc-panel" aria-label="Replays to post"><div className="ph"><h2>Replays to post</h2><span className="sub">Sessions from the last 30 days with no replay yet. Post the recording in Circle, paste its link, and mark it posted: the link goes on the event as “Replay in Circle”.</span></div>
-          {d.error ? <p className="ops-empty">{d.error}</p> : !d.replays.filter(only_).length ? <p className="ops-empty">Every session from the last 30 days has its replay.</p> : <ul className="em-list">{d.replays.filter(only_).map(e => row(e, false))}</ul>}</section>
+        <section className="soc-panel" aria-label="Replay problems"><div className="ph"><h2>Replay problems</h2><span className="sub">Replays are posted to Circle automatically. A session shows here only if its replay hasn’t reached Circle {d.limit} hours after it ended, with the last step the automation reached. It stays until the replay is in Circle.</span></div>
+          {d.error ? <p className="ops-empty">{d.error}</p> : !d.replays.filter(only_).length ? <p className="ops-empty">No problems: every replay reached Circle.{!only && d.coming ? ` ${d.coming === 1 ? 'One more is' : `${d.coming} more are`} on the way.` : ''}</p> : <ul className="em-list">{d.replays.filter(only_).map(e => row(e, false))}</ul>}</section>
         <section className="soc-panel" aria-label="Posted"><div className="ph"><h2>Posted in the last 30 days</h2></div>
           {!d.posted.filter(only_).length ? <p className="ops-empty">Nothing posted yet.</p> : <ul className="em-list">{d.posted.filter(only_).map(e => row(e, true))}</ul>}</section>
         {!only && <section className="soc-panel" aria-label="CHITHEADS"><div className="ph"><h2>CHITHEADS: latest episodes</h2></div>
