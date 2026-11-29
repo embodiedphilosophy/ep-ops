@@ -27,13 +27,13 @@ function Step({ step, canEdit, busy, ask, setLimit, saveLimits, limitVals, scope
     <section className="ads-panel ads-step" aria-label={step.title}>
       <div className="ph"><h2>{step.title}</h2><span className={`ads-pill ${step.effective === 'on' ? 'good' : 'calm'}`}>{step.effective === step.state ? STATES.find(s => s[0] === step.state)[1] : `${STATES.find(s => s[0] === step.state)[1]}, acting as Recommend only`}</span></div>
       <p className="sub"><b>Where it acts:</b> {step.scope_text}</p>
-      {canEdit && <div className="ads-seg" role="group" aria-label={`Where ${step.title} acts`}>{scopes.map(sc => <button key={sc.id} type="button" aria-pressed={step.scope === sc.id} disabled={busy} onClick={() => step.scope !== sc.id && setScope(step, sc)}>{sc.id === 'ops_made' ? 'Built in Ops only' : 'Built in Ops and adopted'}</button>)}</div>}
-      {!step.scope_set && <p className="sub">{step.scope === 'all_campaigns' ? 'This follows the campaigns you have adopted: once something is adopted, a step reaches it. Choose “Built in Ops only” to keep it away from them.' : 'Nothing is adopted yet, so this is “Built in Ops only”. Once you adopt a campaign below, it widens by itself (you can choose).'}</p>}
       <p className="sub">{step.does}</p>
       {canEdit ? (
         <div className="ads-seg" role="group" aria-label={`State of ${step.title}`}>{STATES.map(([v, l]) => <button key={v} type="button" aria-pressed={step.state === v} disabled={busy} onClick={() => step.state !== v && ask(step, v)}>{l}</button>)}</div>
       ) : <p><b>{STATES.find(s => s[0] === step.state)[1]}.</b> <span className="sub">Only directors can change this.</span></p>}
       <p className="sub">{MEANS[step.state]}{step.by ? ` Set by ${step.by}, ${at(step.at)}.` : ' This is the starting state; nobody has changed it.'}</p>
+      {canEdit && <div className="ads-seg" role="group" aria-label={`Where ${step.title} acts`}>{scopes.map(sc => <button key={sc.id} type="button" aria-pressed={step.scope === sc.id} disabled={busy} onClick={() => step.scope !== sc.id && setScope(step, sc)}>{sc.id === 'ops_made' ? 'Built in Ops only' : 'Built in Ops and adopted'}</button>)}</div>}
+      {!step.scope_set && <p className="sub">{step.scope === 'all_campaigns' ? 'This follows the campaigns you have adopted: once something is adopted, a step reaches it. Choose “Built in Ops only” to keep it away from them.' : 'Nothing is adopted yet, so this is “Built in Ops only”. Once you adopt a campaign below, it widens by itself (you can choose).'}</p>}
       <ul className="ads-kpis" aria-label={`Today: ${step.title}`}>
         <li><span className="l">Changes made today</span><span className="v">{step.today.made}</span></li>
         <li><span className="l">Would have done today</span><span className="v">{step.today.would}</span></li>

@@ -8,7 +8,7 @@ const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month:
 export default function MakePanel() {
   const [d, setD] = useState(null), [err, setErr] = useState('');
   useEffect(() => { fetch('/api/ops/ads-make').then(r => r.json().then(j => r.ok ? setD(j) : setErr(j.error || 'Couldn’t put Make and Ops side by side just now.'))).catch(() => setErr('Couldn’t put Make and Ops side by side just now.')); }, []);
-  const head = <div className="ph"><div><h2>Make and Ops side by side</h2><p className="sub">Make’s Ad Agent is the one acting on your ads today. This puts what it did each day next to what Ops’ rules would have done, so you can see how much they agree before handing over. It does not say which is right: they use different lines.</p></div></div>;
+  const head = <div className="ph"><div><h2>Make and Ops side by side</h2><p className="sub">Make’s Ad Agent is the one acting on your ads today. This puts what it did each day next to what Ops’ rules would have done, so you can see how much they agree before handing over. It takes no side: the two use different lines.</p></div></div>;
   if (err) return <section className="ads-panel" aria-label="Make and Ops side by side">{head}<p className="hint err" role="alert">{err}</p></section>;
   if (!d) return <section className="ads-panel" aria-label="Make and Ops side by side">{head}<p className="ops-empty">Reading Make’s log…</p></section>;
   if (d.db === false) return <section className="ads-panel" aria-label="Make and Ops side by side">{head}<p className="ads-mode bad" role="alert">The dashboard’s database can’t be used right now, so Ops can’t say what it would have done.</p></section>;
