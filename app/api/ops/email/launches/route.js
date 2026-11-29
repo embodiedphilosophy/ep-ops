@@ -6,6 +6,7 @@ import { todayET } from '@/lib/events';
 import { readPlain } from '@/lib/ops/store';
 import { createBroadcast, createTag } from '@/lib/kit';
 import { planRows, addPlan, savePlan, opsHash } from '@/lib/ops/emailplan';
+import { emailTagFor } from '@/lib/ops/emailtags';
 import { renderBlocks, filterOf, audienceText } from '@/lib/ops/emailrender';
 import { kitHashOf } from '@/lib/ops/emailsync';
 import { kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
@@ -86,7 +87,7 @@ export async function POST(req) {
         const v = { event_id: ev ? evId(ev) : '', launch_id: lid, step: s.step, type: 'Launch', planned_date: s.date, planned_time_et: s.time || '09:00', status: 'Draft', owner: me, subject, preview_text: '', blocks_json: JSON.stringify(blocks), audience_json: JSON.stringify(a), note: `Made by the launch “${name}”` };
         const r = await addPlan(v, me); made.push(r.id);
         if (b.make_drafts) {
-          const fields = { subject, preview_text: '', content: renderBlocks(blocks, { ev }), description: `[${v.event_id || 'no event'}] Launch · ${s.step} · ${audienceText(a)} · ${name}`, email_template_id: TEMPLATE(), subscriber_filter: filterOf(a) };
+          const fields = { subject, preview_text: '', content: renderBlocks(blocks, { ev, tag: await emailTagFor({ id: r.id, launch_id: lid }) }), description: `[${v.event_id || 'no event'}] Launch · ${s.step} · ${audienceText(a)} · ${name}`, email_template_id: TEMPLATE(), subscriber_filter: filterOf(a) };
           const k = await createBroadcast({ ...fields, send_at: null });
           const cur = { ...v, id: r.id, revision: '1', ops_hash: opsHash(v) };
           await savePlan(r.row, cur, { kit_id: String(k.id), kit_hash: kitHashOf({ ...fields, ...k }), synced_ops_hash: cur.ops_hash }, me); drafts++;

@@ -361,6 +361,9 @@
 .ops-shell .cv-nums dt { color: var(--ink-soft); font-size: 12px }
 .ops-shell .cv-nums dd { margin: 0; font-weight: 500 }
 .ops-shell .cv-spend { margin: 0; padding-top: 8px; border-top: 1px solid var(--line-in); font-size: 13px; line-height: 1.5 }
+
+/* A link to Launch results inside a sentence: a 44px target on a phone */
+a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 /* Ads › Autonomy: the three locks, the kill switch, each step */
 .ops-shell .ads-lamps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
 .ops-shell .ads-lamp { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl) }

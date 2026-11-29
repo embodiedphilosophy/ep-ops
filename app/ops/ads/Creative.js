@@ -118,6 +118,7 @@ export default function Creative() {
     <div className="ads">
       {!d.connected && <p className="ads-mode warn" role="status"><b>Meta isn’t connected here.</b> What is below was kept the last time Meta’s numbers were read, and will not be refreshed until it is connected.</p>}
       <aside className="ads-note" aria-label="How to read this"><b>How to read this</b>
+        <p>To see a whole launch (its emails and its ads together, measured against the ad cost), open <a className="lr-link" href="/ops/programs?view=launches">Launch results</a>.</p>
         <p>These are Meta’s numbers for the ads built here: what Meta says each ad spent and brought back. Real sales from Kit and Circle are not counted. The line is ${t.sales_line.toFixed(2)} back for every $1 spent (or ${t.lead_line.toFixed(2)} a lead for lead ads). A result only counts after at least {usd(t.min_spend_cents)} spent and {t.min_purchases} sales ({t.min_leads} leads), and before that it says “Too early to say”. The same picture or words can run in different audiences and budgets, so each row says where it ran. This page only shows. It changes nothing and never chooses a picture or words for you.</p>
         {d.synced_at && <p>Meta’s numbers were last read {new Date(d.synced_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET.</p>}</aside>
       {empty ? <p className="ops-empty" role="status">{empty}</p> : <>

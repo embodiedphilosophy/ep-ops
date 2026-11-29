@@ -136,6 +136,7 @@ const oldSite = { 1001: siteTabs['Site Teachers'], 1002: siteTabs['Site Testimon
 delete siteTabs['Site Teachers']; delete siteTabs['Site Testimonials'];
 const sheetIds = {}; let nextSheet = 5000;
 const kitDrafts = [];
+const lw = { broadcasts: [] };
 const kitTags = [{ id: 1, name: 'Navaratri 2026' }, { id: 2, name: 'Member: Wisdom School' }, { id: 3, name: 'Enrolled · Fall 2026' }];
 // Weekly Scaffolding issues relative to today: two went out (published in Kit), one never did
 const sunday = k => { const d = new Date(Date.now() + (((7 - new Date().getUTCDay()) % 7) + 7 * k) * 864e5); return d.toISOString().slice(0, 10); };
@@ -491,6 +492,11 @@ http.createServer(async (req, res) => {
       return send(res, 200, { set: !!ledger.kit, kit: ledger.kit?.length || 0, circle: ledger.circle?.length || 0, requests: ledger.requests });
     }
     if (p === '/__research') { for (const [k, v] of url.searchParams) research[k] = v; research.calls = 0; return send(res, 200, research); }
+    if (p === '/__launchworld') {   // Launch results: POST { broadcasts: [{ id, subject, description, published_at, r, o, c }] } adds sent Kit emails with their stats (r recipients, o open %, c click %); GET ?reset=1 removes them
+      if (req.method === 'POST') { const b = await body(req); lw.broadcasts = (b.broadcasts || []).map(x => ({ ...x })); }
+      if (url.searchParams.get('reset')) lw.broadcasts = [];
+      return send(res, 200, { broadcasts: lw.broadcasts.length });
+    }
     if (p === '/__insights') { for (const [k, v] of url.searchParams) ins[k] = k === 'bad' || k === 'broadcasts' ? v === '1' : v; return send(res, 200, ins); }
     if (p === '/__anthropic-log') { const out = anthropicLog.slice(); if (url.searchParams.get('reset')) anthropicLog.length = 0; return send(res, 200, out); }
     if (p === '/__reads') { const out = { total: readLog.length, reads: readLog.slice() }; if (url.searchParams.get('reset')) readLog.length = 0; return send(res, 200, out); }
@@ -741,7 +747,7 @@ http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && p.endsWith('/purchases')) return ins.kit === 'fail' ? send(res, 500, { error: 'mock failure' }) : /^(401|403|404|429)$/.test(ins.kit) ? send(res, Number(ins.kit), { error: 'mock refusal' }) : send(res, 200, { purchases: salesOf(kitPurchases, extraSales.kit), pagination: { has_next_page: false } });
       if (req.method === 'GET' && p.endsWith('/products')) return send(res, 200, { products: buyProducts.map(([name], i) => ({ id: 40 + i, name })), pagination: {} });
-      { const sm = p.match(/\/broadcasts\/(\d+)\/stats$/); if (req.method === 'GET' && sm) { const b = [...kitSent, { id: 12, r: 800, o: 40, c: 5 }].find(x => x.id === Number(sm[1])); return ins.kit === 'fail' || !b ? send(res, ins.kit === 'fail' ? 500 : 404, {}) : send(res, 200, { broadcast: { id: b.id, stats: { recipients: b.r, open_rate: b.o, click_rate: b.c, emails_opened: Math.round(b.r * b.o / 100), total_clicks: Math.round(b.r * b.c / 100) } } }); }
+      { const sm = p.match(/\/broadcasts\/(\d+)\/stats$/); if (req.method === 'GET' && sm) { const b = [...kitSent, ...lw.broadcasts, { id: 12, r: 800, o: 40, c: 5 }].find(x => x.id === Number(sm[1])); return ins.kit === 'fail' || !b ? send(res, ins.kit === 'fail' ? 500 : 404, {}) : send(res, 200, { broadcast: { id: b.id, stats: { recipients: b.r, open_rate: b.o, click_rate: b.c, emails_opened: Math.round(b.r * b.o / 100), total_clicks: Math.round(b.r * b.c / 100) } } }); }
       }
       // Promo-email drafts (Publish → Email): logged, never real. Anything else written to Kit is refused.
       if (req.method === 'POST' && p.endsWith('/broadcasts')) { const b = await body(req); if (b.content_tree && process.env.MOCK_KIT_NO_TREE) { log('KIT REFUSED content_tree'); return send(res, 422, { errors: ['content_tree is not supported'] }); } if (b.content_tree) log('KIT DRAFT BLOCKS', b.content_tree.length, 'top-level blocks', JSON.stringify(b.content_tree).length, 'chars'); const id = 900 + (kitDrafts.length); kitDrafts.push({ id, ...b }); log('KIT DRAFT CREATED', id, b.subject, '|', b.description, '| send_at', b.send_at); return send(res, 200, { broadcast: { id, ...b } }); }
@@ -764,7 +770,7 @@ http.createServer(async (req, res) => {
         { id: 11, subject: '[E002] Promo #1: the Goddess', send_at: new Date(Date.now() + 2 * 864e5).toISOString() },
         { id: 12, subject: '[E002] Promo #2', published_at: new Date(Date.now() - 864e5).toISOString() },
         { id: 13, subject: 'Autumn sale', send_at: new Date(Date.now() + 5 * 864e5).toISOString() },
-        { id: 14, subject: '[E005] Draft promo' }, ...kitExtra, ...(ins.broadcasts ? kitSent.map(({ id, subject, published_at }) => ({ id, subject, published_at })) : []), ...kitDrafts.map(d => ({ created_at: new Date().toISOString(), published_at: null, send_at: null, ...d }))], pagination: {} });
+        { id: 14, subject: '[E005] Draft promo' }, ...kitExtra, ...(ins.broadcasts ? kitSent.map(({ id, subject, published_at }) => ({ id, subject, published_at })) : []), ...lw.broadcasts.map(({ id, subject, description, published_at }) => ({ id, subject, description, published_at, send_at: published_at, status: 'completed' })), ...kitDrafts.map(d => ({ created_at: new Date().toISOString(), published_at: null, send_at: null, ...d }))], pagination: {} });
       return send(res, 200, {});
     }
     if (p.startsWith('/calendar/v3/')) return send(res, 200, { items: meetings });
