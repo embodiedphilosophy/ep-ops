@@ -56,3 +56,24 @@
 .soc .em-evmails .sub { font-size: 12px; color: var(--ink-soft); }
 .soc .em-views, .em-views { margin: 4px 0 14px }
 .soc .em-camps { display: flex; flex-direction: column; gap: 16px; margin-top: 16px }
+
+/* Launch results (app/ops/email/LaunchResults.js) */
+.soc .lr { display: grid; gap: 4px; }
+.soc .lr-when { margin: 0 0 2px; font-size: 14px; } .soc .lr-fresh { margin: 0 0 8px; }
+.soc .lr-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.soc .lr-tile { border: 1px solid var(--line, #e4ddcc); border-radius: 6px; background: #fffdf8; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.soc .lr-tile b { font-size: 24px; line-height: 1.15; } .soc .lr-neg { color: #A5432A; }
+.soc .lr-scroll { overflow-x: auto; max-width: 100%; }
+.soc .lr-table { min-width: 560px; font-size: 13.5px; } .soc .lr-table th[scope="row"] { text-align: left; font-weight: 600; }
+.soc .lr-table tfoot th, .soc .lr-table tfoot td { border-top: 2px solid var(--line, #d9d2c3); font-weight: 700; }
+.soc .lr-cap { text-align: left; font-size: 13px; color: #6b6556; padding: 4px 0 8px; caption-side: top; }
+.soc .lr-set th, .soc .lr-set td { background: #faf6ec; font-size: 13px; } .soc .lr-why td { font-size: 12.5px; color: #6b6556; }
+.soc .lr-more { min-height: 44px; min-width: 44px; background: none; border: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; padding: 0 4px; }
+.soc .lr-chart svg { width: 100%; height: auto; max-height: 260px; } .soc .lr-axis { stroke: #b9b19c; } .soc .lr-tick { font: 11px 'JetBrains Mono', monospace; fill: #6b6556; }
+.soc .lr-e { fill: #A5432A; background: #A5432A; } .soc .lr-a { fill: #2E3F7F; background: #2E3F7F; } .soc .lr-o { fill: #B1A982; background: #B1A982; } .soc .lr-s { background: #1B1A17; }
+.soc .lr-spend { stroke: #1B1A17; stroke-width: 2; stroke-dasharray: 5 3; }
+.soc .lr-legend { font-size: 13px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; margin: 4px 0; } .soc .lr-k { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 2px; }
+.soc .lr-sum { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; font-size: 14px; }
+.soc .lr-notes { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 6px; }
+@media (max-width: 860px) { .soc .lr-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .soc .lr-strip { grid-template-columns: minmax(0, 1fr); } .soc .lr-tile b { font-size: 22px; } }

@@ -74,6 +74,10 @@ function worldCampaigns(name) {
     c('W_OK2', 'Newsletter sign-ups', { objective: 'OUTCOME_LEADS', stopDays: 10, hist: 3000, today: 300, roas: 0, leadsPerDollar: 0.5 }),
     c('w_ops', 'Ops built: Kali', { stopDays: 5, hist: 2000, today: 200, roas: 2.2 }),
   ];
+  if (name === 'launch') return [   // Launch results: two campaigns named like Cyber Week's, a flat $60 and $30 a day (ROAS 2 and 1), and one that belongs to no launch
+    c('LW_1', 'EP — Cyber Week 2026 — The Open Library (CM26)', { hist: 6000, today: 6000, roas: 2, stopDays: 5 }),
+    c('LW_2', 'EP — Cyber Week 2026 — Open Library retargeting (CM26R)', { hist: 3000, today: 3000, roas: 1, stopDays: 5 }),
+    c('LW_X', 'Newsletter sign-ups', { hist: 1000, today: 1000, roas: 0, stopDays: 5 })];
   if (name === 'healthy') return base;
   if (name === 'empty') return [];
   if (name === 'account') return [...base, ...objects.campaigns.map(o => c(o.id, o.name, { status: o.status, effective_status: o.status, objective: o.objective, hist: 0, today: 0, roas: 0, stopDays: 30 })),   // the Ads account view: a mix of everything, with budgets and start dates, some made in Ops (w_ops) and some not
