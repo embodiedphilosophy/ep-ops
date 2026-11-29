@@ -12,6 +12,7 @@ import { routineAlerts, routineHtml } from '@/lib/ops/alerts';
 import { layout } from '@/lib/ops/email';
 import { runOutage } from '@/lib/ops/adsoutage';
 import { dbProbe } from '@/lib/ops/adsdb';
+import { announce, evaluateTrackRecord } from '@/lib/ops/adsautonomy';
 
 // Every morning (vercel.json cron): the automatic rules, then the daily ad digest. Judges each running campaign whose rules a person switched on, ad set by ad set, on
 // the last 72 hours; records every decision; and changes Meta ONLY when all three locks are open (jobs live here, META_ADS_LIVE=live, and Make's Ad Agent OFF).
@@ -42,6 +43,9 @@ export async function GET(req) {
     const setting = await getForecastRules(), shape = shapeOf(setting, setting.on ? await currentPosture() : null);   // the month forecast only matters when a director switched it on
     const run = await runMorningRules({ now, preview, shape });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);
+    // Autonomy (lib/ops/adsautonomy.js): tell people about what the steps really did or held back, and look at what happened three days after earlier decisions (the track record)
+    const auto = { alerts: (await announce(run.autonomy?.alerts || [], { now, preview, team, base }).catch(e => (console.error('ads-rules autonomy alerts', String(e.message || e).slice(0, 120)), []))).length,
+      track: preview ? null : await evaluateTrackRecord({ now }).catch(e => (console.error('ads-rules track record', String(e.message || e).slice(0, 120)), null)) };
     const d = run.note ? null : await buildDigest({ run, base, now });
     // The ad safety net rides along: this daily job checks the hourly watchdog is alive (alerts if it has gone quiet) and puts any routine safety notes in the digest
     const heartbeat = await runHeartbeat({ now, preview, team, base }).catch(() => ({ error: 'The safety net check could not run' }));
@@ -54,6 +58,6 @@ export async function GET(req) {
       try { for (const email of to) await sendEmail({ to: email, subject: mail.subject, html: mail.html }); digest.sent = true; }
       catch (e) { digest.error = 'The digest could not be sent just now'; console.error('ads digest', e.message); }
     }
-    return NextResponse.json({ ...run, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
+    return NextResponse.json({ ...run, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
   } catch (e) { console.error('ads-rules', e.message); return NextResponse.json({ error: 'The morning rules could not run just now' }, { status: 500 }); }
 }

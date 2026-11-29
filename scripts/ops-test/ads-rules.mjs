@@ -77,7 +77,9 @@ async function makeCampaign({ goal = 'Purchase', rule = {}, rulesOn = true, stat
   const rules = goal === 'Traffic' ? null : await S.createRow('rules', { campaign_id: c.id, metric: lead ? 'cpl' : 'roas', raise_pct: 20, raise_every_hours: 48, raise_threshold: lead ? 1.75 : 1.5, ceiling_cents: 6000, off_threshold: lead ? 2.5 : 1.2, off_min_spend_cents: 4000, pause_weakest_after_days: 0, ...rule });
   return { c, sets, ads, rules };
 }
-const open = async () => { cron(true); gate(true); await setMake('OFF'); };
+const AU = await import('../../lib/ops/adsautonomy.js');
+const stepsOn = async () => { for (const step of AU.STEP_IDS) { await AU.setStepState({ step, state: 'on', who: 'Test', confirm: true }); await AU.saveLimits({ step, values: { max_changes_hour: 100, max_pauses_day: 100, max_raise_pct_day: 100 }, who: 'Test' }); } };   // many campaigns decide at one pretend moment here: the limits are tested in ads-autonomy.mjs   // the fourth gate: the steps start as Recommend only
+const open = async () => { cron(true); gate(true); await setMake('OFF'); await stepsOn(); };
 const actionsOf = async c => (await S.listRows('actions', { campaign_id: c.id }, { limit: 1000 }));
 const decisionsOf = (run, c) => run.campaigns.find(x => x.id === c.id)?.decisions || [];
 const byPos = ds => Object.fromEntries(ds.filter(d => d.adset).map(d => [d.adset + (d.kind === 'pause_ad' ? 'a' : ''), d]));
@@ -214,7 +216,6 @@ say('-- close any ONE lock and the same decisions become a dry run: the Meta moc
     ['the jobs are paused here (OPS_LIVE not 1)', async () => { await open(); cron(false); }, /back-office jobs are paused/],
     ['the Meta safety switch is off', async () => { await open(); gate(false); }, /safety switch for Meta is off/],
     ['Make’s Ad Agent is still on (AUTO)', async () => { await open(); await setMake('AUTO'); }, /Make’s Ad Agent is still on, so nothing was changed/],
-    ['Make’s Ad Agent is on in recommend-only mode', async () => { await open(); await setMake('RECOMMEND'); }, /Make’s Ad Agent is still on/],
     ['Ops can’t read Make’s setting (the tab has no Mode)', async () => { await open(); await setMake(''); }, /can’t tell whether Make’s Ad Agent is still on/],
   ];
   const expect = ['raise_budget', 'raise_budget', 'hold', 'turn_off', 'turn_off'];
@@ -229,7 +230,9 @@ say('-- close any ONE lock and the same decisions become a dry run: the Meta moc
     ck(`[${name}] a dry-run action has no Reverse, and pressing it says there is nothing to undo`, acts.find(a => a.kind === 'raise_budget').dry_run === true && (await R.reverseAction(acts.find(a => a.kind === 'raise_budget').id, 'Jake', X.c.id)).status === 409 && /dry run/.test((await R.reverseAction(acts.find(a => a.kind === 'raise_budget').id, 'Jake', X.c.id)).error));
     ck(`[${name}] the dry run still wrote its rows with from, to and what Reverse would restore (raise 2000 to 2400), though none can be reversed`, acts.find(a => a.kind === 'raise_budget').before.daily_budget_cents === 2000 && acts.find(a => a.kind === 'raise_budget').after.daily_budget_cents === 2400 && acts.find(a => a.kind === 'raise_budget').reverse_to.daily_budget_cents === 2000 && !R.canReverse(acts.find(a => a.kind === 'raise_budget')));
   }
-  await open();
+  await open(); await setMake('RECOMMEND ONLY');
+  { const l = await R.lockState({ fresh: true }); ck('Make’s Ad Agent on RECOMMEND ONLY only suggests: the third lock is open', l.open === true && l.makeOpen === true && l.makeOff === false && l.makeMode === 'RECOMMEND ONLY', JSON.stringify(l)); }
+  await setMake('OFF');
   const pv = await makeCampaign({}); await sync();
   const w0 = await mark(), run = await R.runMorningRules({ now: at(-3), preview: true });
   ck('a preview with every lock open decides and says, but records nothing and changes nothing', decisionsOf(run, pv.c).length === 5 && (await actionsOf(pv.c)).length === 0 && (await mark()) === w0 && decisionsOf(run, pv.c).every(d => !d.applied));

@@ -109,6 +109,7 @@ const mine = async id => (await tree(id)).actions;
 
   console.log('-- Make’s Ad Agent OFF: all three locks open, so the same rules change the mock');
   await setMake('OFF'); await fetch(`${META}/__log?reset=1`);
+  for (const step of ['pause_non_converters', 'scale_winners']) await call('POST', '/api/ops/ads-autonomy', DIR, { action: 'setState', step, state: 'on', confirm: true });   // the steps start as Recommend only
   const run2 = await cronGet('/api/ops/ads-rules');
   const ws = await writes();
   ck('a real run applies: two budgets raised and two ad sets paused (four writes), each through the gate', run2.status === 200 && run2.j.locks.open === true && run2.j.applied === 4 && ws.length === 4 && ws.filter(w => w.body?.daily_budget).length === 2 && ws.filter(w => w.body?.status === 'PAUSED').length === 2, JSON.stringify(run2.j.locks));

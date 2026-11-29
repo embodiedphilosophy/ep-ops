@@ -364,3 +364,19 @@
 
 /* A link to Launch results inside a sentence: a 44px target on a phone */
 a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
+/* Ads › Autonomy: the three locks, the kill switch, each step */
+.ops-shell .ads-lamps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.ops-shell .ads-lamp { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-ctl) }
+.ops-shell .ads-lamp p { margin: 2px 0 0 }
+.ops-shell .ads-dot { flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; background: #B8553F }
+.ops-shell .ads-lamp.open .ads-dot { background: var(--pine) }
+.ops-shell .ads-kill.on { border-color: #B8553F }
+.ops-shell .ads-limits { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end }
+.ops-shell .ads-limits h4, .ops-shell .ads-track h4 { flex-basis: 100%; margin: 0; font-size: 14px }
+.ops-shell .ads-limits label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft); max-width: 260px }
+.ops-shell .ads-limits input { min-height: 44px; box-sizing: border-box; width: 120px; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 10px; font: inherit }
+.ops-shell .ads-track { display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ads-notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ads-dialog { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 20px; background: var(--panel); color: var(--ink) }
+.ops-shell .ads-dialog::backdrop { background: rgba(30, 26, 20, .45) }
+@media (max-width: 720px) { .ops-shell .ads-lamps { grid-template-columns: 1fr } }

@@ -61,7 +61,8 @@ async function makeCampaign({ goal = 'Purchase', rule = {}, rulesOn = true, stat
   const rules = goal === 'Traffic' ? null : await S.createRow('rules', { campaign_id: c.id, metric: lead ? 'cpl' : 'roas', raise_pct: 20, raise_every_hours: 48, raise_threshold: lead ? 1.75 : 1.5, ceiling_cents: 6000, off_threshold: lead ? 2.5 : 1.2, off_min_spend_cents: 4000, pause_weakest_after_days: 0, ...rule });
   return { c, sets, ads, rules };
 }
-const open = async () => { cron(true); gate(true); await setMake('OFF'); };
+const AU = await import('../../lib/ops/adsautonomy.js');
+const open = async () => { cron(true); gate(true); await setMake('OFF'); for (const step of AU.STEP_IDS) { await AU.setStepState({ step, state: 'on', who: 'Test', confirm: true }); await AU.saveLimits({ step, values: { max_changes_hour: 100, max_pauses_day: 100, max_raise_pct_day: 100 }, who: 'Test' }); } };   // the steps start as Recommend only
 const actionsOf = async c => (await S.listRows('actions', { campaign_id: c.id }, { limit: 1000 }));
 const decisionsOf = (run, c) => run.campaigns.find(x => x.id === c.id)?.decisions || [];
 const byPos = ds => Object.fromEntries(ds.filter(d => d.adset).map(d => [d.adset + (d.kind === 'pause_ad' ? 'a' : ''), d]));
