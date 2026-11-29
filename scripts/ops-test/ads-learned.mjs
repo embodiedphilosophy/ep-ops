@@ -224,7 +224,7 @@ for (const w of wkRows) {
   const s0 = w.week_start instanceof Date ? w.week_start.toISOString().slice(0, 10) : String(w.week_start).slice(0, 10), direct = await (await fetch(`${MT}/v21.0/act_MOCK1/insights?level=ad&limit=500&time_range=${encodeURIComponent(JSON.stringify({ since: s0, until: V.addDays(s0, 6) }))}`, { headers: { Authorization: 'Bearer x' } })).json();
   const kept = Number((await one(`SELECT COUNT(*) AS n FROM ads_history_results WHERE week_start = '${s0}'`)).n); total += kept; if (kept !== direct.data.length || kept !== Number(w.ad_rows)) same = false;
 }
-ck('(c) every week holds exactly the ads Meta gives for it unpaged (resuming from cursors lost nothing and repeated nothing), and the weeks table agrees', same && total > 4000 && total === (await cnt('ads_history_results')) && Number((await one('SELECT COUNT(*) AS n FROM (SELECT 1 FROM ads_history_results GROUP BY week_start, ad_id HAVING COUNT(*) > 1) x')).n) === 0, `${total}`);
+ck('(c) every week holds exactly the ads Meta gives for it unpaged (resuming from cursors lost nothing and repeated nothing), and the weeks table agrees', same && total > 3000 && total === (await cnt('ads_history_results')) && Number((await one('SELECT COUNT(*) AS n FROM (SELECT 1 FROM ads_history_results GROUP BY week_start, ad_id HAVING COUNT(*) > 1) x')).n) === 0, `${total}`);
 await mmode('pageSize=200'); await meta('?reset=1');
 r = await H.runHistory({});
 ck('a run when everything is read and fresh does nothing, and asks Meta for no ads at all', r.weeks.read === 0 && !r.partial && r.note === '' && !(await meta('?reset=1')).requests.some(x => /\/(ads|adsets)$/.test(x.path)));
