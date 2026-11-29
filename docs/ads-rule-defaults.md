@@ -15,4 +15,4 @@ Make's Ad Agent is still on AUTO today (Ad Agent tab, EP Revenue & Metrics sheet
 
 Why Ops' lower turn-off line: the goal is at least $1.50 back for every $1 spent, sustained. The 1.2× line turns off ads that are clearly losing; the 1.5× raise line only scales ads that are already at the goal, so there is a gap where an ad is left to keep learning. Both are editable on each campaign page and in Ads › Settings.
 
-These rules only change Meta for a step a director has switched On (Ads › Autonomy, every step starts as Recommend only), within that step's limits (5 pauses a day, 20% of the total daily budget, 6 changes an hour). See "Ads › Autonomy, Build 1" at the end of ops-handoff.md.
+These rules only change Meta for a step a director has switched On (Ads › Autonomy, every step starts as Recommend only), within that step's limits (5 pauses a day, 20% of the total daily budget, 30 changes an hour). See "Ads › Autonomy, Build 1" at the end of ops-handoff.md.

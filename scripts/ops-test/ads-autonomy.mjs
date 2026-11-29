@@ -96,7 +96,7 @@ say('-- defaults: every step starts as Recommend only, nothing has been changed'
   ck('two steps in the registry: pause_non_converters and scale_winners', AU.STEP_IDS.join() === 'pause_non_converters,scale_winners');
   ck('all start as Recommend only, with the scope ops_made, nobody set them', AU.STEP_IDS.every(id => a.steps[id].state === 'recommend' && a.steps[id].scope === 'ops_made' && a.steps[id].by === ''));
   ck('the kill switch is off and the history is empty', a.kill.on === false && a.history.length === 0);
-  ck('limits: 5 pauses a day, 20% budget rise a day, 6 changes an hour', AU.limitsOf(a, 'pause_non_converters').max_pauses_day === 5 && AU.limitsOf(a, 'pause_non_converters').max_changes_hour === 6 && AU.limitsOf(a, 'scale_winners').max_raise_pct_day === 20 && AU.limitsOf(a, 'scale_winners').max_changes_hour === 6);
+  ck('limits: 5 pauses a day, 20% budget rise a day, 30 changes an hour', AU.limitsOf(a, 'pause_non_converters').max_pauses_day === 5 && AU.limitsOf(a, 'pause_non_converters').max_changes_hour === 30 && AU.limitsOf(a, 'scale_winners').max_raise_pct_day === 20 && AU.limitsOf(a, 'scale_winners').max_changes_hour === 30);
   let refused = '';
   try { await AU.setStepState({ step: 'scale_winners', state: 'on', who: 'Jacob Test' }); } catch (e) { refused = e.message; }
   ck('On is refused without the confirmation, and nothing changed', /needs your confirmation/.test(refused) && (await AU.readAutonomy()).steps.scale_winners.state === 'recommend');

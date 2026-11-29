@@ -952,7 +952,7 @@ Read from the code and the lead's reading of the sheet's own "Start Here" tab, n
 **Limits** (per step, editable by directors on the page; plain whole numbers; enforced in code in `openRun().gate`):
 - most ad sets or ads paused in a day (`max_pauses_day`, default 5; the pausing step);
 - most the total daily budget may rise in a day (`max_raise_pct_day`, default 20, a percent of the CURRENT total daily budget of the live ad sets when the run starts; the raising step);
-- most automatic changes in an hour (`max_changes_hour`, default 6; both).
+- most automatic changes in an hour (`max_changes_hour`, default 30; both).
 A decision over a limit is **held**: recorded as a `hold` row ("Held by the daily limit: ...") and in the log as held, not applied, and raised as an Important alert **once per day per step**. **Auto-trip**: if the number held by the hourly limit in the last hour reaches that limit, the kill switch is switched on by "Automatic limit" and an URGENT alert says "Automatic changes were paused because too many happened in an hour". The rest of that run only recommends.
 
 **Alerts** (`announce()` in `lib/ops/adsautonomy.js`, through the one alert machine `lib/ops/alerts.js`): every run that really changes something raises an Important alert per step (what, with the numbers, and how to undo: Reverse); the trip is URGENT; held limits are Important, once a day. Important ones respect quiet hours. They are notes, so each is closed as soon as it is sent (it never repeats). No phone number or key is ever put in them, in the log or on the page. The morning route (`/api/ops/ads-rules`) raises them after the run; they ride the existing daily job (no new cron, no new database wake-up).
@@ -970,6 +970,6 @@ A decision over a limit is **held**: recorded as a `hold` row ("Held by the dail
 2. In Vercel, `OPS_LIVE=1` and `META_ADS_LIVE=live` must both be set (the first two lamps).
 3. Open Ads › Autonomy. Watch the **Recommend only** decisions and their track record for a while (it needs 10 judged decisions per step before it shows rates).
 4. Turn **one step On at a time**, starting with `pause_non_converters` (a pause is reversible and stops spending), then, later, `scale_winners`. Each asks for a confirmation. "Pause all automatic changes" stops everything at once.
-5. Adjust the limits if the starting numbers (5 pauses, 20% of the budget, 6 changes an hour) don't suit.
+5. Adjust the limits if the starting numbers (5 pauses, 20% of the budget, 30 changes an hour) don't suit.
 
 **What was not verified**: a real Meta account, real Make, real email and WhatsApp delivery (all mocks); real quiet-hours behaviour at night (tested at noon New York time); the month forecast's "protect" shaping with a step On (the existing tests of it run with the steps at their starting state).

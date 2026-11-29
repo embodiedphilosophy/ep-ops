@@ -42,7 +42,7 @@ if (PHASE === 'a') {
   let v = (await get('/api/ops/ads-autonomy?fresh=1')).j;
   ck('two steps, both Recommend only, scope ops_made, nobody changed them', v.steps.map(s => s.id).join() === 'pause_non_converters,scale_winners' && v.steps.every(s => s.state === 'recommend' && s.effective === 'recommend' && s.scope === 'ops_made' && !s.by));
   ck('kill switch off, no history, three lamps', v.kill.on === false && v.history.length === 0 && v.lamps.length === 3 && v.can_edit === true);
-  ck('limits as documented: 5 pauses a day, 20% budget a day, 6 an hour', v.steps[0].limits.max_pauses_day === 5 && v.steps[0].limits.max_changes_hour === 6 && v.steps[1].limits.max_raise_pct_day === 20 && v.steps[1].limits.max_changes_hour === 6);
+  ck('limits as documented: 5 pauses a day, 20% budget a day, 30 an hour', v.steps[0].limits.max_pauses_day === 5 && v.steps[0].limits.max_changes_hour === 30 && v.steps[1].limits.max_raise_pct_day === 20 && v.steps[1].limits.max_changes_hour === 30);
   ck('with no decisions yet the track record has nothing and is “not enough yet”', v.steps.every(s => s.track.n === 0 && s.track.enough === false && s.track.last.length === 0));
   ck('opening the page changed nothing in Meta', (await writes()).length === 0);
 
