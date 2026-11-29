@@ -422,6 +422,26 @@ const gradientPng = (w = 1200, h = 800) => {
         
         return png;
       };
+// Stripe trial subscriptions for the Free trials card: times are relative to now (days), customers are made-up ids. Expected (trials.mjs): Meditation Pass 7 started, 1 in trial,
+// 1 set to cancel in trial, 5 finished: 3 paid (2 paying now, 1 paid then left), 2 dropped (60%); Wisdom School 3 started, 3 finished, 1 paid; a subscription with no trial is ignored.
+const stripeMock = { status: 0, reads: 0 };
+const stripeSubs = () => {
+  const now = Math.floor(Date.now() / 1000), d = n => now - n * 86400;
+  const sub = (i, prod, startedDaysAgo, status, extra = {}) => ({ id: `sub_mock${String(i).padStart(3, '0')}`, object: 'subscription', customer: `cus_mock${i}`, status, created: d(startedDaysAgo), trial_start: d(startedDaysAgo), trial_end: d(startedDaysAgo - 7), ended_at: null, canceled_at: null, cancel_at_period_end: false, items: { data: [{ price: { product: prod } }] }, ...extra });
+  return [
+    sub(1, 'prod_MP', 1, 'trialing'),
+    sub(2, 'prod_MP', 3, 'trialing', { cancel_at_period_end: true }),
+    sub(3, 'prod_MP', 10, 'canceled', { canceled_at: d(4), ended_at: d(3) }),        // ended at the trial's end: dropped
+    sub(4, 'prod_MP', 20, 'canceled', { canceled_at: d(16), ended_at: d(15) }),
+    sub(5, 'prod_MP', 30, 'active'),
+    sub(6, 'prod_MP', 45, 'active'),
+    sub(7, 'prod_MP', 50, 'canceled', { canceled_at: d(10), ended_at: d(9) }),       // paid a month, then left
+    sub(8, 'prod_WS', 25, 'canceled', { canceled_at: d(19), ended_at: d(18) }),
+    sub(9, 'prod_WS', 26, 'canceled', { canceled_at: d(20), ended_at: d(19) }),
+    sub(10, 'prod_WS', 26, 'active'),
+    { ...sub(11, 'prod_WS', 12, 'active'), trial_start: null, trial_end: null },         // no trial: not counted
+  ];
+};
 const resendSent = [];
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -437,6 +457,20 @@ http.createServer(async (req, res) => {
         extraSales[src].push(src === 'kit' ? { id: 9000 + n, status: 'paid', transaction_time: at, total: usd, currency: 'USD', email_address: `kit.sales.marker.${n}@example.invalid`, utm_campaign: utm, products: [{ pid: 41, name: 'Meditation Pass', quantity: 1, unit_price: usd }] }
           : { id: 9500 + n, status: 'paid', created_at: at, amount_cents: usd * 100, paywall: { id: 301, name: 'Meditation Pass' }, utm_campaign: utm, member: { id: 7000 + n, name: `Circle ${MARK} Sales ${n}`, email: `circle.sales.marker.${n}@example.invalid` } }); }
       return send(res, 200, { kit: extraSales.kit.length, circle: extraSales.circle.length, untagged: extraSales.untagged });
+    }
+    // Stripe (Business › Finance › Free trials, lib/ops/trials.js): read only. Made-up trial subscriptions; /__stripe?status=401|403|429|500 makes every read answer that status (0 = normal).
+    if (p === '/__stripe') { stripeMock.status = Number(url.searchParams.get('status')) || 0; stripeMock.reads = url.searchParams.get('reset') ? 0 : stripeMock.reads; return send(res, 200, stripeMock); }
+    if (p.startsWith('/stripe/v1/')) {
+      stripeMock.reads += 1;
+      if (req.method !== 'GET') { log('BLOCKED stripe', req.method, p); return send(res, 405, { error: { message: 'read only' } }); }
+      if (req.headers.authorization !== 'Bearer mock-stripe-key') return send(res, 401, { error: { message: 'bad key' } });
+      if (stripeMock.status) return send(res, stripeMock.status, { error: { message: 'mock refusal' } });
+      if (p === '/stripe/v1/subscriptions') {
+        const all = stripeSubs(), after = url.searchParams.get('starting_after'), at = after ? all.findIndex(x => x.id === after) + 1 : 0, page = all.slice(at, at + 5);   // small pages so paging is exercised
+        return send(res, 200, { object: 'list', data: page, has_more: at + 5 < all.length });
+      }
+      if (p === '/stripe/v1/products') { const ids = url.searchParams.getAll('ids[]'); return send(res, 200, { object: 'list', data: [['prod_MP', 'Meditation Pass'], ['prod_WS', 'Wisdom School Monthly · 7-day trial']].filter(([id]) => ids.includes(id)).map(([id, name]) => ({ id, name })), has_more: false }); }
+      return send(res, 404, { error: { message: 'not found' } });
     }
     if (p === '/__txns') {
       if (req.method === 'POST') { const b = await body(req); tabs.Transactions = (b.values || []).map(r => [...r]); txns.delayMs = Number(b.delayMs) || 0; txns.status = Number(b.status) || 0; txns.reads = []; }
