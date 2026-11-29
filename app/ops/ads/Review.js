@@ -29,6 +29,7 @@ export default function Review({ d, c, locked, act, go, id, load, setErr, setMsg
         {sg.why_worded && <p className="sug-worded">{sg.why_worded}</p>}
         <ul className="sug-lines">{sg.lines.map((l, i) => <li key={i}>{l.text} <a href={l.href}>{l.label}</a></li>)}</ul>
         <p className="sub">{sg.confidence.text} Built by {sg.built_by}, {when(sg.built_at)}. <a href="/ops/ads?view=suggestions">Back to Suggestions</a></p>
+        {sg.auto && <p className="ads-mode" role="note"><b>Waiting for approval.</b> Ops built this draft by itself ({when(sg.built_at)}). Nothing has been sent to Meta. A person has to read the words and look at the pictures, change anything that is not right, and press Launch.</p>}
         <p className="sug-floor"><b>The revenue floor.</b> {floor === undefined ? 'Reading it…' : floor || 'Ops couldn’t work out the revenue floor just now.'}</p>
       </section>
 

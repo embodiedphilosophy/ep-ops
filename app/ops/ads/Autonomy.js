@@ -15,8 +15,8 @@ function Track({ step }) {
   const t = step.track, ks = Object.keys(t.counts);
   return (
     <div className="ads-track" role="group" aria-label={`Track record: ${step.title}`}>
-      <h4>Track record</h4>
-      {!t.enough ? <p className="sub">Not enough decisions yet ({t.n} looked at so far; it shows numbers from 10).{t.waiting ? ` ${t.waiting} more ${t.waiting === 1 ? 'is' : 'are'} waiting for three days to pass.` : ''}</p> : (
+      <h4>{t.simple ? 'What it has done' : 'Track record'}</h4>
+      {t.simple ? <p className="sub">{t.did} done, {t.would} written down as “would have”. Each one is listed below with what it was based on.</p> : !t.enough ? <p className="sub">Not enough decisions yet ({t.n} looked at so far; it shows numbers from 10).{t.waiting ? ` ${t.waiting} more ${t.waiting === 1 ? 'is' : 'are'} waiting for three days to pass.` : ''}</p> : (
         <p className="sub">{t.n} decisions looked at, three days after each. {ks.map(k => `${t.rates[k]}% ${LABELS[k].toLowerCase()} (${t.counts[k]})`).join(', ')}. A rough guide, never a promise.</p>)}
       {t.last.length > 0 && <details><summary>The last {t.last.length} decision{t.last.length === 1 ? '' : 's'}, with their numbers</summary>
         <ul className="ads-notes">{t.last.map(x => <li key={x.id}>{x.text}</li>)}</ul></details>}
@@ -27,26 +27,27 @@ function Step({ step, canEdit, busy, ask, setLimit, saveLimits, limitVals, scope
   return (
     <section className="ads-panel ads-step" aria-label={step.title}>
       <div className="ph"><h2>{step.title}</h2><span className={`ads-pill ${step.effective === 'on' ? 'good' : 'calm'}`}>{step.effective === step.state ? STATES.find(s => s[0] === step.state)[1] : `${STATES.find(s => s[0] === step.state)[1]}, acting as Recommend only`}</span></div>
-      <p className="sub"><b>Where it acts:</b> {step.scope_text}</p>
+      {step.has_scope && <p className="sub"><b>Where it acts:</b> {step.scope_text}</p>}
+      {!step.has_scope && <p className="sub"><b>This step never changes anything in Meta.</b></p>}
       <p className="sub">{step.does}</p>
       {canEdit ? (
         <div className="ads-seg" role="group" aria-label={`State of ${step.title}`}>{STATES.map(([v, l]) => <button key={v} type="button" aria-pressed={step.state === v} disabled={busy} onClick={() => step.state !== v && ask(step, v)}>{l}</button>)}</div>
       ) : <p><b>{STATES.find(s => s[0] === step.state)[1]}.</b> <span className="sub">Only directors can change this.</span></p>}
-      <p className="sub">{MEANS[step.state]}{step.by ? ` Set by ${step.by}, ${at(step.at)}.` : ' This is the starting state; nobody has changed it.'}</p>
-      {canEdit && <div className="ads-seg" role="group" aria-label={`Where ${step.title} acts`}>{scopes.map(sc => <button key={sc.id} type="button" aria-pressed={step.scope === sc.id} disabled={busy} onClick={() => step.scope !== sc.id && setScope(step, sc)}>{sc.id === 'ops_made' ? 'Built in Ops only' : 'Built in Ops and adopted'}</button>)}</div>}
-      {!step.scope_set && <p className="sub">{step.scope === 'all_campaigns' ? 'This follows the campaigns you have adopted: once something is adopted, a step reaches it. Choose “Built in Ops only” to keep it away from them.' : 'Nothing is adopted yet, so this is “Built in Ops only”. Once you adopt a campaign below, it widens by itself (you can choose).'}</p>}
+      <p className="sub">{(step.means || MEANS)[step.state]}{step.by ? ` Set by ${step.by}, ${at(step.at)}.` : ' This is the starting state; nobody has changed it.'}</p>
+      {canEdit && step.has_scope && <div className="ads-seg" role="group" aria-label={`Where ${step.title} acts`}>{scopes.map(sc => <button key={sc.id} type="button" aria-pressed={step.scope === sc.id} disabled={busy} onClick={() => step.scope !== sc.id && setScope(step, sc)}>{sc.id === 'ops_made' ? 'Built in Ops only' : 'Built in Ops and adopted'}</button>)}</div>}
+      {step.has_scope && !step.scope_set && <p className="sub">{step.scope === 'all_campaigns' ? 'This follows the campaigns you have adopted: once something is adopted, a step reaches it. Choose “Built in Ops only” to keep it away from them.' : 'Nothing is adopted yet, so this is “Built in Ops only”. Once you adopt a campaign below, it widens by itself (you can choose).'}</p>}
       <ul className="ads-kpis" aria-label={`Today: ${step.title}`}>
         <li><span className="l">Changes made today</span><span className="v">{step.today.made}</span></li>
         <li><span className="l">Would have done today</span><span className="v">{step.today.would}</span></li>
         <li><span className="l">Held back by a limit today</span><span className="v">{step.today.held}</span></li>
       </ul>
-      <div className="ads-limits" role="group" aria-label={`Limits: ${step.title}`}>
+      {step.limit_defs.length > 0 && <div className="ads-limits" role="group" aria-label={`Limits: ${step.title}`}>
         <h4>Limits</h4>
         {step.limit_defs.map(f => (
           <label key={f.key}><span>{f.label}</span>
             {canEdit ? <input type="number" min={f.min} max={f.max} step="1" inputMode="numeric" value={limitVals[f.key] ?? step.limits[f.key]} aria-label={f.label} onChange={e => setLimit(step.id, f.key, e.target.value)} /> : <b>{step.limits[f.key]}</b>}</label>))}
         {canEdit && <button className="soc-btn small" type="button" disabled={busy} onClick={() => saveLimits(step)}>Save limits</button>}
-      </div>
+      </div>}
       <Track step={step} />
     </section>);
 }
@@ -92,8 +93,10 @@ export default function Autonomy() {
         {pending && <div role="document">
           <h3>Turn on “{pending.step.title}”?</h3>
           <p>{pending.step.does}</p>
-          <p><b>Where:</b> {pending.step.scope_text}</p>
-          <p>This only changes Meta while all three locks are open (the back-office jobs, the Meta safety switch, and Make’s Ad Agent not on AUTO). With any one closed it only recommends. You can switch it back, or press “Pause all automatic changes”, at any time. Your name and the time are recorded.</p>
+          {!pending.step.has_scope && <p>{pending.step.on_text}</p>}
+          {pending.step.has_scope && <p><b>Where:</b> {pending.step.scope_text}</p>}
+          {pending.step.has_scope && <p>This only changes Meta while all three locks are open (the back-office jobs, the Meta safety switch, and Make’s Ad Agent not on AUTO). With any one closed it only recommends. You can switch it back, or press “Pause all automatic changes”, at any time. Your name and the time are recorded.</p>}
+          {!pending.step.has_scope && <p>You can switch it back, or press “Pause all automatic changes”, at any time. Your name and the time are recorded.</p>}
           <div className="soc-act"><button className="soc-btn" type="button" onClick={confirmOn}>Yes, turn it on</button><button className="soc-btn small" type="button" onClick={() => setPending(null)}>Cancel</button></div>
         </div>}
       </dialog>

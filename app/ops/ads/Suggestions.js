@@ -6,7 +6,7 @@ const post = async body => { const r = await fetch(API, { method: 'POST', header
 const usd = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
 const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
 const TONE = { 'well supported': 'good', 'some support': 'calm', early: 'warn' };
-const STATUS = { suggested: ['Suggested', 'calm'], built: ['Draft built', 'warn'], launched: ['Launched', 'good'] };
+const STATUS = { suggested: ['Suggested', 'calm'], built: ['Draft built', 'warn'], waiting: ['Waiting for approval', 'warn'], launched: ['Launched', 'good'] };
 
 function Card({ c, reasons, reload, setMsg, setErr }) {
   const [busy, setBusy] = useState(''), [ask, setAsk] = useState(false), [reason, setReason] = useState('');
@@ -14,7 +14,7 @@ function Card({ c, reasons, reload, setMsg, setErr }) {
   const k = c.contains || {};
   return (
     <li className={`sug-card ${c.status}`} aria-label={c.headline}>
-      <div className="sug-top"><span className="ads-pill">{c.kind_label}</span><span className={`ads-pill ${(STATUS[c.status] || [])[1]}`}>{(STATUS[c.status] || [c.status])[0]}</span>
+      <div className="sug-top"><span className="ads-pill">{c.kind_label}</span><span className={`ads-pill ${(STATUS[c.waiting ? 'waiting' : c.status] || [])[1]}`}>{(STATUS[c.waiting ? 'waiting' : c.status] || [c.status])[0]}</span>
         <span className={`ads-pill ${TONE[c.confidence.level]}`} title={c.confidence.text}>{c.confidence.label}</span><span className="sub">{c.note}</span></div>
       <h3>{c.headline}</h3>
       {c.dismissed_before && <p className="sub" role="note">You dismissed this on {day(c.dismissed_before.at.slice(0, 10))} ({c.dismissed_before.reason_text}). It is back, lower down the list.</p>}
@@ -26,6 +26,7 @@ function Card({ c, reasons, reload, setMsg, setErr }) {
         <p>{k.text}</p>
         <p className="sub">{k.goal} · {k.structure === 'advantage' ? 'Advantage+' : 'Targeting test, 5 × 5'} · {k.daily_cents ? `${usd(k.daily_cents)} a day to start` : 'budget as before'}{k.dates?.start_date ? ` · ${day(k.dates.start_date)}${k.dates.end_date ? ` to ${day(k.dates.end_date)}` : ''}` : ' · dates to be set'}</p>
         {k.audiences?.length > 0 && <p className="sub">Audiences: {k.audiences.join(' · ')}</p>}</div>
+      {c.waiting && <p className="sug-box" role="note"><b>Built by Ops, not by a person.</b> Ops built this draft by itself on {day((c.built_at || '').slice(0, 10))}. Nothing has been sent to Meta. A person has to read the words, look at the pictures and press Launch.</p>}
       <p className="sug-floor" role="note"><b>The revenue floor.</b> {c.floor_line}</p>
       {c.results && <p className="sug-results" role="status"><b>How it is doing.</b> {c.results.text} <a href={`/ops/ads/${c.draft_id}`}>Open the campaign</a></p>}
       <div className="sug-act">
@@ -48,7 +49,7 @@ export default function Suggestions() {
   if (err && !d) return <p className="hint err" role="alert">{err}</p>;
   if (!d) return <p className="ops-empty">Working out what is worth trying…</p>;
   if (!d.ok) return <p className="hint err" role="alert">The suggestions can’t be worked out right now: {d.reason}. Nothing has been lost.</p>;
-  const open = d.cards.filter(c => c.status === 'suggested'), built = d.cards.filter(c => c.status === 'built'), done = d.cards.filter(c => c.status === 'launched');
+  const open = d.cards.filter(c => c.status === 'suggested'), waiting = d.cards.filter(c => c.status === 'built' && c.waiting), built = d.cards.filter(c => c.status === 'built' && !c.waiting), done = d.cards.filter(c => c.status === 'launched');
   const props = { reasons: d.reasons, reload: load, setMsg, setErr };
   return (
     <div className="ads">
@@ -59,8 +60,10 @@ export default function Suggestions() {
         <div className="ph"><h2>To try</h2><span className="sub">best first · a suggestion is a lead to look at, not proof</span></div>
         {!open.length ? <p className="ops-empty">{d.empty}</p> : <ul className="sug-list">{open.map(c => <Card key={c.id} c={c} {...props} />)}</ul>}
       </section>
+      {waiting.length > 0 && <section className="ads-panel" aria-label="Waiting for approval"><div className="ph"><h2>Waiting for approval</h2><span className="sub">built by Ops; only a person can launch</span></div><ul className="sug-list">{waiting.map(c => <Card key={c.id} c={c} {...props} />)}</ul></section>}
       {built.length > 0 && <section className="ads-panel" aria-label="Drafts built"><div className="ph"><h2>Drafts waiting for you</h2></div><ul className="sug-list">{built.map(c => <Card key={c.id} c={c} {...props} />)}</ul></section>}
       {done.length > 0 && <section className="ads-panel" aria-label="Launched"><div className="ph"><h2>Launched</h2><span className="sub">with how each is doing</span></div><ul className="sug-list">{done.map(c => <Card key={c.id} c={c} {...props} />)}</ul></section>}
+      {d.held?.length > 0 && <section className="ads-panel" aria-label="Held back"><div className="ph"><h2>Held back</h2><span className="sub">an idea that did not work in a test is not suggested again for 90 days</span></div><ul className="ads-notes">{d.held.map((h, i) => <li key={i}><b>{h.headline}.</b> {h.text}</li>)}</ul></section>}
       {d.hidden.length > 0 && <details className="ads-panel" aria-label="Dismissed"><summary>{d.hidden.length} dismissed (hidden for 30 days)</summary>
         <ul className="sug-list">{d.hidden.map(h => <li key={h.id} className="sug-card"><b>{h.headline}</b><p className="sub">{h.reason_text}. Back on {day(h.back_on)}.</p>
           <button className="soc-btn" onClick={async () => { try { await post({ action: 'restore', id: h.id }); await load(); } catch (e) { setErr(e.message); } }}>Put it back</button></li>)}</ul></details>}
