@@ -46,7 +46,7 @@
     },
     {
       "path": "/api/ops/ads-watch",
-      "schedule": "25 * * * *"
+      "schedule": "11 * * * *"
     },
     {
       "path": "/api/ops/ads-insights",
@@ -54,7 +54,7 @@
     },
     {
       "path": "/api/ops/ads-history",
-      "schedule": "35 * * * *"
+      "schedule": "12 * * * *"
     },
     {
       "path": "/api/ops/ads-customers-sync",

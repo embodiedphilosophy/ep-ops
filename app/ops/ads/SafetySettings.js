@@ -36,7 +36,7 @@ function Person({ p, reload }) {
 
 export default function SafetySettings() {
   const [d, setD] = useState(null), [vals, setVals] = useState({}), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [test, setTest] = useState(null);
-  const load = () => fetch(`${API}?settings=1`).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error); setD(j); setVals(Object.fromEntries(Object.entries(j.fields).map(([k, f]) => [k, shown(f, j.config[k])]))); })).catch(e => setErr(e.message || 'Couldn’t read the settings'));
+  const load = () => fetch(`${API}?settings=1`).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error); if (j.db === false) throw new Error(`The dashboard’s database can’t be used right now, so these settings can’t be shown${j.dbReason ? ` (${j.dbReason})` : ''}.`); setD(j); setVals(Object.fromEntries(Object.entries(j.fields).map(([k, f]) => [k, shown(f, j.config[k])]))); })).catch(e => setErr(e.message || 'Couldn’t read the settings'));
   useEffect(() => { load(); }, []);
   if (err && !d) return <p className="hint err" role="alert">{err}</p>;
   if (!d) return <p className="ops-empty">Reading the settings…</p>;

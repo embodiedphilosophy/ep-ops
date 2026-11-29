@@ -45,6 +45,11 @@ export default function Safety() {
   useEffect(() => { load(); }, []);
   if (err && !d) return <p className="hint err" role="alert">{err}</p>;
   if (!d) return <p className="ops-empty">Reading the safety net…</p>;
+  if (d.db === false) return (
+    <div className="ads ads-safety">
+      <p className="ads-mode bad" role="alert"><b>The dashboard’s database can’t be used right now.</b> The safety net keeps its settings, its alert log and everyone’s alert numbers there, so this page has nothing to show until it can.{d.dbReason ? ` Reason: ${d.dbReason}.` : ''} Check Neon (your database host).</p>
+      <p className="sub">Meanwhile the hourly check still reads Meta with its starting thresholds and emails the directors a few times a day if something serious turns up. Alerts by text and WhatsApp, and the spending ceilings, wait for the database.</p>
+    </div>);
   const n = d.numbers || {}, checkNow = async () => { setBusy(true); setErr(''); setMsg(''); try { const j = await call({ action: 'checkNow' }); setMsg(j.message); await load(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
   const cardById = id => d.board.find(c => c.id === id);
   return (

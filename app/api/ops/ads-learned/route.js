@@ -29,7 +29,7 @@ export async function POST(req) {
     const wait = Math.ceil((60000 - (Date.now() - lastRun)) / 1000);
     if (wait > 0) return NextResponse.json({ error: `The history was only just read. You can read it again in ${wait} seconds.`, wait }, { status: 429 });
     lastRun = Date.now();
-    const live = {}, work = runHistory({ live }), late = Symbol('late');
+    const live = {}, work = runHistory({ live, force: true }), late = Symbol('late');
     work.catch(() => {});   // if the guard answered first, a failure after that is not worth an unhandled error
     let timer; const guard = new Promise(res => { timer = setTimeout(() => res(late), guardMs()); });
     let r; try { r = await Promise.race([work, guard]); } finally { clearTimeout(timer); }

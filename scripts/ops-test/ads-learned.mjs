@@ -133,7 +133,7 @@ v = await H.historyView();
 ck('the page data: all 20 weeks read, not importing, read number 1, every statement Newer', v.coverage.weeks_done === 20 && v.coverage.importing === false && v.read_no === 1 && [...v.working, ...v.not_working].length > 5 && [...v.working, ...v.not_working].every(f => f.status === 'newer'));
 r = await H.runHistory({});
 log = await meta('?reset=1');
-ck('run 5: nothing to do (everything is read and fresh): no results asked from Meta, nothing re-analysed', r.weeks.read === 0 && r.analysed === false && !log.requests.some(x => /\/insights$/.test(x.path)));
+ck('run 5: nothing to do (everything is read and fresh): it says so (idle) and asks Meta for nothing at all (not even the campaign list), nothing re-analysed', r.idle === true && r.weeks.read === 0 && r.analysed === false && log.requests.length === 0, JSON.stringify([r.idle, log.requests.length]));
 await mmode('pageSize=0');
 
 console.log('-- what was kept');
@@ -173,10 +173,10 @@ await mmode('histFlip=0');
 
 console.log('-- Meta trouble never throws');
 await mmode('permissionReads=1');
-r = await H.runHistory({ now: new Date() });
+r = await H.runHistory({ now: new Date(), force: true });   // a person pressing "Read now" is never told "nothing to do"
 ck('a key that may not read: a plain note, no throw, and what was read before stays', r.weeks.read === 0 && /didn’t accept the ads access key/.test(r.note) && (v2 => v2.working.length + v2.not_working.length > 0)(await H.historyView()), r.note);
 await mmode('permissionReads=0'); await mmode('failReads=1');
-r = await H.runHistory({});
+r = await H.runHistory({ force: true });
 ck('Meta down: a plain note, no throw', /error|try again/i.test(r.note) && r.weeks.read === 0, r.note);
 await mmode('failReads=0');
 
@@ -227,7 +227,7 @@ for (const w of wkRows) {
 ck('(c) every week holds exactly the ads Meta gives for it unpaged (resuming from cursors lost nothing and repeated nothing), and the weeks table agrees', same && total > 3000 && total === (await cnt('ads_history_results')) && Number((await one('SELECT COUNT(*) AS n FROM (SELECT 1 FROM ads_history_results GROUP BY week_start, ad_id HAVING COUNT(*) > 1) x')).n) === 0, `${total}`);
 await mmode('pageSize=200'); await meta('?reset=1');
 r = await H.runHistory({});
-ck('a run when everything is read and fresh does nothing, and asks Meta for no ads at all', r.weeks.read === 0 && !r.partial && r.note === '' && !(await meta('?reset=1')).requests.some(x => /\/(ads|adsets)$/.test(x.path)));
+ck('a run when everything is read and fresh does nothing, and asks Meta for no ads at all', r.idle === true && r.weeks.read === 0 && !r.partial && !(await meta('?reset=1')).requests.some(x => /\/(ads|adsets)$/.test(x.path)));
 await mmode('pageSize=0'); await fetch(`${MT}/__world?name=history`);
 
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

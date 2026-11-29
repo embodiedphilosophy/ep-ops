@@ -8,12 +8,16 @@ import { jobsHere, SKIPPED } from '@/lib/crongate';
 import { runHeartbeat } from '@/lib/ops/adswatch';
 import { routineAlerts, routineHtml } from '@/lib/ops/alerts';
 import { layout } from '@/lib/ops/email';
+import { runOutage } from '@/lib/ops/adsoutage';
+import { dbProbe } from '@/lib/ops/adsdb';
 
 // Every morning (vercel.json cron): the automatic rules, then the daily ad digest. Judges each running campaign whose rules a person switched on, ad set by ad set, on
 // the last 72 hours; records every decision; and changes Meta ONLY when all three locks are open (jobs live here, META_ADS_LIVE=live, and Make's Ad Agent OFF).
 // With any lock closed it makes and records the same decisions as a dry run and changes nothing. See lib/ops/adsrules.js.
 //   ?dry=1 (or ?preview=1)   decides and says what it would do and what the digest would say; records nothing, sends nothing, changes nothing.
 //                            Works while the jobs are paused. &now=2026-12-01T13:00:00Z pretends it is that moment (preview only). &html=1 shows the email as a page.
+// When the database can't be used it does not fail: it answers `db: false` with the plain reason and, from the real cron (or ?outage=send) only, emails the directors once
+// that day (lib/ops/adsoutage.js: no saved settings, no phone numbers). The hourly watch does the same a few times a day.
 // By hand: /api/ops/ads-rules?key=CRON_SECRET
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -26,6 +30,12 @@ export async function GET(req) {
   const asked = preview && url.searchParams.get('now') ? new Date(url.searchParams.get('now')) : null, now = asked && !isNaN(asked) ? asked : new Date();
   const base = process.env.OPS_URL || url.origin;
   try {
+    const probe = await dbProbe();
+    if (!probe.ok) {
+      console.error('ads-rules: no database', probe.reason);
+      const fromCron = req.headers.get('authorization') === `Bearer ${secret}`, team = await loadTeam({ fresh: true }).catch(() => []);
+      return NextResponse.json(await runOutage({ now, reason: probe.reason, short: probe.short, team, base, preview, send: !preview && (fromCron || url.searchParams.get('outage') === 'send'), due: true }));
+    }
     const sync = preview ? null : await runResultsSync({ now });   // fresh numbers first
     const run = await runMorningRules({ now, preview });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);

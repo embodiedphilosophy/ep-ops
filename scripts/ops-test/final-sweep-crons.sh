@@ -14,6 +14,7 @@ writes() { grep -cE "$WRITES" $LOG; }
 t "the app is running with the jobs paused (OPS_LIVE is not 1)" "${OPS_LIVE:-unset}" "0"
 PATHS=$(python3 -c "import json; print(' '.join(c['path'] for c in json.load(open('vercel.json'))['crons']))")
 t "vercel.json lists the sixteen crons" "$(echo $PATHS | wc -w | tr -d ' ')" "16"
+t "the three hourly Ads jobs are clustered so the database wakes once an hour, results sync first (:10), then the safety net (:11), then the history (:12)" "$(python3 -c "import json; c={x['path'].split('/')[-1]: x['schedule'] for x in json.load(open('vercel.json'))['crons']}; print((c['ads-sync'], c['ads-watch'], c['ads-history']))")" "('10 * * * *', '11 * * * *', '12 * * * *')"
 BASE=$(writes)
 echo "-- each cron, the way Vercel Cron calls it"
 for p in $PATHS; do
