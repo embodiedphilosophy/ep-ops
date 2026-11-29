@@ -486,7 +486,7 @@ http.createServer(async (req, res) => {
       if (!tabs[tab]) { log('sheet: no tab', tab); return send(res, 400, { error: { message: `Unable to parse range: ${range}` } }); }
       let values = computed(tab);
       if (tab !== 'Master Schedule') values = values.slice(row - 1);
-      if (tab === 'Transactions') { const end = Number((range.split('!')[1] || '').match(/:[A-Z]+(\d+)$/)?.[1]); if (end) values = values.slice(0, end - row + 1); while (values.length && !(values[values.length - 1] || []).some(c => c !== '')) values.pop(); }
+      if (tab === 'Transactions') { const end = Number((range.split('!')[1] || '').match(/:[A-Z]+(\d+)$/)?.[1]); if (end) values = values.slice(0, end - row + 1); const cols = (range.split('!')[1] || '').match(/^([A-Z]+)\d*(?::([A-Z]+)\d*)?$/); /* only the columns asked for, as Google answers */ if (cols) { const c0 = colIdx(cols[1]), c1 = cols[2] ? colIdx(cols[2]) : c0; values = values.map(r => (r || []).slice(c0, c1 + 1)); }; while (values.length && !(values[values.length - 1] || []).some(c => c !== '')) values.pop(); }
       if (url.searchParams.get('valueRenderOption') === 'FORMULA' && tab === 'Schedule' && row === 4) values = [values[0].map((v, i) => i === 2 ? '={"Day";ARRAYFORMULA(...)}' : v), ...values.slice(1)];
       if (url.searchParams.get('valueRenderOption') === 'FORMULA' && tab === 'Event Details' && row === 4) values = [values[0].map((v, i) => i >= 1 && i <= 3 ? `={"${v}";ARRAYFORMULA(...)}` : v), ...values.slice(1)];
       return send(res, 200, { range, values });

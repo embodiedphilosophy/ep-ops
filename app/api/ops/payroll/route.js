@@ -3,7 +3,8 @@ import { currentUser } from '@/lib/ops/auth';
 import { canPayroll } from '@/lib/ops/nav';
 import { ConflictError } from '@/lib/ops/store';
 import { teamRows } from '@/lib/ops/people';
-import { MONTH, monthView, saveLine, finalize, reopen, sendToAdmin, settings, saveSettings, loadPeople, savePerson, removePerson, setAccess, monthNow } from '@/lib/ops/payroll';
+import { refreshSite } from '@/lib/ops/refresh';
+import { MONTH, monthView, payrollChanged, saveLine, finalize, reopen, sendToAdmin, settings, saveSettings, loadPeople, savePerson, removePerson, setAccess, monthNow } from '@/lib/ops/payroll';
 
 // Payroll (lib/ops/payroll.js). Seen by directors and anyone with the Payroll role; only a director changes who
 // can see it and where it is sent.
@@ -23,7 +24,7 @@ export async function GET(req) {
   const [user, denied] = await who(); if (!user) return denied;
   const month = new URL(req.url).searchParams.get('month') || monthNow();
   try {
-    const [view, people, s, team] = await Promise.all([monthView(month), loadPeople(), settings(), user.director ? teamRows() : []]);
+    const [view, people, s, team] = await Promise.all([monthView(month), loadPeople(), settings(), user.director ? teamRows({ light: true }) : []]);
     const access = user.director ? team.filter(t => t.active && !['teacher'].includes(String(t.type).toLowerCase()))
       .map(t => ({ name: t.name, email: t.email, director: String(t.type).toLowerCase() === 'director', payroll: /(^|,)\s*payroll\s*(,|$)/i.test(t.roles || '') })) : null;
     return NextResponse.json({ ...view, people, settings: s, access, director: !!user.director });
@@ -57,5 +58,8 @@ export async function POST(req) {
     if (e instanceof ConflictError) return fail('Someone else changed this at the same time. Reload and try again.', 409);
     console.error('Payroll action failed', b.action, e.message);
     return fail(/^Sheets|^Google|^Email failed/.test(e.message) ? 'That didn’t go through. Try again shortly.' : e.message, 502);
+  } finally {
+    // Expire the cached payroll reads so the next view shows this change (the Team tab too when access changed)
+    payrollChanged(); if (b.action === 'access') refreshSite();
   }
 }
