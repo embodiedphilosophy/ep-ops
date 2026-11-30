@@ -81,7 +81,7 @@ const team = [{ name: 'Jacob Test', email: 'director@example.test', director: tr
 const mails = [], deps = { sendEmail: async m => { mails.push(m); return {}; }, emailReady: () => true };
 const NOON = new Date(`${T}T16:00:00Z`);   // 12:00 in New York: outside quiet hours
 const setSt = (step, state) => AU.setStepState({ step, state, who: 'Jacob Test', confirm: true });
-const both = async state => { for (const s of AU.STEP_IDS) await setSt(s, state); };
+const both = async state => { for (const s of AU.RULE_STEP_IDS) await setSt(s, state); };
 const locks = async () => { cron(true); gate(true); await setMake('OFF'); };
 const logOf = async () => (await AL.readSettingValue('autonomy_log', { entries: [] })).entries;
 const resetLog = () => AL.writeSetting('autonomy_log', { entries: [] }, 'test');
@@ -93,7 +93,7 @@ await resetLog();
 say('-- defaults: every step starts as Recommend only, nothing has been changed');
 {
   const a = await AU.readAutonomy();
-  ck('two steps in the registry: pause_non_converters and scale_winners', AU.STEP_IDS.join() === 'pause_non_converters,scale_winners');
+  ck('five steps in the registry: the two that change Meta, then auto_relaunch, experiment_reading and suggestion_reading (Build 3: they never change Meta); the morning rules use the first two', AU.STEP_IDS.join() === 'pause_non_converters,scale_winners,auto_relaunch,experiment_reading,suggestion_reading' && AU.RULE_STEP_IDS.join() === 'pause_non_converters,scale_winners');
   ck('all start as Recommend only, with the scope ops_made, nobody set them', AU.STEP_IDS.every(id => a.steps[id].state === 'recommend' && a.steps[id].scope === 'ops_made' && a.steps[id].by === ''));
   ck('the kill switch is off and the history is empty', a.kill.on === false && a.history.length === 0);
   ck('limits: 5 pauses a day, 20% budget rise a day, 30 changes an hour', AU.limitsOf(a, 'pause_non_converters').max_pauses_day === 5 && AU.limitsOf(a, 'pause_non_converters').max_changes_hour === 30 && AU.limitsOf(a, 'scale_winners').max_raise_pct_day === 20 && AU.limitsOf(a, 'scale_winners').max_changes_hour === 30);
@@ -165,7 +165,7 @@ await resetLog();
   const X = await makeCampaign({}); await sync(); const w0 = await mark(), run = await run3();
   ck('with every lock open and both steps On, nothing is written to Meta; four would-haves are recorded', run.applied === 0 && run.would === 4 && (await mark()) === w0 && mine(await logOf(), X).filter(e => e.outcome === 'would').length === 4);
   const v = await AU.autonomyView({ now: NOON, locks: await R.lockState({ fresh: true }) });
-  ck('the page view shows the switch and the step as “acting as Recommend only”', v.kill.on && v.steps.every(s => s.state === 'on' && s.effective === 'recommend'));
+  ck('the page view shows the switch and the step as “acting as Recommend only”', v.kill.on && v.steps.filter(s => AU.RULE_STEP_IDS.includes(s.id)).every(s => s.state === 'on' && s.effective === 'recommend'));
   await AU.setKill({ on: false, who: 'Rebecka Test' }); await retire(X);
   ck('switching it off again goes back to each step’s own state, and both changes are in the history', AU.modeOf(await AU.readAutonomy(), 'scale_winners') === 'on' && (await AU.readAutonomy()).history.slice(0, 2).map(h => h.by).join() === 'Rebecka Test,Jacob Test');
   const rows = (await S.peekRows('actions', { campaign_id: 'account' })).filter(r => r.kind === 'autonomy_state');
@@ -281,7 +281,7 @@ say('-- the track record panel: “not enough decisions yet” until 10');
   const last = AU.trackRecord('pause_non_converters', all).last;
   ck('the list shows at most the last 10, in plain words with the numbers, never claiming certainty', last.length === 10 && last.every(x => /rough guide, not a certainty|not looked at yet/.test(x.text)) && last.some(x => /a return of 0\.6×/.test(x.text) || /a return of/.test(x.text)));
   const v = await AU.autonomyView({ now: NOON, locks: await R.lockState({ fresh: true }) });
-  ck('the page view carries today’s counts and the track record for each step', v.steps.length === 2 && v.steps.every(s => typeof s.today.made === 'number' && s.track && s.limit_defs.length >= 2));
+  ck('the page view carries today’s counts and the track record for each step', v.steps.length === 5 && v.steps.every(s => typeof s.today.made === 'number' && s.track && s.limit_defs.length >= (s.kind === 'read' ? 0 : 2)));
 }
 
 say('-- no phone number or key anywhere');
