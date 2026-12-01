@@ -167,7 +167,9 @@ export default function SocialCalendar({ cards, reviewCount, dateLine, plan }) {
                     <div className="dh"><b>{dow(d)}</b><span className="mono">{short(d)}</span></div>
                     <div className={`soc-slot ${st.state.startsWith('filled') ? (st.state === 'filled-approved' ? 'filled-approved' : st.state === 'filled-blocked' ? 'filled-blocked' : 'filled-awaiting') : st.state}`}>
                       <span className="t">Day category</span><span className="ty">{cat || 'No category'}</span>
-                      {st.state !== 'open' && <span className="st">{STATE_LABEL[st.state]}{st.state === 'not-filled' && st.instead ? ` · has ${st.instead} instead` : ''}</span>}
+                      {st.state !== 'open' && <span className="sl">{STATE_LABEL[st.state]}</span>}
+                      {st.state === 'not-filled' && st.instead && <span className="sl in">Has {st.instead} instead</span>}
+                      {st.state === 'not-filled' && data.canEdit && <a className="mk" href={`/ops/publish?view=compose&type=${encodeURIComponent(cat)}&date=${d}`}>+ Create post</a>}
                     </div>
                     {ps.map(card)}
                     {d >= t && !ps.some(isFeed) && <div className="soc-open"><span className="mono">11:00</span><span>Open feed slot</span><span style={{ fontSize: 11 }}>Drop a draft here</span></div>}
