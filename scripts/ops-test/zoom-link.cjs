@@ -34,7 +34,9 @@ const LINK = 'https://us02web.zoom.us/j/89998887776?pwd=abc', LINK2 = 'https://u
   await links.getByRole('button', { name: 'Send teachers the link' }).click();
   const mail = links.locator('form[aria-label="Email to the teachers"]');
   await mail.waitFor({ timeout: 15000 });
-  ck('the email opens first, naming who gets it', /To: .+@.+\(nobody else\)/.test(await mail.innerText()));
+  ck('the email opens first, naming who gets it', /To .+@.+\(nobody else\)/.test(await mail.innerText()));
+  await p.screenshot({ path: path.join(__dirname, 'out/zoom-email.png') });
+  const box = await mail.boundingBox(); ck('the email opens as a wide pop-up', box.width >= 560 && (await mail.locator('input').boundingBox()).height < 60);
   ck('the message starts from the standard wording with the link', /Here is the Zoom link/.test(await mail.locator('textarea').inputValue()) && (await mail.locator('textarea').inputValue()).includes('zoom.us'));
   await mail.locator('input').fill('Tonight: your link');
   await mail.locator('textarea').fill('Hi {first name},\n\nEdited words here. https://us02web.zoom.us/j/81234567890');

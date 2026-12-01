@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 // Program page › Overview › Links: add or change the session's Zoom link right here (it saves to the session's
@@ -33,6 +33,13 @@ export default function ZoomLink({ id, link, recipients, series }) {
     } catch (err) { say(err.message || 'Could not save. Try again shortly.', true); }
     setBusy('');
   }
+
+  // Esc closes the email pop-up
+  useEffect(() => {
+    if (!draft) return;
+    const k = e => { if (e.key === 'Escape' && !busy) setDraft(null); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [draft, busy]);
 
   // "Send teachers the link" opens the email first, with the standard wording to change if you like
   async function compose() {
@@ -72,16 +79,20 @@ export default function ZoomLink({ id, link, recipients, series }) {
           {recipients.length > 0 && !draft && <button type="button" className="go" disabled={!!busy} onClick={compose}>{busy === 'load' ? 'Opening…' : 'Send teachers the link'}</button>}
         </div>)}
       {draft && (
-        <form className="pg-zoom-mail" onSubmit={e => { e.preventDefault(); send(); }} aria-label="Email to the teachers">
-          <span className="pg-zoom-msg">To: {draft.to.join(', ')} (nobody else)</span>
-          <label>Subject<input type="text" value={draft.subject} maxLength={200} onChange={e => setDraft(d => ({ ...d, subject: e.target.value }))} /></label>
-          <label>Message<textarea rows={8} value={draft.message} maxLength={5000} onChange={e => setDraft(d => ({ ...d, message: e.target.value }))} /></label>
-          <span className="pg-zoom-msg">“{'{first name}'}” becomes each teacher’s first name.</span>
-          <div className="pg-zoom-row">
-            <button type="submit" className="go" disabled={!!busy || !draft.subject.trim() || !draft.message.trim()}>{busy === 'send' ? 'Sending…' : `Send to ${draft.to.length}`}</button>
-            <button type="button" disabled={!!busy} onClick={() => setDraft(null)}>Cancel</button>
-          </div>
-        </form>)}
+        <div className="pg-zoom-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) setDraft(null); }}>
+          <form className="pg-zoom-mail" role="dialog" aria-modal="true" aria-label="Email to the teachers" onSubmit={e => { e.preventDefault(); send(); }}>
+            <h2>Email the link to the teachers</h2>
+            <p className="pg-zoom-to"><b>To</b> {draft.to.join(', ')} <span className="pg-zoom-msg">(nobody else)</span></p>
+            <label>Subject<input type="text" value={draft.subject} maxLength={200} onChange={e => setDraft(d => ({ ...d, subject: e.target.value }))} /></label>
+            <label>Message<textarea rows={10} value={draft.message} maxLength={5000} onChange={e => setDraft(d => ({ ...d, message: e.target.value }))} /></label>
+            <span className="pg-zoom-msg">“{'{first name}'}” becomes each teacher’s first name.</span>
+            <div className="pg-zoom-row pg-zoom-end">
+              <button type="button" disabled={!!busy} onClick={() => setDraft(null)}>Cancel</button>
+              <button type="submit" className="go" disabled={!!busy || !draft.subject.trim() || !draft.message.trim()}>{busy === 'send' ? 'Sending…' : `Send to ${draft.to.length}`}</button>
+            </div>
+            {msg.text && msg.err && <span className="pg-zoom-msg err" role="alert">{msg.text}</span>}
+          </form>
+        </div>)}
       {series && editing && <span className="pg-zoom-msg">One link here is used for every session in this series.</span>}
       {msg.text && <span className={`pg-zoom-msg${msg.err ? ' err' : ''}`} role="status">{msg.text}</span>}
     </div>);
