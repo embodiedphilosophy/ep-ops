@@ -112,7 +112,7 @@ function MenteeCard({ year, today, director, site }) {
 
 // ---- Study pods: waiting for a yes, or a chat link ----
 function PodsCard({ p }) {
-  const requests = p.requests || [], needChat = p.needChat || [], waiting = requests.length + needChat.length;
+  const requests = p.requests || [], needChat = p.needChat || [], chats = p.chatChanges || [], waiting = requests.length + needChat.length + chats.length;
   return (
     <section className="ops-panel st-card" aria-label="Study pods">
       <h2>Pods waiting for a yes <span className="st-n">{p.ok && !p.off ? requests.length : ''}</span></h2>
@@ -124,6 +124,8 @@ function PodsCard({ p }) {
           <li key={r.uid}><span><b>{r.name}</b>{r.note && <span className="st-sub">{short(r.note, 90)}</span>}</span></li>))}</ul></>)}
         {needChat.length > 0 && (<><h3 className="st-h">Running, needs a chat link</h3><ul className="st-rows">{needChat.slice(0, 4).map(x => (
           <li key={x.id}><span><b>{x.topic}</b><span className="st-sub">{x.leader} · {plural(x.count, 'member')}</span></span></li>))}</ul></>)}
+        {chats.length > 0 && (<><h3 className="st-h">Pod chats to update in Circle</h3><ul className="st-rows">{chats.slice(0, 4).map(c => (
+          <li key={c.id}><span><b>{c.topic}</b><span className="st-sub">{[c.add && `${plural(c.add, 'person', 'people')} to add`, c.remove && `${plural(c.remove, 'person', 'people')} to take out`].filter(Boolean).join(' · ')}</span></span></li>))}</ul></>)}
         <p className="st-foot">Jacob or Floss can approve. Open the Pods tab to approve or decline, and to add a chat link.</p>
         <p className="st-links"><a href="/ops/students?view=pods">{requests.length ? 'Approve or decline →' : 'Study pods →'}</a></p>
       </>)}
