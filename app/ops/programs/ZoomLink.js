@@ -11,6 +11,7 @@ export default function ZoomLink({ id, link, recipients, series }) {
   const [val, setVal] = useState(link || '');
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({ text: '', err: false });
+  const [draft, setDraft] = useState(null);
   const say = (text, err = false) => setMsg({ text, err });
 
   async function save(e) {
@@ -33,13 +34,24 @@ export default function ZoomLink({ id, link, recipients, series }) {
     setBusy('');
   }
 
+  // "Send teachers the link" opens the email first, with the standard wording to change if you like
+  async function compose() {
+    setBusy('load'); say('');
+    try {
+      const d = await fetch(`/api/ops/teacher-reminder?id=${encodeURIComponent(id)}`).then(r => r.json());
+      if (d.error) throw new Error(d.error);
+      if (!d.link) throw new Error('Save the link first.');
+      setDraft({ to: d.to, subject: d.subject, message: d.message });
+    } catch (err) { say(err.message || 'Could not open the email. Try again shortly.', true); }
+    setBusy('');
+  }
   async function send() {
-    if (!window.confirm(`Email the link now to:\n\n${recipients.join('\n')}\n\nNobody else gets it.`)) return;
     setBusy('send'); say('');
     try {
-      const res = await fetch('/api/ops/teacher-reminder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      const res = await fetch('/api/ops/teacher-reminder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, subject: draft.subject, message: draft.message }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(out.error || 'Could not send');
+      setDraft(null);
       say(out.failed?.length ? `Sent to ${out.sent.length}. Didn’t go to: ${out.failed.join(', ')}.` : `Sent to ${out.sent.join(', ')}.`, !!out.failed?.length);
     } catch (err) { say(err.message || 'Could not send. Try again shortly.', true); }
     setBusy('');
@@ -57,8 +69,19 @@ export default function ZoomLink({ id, link, recipients, series }) {
         <div className="pg-zoom-row">
           <a href={val} target="_blank" rel="noopener">{val}</a>
           <button type="button" disabled={!!busy} onClick={() => { setEditing(true); say(''); }}>Change</button>
-          {recipients.length > 0 && <button type="button" className="go" disabled={!!busy} onClick={send}>{busy === 'send' ? 'Sending…' : 'Send teachers the link'}</button>}
+          {recipients.length > 0 && !draft && <button type="button" className="go" disabled={!!busy} onClick={compose}>{busy === 'load' ? 'Opening…' : 'Send teachers the link'}</button>}
         </div>)}
+      {draft && (
+        <form className="pg-zoom-mail" onSubmit={e => { e.preventDefault(); send(); }} aria-label="Email to the teachers">
+          <span className="pg-zoom-msg">To: {draft.to.join(', ')} (nobody else)</span>
+          <label>Subject<input type="text" value={draft.subject} maxLength={200} onChange={e => setDraft(d => ({ ...d, subject: e.target.value }))} /></label>
+          <label>Message<textarea rows={8} value={draft.message} maxLength={5000} onChange={e => setDraft(d => ({ ...d, message: e.target.value }))} /></label>
+          <span className="pg-zoom-msg">“{'{first name}'}” becomes each teacher’s first name.</span>
+          <div className="pg-zoom-row">
+            <button type="submit" className="go" disabled={!!busy || !draft.subject.trim() || !draft.message.trim()}>{busy === 'send' ? 'Sending…' : `Send to ${draft.to.length}`}</button>
+            <button type="button" disabled={!!busy} onClick={() => setDraft(null)}>Cancel</button>
+          </div>
+        </form>)}
       {series && editing && <span className="pg-zoom-msg">One link here is used for every session in this series.</span>}
       {msg.text && <span className={`pg-zoom-msg${msg.err ? ' err' : ''}`} role="status">{msg.text}</span>}
     </div>);

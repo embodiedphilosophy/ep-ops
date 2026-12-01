@@ -32,8 +32,16 @@ const LINK = 'https://us02web.zoom.us/j/89998887776?pwd=abc', LINK2 = 'https://u
   const d3 = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   await p.goto(`${U}/ops/programs/${d3}-ss`);
   await links.getByRole('button', { name: 'Send teachers the link' }).click();
+  const mail = links.locator('form[aria-label="Email to the teachers"]');
+  await mail.waitFor({ timeout: 15000 });
+  ck('the email opens first, naming who gets it', /To: .+@.+\(nobody else\)/.test(await mail.innerText()));
+  ck('the message starts from the standard wording with the link', /Here is the Zoom link/.test(await mail.locator('textarea').inputValue()) && (await mail.locator('textarea').inputValue()).includes('zoom.us'));
+  await mail.locator('input').fill('Tonight: your link');
+  await mail.locator('textarea').fill('Hi {first name},\n\nEdited words here. https://us02web.zoom.us/j/81234567890');
+  await mail.getByRole('button', { name: /^Send to/ }).click();
   await links.getByText(/^Sent to/).waitFor({ timeout: 15000 });
-  ck('the confirm names who gets it', p.dialogs.some(d => /@/.test(d) && /Nobody else/.test(d)));
+  const mails = await (await p.request.get('http://localhost:4555/resend/__log').catch(() => null))?.json().catch(() => null);
+  if (mails) { const last = (mails.sent || mails).slice(-1)[0] || {}; ck('the edited subject and words were sent, with the first name filled in', /Tonight: your link/.test(JSON.stringify(last)) && /Edited words here/.test(JSON.stringify(last)) && /(Hi Jacob|Hello),/.test(JSON.stringify(last)) && !/first name/.test(JSON.stringify(last))); console.log('   sent:', JSON.stringify(last).slice(0, 300)); }
   const shown = await links.getByText(/^Sent to/).innerText();
   ck('it went to that session’s Teacher/Host Emails only', /Sent to [^,]+@[^,]+\.$/.test(shown));
   console.log('  ', shown);
