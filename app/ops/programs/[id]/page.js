@@ -15,6 +15,7 @@ import { evId } from '@/lib/ops/emailkit';
 import { SITE } from '@/lib/siteurl';
 import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
+import ZoomLink from '../ZoomLink';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
@@ -130,7 +131,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   const teamNames = teamAll.filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
   // Join / registration / website, as the old drawer showed them
   const cal = await loadCalendar().catch(() => []), upcoming = await upcomingMeetings();
-  const ev0 = r.events[0], zoom = await joinUrlFor(ev0, seriesLinksOf(cal), upcoming);
+  // The link shown (and edited here) is the next session's: today's or the soonest still to come
+  const ev0 = all.find(e => e.sched_id && (e.end_date || e.date) >= today) || r.events[0], zoom = await joinUrlFor(ev0, seriesLinksOf(cal), upcoming, today);
   const circle = inCircle(ev0), emails = [...new Set(r.events.flatMap(e => emailsOf(e)))];
   const missing = r.program ? r.checks.filter(c => !c.ready).sort((a, b) => a.due.localeCompare(b.due)) : [];
   return (
@@ -166,7 +168,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
         <section className="pg-card" aria-label="Links">
           <div className="pg-card-head"><h2>Links</h2></div>
           <dl className="pg-dl">
-            <dt>Join</dt><dd>{zoom ? <>{circle ? 'Circle: ' : ''}<a href={zoom} target="_blank" rel="noopener">{zoom}</a></> : circle ? 'Circle live stream: the event isn’t made yet' : 'Zoom link not set yet'}</dd>
+            <dt>Join</dt><dd>{editor && !circle && ev0.sched_id ? <ZoomLink key={ev0.sched_id} id={ev0.sched_id} link={zoom} recipients={emailsOf(ev0)} series={!!ev0.series && all.length > 1} />
+              : zoom ? <>{circle ? 'Circle: ' : ''}<a href={zoom} target="_blank" rel="noopener">{zoom}</a></> : circle ? 'Circle live stream: the event isn’t made yet' : 'Zoom link not set yet'}</dd>
             <dt>Registration</dt><dd>{ev0.registration_url ? <a href={ev0.registration_url} target="_blank" rel="noopener">{ev0.registration_url}</a> : '—'}</dd>
             <dt>Website</dt><dd>{ev0.website ? <a href={`${SITE}/events`} target="_blank" rel="noopener">Listed on /events</a> : 'Not on the website'}</dd>
             {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
