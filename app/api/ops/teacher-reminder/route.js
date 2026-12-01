@@ -5,13 +5,14 @@ import { loadTeam } from '@/lib/calendar';
 import { listTasks } from '@/lib/ops/taskstore';
 import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
 import { reminderRows, todayET } from '@/lib/events';
-import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
+import { recipientsFor, whenFor, reminderEmail, linkDraft, customEmail } from '@/lib/ops/teacherreminder';
 import { sendEmail } from '@/lib/ops/email';
 import { logSettingChange } from '@/lib/ops/store';
 
 // The program page's "Send teachers the link" button: emails one session's join link to that session's teachers now,
 // instead of waiting for the next daily reminder. Same rule as the daily job: ONLY the addresses in that session's
-// Teacher/Host Emails column. GET ?id=E047 says who would get it and with which link (sends nothing); POST { id } sends.
+// Teacher/Host Emails column. GET ?id=E047 says who would get it, with which link, and the wording to start from (sends nothing);
+// POST { id, subject?, message? } sends, with the edited wording when given ({first name} becomes each teacher's first name).
 export const dynamic = 'force-dynamic';
 const ID = /^E\d{3,}$/;
 
@@ -33,14 +34,16 @@ export async function GET(req) {
   if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can send this' }, { status: 403 });
   const p = await prepare(new URL(req.url).searchParams.get('id'));
   if (p.error) return NextResponse.json({ error: p.error }, { status: p.status });
-  return NextResponse.json({ to: [...p.people.keys()], link: p.link || '' });
+  return NextResponse.json({ to: [...p.people.keys()], link: p.link || '', ...(p.link ? linkDraft(p) : {}) });
 }
 
 export async function POST(req) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can send this' }, { status: 403 });
-  const { id } = await req.json().catch(() => ({}));
+  const { id, subject = '', message = '' } = await req.json().catch(() => ({}));
+  if (String(subject).length > 200 || String(message).length > 5000) return NextResponse.json({ error: 'That email is too long.' }, { status: 400 });
+  const edited = String(subject).trim() && String(message).trim();
   try {
     const p = await prepare(id);
     if (p.error) return NextResponse.json({ error: p.error }, { status: p.status });
@@ -49,7 +52,8 @@ export async function POST(req) {
     let tasks = []; try { tasks = await listTasks({ fresh: true }); } catch {}
     const base = process.env.OPS_URL || new URL(req.url).origin, sent = [], failed = [];
     for (const [email, person] of p.people) {
-      try { await sendEmail({ to: email, ...reminderEmail({ ev: p.ev, when: p.when, p: person, link: p.link, tasks, base, linkOnly: true }) }); sent.push(email); }
+      const msg = edited ? customEmail({ subject, message, p: person, base, title: p.ev.title }) : reminderEmail({ ev: p.ev, when: p.when, p: person, link: p.link, tasks, base, linkOnly: true });
+      try { await sendEmail({ to: email, ...msg }); sent.push(email); }
       catch (e) { console.error('Teacher link email failed', email, e.message); failed.push(email); }
     }
     await logSettingChange(user.name || user.email, 'Teacher reminders', id, 'link sent by hand', '', sent.join(', ')).catch(() => {});
