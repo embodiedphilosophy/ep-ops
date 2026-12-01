@@ -110,7 +110,15 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
     setBusy(true); const j = await api({ view: 'plan', markPosted: { row: p._row } }); setBusy(false);
     if (j.ok) { onSaved(); setMsg('Marked posted.'); } else setMsg(j.error || 'Couldn’t mark it posted');
   };
-  const leave = go => () => { if (!(isNew ? String(vals.caption || '').trim() || vals.image_id : changed.length) || confirm('Leave without saving your changes?')) go(); };
+  const dirty = !!(isNew ? String(vals.caption || '').trim() || vals.image_id : changed.length);
+  // On the Compose page an edited post is saved before you go elsewhere (← Calendar, the sidebar, the arrows), so a change is never
+  // lost by leaving without pressing Save. A new post isn't added on the way out: you're asked instead.
+  const leavingRef = useRef(false);
+  const leave = go => async () => {
+    if (!dirty) return go();
+    if (page && !isNew) { setMsg('Saving your changes…'); if (!(await save())) return; leavingRef.current = true; return go(); }
+    if (confirm('Leave without saving your changes?')) { leavingRef.current = true; go(); }
+  };
   useEffect(() => {
     if (page) return undefined; // a page, not a pop-up: no Escape-to-close, no scroll lock
     const key = e => {
@@ -129,16 +137,36 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
       const values = Object.fromEntries(PLAN_EDITABLE.filter(k => String(vals[k] ?? '').trim()).map(k => [k, vals[k]]));
       const j = await api({ view: 'plan', add: true, values: { ...values, ...extra } });
       setBusy(false);
-      if (j.ok) { onSaved(); onAdded?.(j.post_id); return true; }
+      if (j.ok) { leavingRef.current = true; onSaved(); onAdded?.(j.post_id); return true; }
       setErrors(j.errors || {}); setMsg(j.error || 'Couldn’t add the post'); return false;
     }
     const j = await api({ view: 'plan', row: p._row, changes: { ...Object.fromEntries(changed.map(k => [k, vals[k]])), ...extra }, before: p._raw });
     setBusy(false);
-    if (j.ok) { setMsg('Saved.'); setPicMsg(''); onSaved(); return true; }
+    if (j.ok) { leavingRef.current = true; setMsg('Saved.'); setPicMsg(''); onSaved(); return true; }
     if (j.status === 409) { setMsg(`${j.error}. Showing their version.`); onSaved(); return false; }
     setErrors(j.errors || {}); setMsg(j.error || 'Couldn’t save'); return false;
   };
   const set = k => e => { setVals(s => ({ ...s, [k]: e.target.value })); if (errors[k]) setErrors(x => ({ ...x, [k]: undefined })); };
+  // The page's own links (← Calendar, the sidebar, the Publish tabs) sit outside this form: catch them while there are unsaved changes,
+  // and warn before the tab is closed or reloaded.
+  const leaveRef = useRef(leave); leaveRef.current = leave;
+  useEffect(() => { leavingRef.current = false; }, [vals]); // a fresh edit after a save is unsaved again
+  useEffect(() => {
+    if (!page || !dirty) return undefined;
+    const warn = e => { if (leavingRef.current) return; e.preventDefault(); e.returnValue = ''; };
+    const click = e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || (url.pathname === window.location.pathname && url.search === window.location.search)) return;
+      e.preventDefault(); e.stopPropagation();
+      leaveRef.current(() => { window.location.href = url.href; })();
+    };
+    window.addEventListener('beforeunload', warn);
+    document.addEventListener('click', click, true);
+    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', click, true); };
+  }, [page, dirty]);
   const field = (k, el, lab = label(k)) => (
     <div className={`row${errors[k] ? ' bad' : ''}${changed.includes(k) ? ' changed' : ''}`}>
       <label htmlFor={`c-${k}`}>{lab}</label>{el}{errors[k] && <span className="hint">{errors[k]}</span>}
