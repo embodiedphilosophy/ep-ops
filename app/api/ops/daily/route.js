@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { loadTeam, loadTemplates } from '@/lib/calendar';
-import { syncTasks, addDays, eventIdFromTag, dedupe, needsOwner, ownersOf, NUDGE_DAYS, needsYouFor } from '@/lib/ops/tasks';
+import { syncTasks, addDays, dedupe, needsOwner, ownersOf, NUDGE_DAYS, needsYouFor } from '@/lib/ops/tasks';
 import { syncPayables } from '@/lib/ops/payables';
 import { listTasks } from '@/lib/ops/taskstore';
 import { runRecurring } from '@/lib/ops/recurring';
@@ -10,7 +10,8 @@ import { runCircleSync, liveAllowed } from '@/lib/ops/circlesync';
 import { circleConfigured } from '@/lib/circle';
 import { refreshSite } from '@/lib/ops/refresh';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
-import { joinUrlFor, seriesLinksOf, inCircle } from '@/lib/ops/joinurl';
+import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
+import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
@@ -26,37 +27,6 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const joinUrl = (ev, seriesLinks, day) => joinUrlFor(ev, seriesLinks, undefined, day);
-
-// Who gets a session's reminders: ONLY the addresses typed in that row's Teacher/Host Emails column.
-// Nothing else sends a reminder: not the Team tab, not names in Teachers, not other rows of the series.
-// To cover every session of a course, put the teacher's email on each of that course's rows.
-function recipientsFor(ev, byEmail) {
-  const people = new Map();
-  for (const email of emailsOf(ev)) people.set(email, { name: byEmail[email]?.name || '', role: 'teaching' });
-  return people;
-}
-
-// Reminder due on `day`: a week before, the day before, and the day of (every day of a multi-day event)
-function whenFor(ev, day) {
-  const end = ev.end_date && ev.end_date > ev.date ? ev.end_date : ev.date;
-  if (ev.date === addDays(day, 7)) return 'in one week';
-  if (ev.date === addDays(day, 1)) return 'tomorrow';
-  if (day >= ev.date && day <= end) return 'today';
-  return '';
-}
-
-function reminderEmail({ ev, when, p, link, tasks, base }) {
-  const open = p.name ? tasks.filter(t => !t.completed && eventIdFromTag(t.description) === ev.id && t.labels.includes(p.name)) : [];
-  const todo = open.length ? `<p><b>Still to send:</b></p><ul>${open.map(t => `<li>${esc(t.name.split(' — ')[0])} (due ${longDate(t.due)})</li>`).join('')}</ul>` : '';
-  const hi = p.name ? `Hi ${esc(p.name.split(' ')[0])}` : 'Hello';
-  return {
-    subject: `Reminder: you’re ${p.role} ${ev.title} ${when}`,
-    html: layout(`${ev.title}: ${when}`, `<p>${hi}, a reminder that you’re ${p.role} <b>${esc(ev.title)}</b> ${when === 'today' ? 'today' : 'on <b>' + longDate(ev.date) + '</b>'}${ev.time ? ' at <b>' + esc(ev.time) + '</b>' : ''}.</p>
-      ${inCircle(ev) ? (link ? `<p><b>Join in Circle:</b> <a href="${esc(link)}">${esc(link)}</a></p>` : '<p>The Circle event link will follow from the team.</p>')
-        : link ? `<p><b>Zoom:</b> <a href="${esc(link)}">${esc(link)}</a></p>` : '<p>The Zoom link will follow from the team.</p>'}
-      ${todo}${p.name ? button(`${base}/ops`, 'Open your dashboard') : ''}`),
-  };
-}
 
 // The day after a session: ask its teachers for their slides as a PDF (only for tracks whose Task Templates
 // have a Teacher "slides" row). EP staff on the Team tab (anyone whose type isn't teacher) are left out.

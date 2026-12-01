@@ -1113,6 +1113,15 @@
 .ops-shell .pg-ready .sub, .ops-shell .pg-gap { font-size: 12.5px; color: var(--ink-soft) }
 .ops-shell .pg-dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; margin: 10px 0 0; font-size: 13px }
 .ops-shell .pg-dl dt { color: var(--ink-soft) } .ops-shell .pg-dl dd { margin: 0; overflow-wrap: anywhere }
+/* Program page › Links: the Zoom link box and "Send teachers the link" (app/ops/programs/ZoomLink.js) */
+.ops-shell .pg-zoom { display: flex; flex-direction: column; gap: 6px }
+.ops-shell .pg-zoom-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.ops-shell .pg-zoom input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); background: #fff; color: var(--ink) }
+.ops-shell .pg-zoom button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--ivory); color: var(--ink); cursor: pointer }
+.ops-shell .pg-zoom button.go { background: var(--terra); border-color: var(--terra); color: #fff }
+.ops-shell .pg-zoom button:disabled { opacity: .5; cursor: default }
+.ops-shell .pg-zoom-msg { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pg-zoom-msg.err { color: var(--terra) }
 .ops-shell .pg-sessions { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
 .ops-shell .ops-wsp .ops-edit, .ops-shell .ops-wsp .ops-program { background: var(--panel); border-radius: var(--r-panel) }
 @media (max-width: 860px) { .ops-shell .pg-two { grid-template-columns: 1fr } }
