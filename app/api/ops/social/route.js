@@ -346,11 +346,16 @@ export async function POST(req) {
     if (Object.keys(errors).length) return NextResponse.json({ error: 'Some fields need fixing', errors }, { status: 400 });
     // A new library image (or a crop undone): the picture link comes from the Image Library, so the plan and
     // Make agree. A crop sends its own Drive link instead.
+    let fromFormula = [];
     if ((out.image_id && !out.image_url) || ('image_url' in out && !out.image_url)) {
       const id = out.image_id || body.before?.image_id;
       const img = (await readPlain('Image Library', SHOW)).rows.find(r => r.values.image_id === id);
       if (!img) return NextResponse.json({ error: 'Not an image in the Image Library', errors: { image_id: 'Unknown image' } }, { status: 400 });
-      out.image_url = img.values.public_url;
+      // public_url can be missing (its header in the Image Library has been broken before): the Drive file gives the same link
+      out.image_url = img.values.public_url || (img.values.drive_file_id ? `https://lh3.googleusercontent.com/d/${img.values.drive_file_id}` : '');
+      if (!out.image_url) return NextResponse.json({ error: 'That picture has no Drive file in the Image Library', errors: { image_id: 'No Drive file for this picture' } }, { status: 400 });
+      // and where this row's picture link is a lookup formula, the formula already follows image_id: leave it to it
+      fromFormula = ['image_url'];
     }
     if (v.key === 'plan' && out.slides_json && (out.media_kind || body.before?.media_kind) === 'carousel' && JSON.parse(out.slides_json).length < MIN_SLIDES)
       return NextResponse.json({ error: 'Some fields need fixing', errors: { slides_json: `A carousel needs at least ${MIN_SLIDES} slides` } }, { status: 400 });
@@ -360,7 +365,7 @@ export async function POST(req) {
       if (['Approved', 'Manual'].includes(out.status)) out.approved_by = who;
       out.updated_by = who; out.updated_at = now();
     }
-    const written = await updatePlain(v.tab, Number(body.row), out, { before: body.before || {}, who, ...SHEET });
+    const written = await updatePlain(v.tab, Number(body.row), out, { before: body.before || {}, who, ...SHEET, fromFormula });
     refreshSite();
     return NextResponse.json({ ok: true, written });
   } catch (e) {

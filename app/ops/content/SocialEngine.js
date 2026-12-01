@@ -116,7 +116,14 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const leavingRef = useRef(false);
   const leave = go => async () => {
     if (!dirty) return go();
-    if (page && !isNew) { setMsg('Saving your changes…'); if (!(await save())) return; leavingRef.current = true; return go(); }
+    if (page && !isNew) {
+      setMsg('Saving your changes…');
+      if (!(await save())) { // stay, and bring the reason into view: it sits at the foot of the form
+        setTimeout(() => document.querySelector('.ops-se-comp [role="status"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+        return;
+      }
+      leavingRef.current = true; return go();
+    }
     if (confirm('Leave without saving your changes?')) { leavingRef.current = true; go(); }
   };
   useEffect(() => {
