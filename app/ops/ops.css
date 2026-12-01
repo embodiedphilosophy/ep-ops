@@ -1122,9 +1122,15 @@
 .ops-shell .pg-zoom button:disabled { opacity: .5; cursor: default }
 .ops-shell .pg-zoom-msg { font-size: 12.5px; color: var(--ink-soft) }
 .ops-shell .pg-zoom-msg.err { color: var(--terra) }
-.ops-shell .pg-zoom-mail { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); background: #fff }
-.ops-shell .pg-zoom-mail label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--ink-soft) }
-.ops-shell .pg-zoom-mail textarea { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); color: var(--ink); resize: vertical; min-width: 0 }
+.ops-shell .pg-zoom-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(30, 26, 20, .45); display: flex; align-items: center; justify-content: center; padding: 16px }
+.ops-shell .pg-zoom-mail { width: 100%; max-width: 620px; max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(30, 26, 20, .18); font-size: 13.5px }
+.ops-shell .pg-zoom-mail h2 { margin: 0; font-size: 20px }
+.ops-shell .pg-zoom-to { margin: 0; overflow-wrap: anywhere; line-height: 1.5 }
+.ops-shell .pg-zoom-mail label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pg-zoom-mail input, .ops-shell .pg-zoom-mail textarea { flex: none; width: 100%; box-sizing: border-box; height: auto; min-height: 0; font: inherit; font-size: 14px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink) }
+.ops-shell .pg-zoom-mail textarea { resize: vertical }
+.ops-shell .pg-zoom-mail button { font-size: 13.5px; padding: 6px 16px }
+.ops-shell .pg-zoom-end { justify-content: flex-end }
 .ops-shell .pg-sessions { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
 .ops-shell .ops-wsp .ops-edit, .ops-shell .ops-wsp .ops-program { background: var(--panel); border-radius: var(--r-panel) }
 @media (max-width: 860px) { .ops-shell .pg-two { grid-template-columns: 1fr } }
