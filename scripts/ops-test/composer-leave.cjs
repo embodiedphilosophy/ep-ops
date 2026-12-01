@@ -59,6 +59,19 @@ const plan = () => JSON.parse(execSync(`curl -s -H "Cookie: ep_ops=${C}" "http:/
   await p.reload().catch(() => {}); await p.waitForTimeout(1000);
   t('closing or reloading with unsaved changes warns', dialogs.includes('beforeunload'), dialogs.join());
 
+  // 7. Swapping the picture from the library saves, then leaves (the picture link is a formula with MOCK_PIC_FORMULA=1)
+  if (process.env.MOCK_PIC_FORMULA) {
+    dialogs.length = 0;
+    await open(editable.row);
+    const was = plan().rows.find(r => r.row === editable.row).values.image_id;
+    await p.locator('button:text-is("Swap from the library")').click(); await p.waitForTimeout(900);
+    const pick = p.locator('.ops-se-picker .grid li button'); const k = await pick.count();
+    for (let i = 0; i < k; i++) { await pick.nth(i).click(); await p.waitForTimeout(300); if (await p.locator('text=New picture chosen').count()) break; await p.locator('button:text-is("Swap from the library")').click(); await p.waitForTimeout(600); }
+    await p.locator('a.soc-btn:text-is("← Calendar")').click(); await p.waitForURL(/show=social/, { timeout: 10000 }).catch(() => {});
+    const now = plan().rows.find(r => r.row === editable.row).values.image_id;
+    t('a picture swapped from the library is saved when leaving', /show=social/.test(p.url()) && now && now !== was, `${was} → ${now}`);
+  }
+
   t('no page errors', !errs.length, errs.join(' | '));
   await b.close(); console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
 })();
