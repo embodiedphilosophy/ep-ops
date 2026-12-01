@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditSite } from '@/lib/ops/nav';
-import { podsAvailable, leaders, listPods, decideLeader, cancelPod, setChatUrl } from '@/lib/pods/store';
+import { podsAvailable, leaders, listPods, decideLeader, cancelPod, setChatUrl, markChatDone, chatLeavers } from '@/lib/pods/store';
 import { MIN, MAX, podsEnabled } from '@/lib/pods/logic';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 // Study pods for staff (Settings → Study pods): leader requests to approve, every pod with its members, and the pods that need a chat link.
 //   GET → { leaders, pods: [{ id, topic, leader, status, count, chatUrl, needsChat, members: [name] }] }
-//   POST { action: 'approve' | 'decline', uid } | { action: 'chat', id, url } | { action: 'cancel', id }
+//   POST { action: 'approve' | 'decline', uid } | { action: 'chat', id, url } | { action: 'chatdone', id } | { action: 'cancel', id }
 const deny = u => !u ? NextResponse.json({ error: 'Please sign in again' }, { status: 401 }) : !canEditSite(u) ? NextResponse.json({ error: 'Only Jacob, Irene and Floss can manage study pods' }, { status: 403 }) : null;
 
 const SCHOOL = process.env.SCHOOL_ORIGIN || 'https://ss.embodiedphilosophy.com';
@@ -24,11 +24,16 @@ async function tellLeader(l) {
 
 async function state() {
   const on = podsEnabled();
-  const [ls, { pods, membersBy }] = await Promise.all([leaders(), listPods({ all: true })]);
+  const [ls, { pods, membersBy }, gone] = await Promise.all([leaders(), listPods({ all: true }), chatLeavers()]);
+  const goneBy = {};
+  for (const g of gone) (goneBy[String(g.pod_id)] ||= []).push(g.name || g.email);
   return {
     min: MIN, max: MAX, enabled: on,
     leaders: ls.map(l => ({ uid: l.uid, name: l.name, email: l.email, note: l.note, status: l.status, at: l.applied_at })),
-    pods: pods.map(p => { const ms = membersBy[String(p.id)] || []; return { id: String(p.id), topic: p.topic, leader: p.leader_name, leaderEmail: p.leader_email, status: p.status, count: ms.length, chatUrl: p.chat_url, needsChat: p.status === 'active' && !p.chat_url, members: ms.map(m => m.name), created: p.created_at }; }),
+    pods: pods.map(p => { const ms = membersBy[String(p.id)] || []; return { id: String(p.id), topic: p.topic, leader: p.leader_name, leaderEmail: p.leader_email, status: p.status, count: ms.length, chatUrl: p.chat_url, needsChat: p.status === 'active' && !p.chat_url, members: ms.map(m => m.name), created: p.created_at, closed: !!p.closed,
+      // A pod with a chat: people who joined since (to add in Circle) and people who left (to take out)
+      toAdd: p.chat_url && ['open', 'active'].includes(p.status) ? ms.filter(m => !m.inChat).map(m => ({ name: m.name, email: m.email })) : [],
+      toRemove: p.chat_url ? goneBy[String(p.id)] || [] : [] }; }),
   };
 }
 
@@ -52,6 +57,7 @@ export async function POST(req) {
       if (who?.email) notified = await tellLeader(who);
     }
     else if (b.action === 'chat') await setChatUrl(b.id, b.url);
+    else if (b.action === 'chatdone') await markChatDone(b.id);
     else if (b.action === 'cancel') await cancelPod(null, b.id, { staff: true });
     else return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     return NextResponse.json({ ...(await state()), notified });
