@@ -9,6 +9,7 @@ import { moveEventTasks, closeEventTasks } from '@/lib/ops/eventtasks';
 import { zoomMode } from '@/lib/zoomplan';
 import { FIELDS, check } from '@/lib/ops/eventfields';
 import { todayET } from '@/lib/events';
+import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 
 export const dynamic = 'force-dynamic';
 const ID = /^E\d{3,}$/;
@@ -64,7 +65,16 @@ export async function POST(req) {
   }
   if (Object.keys(errors).length) return NextResponse.json({ error: 'Some fields need fixing', errors }, { status: 400 });
   const pick = keys => Object.fromEntries(keys.filter(k => k in before).map(k => [k, before[k]]));
+  let note = '';
   try {
+    // New teachers (or host) and no reminder emails typed: the emails follow them, so only they get this session's reminders
+    const people = 'Teachers & Hosts' in byTable.schedule || 'Course Host' in byTable.details;
+    if (people && !('Teacher/Host Emails' in byTable.details)) {
+      const [sc, dt] = await Promise.all([getRow('schedule', id), getRow('details', id)]);
+      const r = emailsFor(await emailBook(), byTable.schedule['Teachers & Hosts'] ?? sc?.fields['Teachers & Hosts'] ?? '', byTable.details['Course Host'] ?? dt?.fields['Course Host'] ?? '');
+      if (r.emails !== String(dt?.fields['Teacher/Host Emails'] ?? '').trim()) byTable.details['Teacher/Host Emails'] = r.emails;
+      note = missingNote(r.missing);
+    }
     const fresh = FIELDS.filter(f => f.ensure && f.key in byTable[f.table]);
     if (fresh.length) await ensureColumns(TABLES.details.title, fresh.map(f => f.key), { headerRow: TABLES.details.headerRow });
     const written = [
@@ -73,7 +83,7 @@ export async function POST(req) {
       ...(await updateRow('details', id, byTable.details, { before: pick(Object.keys(byTable.details)), who, create: true })),
     ];
     if (written.length) refreshSite();
-    return NextResponse.json({ ok: true, written });
+    return NextResponse.json({ ok: true, written, note });
   } catch (e) {
     if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
     console.error('Event save failed', id, e.message);
