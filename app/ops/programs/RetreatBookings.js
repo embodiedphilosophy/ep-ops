@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 // Programs › Retreats (client side). Talks to /api/ops/retreat.
-const STATUS_DOT = { 'held': 'amber', 'deposit paid': 'green', 'paid in full': 'green', 'cancelled': '' };
+const STATUS_DOT = { 'held': 'amber', 'deposit paid': 'green', 'on payment plan': 'green', 'paid in full': 'green', 'cancelled': '' };
 const usd = n => `$${Number(String(n || 0).replace(/[^0-9.]/g, '') || 0).toLocaleString('en-US')}`;
 const day = d => { const t = Date.parse(String(d).length === 10 ? `${d}T12:00:00` : d); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : ''; };
 const titleOf = slug => String(slug || '').split('-').map((w, i) => i && ['of', 'the', 'and', 'in'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -42,8 +42,8 @@ export default function RetreatBookings() {
 
   const shown = data.bookings.filter(b => {
     const st = String(b.status).toLowerCase();
-    if (filter === 'active') return st === 'deposit paid' || st === 'paid in full' || (st === 'held' && !b.lapsed);
-    if (filter === 'balance') return st === 'deposit paid';
+    if (filter === 'active') return st === 'deposit paid' || st === 'on payment plan' || st === 'paid in full' || (st === 'held' && !b.lapsed);
+    if (filter === 'balance') return st === 'deposit paid' || st === 'on payment plan';
     if (filter === 'held') return st === 'held';
     return true;
   });
@@ -104,7 +104,7 @@ function Row({ b, busy, post }) {
           <dt>Email</dt><dd><a href={`mailto:${b.email}`}>{b.email}</a></dd>
           <dt>Room type</dt><dd>{b.room_type} ({b.tier || 'early'} rate)</dd>
           <dt>Deposit</dt><dd>{b.deposit_paid ? `${usd(b.deposit)} paid ${day(b.deposit_paid)}` : st === 'held' ? (b.lapsed ? 'Not paid; the hold has lapsed' : `Not paid yet; held until ${new Date(b.hold_until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET`) : 'Not paid'}</dd>
-          <dt>Balance</dt><dd>{b.balance_paid ? `${b.balance ? usd(b.balance) + ' ' : ''}paid ${day(b.balance_paid)}` : st === 'deposit paid' ? `${usd(b.balanceAmount)} due` : '—'}</dd>
+          <dt>Balance</dt><dd>{b.balance_paid ? `${b.balance ? usd(b.balance) + ' ' : ''}paid ${day(b.balance_paid)}` : st === 'on payment plan' ? `${usd(b.balance)} on a Stripe payment plan (taken automatically)` : st === 'deposit paid' ? `${usd(b.balanceAmount)} due` : '—'}</dd>
           <dt>Booked</dt><dd>{day(b.created)}</dd>
         </dl>
         <label className="rt-f">Bungalow<input value={f.bungalow} onChange={e => setF({ ...f, bungalow: e.target.value })} placeholder="e.g. Mariposa" /></label>
@@ -114,7 +114,7 @@ function Row({ b, busy, post }) {
           <button className="chip primary" disabled={busy || !dirty} onClick={() => post({ row: b.row, changes: f, before })}>Save</button>
           {st === 'deposit paid' && <button className="chip" disabled={busy || !b.balanceUrl} title={b.balanceUrl ? '' : 'Add the balance checkout in Settings › Website copy › Retreat checkout'} onClick={() => post({ row: b.row, send: 'balance' })}>Email balance link</button>}
           {st === 'deposit paid' && b.balanceUrl && <button className="chip" type="button" onClick={() => navigator.clipboard?.writeText(b.balanceUrl)}>Copy balance link</button>}
-          {st === 'deposit paid' && <button className="chip" disabled={busy} onClick={() => confirm(`Mark ${b.name || b.email} as paid in full? Use this only for a balance paid outside Kit.`) && post({ row: b.row, changes: { status: 'paid in full' }, before: { status: b.status } })}>Mark paid in full</button>}
+          {(st === 'deposit paid' || st === 'on payment plan') && <button className="chip" disabled={busy} onClick={() => confirm(`Mark ${b.name || b.email} as paid in full? Use this only for a balance paid outside Kit.`) && post({ row: b.row, changes: { status: 'paid in full' }, before: { status: b.status } })}>Mark paid in full</button>}
           {st !== 'cancelled' && !(st === 'held' && b.lapsed) && <button className="chip rt-danger" disabled={busy} onClick={() => confirm(`Cancel ${b.name || b.email}'s booking? Their place goes back on sale. Refund them in Kit if needed.`) && post({ row: b.row, changes: { status: 'cancelled' }, before: { status: b.status } })}>Cancel booking</button>}
         </div>
       </div>
