@@ -94,6 +94,7 @@ export function ProgramEditor({ series }) {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('modules');
+  const [order, setOrder] = useState([]); // Topics & readings: for session 1, 2, … the week it carries
 
   const load = async () => {
     setBusy(true);
@@ -104,6 +105,7 @@ export function ProgramEditor({ series }) {
     setData(j);
     setMods(Object.fromEntries(j.sessions.map(s => [s.id, { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'] }])));
     setShared({ ...j.shared, 'Program Name': j.shared['Program Name'] || j.name });
+    setOrder((j.readings?.weeks || []).map(w => w.n));
   };
   useEffect(() => { load(); }, [series]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -121,7 +123,8 @@ export function ProgramEditor({ series }) {
       before: Object.fromEntries(changedMods.map(id => [id, orig(id)])) });
     setBusy(false);
     if (j.error) { setErrors(j.errors || {}); return setMsg(j.error); }
-    setMsg(j.message); await load(); router.refresh();
+    const moved = !teacher && weeks.length && changedMods.some(id => String(mods[id].teachers ?? '') !== String(orig(id).teachers ?? ''));
+    setMsg(`${j.message}${moved ? ' If the topics move with the teachers, swap them under Topics & readings.' : ''}`); await load(); router.refresh();
   };
   const saveShared = async () => {
     setBusy(true); setMsg(''); setErrors({});
@@ -129,6 +132,18 @@ export function ProgramEditor({ series }) {
     setBusy(false);
     if (j.error) { setErrors(j.errors || {}); return setMsg(j.error); }
     setMsg(j.message); await load(); router.refresh();
+  };
+  // Topics & readings: put a week's topic and readings on another session; the week that was there swaps into its place
+  const weeks = data.readings?.weeks || [];
+  const weekOf = n => weeks.find(w => w.n === n);
+  const orderChanged = order.some((n, i) => n !== weeks[i]?.n);
+  const pickWeek = (i, n) => setOrder(o => { const x = o.slice(), j = x.indexOf(n); [x[i], x[j]] = [x[j], x[i]]; return x; });
+  const saveReadings = async () => {
+    setBusy(true); setMsg('');
+    const j = await post({ action: 'readings', series, order, before: weeks.map(w => w.title) });
+    setBusy(false);
+    setMsg(j.error || j.message);
+    if (!j.error) { await load(); router.refresh(); }
   };
   const addSession = async () => {
     if (!confirm('Add one more session after the last one, at the same rhythm? You can move it afterwards.')) return;
@@ -144,9 +159,30 @@ export function ProgramEditor({ series }) {
       <h3>Program <span>{data.sessions.length} session{data.sessions.length === 1 ? '' : 's'} · {series}</span></h3>
       {!teacher && <nav className="ops-filters" aria-label="Program">
         <a href="#modules" aria-current={tab === 'modules' ? 'page' : undefined} onClick={e => { e.preventDefault(); setTab('modules'); }}>Modules</a>
+        {weeks.length > 0 && <a href="#readings" aria-current={tab === 'readings' ? 'page' : undefined} onClick={e => { e.preventDefault(); setMsg(''); setTab('readings'); }}>Topics &amp; readings</a>}
         <a href="#settings" aria-current={tab === 'settings' ? 'page' : undefined} onClick={e => { e.preventDefault(); setTab('settings'); }}>For every session</a>
       </nav>}
-      {tab === 'modules' ? (<>
+      {tab === 'readings' ? (<>
+        <p className="hint">Which week’s topic and readings the Sādhana School page shows on each date (from the Season Readings tab, season {data.readings.season}). When two teachers swap dates, swap their topics here too. Teachers come from each session’s row in Modules.</p>
+        <ol className="ops-modules">
+          {data.sessions.map((s, i) => (
+            <li key={s.id} className={order[i] !== weeks[i]?.n ? 'changed' : ''}>
+              <div className="when"><b>{i + 1}</b><span>{short(s.date)}</span></div>
+              <div className="fields">
+                {i < order.length ? <select aria-label={`Session ${i + 1} topic and readings`} value={order[i]} disabled={busy} onChange={e => pickWeek(i, Number(e.target.value))}>
+                  {weeks.map(w => <option key={w.n} value={w.n}>{w.title || `Week ${w.n}`}{w.focus ? ` · ${w.focus}` : ''}</option>)}
+                </select> : <span className="hint">No readings week for this session</span>}
+                <small className="hint">{s.values['Teachers & Hosts'] || 'Teacher to be named'}{i < order.length && order[i] !== weeks[i]?.n ? ` · was “${weekOf(weeks[i].n)?.title}”` : ''}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="bar">
+          <button type="button" className="chip primary" disabled={busy || !orderChanged} onClick={saveReadings}>{busy ? 'Saving…' : orderChanged ? 'Save the new order' : 'No changes'}</button>
+          {orderChanged && <button type="button" className="chip" disabled={busy} onClick={() => setOrder(weeks.map(w => w.n))}>Undo</button>}
+          {msg && <span className="hint">{msg}</span>}
+        </div>
+      </>) : tab === 'modules' ? (<>
         <p className="hint">Each module’s title and description go on the website’s events list as “{shared['Program Name'] || 'Title'}{String(shared['Program Name'] || '').includes(':') ? ' —' : ':'} module title”.</p>
         <ol className="ops-modules">
           {data.sessions.map((s, i) => (

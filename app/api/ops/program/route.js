@@ -7,6 +7,8 @@ import { readRange, toObjects } from '@/lib/google';
 import { FIELDS, check } from '@/lib/ops/eventfields';
 import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName } from '@/lib/ops/programs';
 import { todayET } from '@/lib/events';
+import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
+import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
 
 export const dynamic = 'force-dynamic';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,13 +76,17 @@ export async function GET(req) {
     const slim = s => ({ ...s, values: { 'Module Title': s.values['Module Title'], Summary: s.values.Summary, 'Teachers & Hosts': s.values['Teachers & Hosts'] } });
     return NextResponse.json({ series, name: guessName(sessions), shared: {}, sessions: sessions.map(slim), mine, teacher: true });
   }
-  return NextResponse.json({ series, name: guessName(sessions), shared: sharedOf(sessions), sessions });
+  // A season with Season Readings (Sādhana School): which week's topic and readings sits on each session
+  const plan = await readingWeeks(series).catch(e => { console.error('Season Readings read failed', e.message); return null; });
+  const readings = plan && { season: plan.season, weeks: plan.weeks.map(({ n, title, focus }) => ({ n, title, focus })) };
+  return NextResponse.json({ series, name: guessName(sessions), shared: sharedOf(sessions), sessions, readings });
 }
 
 // POST { action: 'create', name, track, start, count, every, time?, teachers?, emails?, course_host?, website?, series? }
 //      { action: 'modules', series, name, modules: [{ id, module, summary, teachers? }], before: { id: { module, summary, teachers } } }
 //      { action: 'shared', series, changes: { field: value }, before: { field: value } }
 //      { action: 'add-session', series, date? }
+//      { action: 'readings', series, order: [week for session 1, 2, …], before: [week titles as shown] }
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   const [user, denied] = await editor({ teachers: body.action === 'modules' }); if (!user) return denied;
@@ -90,6 +96,12 @@ export async function POST(req) {
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
     if (body.action === 'shared') return await saveShared(body, who);
     if (body.action === 'add-session') return await addSession(body, who);
+    if (body.action === 'readings') {
+      if (!canEditEvents(user)) return fail('Only Jacob, Irene and Floss can move readings', 403);
+      const moved = await moveWeeks(String(body.series || ''), body.order || [], body.before || [], who);
+      if (moved.length) refreshSite();
+      return NextResponse.json({ ok: true, message: moved.length ? `Moved: ${moved.join('; ')}. The Sādhana School page updates within a minute.` : 'Nothing to move.' });
+    }
     return fail('Unknown action');
   } catch (e) {
     if (e instanceof ConflictError) return fail(`Someone else changed this program since you opened it (${e.fields.join(', ')}). Reload and try again.`, 409);
@@ -162,7 +174,8 @@ async function saveModules({ series, name = '', modules = [], before = {} }, who
   const byId = Object.fromEntries(sessions.map(s => [s.id, s]));
   const program = String(name || '').trim() || guessName(sessions);
   if (!program) return fail('Give the program a name first');
-  const errors = {}, sched = [], det = [];
+  const errors = {}, sched = [], det = [], missing = new Set();
+  let find = null; // the name → email book, read once and only if a teacher changes
   for (const m of modules) {
     const s = byId[m.id];
     if (!ID.test(String(m.id)) || !s) { errors[m.id] = 'Not a session of this program'; continue; }
@@ -180,13 +193,21 @@ async function saveModules({ series, name = '', modules = [], before = {} }, who
     if (Object.keys(changes).length) det.push({ id: m.id, changes, before: was });
     if (m.teachers !== undefined) {
       const t = check(field('Teachers & Hosts'), m.teachers);
-      if (t.value !== s.values['Teachers & Hosts'].trim()) sched.push({ id: m.id, changes: { 'Teachers & Hosts': t.value }, before: 'teachers' in b ? { 'Teachers & Hosts': b.teachers } : {} });
+      if (t.value !== s.values['Teachers & Hosts'].trim()) {
+        sched.push({ id: m.id, changes: { 'Teachers & Hosts': t.value }, before: 'teachers' in b ? { 'Teachers & Hosts': b.teachers } : {} });
+        // The reminder emails follow the new teachers (and the course host), so only they get this session's reminders
+        find ||= await emailBook();
+        const r = emailsFor(find, t.value, s.values['Course Host']);
+        r.missing.forEach(x => missing.add(x));
+        const d = det.find(x => x.id === m.id);
+        if (r.emails !== s.values['Teacher/Host Emails'].trim()) { if (d) d.changes['Teacher/Host Emails'] = r.emails; else det.push({ id: m.id, changes: { 'Teacher/Host Emails': r.emails }, before: {} }); }
+      }
     }
   }
   if (Object.keys(errors).length) return fail('Some sessions need fixing', 400, { errors });
   if (det.length) await ensureProgramCols();
-  const written = [...(det.length ? await updateRows('details', det, { who }) : []), ...(sched.length ? await updateRows('schedule', sched, { who }) : [])];
-  return done(written, { message: written.length ? 'Saved. The website’s events list updates within a minute.' : 'Nothing to save.' });
+  const written = [...(det.length ? await updateRows('details', det, { who, create: true }) : []), ...(sched.length ? await updateRows('schedule', sched, { who }) : [])];
+  return done(written, { message: written.length ? `Saved. The website and the Sādhana School page update within a minute.${sched.length ? ' Reminder emails now go to the new teachers.' : ''}${missingNote([...missing])}` : 'Nothing to save.' });
 }
 
 async function saveShared({ series, changes = {}, before = {} }, who) {
@@ -207,9 +228,17 @@ async function saveShared({ series, changes = {}, before = {} }, who) {
   const moved = Object.keys(clean).filter(k => k in before && String(before[k] ?? '').trim() !== now[k]);
   if (moved.length) return fail(`Someone else changed ${moved.join(', ')} since you opened it. Reload and try again.`, 409);
   const sched = [], det = [];
+  const follow = ('Teachers & Hosts' in clean || 'Course Host' in clean) && !('Teacher/Host Emails' in clean);
+  const find = follow ? await emailBook() : null, missing = new Set();
   for (const s of sessions) {
     const sc = {}, dc = {};
     for (const [k, v] of Object.entries(clean)) (tableOf(k) === 'schedule' ? sc : dc)[k] = v;
+    // New teachers (or host) for every session and no emails typed: the reminder emails follow them
+    if (follow) {
+      const r = emailsFor(find, clean['Teachers & Hosts'] ?? s.values['Teachers & Hosts'], clean['Course Host'] ?? s.values['Course Host']);
+      r.missing.forEach(x => missing.add(x));
+      if (r.emails !== s.values['Teacher/Host Emails'].trim()) dc['Teacher/Host Emails'] = r.emails;
+    }
     // A new program name renames every session's public title
     if ('Program Name' in clean) dc['Public Title'] = publicTitle(clean['Program Name'], s.values['Module Title']);
     if (Object.keys(sc).length) sched.push({ id: s.id, changes: sc });
@@ -217,7 +246,7 @@ async function saveShared({ series, changes = {}, before = {} }, who) {
   }
   if ('Program Name' in clean || 'Parent Program' in clean) await ensureProgramCols();
   const written = [...(sched.length ? await updateRows('schedule', sched, { who }) : []), ...(det.length ? await updateRows('details', det, { who, create: true }) : [])];
-  return done(written, { message: written.length ? `Saved for all ${sessions.length} sessions.` : 'Nothing to save.' });
+  return done(written, { message: written.length ? `Saved for all ${sessions.length} sessions.${follow ? ' Reminder emails now follow the teachers.' : ''}${missingNote([...missing])}` : 'Nothing to save.' });
 }
 
 async function addSession({ series, date = '' }, who) {

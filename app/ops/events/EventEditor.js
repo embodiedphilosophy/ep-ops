@@ -45,7 +45,7 @@ export default function EventEditor({ sessions, past = false, label = 'Edit deta
     const res = await fetch('/api/ops/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid, changes, before }) }).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     setBusy(false);
-    if (res?.ok) { setOrig(vals); setMsg(j.written?.length ? `Saved ${j.written.length} change${j.written.length === 1 ? '' : 's'}. The website updates within a minute.` : 'Nothing to save.'); router.refresh(); return; }
+    if (res?.ok) { await load(sid); setMsg(j.written?.length ? `Saved ${j.written.length} change${j.written.length === 1 ? '' : 's'}. The website updates within a minute.${j.note || ''}` : 'Nothing to save.'); router.refresh(); return; }
     if (res?.status === 409) { setMsg(`${j.error}. Their version is shown now; make your change again.`); setOrig(o => ({ ...o, ...j.conflict })); setVals(v => ({ ...v, ...j.conflict })); return; }
     setErrors(j?.errors || {}); setMsg(j?.error || 'Couldn’t save. Try again.');
   };
