@@ -1090,6 +1090,17 @@
 .ops-shell .pg-cal .num { align-self: flex-start; min-width: 22px; padding: 0 5px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; text-align: center; color: var(--ink-soft) }
 .ops-shell .pg-cal .ev { display: block; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; line-height: 18px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--line-in); color: var(--ink-soft) }
 .ops-shell .pg-cal .ev.ok { background: #E2EAE3; color: var(--pine) } .ops-shell .pg-cal .ev.soon { background: #F5EBD3; color: var(--soon-text) } .ops-shell .pg-cal .ev.risk { background: #F4DDD5; color: var(--accent) }
+/* Calendar pop-up (CalendarEvent.js): the chip is a button for event editors, opening the session's details in a dialog */
+.ops-shell .pg-cal button.ev { border: 0; width: 100%; text-align: left; font-family: inherit; cursor: pointer }
+.ops-shell .pg-cal button.ev:hover, .ops-shell .pg-cal button.ev:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px }
+.ops-shell .pg-pop { margin: auto; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 0; background: var(--panel); color: var(--ink); box-shadow: var(--shadow) }
+.ops-shell .pg-pop::backdrop { background: rgba(30, 26, 20, .45) }
+.ops-shell .pg-pop .ops-edit { margin: 0; border: 0; padding: 18px 20px 12px; box-shadow: none }
+.ops-shell .pg-pop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px }
+.ops-shell .pg-pop-head h3 { margin: 2px 0 0; font-family: var(--font-serif), serif; font-size: 24px; line-height: 1.2 }
+.ops-shell .pg-pop-head .sub { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pg-pop .bar { bottom: -12px }
+@media (max-width: 600px) { .ops-shell .pg-pop .ops-edit .row { grid-template-columns: 1fr } .ops-shell .pg-pop .ops-edit .row .hint { grid-column: 1 } .ops-shell .pg-pop .bar .chip { min-height: 44px } }
 @media (max-width: 700px) {
   .ops-shell .pg-chips a, .ops-shell .pg-more a { min-height: 44px }
   .ops-shell .pg-table td a { display: inline-block; min-height: 24px }
