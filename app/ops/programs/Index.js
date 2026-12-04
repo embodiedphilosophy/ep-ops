@@ -15,6 +15,7 @@ import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
+import CalendarEvent from './CalendarEvent';
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -113,7 +114,7 @@ export default async function ProgramsIndex({ searchParams }) {
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
       {shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
-        : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} /> : (
+        : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} editor={editor} /> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
             {attention.length > 0 && <tbody><tr className="pg-group"><th colSpan={cols} scope="colgroup">Needs attention</th></tr>{attention.map(row)}</tbody>}
@@ -131,12 +132,13 @@ export default async function ProgramsIndex({ searchParams }) {
   );
 }
 
-// Calendar: one month grid per month, each session a small link to its program
-function MonthGrid({ items, today, target }) {
+// Calendar: one month grid per month. Each session is a small link to its program, or, for the people who edit
+// events, a chip that opens a pop-up to change that session's details right here (CalendarEvent.js).
+function MonthGrid({ items, today, target, editor }) {
   const byDay = {};
   for (const r of items) {
     if (r.campaign) { if (r.date) (byDay[r.date] ||= []).push({ r, title: r.title }); continue; }
-    for (const e of r.events) (byDay[e.date] ||= []).push({ r, title: r.program ? r.title : e.title });
+    for (const e of r.events) (byDay[e.date] ||= []).push({ r, e, title: r.program ? r.title : e.title });
   }
   const months = [...new Set(Object.keys(byDay).map(d => d.slice(0, 7)))].sort();
   if (!months.length) return <p className="ops-empty pg-empty">Nothing dated in this stretch.</p>;
@@ -150,7 +152,12 @@ function MonthGrid({ items, today, target }) {
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => <b key={w} className="wd" role="columnheader">{w}</b>)}
           {cells.map((d, i) => d ? (
             <div key={d} role="gridcell" className={`cell${d === today ? ' today' : ''}`}><span className="num">{Number(d.slice(8))}</span>
-              {(byDay[d] || []).map((x, j) => <a key={j} href={target(x.r)} className={`ev ${x.r.campaign ? 'none' : { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[x.r.status]}`} title={x.title}>{x.title}</a>)}
+              {(byDay[d] || []).map((x, j) => {
+                const cls = x.r.campaign ? 'none' : { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[x.r.status];
+                return editor && x.e?.sched_id
+                  ? <CalendarEvent key={x.e.sched_id} id={x.e.sched_id} date={x.e.date} track={x.e.track} title={x.title} cls={cls} href={target(x.r)} />
+                  : <a key={j} href={target(x.r)} className={`ev ${cls}`} title={x.title}>{x.title}</a>;
+              })}
             </div>) : <div key={`b${i}`} className="cell blank" aria-hidden="true" />)}
         </div></div>
       </section>);
