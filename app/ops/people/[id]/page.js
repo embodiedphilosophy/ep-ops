@@ -82,7 +82,7 @@ export default async function PersonPage({ params, searchParams }) {
           {(m?.time_zone || m?.timezone || m?.tz) && <><dt>Time zone</dt><dd>{m.time_zone || m.timezone || m.tz}</dd></>}
         </dl>
         <p className="ops-meta">Who can sign in, and as what, comes from the Team tab. Taking someone off means they can no longer sign in; nothing is deleted and they can be brought back.</p>
-        <PersonActions email={email} name={name} active={!off} teacher={teacherType} self={self} />
+        <PersonActions email={email} name={name} roles={row.roles} active={!off} teacher={teacherType} self={self} />
       </section>
     </div>);
 
