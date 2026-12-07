@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { jobsHere, SKIPPED } from '@/lib/crongate';
 import { run, isLive } from '@/lib/ops/ledgerkit';
 import { setHealth } from '@/lib/ops/socialhealth';
 
@@ -12,6 +13,8 @@ export const maxDuration = 60;
 export async function GET(req) {
   const url = new URL(req.url), secret = process.env.CRON_SECRET;
   if (!secret || (req.headers.get('authorization') !== `Bearer ${secret}` && url.searchParams.get('key') !== secret)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  // From the cron with the back-office jobs paused here (OPS_LIVE not 1): skipped. By hand (?key=): a dry run still works.
+  if (!jobsHere() && !url.searchParams.get('key')) return NextResponse.json(SKIPPED);
   const dry = url.searchParams.get('dry') === '1' || !isLive();
   try {
     const r = await run({ dry });

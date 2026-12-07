@@ -83,6 +83,18 @@
     {
       "path": "/api/ops/ledger-sync",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/ops/mm-link",
+      "schedule": "30 19 * * 1"
+    },
+    {
+      "path": "/api/ops/mm-tags",
+      "schedule": "30 14 * * 1"
+    },
+    {
+      "path": "/api/ops/mm-cards",
+      "schedule": "20 */6 * * *"
     }
   ]
 }
