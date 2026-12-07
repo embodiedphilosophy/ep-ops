@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { CADENCES, PARENTS, sessionDates, seriesSlug } from '@/lib/ops/programs';
+import { useHourEmails, HourEmail, HourBar } from '../programs/SessionsTable';
 
 const post = async body => {
   const res = await fetch('/api/ops/program', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -85,7 +86,8 @@ const SHARED_FIELDS = [
 
 // Event drawer for a program: its modules (title + description per session, which the website shows),
 // the settings every session shares, and adding a session.
-export function ProgramEditor({ series }) {
+// shown (optional): { [event ID]: { teachers, host } } as each session ends up, so a row left blank says who it falls back to
+export function ProgramEditor({ series, reminders = false, shown = {} }) {
   const router = useRouter();
   const [data, setData] = useState(null);
   const [mods, setMods] = useState({});
@@ -95,6 +97,8 @@ export function ProgramEditor({ series }) {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('modules');
   const [order, setOrder] = useState([]); // Topics & readings: for session 1, 2, … the week it carries
+  // Staff: each session's one-hour reminder email, shown on its row (this editor is the program's one list of sessions)
+  const hour = useHourEmails((data?.sessions || []).map(s => String(s.id).toUpperCase()), reminders && !!data);
 
   const load = async () => {
     setBusy(true);
@@ -193,14 +197,16 @@ export function ProgramEditor({ series }) {
                 <textarea aria-label={`Session ${i + 1} description`} placeholder="Two or three sentences for the website" rows={2} value={mods[s.id]?.summary ?? ''} onChange={setMod(s.id, 'summary')} disabled={busy || !mine(s.id)} />
                 {teacher ? <small className="hint">{s.values['Teachers & Hosts'] || 'Teacher to be named'}</small> : (
                   <div className="inline">
-                    <input aria-label={`Session ${i + 1} teachers`} placeholder="Teachers (if different)" value={mods[s.id]?.teachers ?? ''} onChange={setMod(s.id, 'teachers')} disabled={busy} className="small" />
-                    <input aria-label={`Session ${i + 1} course host`} placeholder="Course host (if different)" value={mods[s.id]?.host ?? ''} onChange={setMod(s.id, 'host')} disabled={busy} className="small" />
+                    <input aria-label={`Session ${i + 1} teachers`} placeholder={shown[String(s.id).toUpperCase()]?.teachers ? `Teachers: ${shown[String(s.id).toUpperCase()].teachers} (the program’s)` : 'Teachers (if different)'} value={mods[s.id]?.teachers ?? ''} onChange={setMod(s.id, 'teachers')} disabled={busy} className="small" />
+                    <input aria-label={`Session ${i + 1} course host`} placeholder={shown[String(s.id).toUpperCase()]?.host ? `Course host: ${shown[String(s.id).toUpperCase()].host} (the program’s)` : 'Course host (if different)'} value={mods[s.id]?.host ?? ''} onChange={setMod(s.id, 'host')} disabled={busy} className="small" />
                   </div>)}
+                {reminders && <small className="hint pg-hour">One-hour email: <HourEmail h={hour} id={String(s.id).toUpperCase()} /></small>}
                 {errors[s.id] && <span className="hint">{errors[s.id]}</span>}
               </div>
             </li>
           ))}
         </ol>
+        <HourBar h={hour} />
         <div className="bar">
           <button type="button" className="chip primary" disabled={busy || !changedMods.length} onClick={saveMods}>{busy ? 'Saving…' : changedMods.length ? `Save ${changedMods.length} module${changedMods.length === 1 ? '' : 's'}` : 'No changes'}</button>
           {!teacher && <button type="button" className="chip" disabled={busy} onClick={addSession}>+ Add a session</button>}

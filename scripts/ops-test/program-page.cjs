@@ -28,7 +28,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
 
   // Sessions: the program editor, here as a tab
   await p.getByRole('link', { name: /^Sessions/ }).click(); await p.waitForURL(/tab=sessions/); await p.waitForSelector('.ops-modules li', { timeout: 15000 });
-  ck('Sessions lists the sessions and the module editor', await p.locator('.pg-sessions tbody tr').count() >= 5 && await p.locator('.ops-modules li').count() >= 5);
+  ck('Sessions is one list: the module editor, no table above it', await p.locator('.pg-sessions').count() === 0 && await p.locator('.ops-modules li').count() >= 5);
   ck('"Edit one session" is there for editors', await p.getByText('Edit one session').count() > 0);
   await p.goto(PG + '?tab=faculty'); ck('Faculty names who teaches', /Jacob Kyle/.test(await p.locator('section[aria-label="Faculty"]').innerText()));
 

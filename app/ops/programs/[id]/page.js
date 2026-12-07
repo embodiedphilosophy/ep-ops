@@ -99,9 +99,12 @@ export default async function ProgramPage({ params, searchParams }) {
   if (tab === 'overview') body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full });
   else if (tab === 'sessions') body = (
     <div className="ops-wsp">
-      <SessionsTable reminders={staff} programHost={hostOf(all).shared}
-        rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} />
-      {(editor || teacherView) && r.program && <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} />}
+      {/* One list of sessions: people who can edit the program get the Modules editor (with each session's one-hour email for staff); others the table */}
+      {(editor || teacherView) && r.program
+        ? <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} reminders={staff && !teacherView}
+            shown={Object.fromEntries(all.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }]))} />
+        : <SessionsTable reminders={staff} programHost={hostOf(all).shared}
+            rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} />}
       {editor && <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />}
     </div>);
   else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} editor={editor} hostNames={await hostSuggestions(editor)} />;
