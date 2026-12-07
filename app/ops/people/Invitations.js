@@ -91,7 +91,7 @@ export function AddPerson({ types, director }) {
   const t = types.find(x => x.value === f.type);
   const submit = async e => {
     e.preventDefault(); setBusy(true); setErr(''); setMsg('');
-    const j = await post({ action: 'addPerson', ...f, onboard: f.type === 'teacher' && f.onboard });
+    const j = await post({ action: 'addPerson', ...f });
     setBusy(false);
     if (j.error) return setErr(j.error);
     setMsg(j.message); setF(s => ({ ...s, name: '', email: '', roles: '' })); router.refresh();
@@ -104,23 +104,24 @@ export function AddPerson({ types, director }) {
         <select id="pp-type" value={f.type} onChange={set('type')}>{types.filter(x => director || !x.director).map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
         {t && <span className="hint">{t.note}</span>}</div>
       {f.type !== 'teacher' && <div className="row"><label htmlFor="pp-roles">Roles</label><input id="pp-roles" value={f.roles} onChange={set('roles')} placeholder="e.g. Social, Marketing, Course Host" /><span className="hint">Comma-separated. Social, Marketing, Media, Editor, Approver and Publisher open those parts of Ops.</span></div>}
-      {f.type === 'teacher' && <div className="row"><label className="inline"><input type="checkbox" checked={f.onboard} onChange={set('onboard')} /> Email them their onboarding link now</label></div>}
+      <div className="row"><label className="inline"><input type="checkbox" checked={f.onboard} onChange={set('onboard')} /> {f.type === 'teacher' ? 'Email them their onboarding link now' : 'Email them a welcome and a sign-in link now'}</label></div>
       <div className="bar"><button className="chip primary" disabled={busy}>{busy ? 'Adding…' : 'Add to the team'}</button>{err && <span className="hint">{err}</span>}{msg && <span className="hint">{msg}</span>}</div>
     </form>
   );
 }
 
-export function PersonActions({ email, name, active, teacher, self }) {
+export function PersonActions({ email, name, roles, active, teacher, self }) {
   const router = useRouter();
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const act = async (action, confirmText) => {
     if (confirmText && !confirm(confirmText)) return;
-    setBusy(true); const j = await post({ action, email, name }); setBusy(false);
-    setMsg(j.error || j.message || ''); if (!j.error && action !== 'onboardingLink') router.refresh();
+    setBusy(true); const j = await post({ action, email, name, roles }); setBusy(false);
+    setMsg(j.error || j.message || ''); if (!j.error && !/Link$/.test(action)) router.refresh();
   };
   return (
     <span className="acts">
       {active && teacher && <button className="chip" disabled={busy} onClick={() => act('onboardingLink')}>Send onboarding link</button>}
+      {active && !teacher && !self && <button className="chip" disabled={busy} onClick={() => act('welcomeLink')}>Send welcome email</button>}
       {active && !self && <button className="chip" disabled={busy} onClick={() => act('removePerson', `Take ${name} off the team?\n\nThey won’t be able to sign in to Ops any more. Nothing is deleted, and you can bring them back.`)}>Remove</button>}
       {!active && <button className="chip" disabled={busy} onClick={() => act('restorePerson')}>Bring back</button>}
       {msg && <small>{msg}</small>}

@@ -3,14 +3,14 @@ import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
 import { createInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { ConflictError } from '@/lib/ops/store';
-import { addPerson, setActive, sendOnboardingLink } from '@/lib/ops/people';
+import { addPerson, setActive, sendOnboardingLink, sendWelcomeLink } from '@/lib/ops/people';
 
 export const dynamic = 'force-dynamic';
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 
 // POST { action: 'create', name, email, kind, offering, title?, fee?, fee_unit, message?, template?, terms? }  (no template: no agreement to sign)
-//      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink', name, email }
+//      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink' | 'welcomeLink', name, email }
 //      { action: 'preview', …same }  → the contract as the teacher will read it (nothing saved or sent)
 //      { action: 'resend' | 'cancel', id }
 export async function POST(req) {
@@ -26,8 +26,13 @@ export async function POST(req) {
     // People (the Team tab): add, take off, bring back, and a teacher's onboarding link
     if (b.action === 'addPerson') {
       const p = await addPerson({ name: b.name, email: b.email, type: b.type, roles: b.roles }, user);
-      const mail = p.type === 'teacher' && b.onboard ? await sendOnboardingLink(p, base) : null;
-      return NextResponse.json({ ok: true, message: `${p.name} is ${p.back ? 'back' : 'added'}.${mail ? (mail.sent ? ' Their onboarding link is on its way.' : ` The onboarding link wasn’t sent: ${mail.why}`) : ''}` });
+      const teacher = p.type === 'teacher', what = teacher ? 'onboarding link' : 'welcome email';
+      const mail = b.onboard ? await (teacher ? sendOnboardingLink(p, base) : sendWelcomeLink({ ...p, roles: b.roles }, base)) : null;
+      return NextResponse.json({ ok: true, message: `${p.name} is ${p.back ? 'back' : 'added'}.${mail ? (mail.sent ? ` Their ${what} is on its way.` : ` The ${what} wasn’t sent: ${mail.why}`) : ''}` });
+    }
+    if (b.action === 'welcomeLink') {
+      const mail = await sendWelcomeLink({ name: b.name, email: b.email, roles: b.roles }, base);
+      return mail.sent ? NextResponse.json({ ok: true, message: `Welcome email sent to ${b.email}.` }) : fail(mail.why);
     }
     if (b.action === 'removePerson' || b.action === 'restorePerson') {
       const p = await setActive(b.email, b.action === 'restorePerson', user);
