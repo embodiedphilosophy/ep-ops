@@ -1337,4 +1337,5 @@
 .ops-shell .pg-host-form input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); background: var(--card, #fff); color: var(--ink); max-width: 360px }
 .ops-shell .pg-host-form .bar, .ops-shell .pg-hour-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ops-shell .pg-hour-bar { margin: 4px 0 12px }
+.ops-shell .ops-modules .pg-hour { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center }
 .ops-shell .pg-sessions .chip { margin-left: 4px }
