@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 const fmt = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'No date';
 // Days a due date is behind today in New York (the dashboard's day, as todayET), 0 when not late
 const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -95,16 +96,19 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
   const [open, setOpen] = useState('');
   const [patch, setPatch] = useState({});
   const [gone, setGone] = useState({});
+  // After a tick saves, re-read the page so its counts ("0 of 7 done", Today's badge) catch up
+  const router = useRouter();
   if (!tasks.length) return <p className="ops-empty">{empty}</p>;
   const complete = async id => {
     setState(s => ({ ...s, [id]: 'saving' }));
     const res = await fetch('/api/ops/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => null);
     setState(s => ({ ...s, [id]: res?.ok ? 'done' : 'error' }));
+    if (res?.ok) router.refresh();
   };
   // Untick: reopen the task (on the open list it goes back to normal; on the done list it shows as reopened)
   const reopen = async id => {
     setState(s => ({ ...s, [id]: 'saving' }));
-    try { await post({ id, action: 'reopen' }); setState(s => ({ ...s, [id]: done ? 'undone' : '' })); }
+    try { await post({ id, action: 'reopen' }); setState(s => ({ ...s, [id]: done ? 'undone' : '' })); router.refresh(); }
     catch { setState(s => ({ ...s, [id]: 'error' })); }
   };
   // The most common move after Done, one click from the row (the rest stay behind ⋯)
