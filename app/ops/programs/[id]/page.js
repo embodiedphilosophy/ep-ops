@@ -193,8 +193,6 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
           <dl className="pg-dl">
             <dt>Join</dt><dd>{editor && !circle && ev0.sched_id ? <ZoomLink key={ev0.sched_id} id={ev0.sched_id} link={zoom} recipients={emailsOf(ev0)} series={!!ev0.series && all.length > 1} />
               : zoom ? <>{circle ? 'Circle: ' : ''}<a href={zoom} target="_blank" rel="noopener">{zoom}</a></> : circle ? 'Circle live stream: the event isn’t made yet' : 'Zoom link not set yet'}</dd>
-            <dt>Registration</dt><dd>{ev0.registration_url ? <a href={ev0.registration_url} target="_blank" rel="noopener">{ev0.registration_url}</a> : '—'}</dd>
-            <dt>Website</dt><dd>{ev0.website ? <a href={`${SITE}/events`} target="_blank" rel="noopener">Listed on /events</a> : 'Not on the website'}</dd>
             {r.program && !teacherView && <><dt>Course host</dt><dd><CourseHost series={r.program} {...hostOf(all)} editable={editor} suggestions={hostNames} /></dd></>}
             <dt>Registration</dt><dd>{registration ? <a href={registration} target="_blank" rel="noopener">{registration}</a> : '—'}{!ev0.registration_url && registration && <span className="sub"> · the landing page’s checkout</span>}</dd>
             <dt>Landing page</dt><dd>{lp ? <a href={lp.url} target="_blank" rel="noopener">{lp.url.replace(/^https?:\/\/(www\.)?/, '')}</a> : '—'}</dd>
