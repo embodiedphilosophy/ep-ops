@@ -19,7 +19,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
     await p.getByRole('button', { name: 'New launch' }).click(); await p.waitForSelector('section[aria-label="New launch"]:visible');
     ck(`${label}: the name is filled in`, (await p.locator('section[aria-label="New launch"]:visible input').first().inputValue()).length > 0);
     const filled = await p.locator('.em-filled:visible').innerText().catch(() => '');
-    ck(`${label}: "Filled in from this program" lists the dates`, /Filled in from this program/.test(filled) && /(Term starts|The event|First day)/.test(filled), filled);
+    ck(`${label}: "Filled in from this program" lists the dates`, /Filled in from this program/.test(filled) && /(Term starts|First session|First day|The lecture|The interview)/.test(filled), filled);
     await p.getByRole('button', { name: 'Skip to review' }).click(); await p.waitForSelector('text=Check each step');
     ck(`${label}: Skip to review lands on the dated steps`, await p.locator('section[aria-label="New launch"]:visible .em-row').count() > 0);
     ck(`${label}: no sideways scroll`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
