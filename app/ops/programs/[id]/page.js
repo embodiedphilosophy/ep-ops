@@ -14,6 +14,7 @@ import { GROUPS, groupOf, libraryFor, readyChecks } from '@/lib/ops/programindex
 import { evId } from '@/lib/ops/emailkit';
 import { launchPrefill } from '@/lib/ops/launchprefill';
 import { SITE } from '@/lib/siteurl';
+import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
 import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
@@ -43,6 +44,11 @@ const hostOf = all => {
   const each = [...new Set(all.map(e => names(e.course_host).join(', ')))];
   return { shared: each.length === 1 ? each[0] : '', mixed: each.length > 1, all: [...new Set(all.flatMap(e => names(e.course_host)))].join(', ') };
 };
+// The program's landing page on the website (its /lp/ page), from the website's landing-page feed. Best effort: null when the feed can't be read.
+async function landingPageOf(r, all) {
+  const { pages } = await readLandingPages().catch(() => ({ pages: [] }));
+  return pageForProgram(pages, { series: r.program, firstDay: all[0]?.date });
+}
 const TABS = [['overview', 'Overview'], ['sessions', 'Sessions'], ['faculty', 'Faculty'], ['launch', 'Launch'], ['circle', 'Circle'], ['recordings', 'Recordings'], ['library', 'Library']];
 
 export default async function ProgramPage({ params, searchParams }) {
@@ -100,8 +106,11 @@ export default async function ProgramPage({ params, searchParams }) {
     </div>);
   else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} editor={editor} hostNames={await hostSuggestions(editor)} />;
   else if (tab === 'launch') {
-    // "New launch" starts from what the program already knows (playbook, dates, landing page, enrolment tag), so nothing is typed twice
+    // "New launch" starts from what the program already knows (playbook, dates, landing page, enrolment tag), so nothing is typed twice.
+    // No sign-up link on the sessions: the program's /lp/ page from the website's feed stands in.
     const prefill = launchPrefill({ title, group, track: r.track, sessions: all, full, today, evId });
+    const lp = !prefill.landing_url && await landingPageOf(r, all);
+    if (lp) { prefill.landing_url = lp.url; prefill.filled = [...(prefill.filled || []), `Landing page: ${lp.url}`]; prefill.unfilled = (prefill.unfilled || []).filter(x => x !== 'the landing page link'); }
     body = <section aria-label="Launch"><Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch`, prefill }} /></section>;
   }
   else if (tab === 'circle') {
@@ -147,6 +156,7 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   // The link shown (and edited here) is the next session's: today's or the soonest still to come
   const ev0 = all.find(e => e.sched_id && (e.end_date || e.date) >= today) || r.events[0], zoom = await joinUrlFor(ev0, seriesLinksOf(cal), upcoming, today);
   const circle = inCircle(ev0), emails = [...new Set(r.events.flatMap(e => emailsOf(e)))];
+  const lp = await landingPageOf(r, all), registration = ev0.registration_url || lp?.checkoutUrl || '';
   const missing = r.program ? r.checks.filter(c => !c.ready).sort((a, b) => a.due.localeCompare(b.due)) : [];
   return (
     <div className="ops-wsp">
@@ -186,6 +196,9 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
             <dt>Registration</dt><dd>{ev0.registration_url ? <a href={ev0.registration_url} target="_blank" rel="noopener">{ev0.registration_url}</a> : '—'}</dd>
             <dt>Website</dt><dd>{ev0.website ? <a href={`${SITE}/events`} target="_blank" rel="noopener">Listed on /events</a> : 'Not on the website'}</dd>
             {r.program && !teacherView && <><dt>Course host</dt><dd><CourseHost series={r.program} {...hostOf(all)} editable={editor} suggestions={hostNames} /></dd></>}
+            <dt>Registration</dt><dd>{registration ? <a href={registration} target="_blank" rel="noopener">{registration}</a> : '—'}{!ev0.registration_url && registration && <span className="sub"> · the landing page’s checkout</span>}</dd>
+            <dt>Landing page</dt><dd>{lp ? <a href={lp.url} target="_blank" rel="noopener">{lp.url.replace(/^https?:\/\/(www\.)?/, '')}</a> : '—'}</dd>
+            <dt>Website</dt><dd>{ev0.website ? <a href={`${SITE}/events`} target="_blank" rel="noopener">Listed on /events</a> : 'Not on the events list'}</dd>
             {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
           </dl>
         </section>

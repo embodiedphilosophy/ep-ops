@@ -594,10 +594,12 @@ http.createServer(async (req, res) => {
       const d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), S = `http://localhost:${PORT}/site`;
       log('SITE LANDING-PAGES GET');
       return send(res, 200, { pages: [
-        { slug: 'the-heart-of-recognition', title: 'The Heart of Recognition', teacher: 'Jacob Kyle', url: `${S}/lp/the-heart-of-recognition`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-20), startsAt: d(-3), endsAt: d(30) },
+        { slug: 'the-heart-of-recognition', title: 'The Heart of Recognition', series: 'sadhana-fall-2026', teacher: 'Jacob Kyle', url: `${S}/lp/the-heart-of-recognition`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-20), startsAt: d(-3), endsAt: d(30) },
         { slug: 'spanda-intensive', title: 'Spanda Intensive', teachers: [{ name: 'Tova Olsson' }, { name: 'Jacob Kyle' }], url: `${S}/lp/spanda-intensive`, checkout_url: `${S}/checkout/broken`, published_at: d(-5), starts_at: d(12), ends_at: d(14) },
         { slug: 'meditation-for-real-life', title: 'Meditation for Real Life', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-for-real-life`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-90) },
         { slug: 'navaratri-2025', title: 'Navarātri 2025: Song of the Goddess', teacher: 'Tova Olsson', url: `${S}/lp/navaratri-2025`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-400), startsAt: d(-370), endsAt: d(-361) },
+        // a page that names no series: found for the 13 Jan 2027 program (Meditation Resolution) by its first day
+        { slug: 'meditation-resolution', title: 'Meditation Resolution 2027', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-resolution`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-10), startsAt: '2027-01-13', endsAt: '2027-01-13' },
         { slug: 'old-retreat', title: 'Taos Summer Retreat', teacher: 'Jacob Kyle', url: `${S}/lp/old-retreat`, publishedAt: d(-200), startsAt: d(-120), endsAt: d(-115) },
       ] });
     }
