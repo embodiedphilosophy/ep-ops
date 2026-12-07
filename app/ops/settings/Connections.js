@@ -1,6 +1,7 @@
 import { scheduledJobs, SYSTEMS } from '@/lib/ops/jobs';
 import { metaAdsStatus } from '@/lib/ops/meta-ads';
 import { twilioStatus } from '@/lib/ops/twilio';
+import { makeMoves, MODE_LABEL } from '@/lib/ops/makemoves';
 
 // Settings › Connections and jobs › Systems and jobs. Connection health (is each system answering?) is a later piece; until then this lists
 // what the dashboard talks to and the jobs that run on their own. Everything here is read from files; nothing is checked or run.
@@ -29,8 +30,15 @@ function Alerts({ what }) {
   );
 }
 
-export default function Connections() {
-  const jobs = scheduledJobs();
+const when = at => new Date(at).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' UTC';
+function LastRun({ last }) {
+  if (!last) return <span className="ops-empty">Not run yet</span>;
+  if (last.error) return <span>{when(last.at)}: didn’t finish ({last.error})</span>;
+  return <span>{when(last.at)}: {last.dry ? 'would have done' : 'did'} {last.done} of {last.waiting} waiting{last.failed ? `, ${last.failed} failed` : ''}{last.left ? `, ${last.left} left for next time` : ''}</span>;
+}
+
+export default async function Connections() {
+  const jobs = scheduledJobs(), moves = await makeMoves();
   return (
     <div className="ops-conn">
       <section className="bz-panel" aria-label="Connections">
@@ -40,6 +48,14 @@ export default function Connections() {
           <tbody>{SYSTEMS.map(([n, w]) => <tr key={n}><td><b>{n}</b></td><td>{n === 'Meta ads' ? <MetaAds what={w} /> : n === 'Alerts by text and WhatsApp' ? <Alerts what={w} /> : w}</td></tr>)}</tbody>
         </table></div>
         <p className="ops-empty">Whether each one is answering right now isn’t shown yet.</p>
+      </section>
+      <section className="bz-panel" aria-label="Moved off Make">
+        <h2 className="ops-sub">Moved off Make <span>{moves.length}</span></h2>
+        <div className="ops-table-wrap"><table className="ops-table">
+          <thead><tr><th>Job</th><th>Where it runs now</th><th>Status</th><th>Last run</th></tr></thead>
+          <tbody>{moves.map(m => <tr key={m.name}><td><b>{m.name}</b><br />{m.what}<br /><small>Was in Make: {m.make}.</small></td><td>{m.where}</td><td><b>{MODE_LABEL[m.mode]}</b>{m.mode !== 'live' && <><br /><small>{m.switchOn}</small></>}</td><td>{m.mode === 'website' ? <span className="ops-empty">Not shown here yet</span> : m.key === 'social_images' ? <span className="ops-empty">Runs when a picture is saved</span> : <LastRun last={m.last} />}</td></tr>)}</tbody>
+        </table></div>
+        <p className="ops-empty">Each job is a dry run until it’s switched on, so it can be checked here first.</p>
       </section>
       <section className="bz-panel" aria-label="Scheduled jobs">
         <h2 className="ops-sub">Jobs that run on their own <span>{jobs.length}</span></h2>
