@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
-import { isStaff, canEditEmail } from '@/lib/ops/nav';
-import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED } from '@/lib/ops/reminders';
+import { isStaff, canEditEmail, canEditEvents } from '@/lib/ops/nav';
+import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED, hourStatus, setUpHour } from '@/lib/ops/reminders';
 import { kitSnapshot } from '@/lib/ops/emailkit';
 import { updatePlain, addPlain } from '@/lib/ops/store';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -10,12 +10,17 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const FIELDS = ['name', 'tracks', 'title_match', 'sends', 'subject', 'body', 'button_label'];
 
+const sessionIds = v => [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => /^E\d{3,}$/.test(x)))].slice(0, 80);
+
 // GET → the rules, what they would make in the next two weeks, the Kit groups for the audience picker
+//     ?events=E101,E102 → instead, whether each of those sessions has its one-hour reminder in Kit (Programs › Sessions)
 export async function GET(req) {
   const user = await currentUser();
   if (!isStaff(user)) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   try {
     const fresh = new URL(req.url).searchParams.get('fresh') === '1';
+    const events = sessionIds(new URL(req.url).searchParams.get('events'));
+    if (events.length) return NextResponse.json({ ...(await hourStatus(events, { fresh })), canSetUp: canEditEmail(user) || canEditEvents(user) });
     const [rows, upcoming, snap] = await Promise.all([ruleRows({ light: !fresh }), runReminders({ dry: true }), kitSnapshot({ fresh })]);
     const rules = rows.map(ruleOf).map(r => ({ ...r, sends_text: sendsText(r.sends), audience: JSON.parse(r.audience_json || '{}') }));
     return NextResponse.json({ rules, builtIn: BUILT_IN, upcoming: upcoming.map(u => ({ ...u, rule: { id: u.rule.id, name: u.rule.name, enabled: u.rule.enabled } })),
@@ -24,8 +29,21 @@ export async function GET(req) {
 }
 
 // POST { action: 'save', id, changes } | { action: 'create' } | { action: 'run', id, confirm }
+//      { action: 'setup-hour', ids: ['E101', …], confirm } → make those sessions' missing one-hour reminders in Kit
 export async function POST(req) {
   const user = await currentUser();
+  const peek = await req.clone().json().catch(() => ({}));
+  if (peek.action === 'setup-hour') {
+    if (!(canEditEmail(user) || canEditEvents(user))) return NextResponse.json({ error: 'Only the email team can set these up' }, { status: 403 });
+    const ids = sessionIds(peek.ids);
+    if (!ids.length) return NextResponse.json({ error: 'Which sessions?' }, { status: 400 });
+    if (!peek.confirm) return NextResponse.json({ error: 'Please confirm first' }, { status: 400 });
+    try {
+      const r = await setUpHour(ids);
+      refreshSite();
+      return NextResponse.json({ ok: true, ...r });
+    } catch (e) { console.error('One-hour reminders not made', e.message); return NextResponse.json({ error: 'Couldn’t make them in Kit just now. Try again shortly.' }, { status: 502 }); }
+  }
   if (!canEditEmail(user)) return NextResponse.json({ error: 'Only the email team can change this' }, { status: 403 });
   const b = await req.json().catch(() => ({})), me = user.name || user.email, bad = (error, status = 400) => NextResponse.json({ error }, { status });
   try {

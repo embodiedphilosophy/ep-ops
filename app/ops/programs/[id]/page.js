@@ -16,6 +16,8 @@ import { SITE } from '@/lib/siteurl';
 import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
+import SessionsTable from '../SessionsTable';
+import CourseHost from '../CourseHost';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
@@ -35,6 +37,11 @@ const day = (d, year) => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-G
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const between = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
 const names = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+// The course host across the sessions: shared = the one every session has ('' if they differ), all = every name used
+const hostOf = all => {
+  const each = [...new Set(all.map(e => names(e.course_host).join(', ')))];
+  return { shared: each.length === 1 ? each[0] : '', mixed: each.length > 1, all: [...new Set(all.flatMap(e => names(e.course_host)))].join(', ') };
+};
 const TABS = [['overview', 'Overview'], ['sessions', 'Sessions'], ['faculty', 'Faculty'], ['launch', 'Launch'], ['circle', 'Circle'], ['recordings', 'Recordings'], ['library', 'Library']];
 
 export default async function ProgramPage({ params, searchParams }) {
@@ -85,12 +92,12 @@ export default async function ProgramPage({ params, searchParams }) {
   if (tab === 'overview') body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full });
   else if (tab === 'sessions') body = (
     <div className="ops-wsp">
-      <div className="pg-scroll"><table className="pg-table pg-sessions"><thead><tr><th>#</th><th>Date</th><th>Session</th><th>Teacher</th></tr></thead>
-        <tbody>{all.map((e, i) => <tr key={e.sched_id || e.id}><td>{i + 1}</td><td className="pg-when">{short(e.date)}</td><td><b>{e.module_title || e.title}</b></td><td className="pg-fac">{e.teachers || <span className="none">No teacher yet</span>}</td></tr>)}</tbody></table></div>
+      <SessionsTable reminders={staff} programHost={hostOf(all).shared}
+        rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} />
       {(editor || teacherView) && r.program && <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} />}
       {editor && <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />}
     </div>);
-  else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} />;
+  else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} editor={editor} hostNames={await hostSuggestions(editor)} />;
   else if (tab === 'launch') body = <section aria-label="Launch"><Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch` }} /></section>;
   else if (tab === 'circle') {
     const cids = all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id);
@@ -129,6 +136,7 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   const roleNames = {};
   for (const m of teamAll) for (const x of m.roles) (roleNames[x] ||= []).push(m.name);
   const teamNames = teamAll.filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
+  const hostNames = [...new Set([...(roleNames['Course Host'] || []), ...teamNames])];
   // Join / registration / website, as the old drawer showed them
   const cal = await loadCalendar().catch(() => []), upcoming = await upcomingMeetings();
   // The link shown (and edited here) is the next session's: today's or the soonest still to come
@@ -172,6 +180,7 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
               : zoom ? <>{circle ? 'Circle: ' : ''}<a href={zoom} target="_blank" rel="noopener">{zoom}</a></> : circle ? 'Circle live stream: the event isn’t made yet' : 'Zoom link not set yet'}</dd>
             <dt>Registration</dt><dd>{ev0.registration_url ? <a href={ev0.registration_url} target="_blank" rel="noopener">{ev0.registration_url}</a> : '—'}</dd>
             <dt>Website</dt><dd>{ev0.website ? <a href={`${SITE}/events`} target="_blank" rel="noopener">Listed on /events</a> : 'Not on the website'}</dd>
+            {r.program && !teacherView && <><dt>Course host</dt><dd><CourseHost series={r.program} {...hostOf(all)} editable={editor} suggestions={hostNames} /></dd></>}
             {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
           </dl>
         </section>
@@ -179,7 +188,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
     </div>);
 }
 
-function Faculty({ r, all, staff, teacherView }) {
+function Faculty({ r, all, staff, teacherView, editor, hostNames }) {
+  const h = hostOf(all);
   const by = new Map();
   for (const e of all) for (const n of names(e.teachers)) by.set(n, [...(by.get(n) || []), e]);
   const none = all.filter(e => !names(e.teachers).length);
@@ -193,11 +203,18 @@ function Faculty({ r, all, staff, teacherView }) {
             <tbody>{[...by.entries()].map(([n, es]) => <tr key={n}><td><b>{n}</b></td><td className="pg-fac">{es.length} of {all.length}: {es.map(e => short(e.date)).join(' · ')}</td></tr>)}</tbody></table>)}
         {none.length > 0 && <p className="sub pg-gap">Still to name: {none.map(e => short(e.date)).join(' · ')}. Choose a teacher in Sessions.</p>}
         <dl className="pg-dl">
-          <dt>Course host</dt><dd>{r.course_host || '—'}</dd>
+          <dt>Course host</dt><dd>{r.program ? <CourseHost series={r.program} {...h} editable={editor} suggestions={hostNames} /> : (r.course_host || '—')}</dd>
           {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
         </dl>
       </section>
     </div>);
+}
+
+// Names to offer for the course host: people with the Course Host role first, then the rest of the staff
+async function hostSuggestions(editor) {
+  if (!editor) return [];
+  const team = await loadTeam().catch(() => []);
+  return [...new Set([...team.filter(m => m.roles.includes('Course Host')).map(m => m.name), ...team.filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name)])];
 }
 
 async function Library({ r, all, group }) {

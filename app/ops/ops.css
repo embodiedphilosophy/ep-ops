@@ -1329,3 +1329,12 @@
 .ops-shell .aac .aac-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px }
 .ops-shell .aac .aac-notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--soft) }
 @media (max-width: 620px) { .ops-shell .aac .aac-cols { grid-template-columns: minmax(0, 1fr) } }
+.ops-shell .ops-modules .fields .inline { display: flex; gap: 6px }
+.ops-shell .ops-modules .fields .inline input { flex: 1; min-width: 0 }
+@media (max-width: 640px) { .ops-shell .ops-modules .fields .inline { flex-direction: column } }
+/* Programs: the course host (Overview, Faculty) and the sessions' one-hour reminder emails */
+.ops-shell .pg-host-form { display: flex; flex-direction: column; gap: 6px; margin-top: 4px }
+.ops-shell .pg-host-form input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); background: var(--card, #fff); color: var(--ink); max-width: 360px }
+.ops-shell .pg-host-form .bar, .ops-shell .pg-hour-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .pg-hour-bar { margin: 4px 0 12px }
+.ops-shell .pg-sessions .chip { margin-left: 4px }
