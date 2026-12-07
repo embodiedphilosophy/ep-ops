@@ -24,11 +24,11 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   await p.fill('#pg-name', 'Spanda Kārikās: a close reading');
   await p.fill('#pg-parent', 'Wisdom School');
   await p.selectOption('#pg-track', 'EVENT');
-  await p.fill('#pg-start', '2026-12-02');
+  await p.fill('#pg-start', '2027-01-06');
   await p.fill('#pg-count', '4');
   await p.fill('#pg-teachers', 'Jacob Kyle');
   await p.fill('#pg-emails', 'jacob@embodiedphilosophy.com');
-  ok(/Dec 23/.test(await p.locator('.ops-program-add').innerText()), 'preview shows the last session date');
+  ok(/Jan 27/.test(await p.locator('.ops-program-add').innerText()), 'preview shows the last session date');
   await p.locator('button', { hasText: 'Add 4 sessions' }).click();
   await p.waitForURL(/programs\/P-spanda/, { timeout: 15000 });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
@@ -44,7 +44,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(/Saved/.test(await p.locator('.ops-program .bar .hint').innerText()), 'modules saved');
 
   // 4. What the website will read: Public Title "Program: Module", Summary, Series
-  const g = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2026-12')).json());
+  const g = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
   ok(g.sessions?.[0]?.values['Public Title'] === 'Spanda Kārikās: a close reading — The vibration of awareness', 'public title = title — module (title has a colon)');
   ok(g.sessions?.[0]?.values.Summary.startsWith('We open'), 'summary saved');
   ok(g.sessions?.[2]?.values['Public Title'] === 'Spanda Kārikās: a close reading', 'untitled module shows the program name');
@@ -54,19 +54,19 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   await p.fill('#ps-Course\\ Host', 'Floss Harry');
   await p.locator('button', { hasText: 'Save for every session' }).click();
   await p.waitForTimeout(2500);
-  const g2 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2026-12')).json());
+  const g2 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
   ok(g2.sessions.every(s => s.values['Course Host'] === 'Floss Harry'), 'course host on every session');
 
   ok(g.shared?.['Parent Program'] === 'Wisdom School', 'part of Wisdom School');
 
   // 5b. Rename from the heading; part-of from For every session
-  await p.goto(`${BASE}/ops/events?event=P-spanda-karikas-a-close-reading-2026-12&tab=sessions`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/events?event=P-spanda-karikas-a-close-reading-2027-01&tab=sessions`, { waitUntil: 'networkidle' });
   ok(/Wisdom School/i.test(await p.locator('.ops-parent').innerText()), 'the program page shows what it falls under');
   await p.locator('h1.ops-title-edit button').click();
   await p.fill('.ops-title-form input', 'Spanda Kārikās Close Reading');
   await p.locator('button', { hasText: 'Save title' }).click();
   await p.waitForFunction(() => /Spanda Kārikās Close Reading/.test(document.querySelector('h1.ops-name')?.innerText || ''), null, { timeout: 15000 });
-  const g3 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2026-12')).json());
+  const g3 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
   ok(g3.sessions.every(s => s.values['Program Name'] === 'Spanda Kārikās Close Reading'), 'title renamed on every session');
   ok(g3.sessions[0].values['Public Title'] === 'Spanda Kārikās Close Reading: The vibration of awareness', 'website title follows the rename');
   ok(g3.sessions.every(s => s.values['Parent Program'] === 'Wisdom School'), 'part of is kept');
@@ -74,17 +74,43 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   await p.fill('#ps-Parent\\ Program', 'Sādhana School');
   await p.locator('button', { hasText: 'Save for every session' }).click();
   await p.waitForTimeout(2500);
-  const g4 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2026-12')).json());
+  const g4 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
   ok(g4.sessions.every(s => s.values['Parent Program'] === 'Sādhana School'), 'part of changed for every session');
   ok(g4.sessions[0].values['Public Title'] === 'Spanda Kārikās Close Reading: The vibration of awareness', 'part of leaves the website title alone');
 
+  // 5c. One session's own course host (Modules row), the rest keep the program's
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('.ops-modules li', { timeout: 15000 });
+  await p.locator('.ops-modules li').nth(1).locator('input[aria-label="Session 2 course host"]').fill('Jacob Kyle');
+  await p.locator('button', { hasText: 'Save 1 module' }).click();
+  await p.waitForFunction(() => /Saved/.test(document.querySelector('.ops-program .bar .hint')?.innerText || ''), null, { timeout: 15000 });
+  const g5 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
+  ok(g5.sessions[1].values['Course Host'] === 'Jacob Kyle', 'session 2 has its own host');
+  ok(g5.sessions.filter((s, i) => i !== 1).every(s => s.values['Course Host'] === 'Floss Harry'), 'the other sessions keep the program host');
+  ok(!g5.shared['Course Host'], 'the program-wide host shows blank now that sessions differ');
+  // 5d. The sessions table: teacher, host and the one-hour email column
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions`, { waitUntil: 'networkidle' });
+  ok(/Course host/.test(await p.locator('.pg-sessions thead').innerText()) && /One-hour email/.test(await p.locator('.pg-sessions thead').innerText()), 'sessions table has Course host and One-hour email columns');
+  await p.waitForFunction(() => !/Checking/.test(document.querySelector('.pg-sessions tbody')?.innerText || 'Checking'), null, { timeout: 15000 });
+  const hour = await p.locator('.pg-sessions tbody').innerText();
+  console.log('one-hour column:', hour.split('\n').slice(0, 4).join(' | '));
+  // 5e. Overview: set the course host for every session again from the Links card
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01`, { waitUntil: 'networkidle' });
+  ok(/differs by session/.test(await p.locator('.pg-dl').first().innerText()), 'Overview says the host differs by session');
+  await p.locator('.pg-dl button', { hasText: 'Change' }).click();
+  await p.fill('.pg-host-form input', 'Floss Harry');
+  await p.locator('.pg-host-form button', { hasText: 'Save for every session' }).click();
+  await p.waitForTimeout(2500);
+  const g6 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
+  ok(g6.sessions.every(s => s.values['Course Host'] === 'Floss Harry'), 'Overview set the host on every session');
+
   // 6. Add a session (keeps the weekly rhythm)
-  const r = await api(p, { action: 'add-session', series: 'spanda-karikas-a-close-reading-2026-12' });
-  ok(r.date === '2026-12-30', `added session on ${r.date}`);
+  const r = await api(p, { action: 'add-session', series: 'spanda-karikas-a-close-reading-2027-01' });
+  ok(r.date === '2027-02-03', `added session on ${r.date}`);
   // 7. Refusals
-  ok((await api(p, { action: 'create', name: 'Dup', track: 'EVENT', start: '2026-12-01', count: 2, series: 'spanda-karikas-a-close-reading-2026-12' })).status === 400, 'a used series name is refused');
+  ok((await api(p, { action: 'create', name: 'Dup', track: 'EVENT', start: '2026-12-01', count: 2, series: 'spanda-karikas-a-close-reading-2027-01' })).status === 400, 'a used series name is refused');
   ok((await api(p, { action: 'create', name: 'Past', track: 'EVENT', start: '2020-01-01', count: 2 })).status === 400, 'a past start is refused');
-  ok((await api(p, { action: 'modules', series: 'spanda-karikas-a-close-reading-2026-12', modules: [{ id: 'E001', module: 'x' }] })).status === 400, 'a session from another program is refused');
+  ok((await api(p, { action: 'modules', series: 'spanda-karikas-a-close-reading-2027-01', modules: [{ id: 'E001', module: 'x' }] })).status === 400, 'a session from another program is refused');
 
   // 8. The new program on the list, as one row; the existing series drawer opens
   await p.goto(`${BASE}/ops/events?all=1`, { waitUntil: 'networkidle' });
@@ -95,7 +121,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
 
   // Phone width
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto(`${BASE}/ops/events?event=P-spanda-karikas-a-close-reading-2026-12&tab=sessions`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/events?event=P-spanda-karikas-a-close-reading-2027-01&tab=sessions`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll on a phone');
   await p.screenshot({ path: __dirname + '/out/program-phone.png', fullPage: false });

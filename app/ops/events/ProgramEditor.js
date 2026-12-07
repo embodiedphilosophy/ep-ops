@@ -76,7 +76,7 @@ const SHARED_FIELDS = [
   ['Parent Program', 'Part of', 'The school or program it falls under, e.g. Wisdom School. To rename the program, click its title at the top.'],
   ['Teachers & Hosts', 'Teachers', 'For every session. Change one session’s teacher in its row below.'],
   ['Teacher/Host Emails', 'Reminder emails', 'Only these addresses get session reminders.'],
-  ['Course Host', 'Course host', ''],
+  ['Course Host', 'Course host', 'For every session. Change one session’s host in its row under Modules.'],
   ['Time', 'Time', 'e.g. 9am ET. Blank uses the track default.'],
   ['Registration URL', 'Registration link', ''],
   ['Price Label', 'Price label', ''],
@@ -103,23 +103,23 @@ export function ProgramEditor({ series }) {
     setBusy(false);
     if (!res?.ok) return setMsg(j?.error || 'Couldn’t load the program');
     setData(j);
-    setMods(Object.fromEntries(j.sessions.map(s => [s.id, { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'] }])));
+    setMods(Object.fromEntries(j.sessions.map(s => [s.id, { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'], host: s.values['Course Host'] ?? '' }])));
     setShared({ ...j.shared, 'Program Name': j.shared['Program Name'] || j.name });
     setOrder((j.readings?.weeks || []).map(w => w.n));
   };
   useEffect(() => { load(); }, [series]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <div className="ops-program"><h3>Modules</h3><p className="hint">{busy ? 'Loading…' : msg}</p></div>;
-  const orig = id => { const s = data.sessions.find(x => x.id === id); return { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'] }; };
+  const orig = id => { const s = data.sessions.find(x => x.id === id); return { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'], host: s.values['Course Host'] ?? '' }; };
   const teacher = !!data.teacher, mine = id => !teacher || (data.mine || []).includes(id);
-  const changedMods = Object.keys(mods).filter(id => mine(id) && ['module', 'summary', ...(teacher ? [] : ['teachers'])].some(k => String(mods[id][k] ?? '') !== String(orig(id)[k] ?? '')));
+  const changedMods = Object.keys(mods).filter(id => mine(id) && ['module', 'summary', ...(teacher ? [] : ['teachers', 'host'])].some(k => String(mods[id][k] ?? '') !== String(orig(id)[k] ?? '')));
   const sharedOrig = { ...data.shared, 'Program Name': data.shared['Program Name'] || data.name };
   const changedShared = [...SHARED_FIELDS.map(([k]) => k), 'Website'].filter(k => String(shared[k] ?? '') !== String(sharedOrig[k] ?? ''));
   const setMod = (id, k) => e => setMods(m => ({ ...m, [id]: { ...m[id], [k]: e.target.value } }));
 
   const saveMods = async () => {
     setBusy(true); setMsg(''); setErrors({});
-    const j = await post({ action: 'modules', series, name: shared['Program Name'], modules: changedMods.map(id => ({ id, ...mods[id] })),
+    const j = await post({ action: 'modules', series, name: shared['Program Name'], modules: changedMods.map(id => ({ id, ...mods[id], ...(teacher ? { host: undefined } : {}) })),
       before: Object.fromEntries(changedMods.map(id => [id, orig(id)])) });
     setBusy(false);
     if (j.error) { setErrors(j.errors || {}); return setMsg(j.error); }
@@ -191,7 +191,11 @@ export function ProgramEditor({ series }) {
               <div className="fields">
                 <input aria-label={`Session ${i + 1} module title`} placeholder={mine(s.id) ? 'Module title' : 'Taught by another teacher'} value={mods[s.id]?.module ?? ''} onChange={setMod(s.id, 'module')} disabled={busy || !mine(s.id)} maxLength={120} />
                 <textarea aria-label={`Session ${i + 1} description`} placeholder="Two or three sentences for the website" rows={2} value={mods[s.id]?.summary ?? ''} onChange={setMod(s.id, 'summary')} disabled={busy || !mine(s.id)} />
-                {teacher ? <small className="hint">{s.values['Teachers & Hosts'] || 'Teacher to be named'}</small> : <input aria-label={`Session ${i + 1} teachers`} placeholder="Teachers (if different)" value={mods[s.id]?.teachers ?? ''} onChange={setMod(s.id, 'teachers')} disabled={busy} className="small" />}
+                {teacher ? <small className="hint">{s.values['Teachers & Hosts'] || 'Teacher to be named'}</small> : (
+                  <div className="inline">
+                    <input aria-label={`Session ${i + 1} teachers`} placeholder="Teachers (if different)" value={mods[s.id]?.teachers ?? ''} onChange={setMod(s.id, 'teachers')} disabled={busy} className="small" />
+                    <input aria-label={`Session ${i + 1} course host`} placeholder="Course host (if different)" value={mods[s.id]?.host ?? ''} onChange={setMod(s.id, 'host')} disabled={busy} className="small" />
+                  </div>)}
                 {errors[s.id] && <span className="hint">{errors[s.id]}</span>}
               </div>
             </li>
@@ -202,7 +206,7 @@ export function ProgramEditor({ series }) {
           {!teacher && <button type="button" className="chip" disabled={busy} onClick={addSession}>+ Add a session</button>}
           {msg && <span className="hint">{msg}</span>}
         </div>
-        <p className="hint">{teacher ? 'Write the title and description of the sessions you teach. They show on the website’s events list within a minute of saving.' : 'To move or cancel one session, use “Edit one session” below.'}</p>
+        <p className="hint">{teacher ? 'Write the title and description of the sessions you teach. They show on the website’s events list within a minute of saving.' : 'Each row’s teachers and course host override the program’s for that session only. To move or cancel one session, use “Edit one session” below.'}</p>
       </>) : (<>
         <p className="hint">Saved to every session of the program. Blank where sessions differ.</p>
         <div className="ops-edit">
