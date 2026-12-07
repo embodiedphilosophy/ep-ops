@@ -95,6 +95,14 @@
     {
       "path": "/api/ops/mm-cards",
       "schedule": "20 */6 * * *"
+    },
+    {
+      "path": "/api/ops/video",
+      "schedule": "5-55/10 * * * *"
+    },
+    {
+      "path": "/api/ops/video/late-starts",
+      "schedule": "37 11 * * *"
     }
   ]
 }

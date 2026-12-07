@@ -13,7 +13,7 @@ WRITES='^(WROTE|ADDED|APPENDED|COPIED|RENAMED|CIRCLE WRITE|CIRCLE DATA|DRIVE|GIT
 writes() { grep -cE "$WRITES" $LOG; }
 t "the app is running with the jobs paused (OPS_LIVE is not 1)" "${OPS_LIVE:-unset}" "0"
 PATHS=$(python3 -c "import json; print(' '.join(c['path'] for c in json.load(open('vercel.json'))['crons']))")
-t "vercel.json lists the twenty-four crons" "$(echo $PATHS | wc -w | tr -d ' ')" "24"
+t "vercel.json lists the twenty-six crons" "$(echo $PATHS | wc -w | tr -d ' ')" "26"
 t "the daily forecast tab job runs at 11:12 UTC, inside the Ads cluster (no extra database wake-up)" "$(python3 -c "import json; print({x['path'].split('/')[-1]: x['schedule'] for x in json.load(open('vercel.json'))['crons']}['forecast-sheet'])")" "12 11 * * *"
 t "the three hourly Ads jobs are clustered so the database wakes once an hour, results sync first (:10), then the safety net (:11), then the history (:12)" "$(python3 -c "import json; c={x['path'].split('/')[-1]: x['schedule'] for x in json.load(open('vercel.json'))['crons']}; print((c['ads-sync'], c['ads-watch'], c['ads-history']))")" "('10 * * * *', '11 * * * *', '12 * * * *')"
 BASE=$(writes)
