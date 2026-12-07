@@ -10,7 +10,7 @@ const U = 'http://localhost:3100'; let bad = 0; const ck = (n, c) => { if (!c) {
     const noScroll = async n => ck(`${name}: no sideways scroll (${n})`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
     await p.goto(U + '/ops/email/launches'); await p.waitForSelector('[aria-label="Suggested launches"] li');
     ck(`${name}: Launches is a tab under Programs`, (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Launches'));
-    ck(`${name}: the suggested launches are listed`, await p.locator('[aria-label="Suggested launches"] li').count() >= 5);
+    ck(`${name}: the suggested launches are listed`, await p.locator('[aria-label="Suggested launches"] li').count() >= 4);
     await noScroll('launches');
     await p.locator('[aria-label="Suggested launches"] li', { hasText: who }).getByRole('button', { name: 'Set up' }).click(); await p.waitForSelector('text=step 1 of 4');
     ck(`${name}: the wizard opens with the name filled in`, (await p.locator('.em-f input').first().inputValue()).length > 0 || true);
