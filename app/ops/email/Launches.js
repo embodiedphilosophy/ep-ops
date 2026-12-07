@@ -36,9 +36,10 @@ function List({ wizard, setWizard, scope, bare }) {
     <Layout embedded={!!scope} bare={bare} title={<><em>Launches</em></>} intro="Everything around one moment, together: its emails, social posts and countdowns, landing page and tasks, counted from key dates. Below: which upcoming events to promote." panel={panel} setPanel={setPanel} d={side}>
       {err && <p className="hint err" role="alert">{err}</p>}
       {!d ? <p className="ops-empty">Reading the launches…</p> : wizard ? <Wizard d={d} start={wizard} close={() => setWizard(null)} done={id => { window.location.href = linkTo(scope, id); }} /> : <>
+        {scope && <About />}
         <section className="soc-panel" aria-label="Launches">
-          <div className="ph"><h2>Launches</h2>{d.canEdit && <button className="soc-btn small primary" onClick={() => setWizard(scope ? { event_id: scope.eventIds[0], name: scope.name } : {})}>New launch</button>}</div>
-          {!d.launches.filter(l => mine(scope, l)).length ? <p className="ops-empty">{scope ? 'No launch for this program yet. Use “New launch” to start one.' : 'No launches yet. Start one from the suggestions below.'}</p> : <ul className="em-list">{d.launches.filter(l => mine(scope, l)).map(l => (
+          <div className="ph"><h2>Launches</h2>{d.canEdit && <button className="soc-btn small primary" onClick={() => setWizard(scope ? (scope.prefill || { event_id: scope.eventIds[0], name: scope.name }) : {})}>New launch</button>}</div>
+          {!d.launches.filter(l => mine(scope, l)).length ? <p className="ops-empty">{scope ? 'No launch for this program yet. Press “New launch”: the details are filled in from this program, so you only check them.' : 'No launches yet. Start one from the suggestions below.'}</p> : <ul className="em-list">{d.launches.filter(l => mine(scope, l)).map(l => (
             <li key={l.id} className="em-row"><div className="b"><span className="mono meta">{l.first ? `${day(l.first)} – ${day(l.last)}` : 'No dates yet'} · {l.kind || 'Launch'}</span><br /><b>{l.name}</b>
               <span className="chips"><span className="gchip">{l.status}</span><span className="gchip">{l.emails ? `${l.scheduled} of ${l.emails} emails scheduled` : 'No emails'}</span>{ads[l.id] && <a href={`/ops/ads/${ads[l.id].id}`} aria-label="Meta ads for this launch"><span className="gchip">Ads · </span><Pill status={ads[l.id].status} /></a>}</span></div>
               <a className="soc-btn small" href={linkTo(scope, l.id)}>Open</a></li>))}</ul>}
@@ -53,9 +54,25 @@ function List({ wizard, setWizard, scope, bare }) {
     </Layout>);
 }
 
+// What a launch is, for anyone who hasn't made one (the program's Launch tab). Keep it true to what "Create the launch" makes.
+function About() {
+  return (
+    <section className="soc-panel" aria-label="What a launch is">
+      <div className="ph"><h2>What is a launch?</h2></div>
+      <p>A launch is the plan for <b>getting people to sign up</b> for this program. The other tabs are about running it: <b>Sessions</b> is what’s taught and when, <b>Faculty</b> is who teaches, <b>Circle</b> is where students take it. <b>Launch</b> is how people hear about it.</p>
+      <p>A launch works back from the program’s key dates (when enrolment opens and closes, when it starts) and sets up:</p>
+      <ul className="em-about">
+        <li><b>Emails</b>: each promo email planned on the email calendar, and made as a draft in Kit for you to write. Find them in <a href="/ops/publish">Publish</a>. Nothing is scheduled or sent.</li>
+        <li><b>Social posts, landing page and tasks</b>: dated milestones on the launch’s timeline, so everyone can see what’s due when.</li>
+        <li><b>Meta ads</b>, if you want them: a draft campaign with copy, pictures and audiences, waiting in <a href="/ops/ads">Ads</a> for someone to review. Nothing goes to Meta until someone presses Send.</li>
+      </ul>
+      <p className="sub">Pressing “New launch” fills in the name, dates, landing page and enrolment tag from this program. Check them, change anything that’s wrong, and review every step before anything is made.</p>
+    </section>);
+}
+
 function Wizard({ d, start, close, done }) {
   const [step, setStep] = useState(1); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: start.name || '', kind: start.kind || '', event_id: start.event_id || '', playbook_id: start.playbook_id || d.playbooks[0]?.id || '', dates: start.dates || {}, landing_url: '', tag_name: '', audience: { include: [], exclude: [] }, make_drafts: true, ads: startValue({ test: startingBudget(start.playbook_id || d.playbooks[0]?.id, 'test'), advantage: startingBudget('', 'advantage') }, null) });
+  const [f, setF] = useState({ name: start.name || '', kind: start.kind || '', event_id: start.event_id || '', playbook_id: start.playbook_id || d.playbooks[0]?.id || '', dates: start.dates || {}, landing_url: start.landing_url || '', tag_name: start.tag_name || '', audience: { include: [], exclude: [] }, make_drafts: true, ads: startValue({ test: startingBudget(start.playbook_id || d.playbooks[0]?.id, 'test'), advantage: startingBudget('', 'advantage') }, null) });
   const [madeId, setMadeId] = useState('');
   const [gen, setGen] = useState({ steps: [], missing: [] });
   const pb = d.playbooks.find(p => p.id === f.playbook_id);
@@ -85,7 +102,11 @@ function Wizard({ d, start, close, done }) {
         <label className="em-f"><span className="cap">Name</span><input value={f.name} onChange={e => set('name', e.target.value)} /></label>
         <label className="em-f"><span className="cap">Playbook</span><select value={f.playbook_id} onChange={e => set('playbook_id', e.target.value)}>{d.playbooks.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         {pb && <p className="sub">{pb.about} {pb.steps} steps.</p>}
-        <div className="soc-act"><button className="soc-btn primary" disabled={!f.name.trim()} onClick={() => setStep(2)}>Next: key dates</button></div></>}
+        {start.filled?.length > 0 && <div className="em-banner em-filled" role="status"><b>Filled in from this program</b>
+          <ul className="em-about">{start.filled.map(x => <li key={x}>{x}</li>)}</ul>
+          {start.unfilled?.length > 0 && <p className="sub">Still to add: {start.unfilled.join(', ')}.</p>}
+          You can go straight to the review, or step through and change anything.</div>}
+        <div className="soc-act">{start.filled?.length > 0 && <button className="soc-btn" disabled={!f.name.trim() || !pb} onClick={preview}>Skip to review</button>}<button className="soc-btn primary" disabled={!f.name.trim()} onClick={() => setStep(2)}>Next: key dates</button></div></>}
       {step === 2 && <><p className="sub">The playbook counts from these dates.</p>{pb?.anchors.map(([k, label]) => <label key={k} className="em-f"><span className="cap">{label}</span><input type="date" value={f.dates[k] || ''} onChange={e => set('dates', { ...f.dates, [k]: e.target.value })} /></label>)}
         <label className="em-f"><span className="cap">Landing page link (optional)</span><input value={f.landing_url} onChange={e => set('landing_url', e.target.value)} placeholder="https://…" /></label>
         <div className="soc-act"><button className="soc-btn" onClick={() => setStep(1)}>Back</button><button className="soc-btn primary" onClick={() => setStep(3)}>Next: audience</button></div></>}

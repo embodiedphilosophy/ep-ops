@@ -12,6 +12,7 @@ import { parse } from '@/lib/ops/launches';
 import { listOfferings } from '@/lib/ops/offerings';
 import { GROUPS, groupOf, libraryFor, readyChecks } from '@/lib/ops/programindex';
 import { evId } from '@/lib/ops/emailkit';
+import { launchPrefill } from '@/lib/ops/launchprefill';
 import { SITE } from '@/lib/siteurl';
 import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
@@ -98,7 +99,11 @@ export default async function ProgramPage({ params, searchParams }) {
       {editor && <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />}
     </div>);
   else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} editor={editor} hostNames={await hostSuggestions(editor)} />;
-  else if (tab === 'launch') body = <section aria-label="Launch"><Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch` }} /></section>;
+  else if (tab === 'launch') {
+    // "New launch" starts from what the program already knows (playbook, dates, landing page, enrolment tag), so nothing is typed twice
+    const prefill = launchPrefill({ title, group, track: r.track, sessions: all, full, today, evId });
+    body = <section aria-label="Launch"><Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch`, prefill }} /></section>;
+  }
   else if (tab === 'circle') {
     const cids = all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id);
     body = cids.length ? <section aria-label="Circle"><CirclePanel key={`c-${r.key}`} ids={cids} /></section>
