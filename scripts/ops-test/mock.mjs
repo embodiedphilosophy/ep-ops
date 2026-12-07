@@ -616,6 +616,15 @@ http.createServer(async (req, res) => {
     // Instagram (Graph API, read only): META_GRAPH_URL=$M/graph. Five known posts with new like counts, plus two new ones
     // that match the plan (same day and caption as P101, and one tomorrow with no plan row).
     if (p.startsWith('/graph/')) {
+      // Facebook Page photos (scheduled posts, lib/ops/socialpublish.js): the Page's token, an upload, the uploaded photo's public address
+      if (req.method === 'GET' && p.endsWith('/PAGE1') && url.searchParams.get('fields') === 'access_token') return send(res, 200, { access_token: 'mock-page-token' });
+      if (req.method === 'POST' && p.endsWith('/PAGE1/photos')) {
+        let raw = ''; for await (const c of req) raw += c.toString('latin1');
+        const published = /name="published"\r\n\r\n(\w+)/.exec(raw)?.[1], msg = /name="message"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw)?.[1] || '';
+        const n = Date.now(); log('GRAPH PAGE PHOTO', `published=${published}`, `token=${/name="access_token"\r\n\r\nmock-page-token/.test(raw)}`, `bytes=${/name="source"/.test(raw)}`, JSON.stringify(msg));
+        return send(res, 200, published === 'false' ? { id: 'PH' + n } : { id: 'PH' + n, post_id: 'PAGE1_' + n });
+      }
+      if (req.method === 'GET' && /\/PH\d+$/.test(p)) return send(res, 200, { images: [{ source: 'https://scontent.example/ph.jpg' }] });
       if (req.method === 'POST' && /\/(media|media_publish|comments)$/.test(p)) { // content publishing (tests only run it against this mock)
         const b = Object.fromEntries(new URLSearchParams(await (async () => { let t = ''; for await (const c of req) t += c; return t; })()));
         const fail = /FAILME/.test(b.caption || '');
@@ -646,6 +655,8 @@ http.createServer(async (req, res) => {
       const id = 'DRV' + Date.now() + 'abcdefghij'; log('DRIVE FILE', id, n, 'bytes', req.headers['content-type']);
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ id }));
     }
+    // A Drive picture's bytes (lib/ops/socialimages.js reading a picture as the Upload account)
+    if (p.startsWith('/gdrive/drive/v3/files/') && url.searchParams.get('alt') === 'media') { log('DRIVE read', p.split('/')[5]); res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex')); }
     if (p.startsWith('/gdrive/drive/v3/files/') && p.endsWith('/permissions')) { log('DRIVE shared', p.split('/')[5]); return send(res, 200, { id: 'perm' }); }
     // Anthropic (Ads PR 2 copy drafting): ANTHROPIC_BASE=$M/anthropic. Deterministic: each source becomes one set (its first sentence, its first words as the headline).
     // The log line says how many sources came and whether any carried an email address, a link or a merge tag (it must be none: only EP's own plain words are sent).

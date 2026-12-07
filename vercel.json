@@ -75,6 +75,10 @@
     {
       "path": "/api/ops/recordings/check",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/ops/social-publish",
+      "schedule": "*/10 * * * *"
     }
   ]
 }
