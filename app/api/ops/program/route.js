@@ -9,6 +9,7 @@ import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, se
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
+import { tagFor, ensureTags, fillEnrolledTags } from '@/lib/ops/enrolledtag';
 
 export const dynamic = 'force-dynamic';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -87,6 +88,7 @@ export async function GET(req) {
 //      { action: 'shared', series, changes: { field: value }, before: { field: value } }
 //      { action: 'add-session', series, date? }
 //      { action: 'readings', series, order: [week for session 1, 2, …], before: [week titles as shown] }
+//      { action: 'kit-tag', series } or { action: 'kit-tag', id } → fill in the Kit tag where it's blank and make it in Kit
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   const [user, denied] = await editor({ teachers: body.action === 'modules' }); if (!user) return denied;
@@ -96,6 +98,15 @@ export async function POST(req) {
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
     if (body.action === 'shared') return await saveShared(body, who);
     if (body.action === 'add-session') return await addSession(body, who);
+    if (body.action === 'kit-tag') {
+      const only = body.series ? { series: String(body.series) } : ID.test(String(body.id || '')) ? { id: String(body.id) } : null;
+      if (!only) return fail('Which program?');
+      const r = await fillEnrolledTags({ only, today: todayET(), who });
+      if (r.written) refreshSite();
+      const f = r.filled[0];
+      return NextResponse.json({ ok: true, ...r, message: [f ? `Kit tag set to “${f.tags.join(', ')}” (${f.why}).` : 'The Kit tag was already filled in.',
+        r.made.length ? `Made in Kit: ${r.made.join(', ')}.` : '', r.errors.length ? `Couldn’t reach Kit to make it there: try again shortly.` : ''].filter(Boolean).join(' ') });
+    }
     if (body.action === 'readings') {
       if (!canEditEvents(user)) return fail('Only Jacob, Irene and Floss can move readings', 403);
       const moved = await moveWeeks(String(body.series || ''), body.order || [], body.before || [], who);
@@ -148,6 +159,8 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
 
   await ensureProgramCols();
   const dates = sessionDates(start, n, every);
+  // The Kit tag for enrolled students is worked out from this program (never copied: last season's tag would be wrong)
+  const tag = await tagFor({ name: title, track: T, date: dates[0], hint: `${slug} ${parentName}` }).catch(() => null);
   const ids = await nextIds('schedule', n);
   const written = [
     ...(await updateRows('schedule', ids.map((id, i) => ({ id, changes: {
@@ -155,11 +168,16 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
     } })), { who, create: true, dates: ['Date'] })),
     ...(await updateRows('details', ids.map((id, i) => ({ id, changes: {
       Series: slug, 'Program Name': title, ...(parentName ? { 'Parent Program': parentName } : {}), 'Public Title': publicTitle(title, mod(i)['Module Title']), 'Teacher/Host Emails': values['Teacher/Host Emails'],
-      'Course Host': values['Course Host'], Website: website ? 'TRUE' : 'FALSE',
+      'Course Host': values['Course Host'], Website: website ? 'TRUE' : 'FALSE', ...(tag ? { 'Enrolled Tag': tag.tags.join(', ') } : {}),
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
   ];
-  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}` });
+  let tagNote = '';
+  if (tag) {
+    const k = await ensureTags(tag.tags).catch(() => null);
+    tagNote = ` Kit tag: “${tag.tags.join(', ')}” (${tag.why})${k ? (k.made.length ? ', made in Kit' : '') : ', not yet in Kit: “Make it” on the program page will try again'}.`;
+  }
+  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${tagNote}` });
 }
 
 async function saveModules({ series, name = '', modules = [], before = {} }, who, teacher = null) {

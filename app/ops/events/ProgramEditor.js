@@ -80,7 +80,7 @@ const SHARED_FIELDS = [
   ['Time', 'Time', 'e.g. 9am ET. Blank uses the track default.'],
   ['Registration URL', 'Registration link', ''],
   ['Price Label', 'Price label', ''],
-  ['Enrolled Tag', 'Kit tag for enrolled students', ''],
+  ['Enrolled Tag', 'Kit tag for enrolled students', 'Filled in for you: the season tags for Sādhana School, otherwise “Purchased: <Circle paywall name>”, the tag buyers get. Change it only if buyers are tagged differently.'],
 ];
 
 // Event drawer for a program: its modules (title + description per session, which the website shows),

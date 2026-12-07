@@ -17,6 +17,7 @@ import { longDate } from '@/lib/dates';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
 import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
+import { fillEnrolledTags } from '@/lib/ops/enrolledtag';
 
 // Daily (vercel.json cron): fill Motion from the calendar and send teaching reminders.
 // Emails it sends: one nudge to a task's owners when it is 3 days overdue, reminders to the addresses in each session’s Teacher/Host Emails column, a slides request
@@ -52,9 +53,10 @@ const slidesEmail = ({ ev, name }) => ({
 
 // Modes (all need ?key=CRON_SECRET):
 //   (none)                       the real daily run: Motion sync, auto-complete, Circle events (dry run unless
-//                                CIRCLE_EVENT_SYNC=live) and reminders (no other emails)
+//                                CIRCLE_EVENT_SYNC=live), Kit tags for upcoming programs that have none, and reminders (no other emails)
 //   &only=sync                   just fill Motion
-//   &preview=21                  SENDS NOTHING. Lists every reminder due in the next 21 days, who gets it, and its Zoom link
+//   &preview=21                  SENDS NOTHING. Lists every reminder due in the next 21 days, who gets it, and its Zoom link,
+//                                and the programs whose Kit tag the real run would fill in
 //   &test_to=EMAIL&event=ID      sends ONE reminder for that event to EMAIL only (subject starts [TEST]); nobody else
 //                                is emailed, no Motion changes. EMAIL must be a director on the Team tab. Optional &when=today|tomorrow|in one week
 export async function GET(req) {
@@ -95,7 +97,8 @@ export async function GET(req) {
       const slides = slidesDue(cal, await loadTemplates(), byEmail, day).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
       if (items.length || slides.length) days.push({ send_on: day, reminders: items, slide_requests: slides });
     }
-    return NextResponse.json({ mode: 'preview: nothing was sent', days });
+    const tags = await fillEnrolledTags({ today, dry: true }).catch(e => ({ filled: [], errors: [e.message] }));
+    return NextResponse.json({ mode: 'preview: nothing was sent', days, kit_tags_to_fill: tags.filled.map(f => `${f.program}: ${f.tags.join(', ')} (${f.sessions} sessions)`) });
   }
 
   // ---- Test: one reminder, to one address, nobody else ----
@@ -120,6 +123,13 @@ export async function GET(req) {
   try { out.tasks = await syncTasks(); } catch (e) { out.errors.push('Task sync: ' + e.message); }
   try { out.auto = (await runAutoComplete()).closed.map(c => `${c.task}: ${c.why}`); } catch (e) { out.errors.push('Auto-complete: ' + e.message); }
   if (only === 'sync') return NextResponse.json(out);
+  // Kit tags for enrolled students: programs in the next four months with none get theirs (lib/ops/enrolledtag.js)
+  try {
+    const k = await fillEnrolledTags({ today: todayET(), who: 'Daily job' });
+    out.kit_tags = { filled: k.filled.map(f => `${f.program}: ${f.tags.join(', ')}`), made_in_kit: k.made };
+    out.errors.push(...k.errors.map(e => 'Kit tags: ' + e));
+    if (k.written) refreshSite();
+  } catch (e) { out.errors.push('Kit tags: ' + e.message); }
   // Circle events for Circle sessions, before reminders so they carry the links. A dry run (report only)
   // until CIRCLE_EVENT_SYNC=live is set in Vercel.
   if (circleConfigured()) {

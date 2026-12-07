@@ -58,6 +58,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(g2.sessions.every(s => s.values['Course Host'] === 'Floss Harry'), 'course host on every session');
 
   ok(g.shared?.['Parent Program'] === 'Wisdom School', 'part of Wisdom School');
+  ok(g.shared?.['Enrolled Tag'] === 'Purchased: Spanda Kārikās: a close reading', `Kit tag made from the program: ${g.shared?.['Enrolled Tag']}`);
 
   // 5b. Rename from the heading; part-of from For every session
   await p.goto(`${BASE}/ops/events?event=P-spanda-karikas-a-close-reading-2027-01&tab=sessions`, { waitUntil: 'networkidle' });

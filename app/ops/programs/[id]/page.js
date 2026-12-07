@@ -18,6 +18,7 @@ import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
+import KitTagFix from '../KitTagFix';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
@@ -156,7 +157,9 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
         <section className="pg-card" aria-label="Is it ready?">
           <div className="pg-card-head"><h2>Is it ready?</h2><span className={`ops-status ${{ red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[r.status]}`}>{labelOf(r)}</span></div>
           {steps.length === 0 ? <p className="ops-empty">Nothing to check yet.</p> : (
-            <ul className="pg-ready">{steps.map(s => <li key={s.label}><span>{s.label}{s.detail && <span className="sub"> · {s.detail}</span>}</span><span className={`ops-status ${s.cls}`}>{s.word}</span></li>)}</ul>)}
+            <ul className="pg-ready">{steps.map(s => <li key={s.label}><span>{s.label}{s.detail && <span className="sub"> · {s.detail}</span>}
+              {s.label === 'Kit tag' && s.cls !== 'ok' && editor && <> <KitTagFix series={r.program || ''} id={r.program ? '' : (r.events[0]?.sched_id || '')} /></>}</span>
+              <span className={`ops-status ${s.cls}`}>{s.word}</span></li>)}</ul>)}
           {missing.length > 0 && (
             <details className="ops-done">
               <summary>{missing.length} missing across the sessions</summary>

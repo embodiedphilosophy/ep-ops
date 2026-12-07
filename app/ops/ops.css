@@ -1338,3 +1338,4 @@
 .ops-shell .pg-host-form .bar, .ops-shell .pg-hour-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ops-shell .pg-hour-bar { margin: 4px 0 12px }
 .ops-shell .pg-sessions .chip { margin-left: 4px }
+.ops-shell .pg-tagmsg { display: block; margin-top: 2px }
