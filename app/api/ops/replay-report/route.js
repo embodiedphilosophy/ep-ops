@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
-import { loadCalendar } from '@/lib/calendar';
-import { updateRow, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
-import { refreshSite } from '@/lib/ops/refresh';
-import { STAGES, parseStatus, statusText } from '@/lib/ops/replays';
+import { ConflictError } from '@/lib/ops/store';
+import { STAGES, recordReplayStage } from '@/lib/ops/replays';
 
 // The replay automation reporting back (Make). Each scenario calls this when its step is done:
 //   "EP Zoom recording → trim + EP trailer"  stage=recording
@@ -23,18 +21,10 @@ export async function POST(req) {
   if (!STAGES.includes(stage)) return bad(`stage must be one of ${STAGES.join(', ')}`);
   if (link && !/^https:\/\/\S+\.\S+$/.test(link)) return bad('link must be a web address');
   try {
-    const ev = (await loadCalendar({ fresh: true, includeCancelled: true })).find(e => e.sched_id === id);
-    if (!ev) return bad(`${id} isn’t on the Master Schedule`, 404);
-    const cur = parseStatus(ev.replay_status), changes = {};
-    if (STAGES.indexOf(stage) >= STAGES.indexOf(cur.stage)) changes['Replay Status'] = statusText(stage);
-    if (stage === 'circle' && link) changes['Replay Link'] = link;
-    if (!Object.keys(changes).length) return NextResponse.json({ ok: true, unchanged: true });
-    await ensureColumns(TABLES.details.title, ['Replay Link', 'Replay Status'], { headerRow: TABLES.details.headerRow });
-    const before = { 'Replay Status': ev.replay_status || '', ...('Replay Link' in changes ? { 'Replay Link': ev.replay_link || '' } : {}) };
-    await updateRow('details', id, changes, { before, who: 'Make (replay automation)' });
-    refreshSite();
-    return NextResponse.json({ ok: true, id, stage });
+    const r = await recordReplayStage(id, stage, link);
+    return NextResponse.json(r.unchanged ? r : { ok: true, id, stage });
   } catch (e) {
+    if (e.status === 404) return bad(e.message, 404);
     if (e instanceof ConflictError || e?.name === 'ConflictError') return bad('changed a moment ago, try again', 409);
     console.error('Replay report failed', e.message); return bad('couldn’t save that', 502);
   }

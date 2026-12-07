@@ -38,7 +38,7 @@ function LastRun({ last }) {
 }
 
 export default async function Connections() {
-  const jobs = scheduledJobs(), moves = await makeMoves();
+  const jobs = scheduledJobs(), { moves, recordings } = await makeMoves();
   return (
     <div className="ops-conn">
       <section className="bz-panel" aria-label="Connections">
@@ -56,6 +56,13 @@ export default async function Connections() {
           <tbody>{moves.map(m => <tr key={m.name}><td><b>{m.name}</b><br />{m.what}<br /><small>Was in Make: {m.make}.</small></td><td>{m.where}</td><td><b>{MODE_LABEL[m.mode]}</b>{m.mode !== 'live' && <><br /><small>{m.switchOn}</small></>}</td><td>{m.mode === 'website' ? <span className="ops-empty">Not shown here yet</span> : m.key === 'social_images' ? <span className="ops-empty">Runs when a picture is saved</span> : <LastRun last={m.last} />}</td></tr>)}</tbody>
         </table></div>
         <p className="ops-empty">Each job is a dry run until it’s switched on, so it can be checked here first.</p>
+        {recordings.length > 0 && <>
+          <h3 className="ops-sub">Recordings on their way to Circle <span>{recordings.length}</span></h3>
+          <div className="ops-table-wrap"><table className="ops-table">
+            <thead><tr><th>Session</th><th>Where it’s got to</th></tr></thead>
+            <tbody>{recordings.map(r => <tr key={r.key}><td><b>{r.label || r.key}</b><br /><small>{r.posted_at ? `Posted ${when(r.posted_at)}` : `Waiting since ${when(r.created)}`}</small></td><td>{r.result?.link ? <a href={r.result.link}>{r.result.error ? 'Posted, with a problem' : 'Posted'}: {(r.result.done || []).join(', ')}</a> : r.last_check}{r.result?.error && <><br /><small>{r.result.error}</small></>}{r.alerted && !r.posted_at && <><br /><small>Jacob has been sent a note in Motion.</small></>}</td></tr>)}</tbody>
+          </table></div>
+        </>}
       </section>
       <section className="bz-panel" aria-label="Scheduled jobs">
         <h2 className="ops-sub">Jobs that run on their own <span>{jobs.length}</span></h2>
