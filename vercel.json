@@ -71,6 +71,10 @@
     {
       "path": "/api/ops/ledger-kit",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/ops/recordings/check",
+      "schedule": "*/10 * * * *"
     }
   ]
 }

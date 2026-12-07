@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server';
+import { checkWaiting, isLive } from '@/lib/ops/recordingplayer';
+import { setHealth } from '@/lib/ops/socialhealth';
+
+// Every 10 minutes (vercel.json cron): recordings waiting for their Circle player (lib/ops/recordingplayer.js).
+// Replaces the Make scenario "EP recording → Circle player". A dry run (reads Vimeo and the website only) until
+// RECORDING_PLAYER=live and OPS_LIVE=1.   By hand: /api/ops/recordings/check?key=CRON_SECRET  (&dry=1)
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
+export async function GET(req) {
+  const url = new URL(req.url), secret = process.env.CRON_SECRET;
+  if (!secret || (req.headers.get('authorization') !== `Bearer ${secret}` && url.searchParams.get('key') !== secret)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const dry = url.searchParams.get('dry') === '1' || !isLive();
+  try {
+    const r = await checkWaiting({ dry });
+    if (r.waiting) console.log('Recording player run', JSON.stringify({ dry: r.dry, waiting: r.waiting, posted: r.posted, still_waiting: r.still_waiting, failed: r.failed, sample: r.results.slice(0, 3) }));
+    await setHealth('job_recording_player', { ok: !r.failed, dry: r.dry, waiting: r.waiting, done: r.posted, failed: r.failed, left: r.still_waiting }).catch(() => {});
+    return NextResponse.json(r);
+  } catch (e) {
+    console.error('Recording player run failed', e.message);
+    await setHealth('job_recording_player', { ok: false, error: String(e.message).slice(0, 200) }).catch(() => {});
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
+}
