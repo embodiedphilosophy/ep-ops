@@ -9,25 +9,28 @@ t() { if [ "$2" = "$3" ]; then ok=$((ok+1)); echo "ok   $1"; else bad=$((bad+1))
 q() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
 J=floss@example.com
 r=$(G $J)
-t "five playbooks to start with" "$(echo "$r" | q "len(d['playbooks'])")" "5"
-t "no launches yet; all six suggested" "$(echo "$r" | q "(len(d['launches']), len(d['suggestions']))")" "(0, 6)"
+t "the seven playbooks, in order" "$(echo "$r" | q "[p['name'] for p in d['playbooks']]")" "['CHITHEADS Live Interview', 'One-off Lecture', 'Special Event', 'Course', 'Weekend Workshop', 'Wisdom School Launch', 'Sādhana School Term']"
+t "no launches yet; all five suggested" "$(echo "$r" | q "(len(d['launches']), len(d['suggestions']))")" "(0, 5)"
 t "Meditation Resolution is matched to its event on the schedule" "$(echo "$r" | q "bool([s for s in d['suggestions'] if s['name']=='Meditation Resolution 2027'][0]['event_id'])")" "True"
-echo "-- the Meditation Resolution countdown"
-p=$(P $J '{"action":"preview","playbook_id":"PB-countdown","dates":{"event":"2027-01-01"}}')
-t "four emails on Mondays: 30 Nov, 14, 21 and 28 Dec" "$(echo "$p" | q "[s['date'] for s in d['steps'] if s['type']=='email']")" "['2026-11-30', '2026-12-14', '2026-12-21', '2026-12-28']"
-t "they are all Mondays" "$(echo "$p" | q "all(__import__('datetime').date.fromisoformat(s['date']).weekday()==0 for s in d['steps'] if s['type']=='email')")" "True"
-t "nothing on 7 Dec or 31 Dec" "$(echo "$p" | q "any(s['date'] in ('2026-12-07','2026-12-31') for s in d['steps'])")" "False"
+t "every suggestion uses one of the seven" "$(echo "$r" | q "all(s['playbook_id'] in [p['id'] for p in d['playbooks']] for s in d['suggestions'])")" "True"
+echo "-- each playbook previews"
+for pb in PB-chitheads PB-lecture PB-special PB-course PB-workshop; do
+  t "$pb counts back from the day, nothing left out" "$(P $J "{\"action\":\"preview\",\"playbook_id\":\"$pb\",\"dates\":{\"event\":\"2027-03-22\"}}" | q "(len(d['missing']), all(s['date']<='2027-03-22' for s in d['steps']), len(d['steps'])>3)")" "(0, True, True)"
+done
+p=$(P $J '{"action":"preview","playbook_id":"PB-wisdom","dates":{"open":"2027-02-01","event":"2027-03-01"}}')
+t "Wisdom School Launch counts from launch day and the first session" "$(echo "$p" | q "([s['date'] for s in d['steps'] if s['step'] in ('Now open','Welcome')], d['missing'])")" "(['2027-02-01', '2027-02-28'], [])"
+t "a retired playbook isn't offered" "$(echo "$r" | q "any(p['id'] in ('PB-event','PB-enrol','PB-countdown','PB-festival','PB-offer') for p in d['playbooks'])")" "False"
 echo "-- the enrollment playbook counts from three dates"
-p=$(P $J '{"action":"preview","playbook_id":"PB-enrol","dates":{"open":"2027-01-06"}}')
+p=$(P $J '{"action":"preview","playbook_id":"PB-ss-term","dates":{"open":"2027-01-06"}}')
 t "with only the open date, the steps from the other dates are named as left out" "$(echo "$p" | q "sorted(d['missing'])")" "['close', 'term']"
-p=$(P $J '{"action":"preview","playbook_id":"PB-enrol","dates":{"open":"2027-01-06","close":"2027-01-26","term":"2027-01-27"}}')
+p=$(P $J '{"action":"preview","playbook_id":"PB-ss-term","dates":{"open":"2027-01-06","close":"2027-01-26","term":"2027-01-27"}}')
 t "doors open on 6 Jan and the last day is 26 Jan" "$(echo "$p" | q "[s['date'] for s in d['steps'] if s['step'] in ('Doors open','Last day')]")" "['2027-01-06', '2027-01-26']"
 STEPS=$(echo "$p" | q "__import__('json').dumps(d['steps'])")
 echo "-- create"
 t "viewer can't create" "$(P ichha@example.com '{"action":"create","name":"x"}' | q "'error' in d")" "True"
-t "create needs a confirm" "$(P $J "{\"action\":\"create\",\"name\":\"Enrollment · Winter 2027\",\"playbook_id\":\"PB-enrol\",\"steps\":$STEPS}" | q "'confirm' in d['error']")" "True"
+t "create needs a confirm" "$(P $J "{\"action\":\"create\",\"name\":\"Enrollment · Winter 2027\",\"playbook_id\":\"PB-ss-term\",\"steps\":$STEPS}" | q "'confirm' in d['error']")" "True"
 NE=$(echo "$p" | q "len([s for s in d['steps'] if s['type']=='email'])")
-c=$(P $J "{\"action\":\"create\",\"confirm\":true,\"name\":\"Enrollment · Winter 2027\",\"kind\":\"Enrollment\",\"playbook_id\":\"PB-enrol\",\"dates\":{\"open\":\"2027-01-06\",\"close\":\"2027-01-26\",\"term\":\"2027-01-27\"},\"tag_name\":\"Enrolled · Winter 2027\",\"make_drafts\":true,\"landing_url\":\"https://embodiedphilosophy.com/winter\",\"steps\":$STEPS}")
+c=$(P $J "{\"action\":\"create\",\"confirm\":true,\"name\":\"Enrollment · Winter 2027\",\"kind\":\"Enrollment\",\"playbook_id\":\"PB-ss-term\",\"dates\":{\"open\":\"2027-01-06\",\"close\":\"2027-01-26\",\"term\":\"2027-01-27\"},\"tag_name\":\"Enrolled · Winter 2027\",\"make_drafts\":true,\"landing_url\":\"https://embodiedphilosophy.com/winter\",\"steps\":$STEPS}")
 t "the launch is made with every email planned and drafted in Kit" "$(echo "$c" | q "(d['id'], d['emails']==$NE, d['drafts']==$NE)")" "('L001', True, True)"
 t "the Enrolled tag was made in Kit, once" "$(grep -c 'KIT TAG CREATED Enrolled · Winter 2027' $LOG)" "1"
 t "all the drafts are unscheduled" "$(grep 'KIT DRAFT CREATED' $LOG | grep -c 'Launch ·')" "$NE"
@@ -42,14 +45,14 @@ t "social, landing page and task steps are on the board" "$(echo "$b" | q "sorte
 t "the landing page link is there" "$(echo "$b" | q "[i['href'] for i in d['items'] if i['lane']=='page' and i['key']=='url'][0]")" "https://embodiedphilosophy.com/winter"
 t "marking it live" "$(P $J '{"action":"update","id":"L001","changes":{"status":"Live"}}' | q "d['ok']")" "True"
 t "a bad status is refused" "$(P $J '{"action":"update","id":"L001","changes":{"status":"Whenever"}}' | q "'error' in d")" "True"
-t "saving it as a playbook adds a sixth" "$(P $J '{"action":"savePlaybook","id":"L001","name":"Enrollment, my way"}' | q "d['ok']"; G $J | q "len(d['playbooks'])")" "True
-6"
-t "the launch leaves the suggestions" "$(G $J | q "len(d['suggestions'])")" "5"
-echo "-- Meditation Resolution from its playbook"
+t "saving it as a playbook adds an eighth" "$(P $J '{"action":"savePlaybook","id":"L001","name":"Enrollment, my way"}' | q "d['ok']"; G $J | q "len(d['playbooks'])")" "True
+8"
+t "the launch leaves the suggestions" "$(G $J | q "len(d['suggestions'])")" "4"
+echo "-- Meditation Resolution from the Special Event playbook"
 EVID=$(G $J | q "[s['event_id'] for s in d['suggestions'] if s['name']=='Meditation Resolution 2027'][0]")
-P1=$(P $J '{"action":"preview","playbook_id":"PB-countdown","dates":{"event":"2027-01-01"}}'); S2=$(echo "$P1" | q "__import__('json').dumps(d['steps'])")
+P1=$(P $J '{"action":"preview","playbook_id":"PB-special","dates":{"event":"2027-01-01"}}'); S2=$(echo "$P1" | q "__import__('json').dumps(d['steps'])")
 c=$(P $J "{\"action\":\"create\",\"confirm\":true,\"name\":\"Meditation Resolution 2027\",\"kind\":\"Event\",\"event_id\":\"$EVID\",\"playbook_id\":\"PB-countdown\",\"dates\":{\"event\":\"2027-01-01\"},\"make_drafts\":true,\"steps\":$S2}")
-t "four Road to Resolution emails made" "$(echo "$c" | q "(d['emails'], d['drafts'])")" "(4, 4)"
+t "its four emails are made as drafts" "$(echo "$c" | q "(d['emails'], d['drafts'])")" "(4, 4)"
 t "no email was ever sent" "$(grep -ciE 'KIT (SENT|SEND)|/send' $LOG)" "0"
 t "nothing blocked in Kit" "$(grep -c 'BLOCKED kit' $LOG)" "0"
 echo "$ok passed, $bad failed"; [ $bad = 0 ]

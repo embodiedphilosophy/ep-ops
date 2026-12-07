@@ -10,7 +10,7 @@ import { emailTagFor } from '@/lib/ops/emailtags';
 import { renderBlocks, filterOf, audienceText } from '@/lib/ops/emailrender';
 import { kitHashOf } from '@/lib/ops/emailsync';
 import { kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
-import { launchRows, playbookRows, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES } from '@/lib/ops/launches';
+import { launchRows, playbookRows, activePlaybooks, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES } from '@/lib/ops/launches';
 import { eventLabel } from '@/lib/ops/socialengine';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { listTasks } from '@/lib/ops/taskstore';
@@ -38,7 +38,7 @@ export async function GET(req) {
         .sort((a, b) => (a.first || '9').localeCompare(b.first || '9'));
       const have = new Set(launches.map(l => l.name.toLowerCase()));
       const suggestions = SUGGESTED.filter(s => !have.has(s.name.toLowerCase())).map(s => { const m = s.match && cal.find(e => s.match.test(e.title)); return { name: s.name, kind: s.kind, playbook_id: s.playbook_id, dates: m ? { ...s.dates, event: m.date } : s.dates, event_id: m ? evId(m) : '', note: s.note || '' }; });
-      return NextResponse.json({ ...meta, launches: rows, playbooks: playbooks.map(p => ({ id: p.id, name: p.name, about: p.about, anchors: p.anchors, steps: p.steps.length })), suggestions, kit,
+      return NextResponse.json({ ...meta, launches: rows, playbooks: activePlaybooks(playbooks).map(p => ({ id: p.id, name: p.name, about: p.about, anchors: p.anchors, steps: p.steps.length })), suggestions, kit,
         events: cal.filter(e => e.date >= today && !/cancel/i.test(e.status)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 80).map(e => ({ id: evId(e), title: e.title, date: e.date, program: e.track })) });
     }
     const l = launches.find(x => x.id === id); if (!l) return NextResponse.json({ error: 'No such launch' }, { status: 404 });
