@@ -79,6 +79,10 @@
     {
       "path": "/api/ops/social-publish",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/ops/ledger-sync",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

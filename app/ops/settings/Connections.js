@@ -34,7 +34,7 @@ const when = at => new Date(at).toLocaleString('en-GB', { timeZone: 'UTC', day: 
 function LastRun({ last }) {
   if (!last) return <span className="ops-empty">Not run yet</span>;
   if (last.error) return <span>{when(last.at)}: didn’t finish ({last.error})</span>;
-  return <span>{when(last.at)}: {last.dry ? 'would have done' : 'did'} {last.done} of {last.waiting} waiting{last.failed ? `, ${last.failed} failed` : ''}{last.left ? `, ${last.left} left for next time` : ''}</span>;
+  return <span>{when(last.at)}: {last.note || <>{last.dry ? 'would have done' : 'did'} {last.done} of {last.waiting} waiting{last.failed ? `, ${last.failed} failed` : ''}{last.left ? `, ${last.left} left for next time` : ''}</>}{last.note && last.dry ? ' (dry run)' : ''}</span>;
 }
 
 export default async function Connections() {
