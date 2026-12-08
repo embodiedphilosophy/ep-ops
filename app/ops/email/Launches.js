@@ -25,8 +25,13 @@ export function Launches({ scope, bare }) {
 const linkTo = (scope, id) => scope?.base ? `${scope.base}&id=${id}` : `/ops/programs?view=launches&id=${id}`;
 const mine = (scope, x) => !scope || (x.event_id && scope.eventIds.includes(String(x.event_id).toUpperCase()));
 
+const STEP_NAMES = ['', 'name and playbook', 'key dates', 'audience', 'review'];
+const when = iso => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+// A saved draft belongs on a program's Launch tab when it was saved there or is for one of its sessions
+const mineDraft = (scope, x) => !scope || x.program === scope.base || (x.event_id && scope.eventIds.includes(String(x.event_id).toUpperCase()));
+
 function List({ wizard, setWizard, scope, bare }) {
-  const [d, setD] = useState(null); const [err, setErr] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel);
+  const [d, setD] = useState(null); const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel);
   const load = useCallback(async () => { const res = await fetch(API).catch(() => null), j = await res?.json().catch(() => ({})) || {}; if (!res?.ok) { setErr(j.error || 'Couldn’t read the launches'); return; } setD(j); }, []);
   useEffect(() => { load(); }, [load]);
   // Ads (directors and the Ads role): a small status beside each launch that runs Meta ads
@@ -34,9 +39,17 @@ function List({ wizard, setWizard, scope, bare }) {
   useEffect(() => { if (d?.canAds) fetch('/api/ops/ads').then(r => r.json()).then(j => setAds(Object.fromEntries((j.campaigns || []).filter(c => c.launch_id).map(c => [c.launch_id, c])))).catch(() => {}); }, [d?.canAds]);
   return (
     <Layout embedded={!!scope} bare={bare} title={<><em>Launches</em></>} intro="Everything around one moment, together: its emails, social posts and countdowns, landing page and tasks, counted from key dates. Below: which upcoming events to promote." panel={panel} setPanel={setPanel} d={side}>
-      {err && <p className="hint err" role="alert">{err}</p>}
-      {!d ? <p className="ops-empty">Reading the launches…</p> : wizard ? <Wizard d={d} start={wizard} close={() => setWizard(null)} done={id => { window.location.href = linkTo(scope, id); }} /> : <>
+      {err && <p className="hint err" role="alert">{err}</p>}{msg && !wizard && <p className="hint" role="status">{msg}</p>}
+      {!d ? <p className="ops-empty">Reading the launches…</p> : wizard ? <Wizard key={wizard.draft?.id || 'new'} d={d} scope={scope} start={wizard} close={() => setWizard(null)} done={id => { window.location.href = linkTo(scope, id); }}
+        saved={name => { setWizard(null); setMsg(`Saved “${name}” for later. It’s under “Saved for later” whenever you want to carry on.`); load(); }} /> : <>
         {scope && <About />}
+        {d.canEdit && (d.drafts || []).filter(x => mineDraft(scope, x)).length > 0 && <section className="soc-panel" aria-label="Saved for later">
+          <div className="ph"><h2>Saved for later</h2><span className="sub">Launches someone started and hasn’t finished. Nothing in them has been made yet.</span></div>
+          <ul className="em-list">{d.drafts.filter(x => mineDraft(scope, x)).map(x => <li key={x.id} className="em-row"><div className="b"><b>{x.name}</b><br />
+            <span className="sub">Stopped at step {x.step} of 4 ({STEP_NAMES[x.step] || 'the start'}){x.updated_by ? ` · saved by ${x.updated_by}` : ''}{x.updated_at ? ` on ${when(x.updated_at)}` : ''}</span></div>
+            <span className="soc-act"><button className="soc-btn small primary" onClick={() => { setMsg(''); setWizard({ draft: x }); }}>Continue</button>
+              <button className="soc-btn small" onClick={async () => { if (!confirm(`Discard “${x.name}”? Its answers are thrown away; nothing else is touched.`)) return; try { await post({ action: 'discardDraft', draft_id: x.id }); setMsg(`Discarded “${x.name}”.`); load(); } catch (e) { setErr(e.message); } }}>Discard</button></span></li>)}</ul>
+        </section>}
         <section className="soc-panel" aria-label="Launches">
           <div className="ph"><h2>Launches</h2>{d.canEdit && <button className="soc-btn small primary" onClick={() => setWizard(scope ? (scope.prefill || { event_id: scope.eventIds[0], name: scope.name }) : {})}>New launch</button>}</div>
           {!d.launches.filter(l => mine(scope, l)).length ? <p className="ops-empty">{scope ? 'No launch for this program yet. Press “New launch”: the details are filled in from this program, so you only check them.' : 'No launches yet. Start one from the suggestions below.'}</p> : <ul className="em-list">{d.launches.filter(l => mine(scope, l)).map(l => (
@@ -70,21 +83,31 @@ function About() {
     </section>);
 }
 
-function Wizard({ d, start, close, done }) {
-  const [step, setStep] = useState(1); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: start.name || '', kind: start.kind || '', event_id: start.event_id || '', playbook_id: start.playbook_id || d.playbooks[0]?.id || '', dates: start.dates || {}, landing_url: start.landing_url || '', tag_name: start.tag_name || '', audience: { include: [], exclude: [] }, make_drafts: true, ads: startValue({ test: startingBudget(start.playbook_id || d.playbooks[0]?.id, 'test'), advantage: startingBudget('', 'advantage') }, null) });
+function Wizard({ d, scope, start: given, close, done, saved }) {
+  // Continuing a saved draft: its answers, its review steps and the step it stopped at
+  const draft = given.draft, start = draft ? (draft.data || {}) : given;
+  const [step, setStep] = useState(draft ? Math.min(draft.data?.gen?.steps ? 4 : 3, Math.max(1, draft.step || 1)) : 1); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [draftId, setDraftId] = useState(draft?.id || ''); const [dirty, setDirty] = useState(false);
+  const [f, setF] = useState(() => ({ name: start.name || '', kind: start.kind || '', event_id: start.event_id || '', playbook_id: start.playbook_id || d.playbooks[0]?.id || '', dates: start.dates || {}, landing_url: start.landing_url || '', tag_name: start.tag_name || '', audience: { include: [], exclude: [] }, make_drafts: true, ads: startValue({ test: startingBudget(start.playbook_id || d.playbooks[0]?.id, 'test'), advantage: startingBudget('', 'advantage') }, null), ...(draft ? start : {}), gen: undefined }));
   const [madeId, setMadeId] = useState('');
-  const [gen, setGen] = useState({ steps: [], missing: [] });
+  const [gen, setGen] = useState(draft?.data?.gen?.steps ? draft.data.gen : { steps: [], missing: [] });
   const pb = d.playbooks.find(p => p.id === f.playbook_id);
-  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
-  const pickEvent = id => { const ev = d.events.find(e => e.id === id); setF(x => ({ ...x, event_id: id, name: x.name || ev?.title || '', dates: ev && pb?.anchors.some(a => a[0] === 'event') ? { ...x.dates, event: ev.date } : x.dates })); };
+  const set = (k, v) => { setDirty(true); setF(x => ({ ...x, [k]: v })); };
+  // Save for later: only the answers are kept (Launch Drafts tab), nothing is made in Kit, on the calendar or in Meta
+  const later = async () => {
+    setBusy(true); setErr('');
+    try { const { gen: _g, ...answers } = f; const j = await post({ action: 'saveDraft', draft_id: draftId, program: scope?.base || '', step, data: { ...answers, name: f.name.trim() || 'Untitled launch', gen: step === 4 ? gen : undefined } }); setDraftId(j.id); setDirty(false); saved(f.name.trim() || 'Untitled launch'); }
+    catch (e) { setErr(e.message); setBusy(false); }
+  };
+  const leave = () => { if (dirty && !confirm('Leave without saving? Press “Save for later” to keep what you’ve filled in.')) return; close(); };
+  const pickEvent = id => { const ev = d.events.find(e => e.id === id); setDirty(true); setF(x => ({ ...x, event_id: id, name: x.name || ev?.title || '', dates: ev && pb?.anchors.some(a => a[0] === 'event') ? { ...x.dates, event: ev.date } : x.dates })); };
   const preview = async () => { setErr(''); try { const j = await post({ action: 'preview', playbook_id: f.playbook_id, dates: f.dates }); setGen(j); setStep(4); } catch (e) { setErr(e.message); } };
-  const edit = (i, k, v) => setGen(g => ({ ...g, steps: g.steps.map((s, j) => j === i ? { ...s, [k]: v } : s) }));
+  const edit = (i, k, v) => { setDirty(true); setGen(g => ({ ...g, steps: g.steps.map((s, j) => j === i ? { ...s, [k]: v } : s) })); };
   const create = async () => {
     const n = gen.steps.filter(s => s.type === 'email').length;
     if (!confirm(`Create “${f.name}”?\n\n${n} email${n === 1 ? '' : 's'} will be planned${f.make_drafts ? ` and made as drafts in Kit${f.tag_name ? `, and the tag “${f.tag_name}” made in Kit if it isn’t there` : ''}` : ''}. Nothing is scheduled or sent.`)) return;
     setBusy(true); setErr('');
-    let j; try { const { ads, ...rest } = f; j = await post({ action: 'create', confirm: true, ...rest, steps: gen.steps }); } catch (e) { setErr(e.message); setBusy(false); return; }
+    let j; try { const { ads, ...rest } = f; j = await post({ action: 'create', confirm: true, ...rest, gen: undefined, draft_id: draftId || undefined, steps: gen.steps }); } catch (e) { setErr(e.message); setBusy(false); return; }
     // Meta ads (directors and the Ads role): saying yes makes the draft campaign. The launch is already made; if the draft fails, say so and keep the link.
     if (d.canAds && f.ads.on) {
       try { const res = await fetch('/api/ops/ads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'saveSwitch', launch_id: j.id, on: true, goal: f.ads.goal, structure: f.ads.structure, daily_cents: centsOf(f.ads) }) }); const a = await res.json().catch(() => ({})); if (!res.ok) throw new Error(a.error || 'Couldn’t make the draft'); }
@@ -96,7 +119,7 @@ function Wizard({ d, start, close, done }) {
   const addAud = v => { if (!v) return; const [type, id] = v.split(':'), name = (type === 'tag' ? d.kit.tags : d.kit.segments).find(x => String(x.id) === id)?.name || ''; if (!aud.some(x => x.type === type && String(x.id) === id)) set('audience', { ...f.audience, include: [...aud, { type, id: Number(id), name }] }); };
   return (
     <section className="soc-panel" aria-label="New launch">
-      <div className="ph"><h2>New launch · step {step} of 4</h2><button className="soc-btn small" onClick={close}>Cancel</button></div>
+      <div className="ph"><h2>{draft ? 'Carry on' : 'New launch'} · step {step} of 4</h2><span className="soc-act">{d.canEdit && <button className="soc-btn small" disabled={busy} onClick={later}>Save for later</button>}<button className="soc-btn small" onClick={leave}>Cancel</button></span></div>
       {err && <p className="hint err" role="alert">{err}</p>}
       {step === 1 && <><label className="em-f"><span className="cap">Event on the Master Schedule (optional)</span><select value={f.event_id} onChange={e => pickEvent(e.target.value)}><option value="">No event</option>{d.events.map(e => <option key={e.id} value={e.id}>{e.date} · {e.title} ({e.id})</option>)}</select></label>
         <label className="em-f"><span className="cap">Name</span><input value={f.name} onChange={e => set('name', e.target.value)} /></label>
