@@ -379,3 +379,24 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .rev-act { display: flex; flex-wrap: wrap; gap: 10px }
 @media (max-width: 600px) { .ops-shell .sug-card h3 { font-size: 19px } .ops-shell .sug-act .soc-btn, .ops-shell .rev-act .soc-btn { flex: 1 1 100% } }
 .ops-shell [aria-label="Review"] .lnk { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--ink); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center }
+
+/* Ads, five tabs (Dec 2026): the row of parts inside Next steps, What works and Settings, and the Overview */
+.ops-shell .ads-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px }
+.ops-shell .ads-subnav a { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); text-decoration: none; font-size: 13px }
+.ops-shell .ads-subnav a span { font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .ads-subnav a[aria-current=page] { border-color: var(--ink); box-shadow: var(--shadow) }
+.ops-shell .ads-subnav a[aria-current=page] b { text-decoration: underline; text-underline-offset: 3px }
+.ops-shell .ads-overview { display: flex; flex-direction: column; gap: 16px }
+.ops-shell .ov-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .ov-list li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; line-height: 1.45 }
+.ops-shell .ov-list li .ads-pill { flex: none }
+.ops-shell .ov-list li.more { font-size: 13px }
+.ops-shell .ov-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: none }
+.ops-shell .ov-steps li { background: var(--card); border-radius: var(--r-ctl); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.ops-shell .ov-steps li a { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); text-decoration: none }
+.ops-shell .ov-steps li .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); font-family: var(--mono); font-size: 12px }
+.ops-shell .ov-steps li p { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.45 }
+@media (max-width: 900px) { .ops-shell .ov-steps { grid-template-columns: 1fr 1fr } }
+@media (max-width: 520px) { .ops-shell .ov-steps { grid-template-columns: 1fr } .ops-shell .ads-subnav a { flex: 1 1 calc(50% - 4px); padding: 6px 10px } .ops-shell .ads-subnav a span { display: none } }
+.ops-shell .ads-mode.good { background: #DDE8DF; border-color: #B9CDBE; color: var(--pine) }
+.ops-shell .ads-overview .ov-list a, .ops-shell .ads-overview .sub a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px }

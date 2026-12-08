@@ -20,7 +20,7 @@ const KEYS = /mock-ads-token-for-the-settings-test|mock-ads-token-for-the-safety
   const b = await chromium.launch();
   const as = async (c, vp = { width: 1360, height: 900 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: c, url: U }]); const p = await ctx.newPage(); p.errs = []; p.asked = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('dialog', d => { p.asked.push(d.message()); (p.answer === false ? d.dismiss() : d.accept()); }); return p; };
   const p = await as(DIRECTOR), sec = p.locator('section[aria-label="In your Meta account"]');
-  await p.goto(U + '/ops/ads'); await sec.locator('.acct-table tbody tr').first().waitFor();
+  await p.goto(U + '/ops/ads?view=campaigns'); await sec.locator('.acct-table tbody tr').first().waitFor();
   const tr = id => sec.locator(`tr[data-id="${id}"]`), btn = (id, name) => tr(id).getByRole('button', { name, exact: true });
   const said = async re => { await p.waitForFunction(r => new RegExp(r).test(document.querySelector('section[aria-label="In your Meta account"]').innerText), re.source, { timeout: 8000 }).catch(() => {}); return sec.innerText(); };
   const live = PHASE === 'live', last = () => p.asked[p.asked.length - 1] || '';
@@ -91,7 +91,7 @@ const KEYS = /mock-ads-token-for-the-settings-test|mock-ads-token-for-the-safety
   await p.screenshot({ path: path.join(OUT, 'ads', `ads-manual-${PHASE}.png`), fullPage: true });
 
   console.log('-- who has the buttons');
-  const rbp = await as(cookie('rebecka@example.com')); await rbp.goto(U + '/ops/ads'); await rbp.locator('.acct-table tbody tr').first().waitFor();
+  const rbp = await as(cookie('rebecka@example.com')); await rbp.goto(U + '/ops/ads?view=campaigns'); await rbp.locator('.acct-table tbody tr').first().waitFor();
   ck('Rebecka (Ads role) has the buttons', await rbp.locator('tr[data-id="W_OPEN"] .acct-act button').count() >= 2);
   for (const [who, email] of [['Floss', 'floss@example.com'], ['Irene', 'irene@example.com'], ['a teacher', 'abha@example.com']]) {
     const q = await as(cookie(email)); await q.goto(U + '/ops/ads'); await q.waitForTimeout(400);
@@ -100,7 +100,7 @@ const KEYS = /mock-ads-token-for-the-settings-test|mock-ads-token-for-the-safety
 
   console.log('-- phone width (390px)');
   const m = await as(DIRECTOR, { width: 390, height: 844 });
-  await m.goto(U + '/ops/ads'); await m.waitForSelector('.acct-table tbody tr');
+  await m.goto(U + '/ops/ads?view=campaigns'); await m.waitForSelector('.acct-table tbody tr');
   await m.locator('tr[data-id="W_SETS"]').getByRole('button', { name: 'Set budget' }).click();
   const r = await m.evaluate(() => {
     const s = document.querySelector('section[aria-label="In your Meta account"]');

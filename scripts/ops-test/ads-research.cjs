@@ -33,7 +33,7 @@ const AT = '/ops/ads?view=insights';
   ck('“Your numbers” is there, labelled “Ours, from your Meta results”, and says plainly that there are too few results so none are shown', /Your numbers/.test(t) && /Ours, from your Meta results/.test(t) && /Not enough results in the last 30 days to show our own numbers yet, so none are shown/.test(t) && (await p.locator('#outside .ar-figs li').count()) === 0);
   ck('opening the page posts nothing and throws nothing', p.posts.length === 0 && p.errs.length === 0, p.errs.join(' | '));
   const tabs = await p.locator('nav[aria-label="ads views"] a').allInnerTexts();
-  ck('the Ads tabs are unchanged (the panel is a section of Audience insights)', tabs.join() === 'Campaigns,Suggestions,Experiments,Creative results,Audience library,Safety net,Autonomy,Audience insights,Quiz,What we’ve learned,Customer value');
+  ck('the Ads tabs are unchanged (the panel is a section of Audience insights)', tabs.join() === 'Overview,Campaigns,Next steps,What works,Settings');
 
   if (MODE === 'empty') {
     ck('it says nothing is here yet, and that the first look is on Monday morning', /Nothing here yet\. The first look is made on Monday morning/.test(t));

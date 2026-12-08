@@ -62,7 +62,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.screenshot({ path: path.join(OUT, 'ads/adopt-1360.png'), fullPage: true });
 
   console.log('-- Ads › Campaigns carries the chip');
-  const c1 = await as(DIRECTOR); await c1.goto(U + '/ops/ads'); await c1.waitForSelector('.acct-table');
+  const c1 = await as(DIRECTOR); await c1.goto(U + '/ops/ads?view=campaigns'); await c1.waitForSelector('.acct-table');
   const chips = await c1.locator('a.acct-rules').allInnerTexts();
   ck('every campaign made in Meta has its chip: Under Ops’ rules: On / Recommend only / Not adopted', chips.length === 8 && chips.filter(t => /: On$/.test(t)).length === 4 && chips.filter(t => /Recommend only$/.test(t)).length === 1 && chips.filter(t => /Not adopted$/.test(t)).length === 3, chips.join(' | '));
   ck('the chip links to the section on the Autonomy page', (await c1.locator('a.acct-rules').first().getAttribute('href')) === '/ops/ads?view=autonomy#campaigns-under-ops');
