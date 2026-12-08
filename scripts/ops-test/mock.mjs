@@ -45,6 +45,8 @@ const ev = (date, track, event, o = {}) => {
 };
 const T = (who) => ({ Teachers: who, 'Teacher/Host Emails': who.split(',').map(s => ex(s.trim())).join(', ') });
 const soon = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+// The Saturday w weeks from now (plus extra days: 1 = its Sunday)
+const sat = (w, extra = 0) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7 || 7) + (w - 1) * 7 + extra); return d.toISOString().slice(0, 10); };
 const schedule = [H,
   // two upcoming public events with every fact the program cards need, for the template tests
   ev(soon(2), 'LRL', 'Living Room Lecture: Recognition in practice', { ...T('Jacob Kyle'), Time: '1pm ET', Website: 'TRUE', 'Registration URL': 'https://enroll.embodiedphilosophy.com/lrl-recognition', ID: 'E901' }),
@@ -86,6 +88,11 @@ const schedule = [H,
   ev(soon(5), 'EVENT', 'Open Session 3 — Tasting the Real', { ...T('Floss Harry'), Time: '6pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/82345678901' }),
   ev(soon(6), 'EVENT', 'Practicum: sitting with doubt', { ...T('Floss Harry'), Time: '1pm ET', Website: 'TRUE' }),
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
+  // Sahṛdaya Upāya weekend workshops (Programs › Sahṛdaya Upāya outline): a Saturday Open Session and a Sunday Practicum series, three weekends
+  ...[1, 5, 9].flatMap((w, k) => [
+    ev(sat(w), 'SSWW', `Open Session ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'ss-open-sessions', Website: 'TRUE' }),
+    ev(sat(w, 1), 'SSWW', `Practicum ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'su-practicum', 'Zoom Link': 'https://us02web.zoom.us/j/80000000001' }),
+  ]),
 ];
 const templates = [
   ['track', 'task', 'assign_to', 'offset_days', 'details'],
