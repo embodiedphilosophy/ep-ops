@@ -349,6 +349,7 @@ const kitSent = [{ id: 31, subject: '[E002] Promo #3', published_at: daysAgo(2),
 // Real sales for the ads rules (GET /__sales?reset=1 | ?add=kit|circle&utm=tag&count=3&cents=10000&day=2026-11-20 | ?untagged=1): extra purchases tagged for a test campaign, each with a MARKER
 // buyer address that must never leave; untagged=1 strips the campaign tag from the built-in purchases (tagging "not working").
 const extraSales = { kit: [], circle: [], untagged: false };
+const extraLeads = { rows: [], fail: false };
 const siteTags = { rows: [], fail: false };
 const salesOf = (list, extra) => [...list.map(p => (extraSales.untagged ? { ...p, utm_campaign: '' } : p)), ...extra];
 // The customer ledger (Ads › Customer value; lib/ops/adscustomers.js). A designed set of buyers, set by POST /__ledger { kit: [spec], circle: [spec], pageSize, delayMs, circleMissing } (GET /__ledger?reset=1 clears it,
@@ -468,6 +469,15 @@ http.createServer(async (req, res) => {
     // Sheet-read counter for the tests (EP Ops 2 step 9): GET /__reads lists every sheet read since the last GET /__reads?reset=1
     if (p === '/__setrows' && req.method === 'POST') { const b = await body(req); tabs[b.tab] = b.rows; delete grid[b.tab]; delete cgrid[b.tab]; return send(res, 200, { rows: b.rows.length }); }   // tests: replace a whole tab (the Agent Log rows, dated relative to today)
     if (p === '/__tab') { const n = url.searchParams.get('name'); if (url.searchParams.get('gone') === '1' && tabs[n]) { hiddenTabs[n] = tabs[n]; delete tabs[n]; } if (url.searchParams.get('gone') === '0' && hiddenTabs[n]) { tabs[n] = hiddenTabs[n]; delete hiddenTabs[n]; } return send(res, 200, { hidden: Object.keys(hiddenTabs) }); }
+    // Real leads for the ads rules (lib/ops/adsrealleads.js reads REPORT_TEST_LEADS_URL = this mock's /__leads/rows, test only): finished-quiz totals per day and campaign tag.
+    // GET /__leads?reset=1 | ?add=1&utm=tag&count=3&day=2026-11-20 | ?fail=1 (the rows address answers 503, the quiz "unreadable") | ?fail=0. Counts only, as the real view gives.
+    if (p === '/__leads') {
+      if (url.searchParams.get('reset')) { extraLeads.rows = []; extraLeads.fail = false; }
+      if (url.searchParams.has('fail')) extraLeads.fail = url.searchParams.get('fail') === '1';
+      if (url.searchParams.get('add')) extraLeads.rows.push({ day: url.searchParams.get('day') || daysAgo(1).slice(0, 10), utm_campaign: String(url.searchParams.get('utm') || '').toLowerCase(), count: Number(url.searchParams.get('count')) || 1 });
+      return send(res, 200, { rows: extraLeads.rows.length, fail: extraLeads.fail });
+    }
+    if (p === '/__leads/rows') return extraLeads.fail ? send(res, 503, { error: 'mock: the quiz is unreadable' }) : send(res, 200, { rows: extraLeads.rows });
     // The website's matched Kit sales (lib/ops/sitepurchasetags.js → SITE_URL/api/ads/purchase-tags, x-ep-key = ADS_TAGS_KEY). GET /__sitetags?reset=1 | ?add=1&utm=&product=&count=&cents=&day= | ?fail=1|0
     if (p === '/__sitetags') {
       if (url.searchParams.get('reset')) { siteTags.rows = []; siteTags.fail = false; }
