@@ -349,6 +349,7 @@ const kitSent = [{ id: 31, subject: '[E002] Promo #3', published_at: daysAgo(2),
 // Real sales for the ads rules (GET /__sales?reset=1 | ?add=kit|circle&utm=tag&count=3&cents=10000&day=2026-11-20 | ?untagged=1): extra purchases tagged for a test campaign, each with a MARKER
 // buyer address that must never leave; untagged=1 strips the campaign tag from the built-in purchases (tagging "not working").
 const extraSales = { kit: [], circle: [], untagged: false };
+const siteTags = { rows: [], fail: false };
 const salesOf = (list, extra) => [...list.map(p => (extraSales.untagged ? { ...p, utm_campaign: '' } : p)), ...extra];
 // The customer ledger (Ads › Customer value; lib/ops/adscustomers.js). A designed set of buyers, set by POST /__ledger { kit: [spec], circle: [spec], pageSize, delayMs, circleMissing } (GET /__ledger?reset=1 clears it,
 // ?stats=1 says how many requests each source has had). spec = { who, ago (days before today, New York), cents, product, utm, src, med, status ('paid' | 'refunded' | 'failed'), currency, id, noEmail }.
@@ -467,6 +468,19 @@ http.createServer(async (req, res) => {
     // Sheet-read counter for the tests (EP Ops 2 step 9): GET /__reads lists every sheet read since the last GET /__reads?reset=1
     if (p === '/__setrows' && req.method === 'POST') { const b = await body(req); tabs[b.tab] = b.rows; delete grid[b.tab]; delete cgrid[b.tab]; return send(res, 200, { rows: b.rows.length }); }   // tests: replace a whole tab (the Agent Log rows, dated relative to today)
     if (p === '/__tab') { const n = url.searchParams.get('name'); if (url.searchParams.get('gone') === '1' && tabs[n]) { hiddenTabs[n] = tabs[n]; delete tabs[n]; } if (url.searchParams.get('gone') === '0' && hiddenTabs[n]) { tabs[n] = hiddenTabs[n]; delete hiddenTabs[n]; } return send(res, 200, { hidden: Object.keys(hiddenTabs) }); }
+    // The website's matched Kit sales (lib/ops/sitepurchasetags.js → SITE_URL/api/ads/purchase-tags, x-ep-key = ADS_TAGS_KEY). GET /__sitetags?reset=1 | ?add=1&utm=&product=&count=&cents=&day= | ?fail=1|0
+    if (p === '/__sitetags') {
+      if (url.searchParams.get('reset')) { siteTags.rows = []; siteTags.fail = false; }
+      if (url.searchParams.has('fail')) siteTags.fail = url.searchParams.get('fail') === '1';
+      if (url.searchParams.get('add')) siteTags.rows.push({ day: url.searchParams.get('day') || daysAgo(1).slice(0, 10), product: url.searchParams.get('product') || 'Meditation Pass', utm_campaign: url.searchParams.get('utm') || '', count: Number(url.searchParams.get('count')) || 1, cents: Number(url.searchParams.get('cents')) || 1000 });
+      return send(res, 200, { rows: siteTags.rows.length, fail: siteTags.fail });
+    }
+    if (p === '/site/api/ads/purchase-tags') {
+      if (req.headers['x-ep-key'] !== 'mock-ads-tags-key') return send(res, 404, 'Not found');
+      if (siteTags.fail) return send(res, 503, { ok: false });
+      const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+      return send(res, 200, { ok: true, rows: siteTags.rows.filter(r => r.day >= from && r.day <= to) });
+    }
     if (p === '/__sales') {
       if (url.searchParams.get('reset')) { extraSales.kit = []; extraSales.circle = []; extraSales.untagged = false; }
       if (url.searchParams.get('untagged')) extraSales.untagged = url.searchParams.get('untagged') === '1';
