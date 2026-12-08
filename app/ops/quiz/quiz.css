@@ -1,0 +1,32 @@
+/* Quiz: the Practice Report quiz's dashboard (app/ops/quiz/page.js) */
+.ops-shell .qa-bar { margin: 0 0 14px }
+.ops-shell .qa-clear { border-color: var(--accent) }
+.ops-shell .qa-note { margin: 0 0 12px; padding: 12px 16px; background: var(--sand); border-radius: var(--r-panel); line-height: 1.5 }
+.ops-shell .qa-lede { margin: 0 0 12px; color: var(--soft); font-size: 14px; line-height: 1.5; max-width: 760px }
+.ops-shell .qa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 24px }
+.ops-shell .qa-kpis > div { background: var(--card); border-radius: var(--r-panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px }
+.ops-shell .qa-kpis span { font-size: 12px; color: var(--soft); text-transform: uppercase; letter-spacing: .06em }
+.ops-shell .qa-kpis b { font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums }
+.ops-shell .qa-kpis small { font-size: 12.5px; color: var(--soft) }
+.ops-shell .qa-scroll { overflow-x: auto; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow); margin: 0 0 24px }
+.ops-shell .qa-table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px }
+.ops-shell .qa-table th, .ops-shell .qa-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-in); text-align: left; vertical-align: middle; white-space: nowrap }
+.ops-shell .qa-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); font-weight: 600; background: var(--ground) }
+.ops-shell .qa-table .n { text-align: right; font-variant-numeric: tabular-nums }
+.ops-shell .qa-table a { color: var(--ink); display: inline-block; min-height: 24px }
+.ops-shell .qa-wrap { white-space: normal; min-width: 240px }
+.ops-shell .qa-hot td { background: #f7e6dc }
+.ops-shell .qa-flag { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--accent) }
+.ops-shell .qa-meter { position: relative; display: inline-block; vertical-align: middle; width: 140px; height: 8px; background: var(--sand); border-radius: 4px; overflow: hidden }
+.ops-shell .qa-meter i { position: absolute; inset: 0 auto 0 0; background: var(--pine) }
+.ops-shell .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 0 0 24px }
+.ops-shell .qa-card { background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 14px 16px }
+.ops-shell .qa-card h3 { margin: 0 0 10px; font-size: 14px }
+.ops-shell .qa-card h3 span { font-weight: 400; color: var(--soft) }
+.ops-shell .qa-li { display: grid; grid-template-columns: 1fr 90px 64px; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0 }
+.ops-shell .qa-li .qa-meter { width: 100% }
+.ops-shell .qa-li3 { grid-template-columns: 1fr 80px 90px }
+.ops-shell .qa-li a { color: var(--ink); min-height: 32px; display: inline-flex; align-items: center }
+.ops-shell .qa-n { text-align: right; font-variant-numeric: tabular-nums }
+.ops-shell .qa-n small { display: block; font-size: 11px; color: var(--soft) }
+@media (max-width: 700px) { .ops-shell .qa-grid { grid-template-columns: 1fr } .ops-shell .qa-li { grid-template-columns: 1fr 70px 56px } }

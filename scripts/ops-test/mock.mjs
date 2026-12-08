@@ -449,10 +449,20 @@ const stripeSubs = () => {
   ];
 };
 const resendSent = [];
+let quizMode = 'ok';
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const p = url.pathname;
   try {
+    // The quiz site (Quiz place, lib/ops/quizadmin.js): GET /quiz/api/admin/insights answers quiz-fixture.json when x-ep-key is the throwaway test key, else 404 (as the real site does).
+    // /__quiz?mode=down makes it answer 500; mode=ok puts it back. Read only; nothing about a person is in the fixture.
+    if (p === '/__quiz') { quizMode = url.searchParams.get('mode') || 'ok'; return send(res, 200, { mode: quizMode }); }
+    if (p === '/quiz/api/admin/insights') {
+      if (req.headers['x-ep-key'] !== 'mock-quiz-key-not-real') { res.writeHead(404); return res.end('Not found'); }
+      if (quizMode === 'down') return send(res, 500, { error: 'down' });
+      const fx = JSON.parse(fs.readFileSync(new URL('./quiz-fixture.json', import.meta.url), 'utf8'));
+      return send(res, 200, { ...fx, filter: Object.fromEntries(url.searchParams) });
+    }
     if (p === '/token' && req.method === 'POST') return send(res, 200, { access_token: 'mock', expires_in: 3600 });
     // Sheet-read counter for the tests (EP Ops 2 step 9): GET /__reads lists every sheet read since the last GET /__reads?reset=1
     if (p === '/__setrows' && req.method === 'POST') { const b = await body(req); tabs[b.tab] = b.rows; delete grid[b.tab]; delete cgrid[b.tab]; return send(res, 200, { rows: b.rows.length }); }   // tests: replace a whole tab (the Agent Log rows, dated relative to today)

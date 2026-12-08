@@ -71,7 +71,7 @@ async function oracleRows(metaId) {
   const rb = cookie('rebecka@example.com');
   ck('Rebecka still cannot open Business, Finance or Payroll', (await call('GET', '/ops/business', rb)).status !== 200 && (await call('GET', '/ops/business?view=finance', rb)).status !== 200);
   const tabs = (await call('GET', '/ops/ads', DIR)).text;
-  ck('the tabs are Campaigns, Creative results, Audience library, Safety net, Audience insights, in that order', ['Campaigns', 'Creative results', 'Audience library', 'Safety net', 'Audience insights', 'Quiz'].map(n => tabs.indexOf(`>${n}</a>`)).every((p, i, a) => p > 0 && (!i || p > a[i - 1])));
+  ck('the tabs are Campaigns, Creative results, Audience library, Safety net, Audience insights, in that order', ['Campaigns', 'Creative results', 'Audience library', 'Safety net', 'Audience insights'].map(n => tabs.indexOf(`>${n}</a>`)).every((p, i, a) => p > 0 && (!i || p > a[i - 1])));
 
   console.log('-- nothing yet: no tables');
   let v = await view();
