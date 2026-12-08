@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-08T00:00:00.000Z",
+  "filter": { "days": 30 },
+  "funnel": [
+    { "step": "landing", "label": "Landing", "sessions": 438, "pctOfStart": 1, "dropFromPrev": 0, "stoppedHere": 40, "medianSec": 9, "backs": 0 },
+    { "step": "q0", "label": "Q1 · Where is your practice right now?", "sessions": 300, "pctOfStart": 0.685, "dropFromPrev": 0.315, "stoppedHere": 12, "medianSec": 8, "backs": 4 },
+    { "step": "q1", "label": "Q2 · What draws you to practice?", "sessions": 280, "pctOfStart": 0.639, "dropFromPrev": 0.067, "stoppedHere": 5, "medianSec": 19, "backs": 20 },
+    { "step": "inter2", "label": "Interstitial · rasa", "sessions": 240, "pctOfStart": 0.548, "dropFromPrev": 0.07, "stoppedHere": 9, "medianSec": 14, "backs": 5 },
+    { "step": "email", "label": "Email (report is ready)", "sessions": 220, "pctOfStart": 0.502, "dropFromPrev": 0.083, "stoppedHere": 13, "medianSec": 20, "backs": 8 },
+    { "step": "offers", "label": "Offers (before the report)", "sessions": 190, "pctOfStart": 0.434, "dropFromPrev": 0.136, "stoppedHere": 6, "medianSec": 12, "backs": 0 },
+    { "step": "report", "label": "Report", "sessions": 170, "pctOfStart": 0.388, "dropFromPrev": 0.105, "stoppedHere": 0, "medianSec": 252, "backs": 0 },
+    { "step": "pay", "label": "Membership offer", "sessions": 31, "pctOfStart": 0.071, "dropFromPrev": 0.818, "stoppedHere": 0, "medianSec": 10, "backs": 4 }
+  ],
+  "sources": [
+    { "source": "kit", "campaign": "dec07-after-cyber", "content": "", "sessions": 176, "started": 115, "leads": 64, "checkouts": 1 },
+    { "source": "meta", "campaign": "practice-quiz", "content": "ad3-stalling", "sessions": 9, "started": 0, "leads": 0, "checkouts": 0 }
+  ],
+  "devices": [ { "device": "mobile", "sessions": 248, "started": 140, "leads": 70 }, { "device": "desktop", "sessions": 193, "started": 120, "leads": 73 } ],
+  "completion": [ { "qid": "stage", "text": "Where is your practice right now?", "rows": [ { "value": "I practice on and off", "answered": 66, "leads": 47 }, { "value": "I’ve practiced daily for years", "answered": 28, "leads": 11 } ] } ],
+  "audience": {
+    "total": 145, "aboutAnswered": 138,
+    "roles": [ { "key": "teacher", "count": 52, "label": "Yoga teacher" }, { "key": "seeker", "count": 80, "label": "Spiritual seeker" } ],
+    "heard": [ { "key": "ig", "count": 39, "label": "Instagram or Facebook" } ],
+    "stage": [ { "key": "intermittent", "count": 49, "label": "I practice on and off" } ],
+    "fam": [ { "key": "new", "count": 64, "label": "New to it" } ],
+    "draw": [], "practices": [], "edge": [], "rasa": [], "archetype": [ { "key": "karuna", "count": 48, "label": "The Restless Mind" } ], "archetype2": [], "address": [], "door": [], "country": [ { "key": "US", "count": 61, "label": "US" } ],
+    "sankalpa": [ { "key": "40", "count": 88, "label": "40 days" } ]
+  },
+  "rolesByFam": [ { "role": "Yoga teacher", "fam": "new", "count": 17 }, { "role": "Yoga teacher", "fam": "teacher", "count": 3 } ],
+  "offer": [ { "name": "Checkout Started", "plan": "reset", "where": "offers", "sessions": 4 }, { "name": "Offers Skipped", "plan": "", "where": "", "sessions": 120 }, { "name": "Pay Viewed", "plan": "", "where": "mid", "sessions": 12 } ],
+  "offerSeen": 196, "checkouts": 5, "leads": 145,
+  "consent": { "practice": 134, "zine": 89 }
+}

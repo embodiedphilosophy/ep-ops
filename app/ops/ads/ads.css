@@ -310,45 +310,7 @@
 .ops-shell .ads-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 13px }
 .ops-shell .ads-modal input { min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 0 10px; font: inherit; background: #FBF9F4 }
 
-/* Ads › Quiz: who takes the Practice Report quiz (counts only) */
-.ops-shell .qz-chips { display: flex; flex-wrap: wrap; gap: 6px }
-.ops-shell .qz-chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--ink); font-size: 13px; text-decoration: none }
-.ops-shell .qz-chips a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600 }
-.ops-shell .qz-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px }
-.ops-shell .qz-cards li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
-.ops-shell .qz-cards .l { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .qz-cards .v { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.1; font-variant-numeric: lining-nums; overflow-wrap: anywhere }
-.ops-shell .qz-cards .d { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .qz-says { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px }
-.ops-shell .qz h3 { font-family: var(--serif); font-weight: 600; font-size: 18px; margin: 8px 0 0 }
-.ops-shell .qz-rows { display: flex; flex-direction: column; gap: 4px }
-.ops-shell .qz-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(80px, 1.2fr) auto; gap: 4px 12px; align-items: center; min-height: 36px; font-size: 13px }
-.ops-shell .qz-row .n { overflow-wrap: anywhere }
-.ops-shell .qz-row .v { font-variant-numeric: lining-nums tabular-nums; text-align: right }
-.ops-shell .qz-row .sub { grid-column: 1 / -1; margin-top: -4px }
-.ops-shell .qz-q { border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--panel) }
-.ops-shell .qz-q > summary { cursor: pointer; min-height: 44px; padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px }
-.ops-shell .qz-q > summary .t { font-family: var(--serif); font-weight: 600; font-size: 17px }
-.ops-shell .qz-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px }
-.ops-shell .qz-cross-d > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 13px; color: var(--pine) }
-.ops-shell .qz-cross th[scope=row] { font-weight: 500; white-space: nowrap }
-.ops-shell .qz-cross th[scope=col] { min-width: 96px }
-.ops-shell .qz-cross td.num { white-space: nowrap }
-.ops-shell .qz-cross td.qz-hid { color: var(--ink-soft); font-size: 12px; font-style: italic }
-.ops-shell .qz-narrow { min-width: 280px }
-.ops-shell .qz-chart { width: 100%; max-width: 760px; height: auto; display: block }
-.ops-shell .qz-chart .axis { stroke: var(--line); stroke-width: 1 }
-.ops-shell .qz-chart .bar { fill: var(--pine) }
-.ops-shell .qz-chart .bar.now { fill: var(--pine); opacity: .45 }
-.ops-shell .qz-chart text { fill: var(--ink); font-size: 10px }
-.ops-shell .qz-chart .lab { fill: var(--ink-soft); font-size: 9px }
-.ops-shell .qz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px }
-.ops-shell .qz-tally { min-width: 0 }
-.ops-shell .qz-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px }
-.ops-shell .qz-pairs li { display: flex; justify-content: space-between; gap: 12px; min-height: 36px; align-items: center; border-bottom: 1px solid var(--line-in) }
-.ops-shell .qz-more, .ops-shell .ai-more { margin: 0 }
 .ops-shell .ai-more a { display: inline-flex; align-items: center; min-height: 44px }
-@media (max-width: 800px) { .ops-shell .qz-row { grid-template-columns: minmax(0, 1fr) auto; } .ops-shell .qz-row .ads-bar { grid-column: 1 / -1; order: 3 } .ops-shell .qz-row .sub { order: 4 } }
 /* Customer value (Ads › Customer value): groups as cards, so nothing needs a wide table on a phone */
 .ops-shell .cv-caveats { margin: 0; padding: 10px 14px 10px 30px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); background: var(--card); border-radius: var(--r-ctl) }
 .ops-shell .cv-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 }
