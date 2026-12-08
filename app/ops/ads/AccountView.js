@@ -19,7 +19,8 @@ const at = iso => new Date(iso).toLocaleString('en-US', { timeZone: 'America/New
 export default function AccountView() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [f, setF] = useState('all'), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [wait, setWait] = useState(0), [limit, setLimit] = useState(PAGE), [typing, setTyping] = useState(''), [amount, setAmount] = useState(''), [working, setWorking] = useState(false);
   const timer = useRef(null);
-  const load = () => fetch('/api/ops/ads-account').then(r => r.json().then(j => r.ok ? setD(j) : setErr(j.error || 'Couldn’t read your Meta account just now.'))).catch(() => setErr('Couldn’t read your Meta account just now.'));
+  const [all, setAll] = useState(false);
+  const load = (everything = all) => fetch(`/api/ops/ads-account${everything ? '?all=1' : ''}`).then(r => r.json().then(j => r.ok ? setD(j) : setErr(j.error || 'Couldn’t read your Meta account just now.'))).catch(() => setErr('Couldn’t read your Meta account just now.'));
   useEffect(() => { load(); return () => clearInterval(timer.current); }, []);
   // One press on a campaign not made in Ops: say what will happen, ask, then do it (the server looks at Meta again first, and only records unless live changes are on)
   const press = async (r, what, cents) => {
@@ -46,7 +47,7 @@ export default function AccountView() {
   const refresh = async () => {
     setBusy(true); setMsg(''); setErr('');
     try {
-      const res = await fetch('/api/ops/ads-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'refresh' }) }), j = await res.json().catch(() => ({}));
+      const res = await fetch('/api/ops/ads-account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'refresh', all }) }), j = await res.json().catch(() => ({}));
       if (!res.ok) setErr(j.error || 'Couldn’t read your Meta account just now.');
       else { setD(j); if (j.status.refresh_wait) { cool(j.status.refresh_wait); setMsg(`That was only just refreshed. You can ask Meta again in ${j.status.refresh_wait} seconds.`); } else { cool(60); setMsg('Asked Meta again.'); } }
     } catch { setErr('Couldn’t read your Meta account just now.'); }
@@ -55,7 +56,7 @@ export default function AccountView() {
   const s = d?.status, rows = d?.rows || [], shown = rows.filter((FILTERS.find(x => x[0] === f) || FILTERS[0])[2]), tot = sumRows(shown);
   const head = (
     <div className="ph"><div><h2>In your Meta account</h2><p className="sub">Every campaign in your real ad account, however it was made. For the ones not made in Ops there are buttons to pause, resume or change the daily budget: each one asks you first, and nothing else about a campaign is touched.</p></div>
-      <div className="acct-tools">{s && s.state !== 'not_connected' && <span className="sub" role="status">{s.stale ? 'Last seen' : 'As of'} {asOf(s.as_of, s.tz)}{s.cached ? ' (kept from a moment ago)' : ''}</span>}
+      <div className="acct-tools">{s && s.state !== 'not_connected' && <span className="sub" role="status">{s.stale ? 'Last seen' : 'As of'} {asOf(s.as_of, s.tz)}{s.cached ? ' (saved copy; Refresh asks Meta now)' : ''}</span>}
         <button type="button" className="soc-btn small" onClick={refresh} disabled={busy || wait > 0 || !d || s?.state === 'not_connected'} aria-label="Refresh from Meta">{busy ? 'Refreshing…' : wait > 0 ? `Refresh (${wait}s)` : 'Refresh'}</button></div></div>);
   let body;
   if (err && !d) body = <p className="hint err" role="alert">{err}</p>;
@@ -111,6 +112,9 @@ export default function AccountView() {
         <p className="acct-more">Showing {limit} of {shown.length}.{' '}
           <button type="button" className="soc-btn small" onClick={() => setLimit(l => l + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>{' '}
           <button type="button" className="soc-btn small" onClick={() => setLimit(shown.length)}>Show all</button></p>)}
+      {d?.older_count > 0 && (
+        <p className="acct-more">{all ? `Including ${d.older_count} older campaigns (nothing running or spent for over a year).` : `${d.older_count} older campaigns are left out: nothing running or spent for over a year.`}{' '}
+          <button type="button" className="soc-btn small" onClick={() => { const v = !all; setAll(v); setLimit(PAGE); load(v); }}>{all ? 'Hide them' : 'Show them'}</button></p>)}
       <p className="sub">Return and results are as Meta counts them. Real Circle and Kit sales come in a later update. “Last 7 days” and “Last 30 days” are whole days, not counting today. A return needs at least $5 spent to show.</p>
       <p className="sub">“Made in Ops” means the campaign was built here from a launch: it is paused, started and changed from its own page. “Not made in Ops” means it was made in Meta Ads Manager or by Make’s Ad Agent. For those, the buttons only pause, resume or change the daily budget when you press them, after asking you; Ops never changes them by itself, and never touches their words, audiences or pictures.</p>
       {d.can_act && !d.live && <p className="ads-mode warn" role="status"><b>Live changes are off.</b> The buttons ask and record what you pressed, but Meta is not changed.</p>}

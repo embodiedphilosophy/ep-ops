@@ -146,6 +146,22 @@ V.forgetAccountCache(); await world('empty');
 v = await view({ who: 'jacob' });
 ck('an account with no campaigns: ok, no rows, totals of nothing', v.status.state === 'ok' && v.rows.length === 0 && v.totals.campaigns === 0 && v.totals.d30.spend_cents === 0);
 
+console.log('-- the saved look: the hourly safety net saves one, the page opens from it without asking Meta, the old campaigns are left out unless asked for');
+{ V.forgetAccountCache(); await world('account'); await new Promise(r => setTimeout(r, 5));
+  const W = await import('../../lib/ops/adswatch.js'), now = new Date();
+  const col = await W.collect(now, { offline: true });
+  await V.saveFromWatch(col, now);
+  const saved = await V.savedLook({ now });
+  ck('after the safety net\'s read, a look is saved in the database with campaigns, ad sets and 31 days of results', saved && saved.campaigns.data.length === 11 && saved.adsetsOk && saved.insightsOk, JSON.stringify(saved && { c: saved.campaigns.data.length, a: saved.adsetsOk, i: saved.insightsOk }));
+  V.forgetAccountCache(); await V.saveFromWatch(col, now); await rs();
+  const before = await count(), w = await view({ who: 'jacob' });
+  ck('a fresh copy of Ops (nothing in memory) opens the list from the saved look: Meta is asked nothing, marked as a saved copy', (await count()) === before && w.status.cached === true && w.rows.length === 11, `${(await count()) - before} calls, cached ${w.status.cached}, ${w.rows.length} rows`);
+  const old = w.older_count, all = await V.accountView({ who: 'jacob', all: false });
+  ck('old campaigns are counted and can be asked for (all: true lists every one)', typeof old === 'number' && all.rows.length + all.older_count === (await V.accountView({ who: 'jacob', all: true })).rows.length);
+  const tooOld = await V.savedLook({ now: new Date(now.getTime() + 76 * 60e3) });
+  ck('a saved look over 75 minutes old is not used', tooOld === null);
+  V.forgetAccountCache();
+}
 console.log('-- Meta only ever read, and no secret anywhere');
 await rs();
 const total = { requests: allReq };
