@@ -82,7 +82,7 @@ ck('a tag with spaces or odd marks is refused', /letters, numbers/.test(bt));
 await AD.saveTag({ id: 'OC_SALES', tag: ' Cyber-Week-Test ', who: 'Jake', log: lg }); await AD.saveTag({ id: 'OC_SHARED', tag: 'shared-test', who: 'Jake', log: lg }); await AD.saveTag({ id: 'OC_LIFE', tag: 'life-test', who: 'Jake', log: lg });
 ck('tags are saved lower case, and logged', (await ST.readAdoption()).campaigns.OC_SALES.tag === 'cyber-week-test' && logged.some(l => /Campaign tag/.test(l)));
 const dupe = await AD.saveTag({ id: 'OC_LEADS', tag: 'life-test', who: 'Jake', log: lg });
-ck('a tag another campaign already uses is accepted but flagged as shared', dupe.shared === true); await AD.saveTag({ id: 'OC_LEADS', tag: '', who: 'Jake', log: lg });
+ck('a tag another campaign already uses is accepted but flagged as shared', dupe.shared === true); await AD.saveTag({ id: 'OC_LEADS', tag: '', who: 'Jake', log: lg }); await AD.saveTag({ id: 'OC_LEADS', tag: 'leads-test', who: 'Jake', log: lg });   // real leads (the quiz) back its cost per lead: a raise needs them
 await AD.saveRule({ id: 'OC_SALES', values: { off_min_spend: 40 }, who: 'Jake', log: lg });
 let br = ''; try { await AD.saveRule({ id: 'OC_SALES', values: { off_threshold: 2, raise_threshold: 1.5 }, who: 'Jake', log: lg }); } catch (e) { br = e.message; }
 ck('a turn-off line above the raise line is refused; an unchanged number changes nothing', /can’t be higher/.test(br) && (await ST.readAdoption()).campaigns.OC_SALES.rule.off_threshold === 1.2);
@@ -113,6 +113,7 @@ ck('and the campaign says so, keeping what it knew', (await ST.readAdoptState())
 await j('/__mode?failInsights=0'); await SY.runResultsSync({ now: NOW });
 // real sales: Kit agrees with Meta's revenue for the tagged campaigns every day (a campaign tag is what matches them)
 for (let d = 1; d <= 12; d++) for (const [tag, cents] of [['cyber-week-test', 9020], ['shared-test', 6000], ['life-test', 10000]]) await sales(tag, cents, SY.addDays(T, -d));
+await fetch(`${SHEETS}/__leads?reset=1`); for (let d = 1; d <= 12; d++) await fetch(`${SHEETS}/__leads?add=1&utm=leads-test&count=1000&day=${SY.addDays(T, -d)}`);   // more quiz leads than Meta reports: they back Meta's number (real leads never lower a cost)
 await SY.runResultsSync({ now: NOW });
 st = await ST.readAdoptState();
 ck('the page’s real-sales reading: tagged campaigns match, the untagged one is “Meta’s number only”', st.campaigns.OC_SALES.real7?.attributable === true && st.campaigns.OC_UNTAGGED.real7?.attributable === false && /no campaign tag/.test(st.campaigns.OC_UNTAGGED.real7.why) && st.campaigns.OC_SALES.real7.real_roas != null);

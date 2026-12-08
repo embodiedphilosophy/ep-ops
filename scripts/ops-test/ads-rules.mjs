@@ -30,15 +30,17 @@ const cron = on => { process.env.OPS_LIVE = on ? '1' : '0'; };
 const T = SY.nyDate(), at = k => new Date(`${SY.addDays(T, k)}T13:00:00Z`);   // 13:00 UTC, k days from today
 const answers = [];
 // Real sales (Kit mock): every test campaign carries its own campaign tag, and after each sync the mock Kit is given purchases that AGREE with what Meta reported for each day,
-// so the rules in this file behave as before (a raise needs real sales to back Meta's number; ads-realsales.mjs tests the cases where they don't).
+// so the rules in this file behave as before (a raise needs real sales to back Meta's number; ads-realsales.mjs tests the cases where they don't). Lead campaigns get agreeing quiz leads the same way.
 const tagOf = c => c.utm?.utm_campaign || '';
 async function realAgrees() {
-  await fetch('http://localhost:4555/__sales?reset=1');
+  await fetch('http://localhost:4555/__sales?reset=1'); await fetch('http://localhost:4555/__leads?reset=1');
   if (!(await S.adsTablesExist())) return;
   for (const c of await S.listRows('campaigns')) {
     if (!tagOf(c)) continue;
     const by = {}; for (const r of await S.listResults(c.id, '2000-01-01')) if (!r.ad_id) by[r.date] = (by[r.date] || 0) + r.revenue_cents;
     for (const [day, cents] of Object.entries(by)) if (cents > 0) await fetch(`http://localhost:4555/__sales?add=kit&utm=${encodeURIComponent(tagOf(c))}&count=1&cents=${cents}&day=${day}`);
+    // real leads (the quiz, through the mock's /__leads) agree with Meta's leads for a cost-per-lead campaign, so it raises as before (ads-realleads.mjs tests when they don't)
+    if (c.goal === 'Lead') { const ld = {}; for (const r of await S.listResults(c.id, '2000-01-01')) if (!r.ad_id) ld[r.date] = (ld[r.date] || 0) + r.leads; for (const [day, k] of Object.entries(ld)) if (k > 0) await fetch(`http://localhost:4555/__leads?add=1&utm=${encodeURIComponent(tagOf(c))}&count=${k}&day=${day}`); }
   }
 }
 const sync = async (...a) => { const r = await SY.runResultsSync(...a); await realAgrees(); return r; };

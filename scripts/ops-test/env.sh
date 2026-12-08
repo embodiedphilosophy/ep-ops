@@ -56,6 +56,9 @@ if [ "$MOCK_NOKEY" = 1 ]; then unset ANTHROPIC_API_KEY; fi   # ads-drafts.sh: a 
 # otherwise the link is not connected. Inert unless set; not set in production.
 unset REPORT_DATABASE_URL REPORT_TEST_DB REPORT_TEST_SET
 if [ "$MOCK_REPORT" = 1 ]; then export REPORT_TEST_DB=pglite; fi
+# Real leads (lib/ops/adsrealleads.js): the quiz's finished-quiz totals come from the mock's /__leads/rows (set with /__leads), so a test can choose them.
+# ads-realleads.mjs unsets it to read the synthetic quiz instead. Inert unless set; not set in production.
+export REPORT_TEST_LEADS_URL=$M/__leads/rows
 # Alerts (Ads safety net): text and WhatsApp go through Twilio. Never inherit real settings; TWILIO_BASE points at the Twilio mock (:4557) so even a stray call cannot reach Twilio.
 # MOCK_TWILIO=sms | both | template (alert flows only) gives the app throwaway settings so the alert channels have something to send through (at the mock only).
 unset TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_SMS_FROM TWILIO_WHATSAPP_FROM TWILIO_WHATSAPP_TEMPLATE_SID
