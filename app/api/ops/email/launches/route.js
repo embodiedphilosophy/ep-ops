@@ -10,7 +10,7 @@ import { emailTagFor } from '@/lib/ops/emailtags';
 import { renderBlocks, filterOf, audienceText } from '@/lib/ops/emailrender';
 import { kitHashOf } from '@/lib/ops/emailsync';
 import { kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
-import { launchRows, playbookRows, activePlaybooks, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES } from '@/lib/ops/launches';
+import { launchRows, playbookRows, activePlaybooks, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES, draftRows, saveDraft, closeDraft } from '@/lib/ops/launches';
 import { eventLabel } from '@/lib/ops/socialengine';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { listTasks } from '@/lib/ops/taskstore';
@@ -38,7 +38,10 @@ export async function GET(req) {
         .sort((a, b) => (a.first || '9').localeCompare(b.first || '9'));
       const have = new Set(launches.map(l => l.name.toLowerCase()));
       const suggestions = SUGGESTED.filter(s => !have.has(s.name.toLowerCase())).map(s => { const m = s.match && cal.find(e => s.match.test(e.title)); return { name: s.name, kind: s.kind, playbook_id: s.playbook_id, dates: m ? { ...s.dates, event: m.date } : s.dates, event_id: m ? evId(m) : '', note: s.note || '' }; });
-      return NextResponse.json({ ...meta, launches: rows, playbooks: activePlaybooks(playbooks).map(p => ({ id: p.id, name: p.name, about: p.about, anchors: p.anchors, steps: p.steps.length })), suggestions, kit,
+      // Launches started and saved for later (newest first), with the wizard's answers so Continue picks up where it stopped
+      const drafts = (await draftRows().catch(() => [])).filter(r => r.status === 'Draft').sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+        .map(r => ({ id: r.id, name: r.name, event_id: r.event_id, program: r.program, step: Number(r.step) || 1, updated_by: r.updated_by, updated_at: r.updated_at, data: r.data }));
+      return NextResponse.json({ ...meta, launches: rows, drafts, playbooks: activePlaybooks(playbooks).map(p => ({ id: p.id, name: p.name, about: p.about, anchors: p.anchors, steps: p.steps.length })), suggestions, kit,
         events: cal.filter(e => e.date >= today && !/cancel/i.test(e.status)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 80).map(e => ({ id: evId(e), title: e.title, date: e.date, program: e.track })) });
     }
     const l = launches.find(x => x.id === id); if (!l) return NextResponse.json({ error: 'No such launch' }, { status: 404 });
@@ -68,6 +71,12 @@ export async function POST(req) {
       const pb = playbooks.find(p => p.id === b.playbook_id); if (!pb) return bad('Choose a playbook');
       return NextResponse.json({ ok: true, ...generate(pb, b.dates || {}) });
     }
+    if (b.action === 'saveDraft') { // nothing is made in Kit or on the calendar: only the wizard's answers are kept
+      const data = b.data && typeof b.data === 'object' ? b.data : {};
+      const id = await saveDraft({ id: b.draft_id, name: data.name, event_id: data.event_id, program: b.program, step: b.step, data }, me);
+      return NextResponse.json({ ok: true, id });
+    }
+    if (b.action === 'discardDraft') { await closeDraft(String(b.draft_id || ''), 'Discarded', me); return NextResponse.json({ ok: true }); }
     if (b.action === 'create') {
       if (!b.confirm) return bad('Please confirm first');
       const name = String(b.name || '').trim().slice(0, 120); if (!name) return bad('Give the launch a name');
@@ -94,6 +103,7 @@ export async function POST(req) {
         }
       }
       if (drafts) forgetKit(); refreshSite();
+      if (b.draft_id) await closeDraft(String(b.draft_id), 'Created', me).catch(() => {}); // the draft it came from leaves Saved for later
       return NextResponse.json({ ok: true, id: lid, emails: made.length, drafts, tag: tag && { name: tag.name, made: tag.made } });
     }
     const l = (await launchRows()).find(x => x.id === b.id); if (!l) return bad('No such launch', 404);
