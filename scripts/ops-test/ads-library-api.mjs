@@ -79,7 +79,7 @@ async function place(cid, name, pos) {
     const rb = cookie('rebecka@example.com');
     ck('Rebecka cannot save the thresholds, and still cannot open Business, Finance or Payroll', (await lib({ action: 'saveThresholds', values: { min_days: 1 } }, rb)).status === 403 && (await call('GET', '/ops/business', rb)).status !== 200 && (await call('GET', '/ops/business?view=finance', rb)).status !== 200 && (await call('GET', '/ops/business?view=payroll', rb)).status !== 200);
     ck('Rebecka is not shown the Settings section for the thresholds, the director is', !/Ads audience library/.test((await call('GET', '/ops/settings?view=connections&s=ads-library', rb)).text) && /Ads audience library/.test((await call('GET', '/ops/settings?view=connections&s=ads-library', DIR)).text));
-    ck('the Ads tabs: Campaigns and Audience library, for the director', /Audience library/.test((await call('GET', '/ops/ads', DIR)).text) && /Campaigns/.test((await call('GET', '/ops/ads', DIR)).text));
+    ck('the Ads tabs: Campaigns and What works (where the Audience library is), for the director', /What works/.test((await call('GET', '/ops/ads', DIR)).text) && /Campaigns/.test((await call('GET', '/ops/ads', DIR)).text) && /Audience library/.test((await call('GET', '/ops/ads?view=works&part=library', DIR)).text));
 
     console.log('-- nothing yet: no tables, the Practice Report not connected');
     let l = await library();

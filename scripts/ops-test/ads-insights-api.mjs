@@ -76,7 +76,7 @@ const everyone = [['Floss', 'floss@example.com'], ['Irene', 'irene@example.com']
     const rb = cookie('rebecka@example.com');
     ck('Rebecka still cannot open Business, Finance or Payroll', (await call('GET', '/ops/business', rb)).status !== 200 && (await call('GET', '/ops/business?view=finance', rb)).status !== 200 && (await call('GET', '/ops/business?view=payroll', rb)).status !== 200);
     const ads0 = await page('/ops/ads', DIR);
-    ck('the Ads tabs for the director: Campaigns, Audience library, Safety net, Audience insights', ['Campaigns', 'Audience library', 'Safety net', 'Audience insights'].every(t => new RegExp(`>${t}<`).test(ads0.text)));
+    ck('the Ads tabs for the director: Overview, Campaigns, Next steps, What works, Settings', ['Overview', 'Campaigns', 'Next steps', 'What works', 'Settings'].every(t => new RegExp(`>${t}<`).test(ads0.text)));
 
     console.log('-- the funnel moved from Business');
     const bz = await page('/ops/business', DIR);

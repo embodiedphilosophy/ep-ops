@@ -9,7 +9,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
 const DIRECTOR = fs.readFileSync(path.join(OUT, 'cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
 const writes = async () => (await (await fetch(META + '/__log')).json()).requests.filter(r => r.write).length;
 const SECRETS = /mock-ads-token|mock-anthropic-key|\+?\d{3}[-. ]\d{3}[-. ]\d{4}/;
-const TABS = 'Campaigns,Suggestions,Experiments,Creative results,Audience library,Safety net,Autonomy,Audience insights,Quiz,What we’ve learned,Customer value';
+const TABS = 'Overview,Campaigns,Next steps,What works,Settings';
 
 (async () => {
   const b = await chromium.launch();
@@ -18,7 +18,7 @@ const TABS = 'Campaigns,Suggestions,Experiments,Creative results,Audience librar
   console.log('-- the page');
   await p.goto(U + '/ops/ads?view=experiments'); await p.waitForSelector('section[aria-label="Findings"] .sug-card');
   ck('opening the page posted nothing', p.posts.length === 0);
-  ck('the Ads tabs: Experiments is third, after Suggestions, and is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).join() === TABS && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Experiments');
+  ck('the Ads tabs: Experiments is third, after Suggestions, and is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).join() === TABS && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Next steps' && (await p.locator('.ads-subnav a[aria-current=page] b').innerText()) === 'Experiments');
   const how = await p.locator('section[aria-label="How this works"]').innerText();
   ck('it says how experiments work: only a person starts one; Ops reads on real sales; where the steps stand, with a link to Autonomy', /only a person starts one/.test(how) && /real sales/.test(how) && /Recommend only|On/.test(how) && (await p.locator('section[aria-label="How this works"] a[href="/ops/ads?view=autonomy"]').count()) === 1, how);
   const all2 = p.locator('section[aria-label="Proposed experiments"] .sug-card'), prop = all2.filter({ hasText: 'Winter Pass' });

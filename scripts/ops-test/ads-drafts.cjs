@@ -29,14 +29,14 @@ const get = (u, ck_) => fetch(U + u, { redirect: 'manual', headers: { Cookie: `e
   ck('Rebecka is sent away from Business, Finance and Payroll (and the old Business Audience address now sends her to the funnel in Ads, which she may see)', (await get('/ops/business', reb)).status === 307 && (await get('/ops/business?view=finance', reb)).status === 307 && (await get('/ops/business?view=payroll', reb)).status === 307 && (await get('/ops/business?view=audience', reb)).status === 307);
   ck('Rebecka can open Ads and its results (the list), but the finance API refuses her', (await (await fetch(`${U}/api/ops/ads`, { headers: { Cookie: `ep_ops=${reb}` } })).json()).campaigns !== undefined);
   const ads = await (await get('/ops/ads', DIRECTOR)).text();
-  ck('Ads has its tabs (Campaigns, Audience library, Safety net and, since Ads PR 5, Audience insights), each with real content', /aria-label="ads views"/.test(ads) && /Audience library/.test(ads) && /Audience insights/.test(ads));
+  ck('Ads has its five tabs (Overview, Campaigns, Next steps, What works, Settings)', /aria-label="ads views"/.test(ads) && ['Overview', 'Campaigns', 'Next steps', 'What works', 'Settings'].every(t => ads.includes(`>${t}</a>`)));
 
   const b = await chromium.launch();
   const as = async (c, vp = { width: 1360, height: 900 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: c, url: U }]); const p = await ctx.newPage(); p.errs = []; p.posts = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('request', r => r.method() === 'POST' && p.posts.push(r.url())); p.on('dialog', d => d.accept()); return p; };
   const p = await as(DIRECTOR);
 
   console.log('-- Ads › Campaigns with nothing yet');
-  await p.goto(U + '/ops/ads'); await p.waitForSelector('.ads-panel');
+  await p.goto(U + '/ops/ads?view=campaigns'); await p.waitForSelector('.ads-panel');
   ck('the empty state is plain English and points to the launch', /No campaigns yet/.test(await p.innerText('.ads')) && (await p.locator('.ads a[href="/ops/programs"]').count()) === 1);
   ck('a dry-run note says nothing is sent to Meta', /Dry run — nothing is sent to Meta/.test(await p.innerText('.ads-mode')));
   ck('opening the page posted nothing', p.posts.length === 0);
@@ -100,7 +100,7 @@ const get = (u, ck_) => fetch(U + u, { redirect: 'manual', headers: { Cookie: `e
   const cid = list[0].id;
 
   console.log('-- Ads › Campaigns with a draft');
-  await p.goto(U + '/ops/ads'); await p.waitForSelector('.ads-table');
+  await p.goto(U + '/ops/ads?view=campaigns'); await p.waitForSelector('.ads-table');
   const row = p.locator('.ads-table tbody tr').first(), rt = await row.innerText();
   ck('the list shows the draft: name, goal, type, a “Draft · review” pill, budget and dates', /Wizard On 2027/.test(rt) && /Purchase/.test(rt) && /Targeting test/.test(rt) && /Draft · review/.test(rt) && /\$75/.test(rt) && /7 Apr/.test(rt), rt);
   ck('it links to its launch and its draft', (await row.locator('a').count()) === 2);
@@ -187,7 +187,7 @@ const get = (u, ck_) => fetch(U + u, { redirect: 'manual', headers: { Cookie: `e
 
   console.log('-- phone width (390px)');
   const m = await as(DIRECTOR, { width: 390, height: 800 });
-  for (const [name, url, sel] of [['Ads list', '/ops/ads', '.ads-table'], ['launch page', `/ops/programs?view=launches&id=${l2}`, '.ads-switch'], ['step 1', `/ops/ads/${cid}?step=1`, '.ads-sets'], ['step 2', `/ops/ads/${cid}?step=2`, '.ads-cards'], ['step 3', `/ops/ads/${cid}?step=3`, '[aria-label="Automatic rules"]'], ['step 4', `/ops/ads/${cid}?step=4`, '.ads-checks li']]) {
+  for (const [name, url, sel] of [['Ads list', '/ops/ads?view=campaigns', '.ads-table'], ['launch page', `/ops/programs?view=launches&id=${l2}`, '.ads-switch'], ['step 1', `/ops/ads/${cid}?step=1`, '.ads-sets'], ['step 2', `/ops/ads/${cid}?step=2`, '.ads-cards'], ['step 3', `/ops/ads/${cid}?step=3`, '[aria-label="Automatic rules"]'], ['step 4', `/ops/ads/${cid}?step=4`, '.ads-checks li']]) {
     await m.goto(U + url); await m.waitForSelector(sel); await m.waitForTimeout(700);
     const r = await m.evaluate(() => {
       const w = document.documentElement.clientWidth, over = document.documentElement.scrollWidth - w;

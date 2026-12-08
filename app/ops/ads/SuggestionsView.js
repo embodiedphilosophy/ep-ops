@@ -1,6 +1,7 @@
 import Shell, { opsUser } from '../Shell';
 import { canAds } from '@/lib/ops/nav';
 import Suggestions from './Suggestions';
+import Widen from './Widen';
 import '../social/social.css';
 import './ads.css';
 
@@ -11,6 +12,7 @@ export default async function SuggestionsView() {
     <Shell user={user} current="ads" eyebrow="Ads · directors and the Ads role" title="Ads"
       desc="Ideas for new targeting, new campaigns and campaigns worth running again, worked out from your own results. Each one can become a draft for you to read and edit. Nothing is sent to Meta until a person presses Launch.">
       <Suggestions />
+      <Widen />
     </Shell>
   );
 }

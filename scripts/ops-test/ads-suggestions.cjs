@@ -17,7 +17,7 @@ const SECRETS = /mock-ads-token|mock-anthropic-key|\+?\d{3}[-. ]\d{3}[-. ]\d{4}/
   console.log('-- the page');
   await p.goto(U + '/ops/ads?view=suggestions'); await p.waitForSelector('.sug-card');
   ck('opening the page posted nothing', p.posts.length === 0);
-  ck('the Ads tabs have Suggestions after Campaigns, and it is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).slice(0, 2).join() === 'Campaigns,Suggestions' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Suggestions');
+  ck('the Ads tabs have Suggestions after Campaigns, and it is the current one', (await p.locator('nav[aria-label="ads views"] a').allInnerTexts()).slice(0, 2).join() === 'Campaigns,Suggestions' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Next steps' && (await p.locator('.ads-subnav a[aria-current=page] b').innerText()) === 'Suggestions');
   const open = p.locator('section[aria-label="Suggested"] .sug-card');
   ck('two suggested cards (the two launches), best first, each with a kind chip, a confidence chip and "Suggestion, not proof"', (await open.count()) === 2 && /New campaign/.test(await open.first().innerText()) && /Early|Some support|Well supported/.test(await open.first().innerText()) && /Suggestion, not proof/.test(await open.first().innerText()));
   const first = open.first(), txt = await first.innerText();
