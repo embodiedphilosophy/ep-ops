@@ -20,6 +20,8 @@ import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
+import Fold from '../Fold';
+import { facultyNames } from '@/lib/ops/facultynames';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
@@ -31,9 +33,9 @@ import '../../email/email.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Program — Embodied Philosophy', robots: { index: false, follow: false } };
 
-// One program (EP Ops 2, step 4): the old event drawer opened into a page with tabs. Overview (the count cards, "Is it ready?", the
-// launch timeline, tasks, links), Sessions (the program editor and the one-session editor), Faculty, Launch (the Launches wizard on
-// this program), Circle (the Circle panel), Recordings (the replays), Library (its Course Library listing).
+// One program, on one page (no tabs): the count cards, then the sessions to edit straight away (title, description, faculty, host,
+// and what every session shares) with "Is it ready?", the links and the launch timeline beside them, then tasks and who teaches,
+// then Launch, Circle, Recordings and the Course Library listing folded underneath (each loads when opened).
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const day = (d, year) => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }) : '';
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -49,7 +51,6 @@ async function landingPageOf(r, all) {
   const { pages } = await readLandingPages().catch(() => ({ pages: [] }));
   return pageForProgram(pages, { series: r.program, firstDay: all[0]?.date });
 }
-const TABS = [['overview', 'Overview'], ['sessions', 'Sessions'], ['faculty', 'Faculty'], ['launch', 'Launch'], ['circle', 'Circle'], ['recordings', 'Recordings'], ['library', 'Library']];
 
 export default async function ProgramPage({ params, searchParams }) {
   const key = decodeURIComponent((await params).id), sp = (await searchParams) || {};
@@ -71,8 +72,8 @@ export default async function ProgramPage({ params, searchParams }) {
   // upcoming sessions first: a new launch starts on the next one (the Launches wizard offers upcoming sessions)
   const ids = [...all.filter(e => e.date >= today), ...all.filter(e => e.date < today)].map(e => evId(e)).filter(Boolean);
   const group = groupOf(r), groupLabel = (GROUPS.find(g => g[0] === group) || [])[1] || '';
-  const tabs = TABS.filter(([k]) => k === 'overview' || k === 'sessions' || (k === 'faculty') || (staff && ['launch', 'recordings'].includes(k)) || (editor && k === 'circle') || (canEditSite(user) && k === 'library'));
-  const tab = tabs.some(t => t[0] === first(sp.tab)) ? first(sp.tab) : 'overview';
+  const can = { launch: staff, recordings: staff, circle: editor, library: canEditSite(user) };
+  const tab = first(sp.tab); // an older ?tab= link opens that part of the page
   const base = `/ops/programs/${encodeURIComponent(key)}`;
 
   // Launches tied to this program's sessions (read only), and the Email Plan for their counts
@@ -90,38 +91,48 @@ export default async function ProgramPage({ params, searchParams }) {
   const crumb = (
     <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Programs</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span><span aria-hidden="true">/</span></>}<span>{title}</span></nav>);
   const titleEl = r.program ? <ProgramTitle as="h1" key={`t-${r.key}`} series={r.program} title={title} saved={r.program_name} parent={r.parent} editable={editor} /> : <h1 className="ops-name">{title}</h1>;
+  const jump = [['modules', 'Sessions'], ...(editor && r.program ? [['settings', 'For every session']] : []), ['ready', 'Is it ready?'], ['tasks', 'Tasks'],
+    ...(can.launch ? [['launch', 'Launch']] : []), ...(can.circle ? [['circle', 'Circle']] : []), ...(can.recordings ? [['recordings', 'Recordings']] : []), ...(can.library ? [['library', 'Library']] : [])];
   const head = (
-    <nav className="ops-filters" aria-label="Program tabs">
-      {tabs.map(([k, label]) => <a key={k} href={k === 'overview' ? base : `${base}?tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{label}{k === 'sessions' && all.length > 1 ? <span className="n">{all.length}</span> : null}</a>)}
+    <nav className="pg-jump" aria-label="On this page">
+      {jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}
     </nav>);
 
-  let body = null;
-  if (tab === 'overview') body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full });
-  else if (tab === 'sessions') body = (
-    <div className="ops-wsp">
-      {/* One list of sessions: people who can edit the program get the Modules editor (with each session's one-hour email for staff); others the table */}
-      {(editor || teacherView) && r.program
-        ? <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} reminders={staff && !teacherView}
-            shown={Object.fromEntries(all.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }]))} />
-        : <SessionsTable reminders={staff} programHost={hostOf(all).shared}
-            rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} />}
-      {editor && <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />}
-    </div>);
-  else if (tab === 'faculty') body = <Faculty r={r} all={all} staff={staff} teacherView={teacherView} editor={editor} hostNames={await hostSuggestions(editor)} />;
-  else if (tab === 'launch') {
+  // Everything on one page (Jake, 8 Dec 2026: the tabs hid the editing). The sessions are editable straight away; launch, Circle,
+  // recordings and the library listing are folded underneath and only load when opened.
+  const faculty = editor ? await facultyNames().catch(() => []) : [];
+  const sessions = (editor || teacherView) && r.program
+    ? <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} reminders={staff && !teacherView} faculty={faculty}
+        shown={Object.fromEntries(all.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }]))} />
+    : <section id="modules" aria-label="Sessions"><h2 className="pg-sec">Sessions</h2><SessionsTable reminders={staff} programHost={hostOf(all).shared}
+        rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} /></section>;
+  const oneSession = editor && (
+    <details className="ops-done pg-one-session" open={!r.program || undefined}>
+      <summary>{r.program ? 'Move, cancel or change everything about one session' : 'Change this session'}</summary>
+      <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />
+    </details>);
+
+  const lp = await landingPageOf(r, all);
+  const folds = [];
+  if (can.launch) {
     // "New launch" starts from what the program already knows (playbook, dates, landing page, enrolment tag), so nothing is typed twice.
     // No sign-up link on the sessions: the program's /lp/ page from the website's feed stands in.
     const prefill = launchPrefill({ title, group, track: r.track, sessions: all, full, today, evId });
-    const lp = !prefill.landing_url && await landingPageOf(r, all);
-    if (lp) { prefill.landing_url = lp.url; prefill.filled = [...(prefill.filled || []), `Landing page: ${lp.url}`]; prefill.unfilled = (prefill.unfilled || []).filter(x => x !== 'the landing page link'); }
-    body = <section aria-label="Launch"><Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch`, prefill }} /></section>;
+    if (!prefill.landing_url && lp) { prefill.landing_url = lp.url; prefill.filled = [...(prefill.filled || []), `Landing page: ${lp.url}`]; prefill.unfilled = (prefill.unfilled || []).filter(x => x !== 'the landing page link'); }
+    folds.push(<Fold key="launch" id="launch" title="Launch" sub={launch ? `${launch.name} · ${launch.status || 'Planning'}` : 'No launch yet'} open={tab === 'launch'}>
+      <Launches scope={{ eventIds: ids, name: title, base: `${base}?tab=launch`, prefill }} /></Fold>);
   }
-  else if (tab === 'circle') {
+  if (can.circle) {
     const cids = all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id);
-    body = cids.length ? <section aria-label="Circle"><CirclePanel key={`c-${r.key}`} ids={cids} /></section>
-      : <p className="ops-empty">None of this program’s sessions are taught in Circle. A session’s “Where it happens” setting (Sessions → Edit one session) decides that.</p>;
-  } else if (tab === 'recordings') body = <section aria-label="Recordings"><Media only={ids} /></section>;
-  else if (tab === 'library') body = await Library({ r, all, group });
+    folds.push(<Fold key="circle" id="circle" title="Circle" sub={cids.length ? `${cids.length} session${cids.length === 1 ? '' : 's'} taught in Circle` : 'Not taught in Circle'} open={tab === 'circle'}>
+      {cids.length ? <CirclePanel key={`c-${r.key}`} ids={cids} />
+        : <p className="ops-empty">None of this program’s sessions are taught in Circle. A session’s “Where it happens” setting (under “Move, cancel or change everything about one session”) decides that.</p>}</Fold>);
+  }
+  if (can.recordings) folds.push(<Fold key="rec" id="recordings" title="Recordings" sub="Replays of these sessions" open={tab === 'recordings'}><Media only={ids} /></Fold>);
+  if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library listing" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
+
+  const body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
+    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} /> });
 
   return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
@@ -129,7 +140,7 @@ export default async function ProgramPage({ params, searchParams }) {
     </Shell>);
 }
 
-async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full }) {
+async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard }) {
   // Enrolled = people carrying the program's Enrolled Tag in Kit (the biggest tag if there are several). Staff only; Kit is only read.
   const tagsOf = [...new Set(r.events.flatMap(e => e.enrolled_tags || []))];
   const counts = staff && kitConfigured() && tagsOf.length ? await tagCounts(tagsOf).catch(() => ({})) : {};
@@ -159,19 +170,20 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   // The link shown (and edited here) is the next session's: today's or the soonest still to come
   const ev0 = all.find(e => e.sched_id && (e.end_date || e.date) >= today) || r.events[0], zoom = await joinUrlFor(ev0, seriesLinksOf(cal), upcoming, today);
   const circle = inCircle(ev0), emails = [...new Set(r.events.flatMap(e => emailsOf(e)))];
-  const lp = await landingPageOf(r, all), registration = ev0.registration_url || lp?.checkoutUrl || '';
+  const registration = ev0.registration_url || lp?.checkoutUrl || '';
   const missing = r.program ? r.checks.filter(c => !c.ready).sort((a, b) => a.due.localeCompare(b.due)) : [];
   return (
-    <div className="ops-wsp">
+    <div className="ops-wsp pg-one">
       <div className="ops-tiles" role="list">
-        {cards.map(c => <div key={c.l} role="listitem" className={`ops-tile${c.late ? ' late' : ''}`}><span className="l">{c.l}</span><span className="n">{c.n}</span><span className="l sub">{c.c || ' '}</span></div>)}
+        {cards.map(c => <div key={c.l} role="listitem" className={`ops-tile${c.late ? ' late' : ''}`}><span className="l">{c.l}</span><span className="n">{c.n}</span><span className="l sub">{c.c || ' '}</span></div>)}
       </div>
-      <div className="pg-two">
-        <section className="pg-card" aria-label="Launch timeline">
-          <div className="pg-card-head"><h2>{launch ? `Launch: ${launch.name}` : 'Launch'}</h2>{staff && <a href={`${base}?tab=launch${launch ? `&id=${launch.id}` : ''}`}>{launch ? 'Open launch' : 'Start a launch'}</a>}</div>
-          {launch ? <LaunchTimeline id={launch.id} /> : <p className="ops-empty">{staff ? 'No launch for this program yet.' : 'Nothing to show here.'}</p>}
-        </section>
-        <section className="pg-card" aria-label="Is it ready?">
+      <div className="pg-main">
+        <div className="pg-edit">
+          {sessions}
+          {oneSession}
+        </div>
+        <aside className="pg-side">
+        <section id="ready" className="pg-card" aria-label="Is it ready?">
           <div className="pg-card-head"><h2>Is it ready?</h2><span className={`ops-status ${{ red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[r.status]}`}>{labelOf(r)}</span></div>
           {steps.length === 0 ? <p className="ops-empty">Nothing to check yet.</p> : (
             <ul className="pg-ready">{steps.map(s => <li key={s.label}><span>{s.label}{s.detail && <span className="sub"> · {s.detail}</span>}</span><span className={`ops-status ${s.cls}`}>{s.word}</span></li>)}</ul>)}
@@ -180,16 +192,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
               <summary>{missing.length} missing across the sessions</summary>
               <ul className="ops-checks">{missing.map((c, i) => (
                 <li key={i} className={c.due < today ? 'late' : 'todo'}><span className="mk" aria-hidden="true" />
-                  <span>{c.label}<span className="sub"> · {short(c.event.date)} · {c.detail ? `${c.detail}, ` : ''}due {short(c.due)}{c.field && editor ? ' · fix in Sessions' : ''}</span></span></li>))}</ul>
+                  <span>{c.label}<span className="sub"> · {short(c.event.date)} · {c.detail ? `${c.detail}, ` : ''}due {short(c.due)}{c.field && editor ? ' · fix it in Sessions above' : ''}</span></span></li>))}</ul>
             </details>)}
-        </section>
-      </div>
-      <div className="pg-two">
-        <section className="pg-card" aria-label="Tasks">
-          <div className="pg-card-head"><h2>Tasks</h2><span className="sub">{r.done} of {r.total} done</span></div>
-          <TaskList tasks={r.tasks.filter(t => !t.completed).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))} showWho={!teacherView} team={teamNames} roleNames={roleNames} short
-            empty={r.total ? 'Everything is done.' : 'No tasks yet. The daily job makes them about four weeks ahead.'} />
-          {r.done > 0 && <details className="ops-done"><summary>Done ({r.done})</summary><TaskList tasks={r.tasks.filter(t => t.completed)} showWho={!teacherView} short done empty="" /></details>}
         </section>
         <section className="pg-card" aria-label="Links">
           <div className="pg-card-head"><h2>Links</h2></div>
@@ -203,37 +207,40 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
             {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
           </dl>
         </section>
+          {launch && (
+            <section className="pg-card" aria-label="Launch timeline">
+              <div className="pg-card-head"><h2>Launch: {launch.name}</h2><a href={`${base}?tab=launch&id=${launch.id}`}>Open launch</a></div>
+              <LaunchTimeline id={launch.id} />
+            </section>)}
+        </aside>
       </div>
+      <div className="pg-two">
+        <section id="tasks" className="pg-card" aria-label="Tasks">
+          <div className="pg-card-head"><h2>Tasks</h2><span className="sub">{r.done} of {r.total} done</span></div>
+          <TaskList tasks={r.tasks.filter(t => !t.completed).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))} showWho={!teacherView} team={teamNames} roleNames={roleNames} short
+            empty={r.total ? 'Everything is done.' : 'No tasks yet. The daily job makes them about four weeks ahead.'} />
+          {r.done > 0 && <details className="ops-done"><summary>Done ({r.done})</summary><TaskList tasks={r.tasks.filter(t => t.completed)} showWho={!teacherView} short done empty="" /></details>}
+        </section>
+        {facultyCard}
+      </div>
+      {folds}
     </div>);
 }
 
-function Faculty({ r, all, staff, teacherView, editor, hostNames }) {
-  const h = hostOf(all);
+function Faculty({ all, staff, teacherView }) {
   const by = new Map();
   for (const e of all) for (const n of names(e.teachers)) by.set(n, [...(by.get(n) || []), e]);
   const none = all.filter(e => !names(e.teachers).length);
   const emails = [...new Set(all.flatMap(e => emailsOf(e)))];
   return (
-    <div className="ops-wsp">
-      <section className="pg-card" aria-label="Faculty">
-        <div className="pg-card-head"><h2>Who teaches</h2>{staff && <a href="/ops/people">Open People</a>}</div>
-        {by.size === 0 ? <p className="ops-empty">No teacher is named yet.</p> : (
-          <table className="pg-table"><thead><tr><th>Teacher</th><th>Sessions</th></tr></thead>
-            <tbody>{[...by.entries()].map(([n, es]) => <tr key={n}><td><b>{n}</b></td><td className="pg-fac">{es.length} of {all.length}: {es.map(e => short(e.date)).join(' · ')}</td></tr>)}</tbody></table>)}
-        {none.length > 0 && <p className="sub pg-gap">Still to name: {none.map(e => short(e.date)).join(' · ')}. Choose a teacher in Sessions.</p>}
-        <dl className="pg-dl">
-          <dt>Course host</dt><dd>{r.program ? <CourseHost series={r.program} {...h} editable={editor} suggestions={hostNames} /> : (r.course_host || '—')}</dd>
-          {!teacherView && emails.length > 0 && <><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></>}
-        </dl>
-      </section>
-    </div>);
-}
-
-// Names to offer for the course host: people with the Course Host role first, then the rest of the staff
-async function hostSuggestions(editor) {
-  if (!editor) return [];
-  const team = await loadTeam().catch(() => []);
-  return [...new Set([...team.filter(m => m.roles.includes('Course Host')).map(m => m.name), ...team.filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name)])];
+    <section className="pg-card" aria-label="Faculty">
+      <div className="pg-card-head"><h2>Who teaches</h2>{staff && <a href="/ops/people">Open People</a>}</div>
+      {by.size === 0 ? <p className="ops-empty">No teacher is named yet.</p> : (
+        <table className="pg-table"><thead><tr><th>Teacher</th><th>Sessions</th></tr></thead>
+          <tbody>{[...by.entries()].map(([n, es]) => <tr key={n}><td><b>{n}</b></td><td className="pg-fac">{es.length} of {all.length}: {es.map(e => short(e.date)).join(' · ')}</td></tr>)}</tbody></table>)}
+      {none.length > 0 && <p className="sub pg-gap">Still to name: {none.map(e => short(e.date)).join(' · ')}. Add a teacher on that session above.</p>}
+      {!teacherView && emails.length > 0 && <dl className="pg-dl"><dt>Reminders go to</dt><dd>{emails.join(', ')}</dd></dl>}
+    </section>);
 }
 
 async function Library({ r, all, group }) {

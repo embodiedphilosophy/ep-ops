@@ -17,7 +17,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   // 1. An existing series shows as one program row
   await p.goto(`${BASE}/ops/events?all=1`, { waitUntil: 'networkidle' });
   const rows = await p.locator('.pg-name').allInnerTexts();
-  ok(rows.filter(t => /Fall 2026 wk 6/.test(t)).length === 1, 'the Fall SS series is one row');
+  ok(rows.filter(t => /^Open Session \d$/.test(t)).length === 1, 'a series (the Open Sessions) is one row');
 
   // 2. Add a program through the form
   await p.locator('button', { hasText: 'Add a program' }).click();
@@ -32,14 +32,14 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   await p.locator('button', { hasText: 'Add 4 sessions' }).click();
   await p.waitForURL(/programs\/P-spanda/, { timeout: 15000 });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
-  ok(await p.locator('.ops-modules li').count() === 4, 'the Sessions tab lists 4 modules');
+  ok(await p.locator('.ops-modules li').count() === 4, 'the program page lists 4 sessions to edit');
 
   // 3. Name two modules
   const li = p.locator('.ops-modules li');
   await li.nth(0).locator('input').first().fill('The vibration of awareness');
   await li.nth(0).locator('textarea').fill('We open the first section of the Spanda Kārikās.');
   await li.nth(1).locator('input').first().fill('Sleep, dream and waking');
-  await p.locator('button', { hasText: 'Save 2 modules' }).click();
+  await p.locator('button', { hasText: 'Save 2 sessions' }).click();
   await p.waitForSelector('.ops-program .bar .hint', { timeout: 15000 });
   ok(/Saved/.test(await p.locator('.ops-program .bar .hint').innerText()), 'modules saved');
 
@@ -50,7 +50,6 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(g.sessions?.[2]?.values['Public Title'] === 'Spanda Kārikās: a close reading', 'untitled module shows the program name');
 
   // 5. For every session: course host
-  await p.locator('.ops-program nav a', { hasText: 'For every session' }).click();
   await p.fill('#ps-Course\\ Host', 'Floss Harry');
   await p.locator('button', { hasText: 'Save for every session' }).click();
   await p.waitForTimeout(2500);
@@ -70,7 +69,6 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(g3.sessions.every(s => s.values['Program Name'] === 'Spanda Kārikās Close Reading'), 'title renamed on every session');
   ok(g3.sessions[0].values['Public Title'] === 'Spanda Kārikās Close Reading: The vibration of awareness', 'website title follows the rename');
   ok(g3.sessions.every(s => s.values['Parent Program'] === 'Wisdom School'), 'part of is kept');
-  await p.locator('.ops-program nav a', { hasText: 'For every session' }).click();
   await p.fill('#ps-Parent\\ Program', 'Sādhana School');
   await p.locator('button', { hasText: 'Save for every session' }).click();
   await p.waitForTimeout(2500);
@@ -82,7 +80,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
   await p.locator('.ops-modules li').nth(1).locator('input[aria-label="Session 2 course host"]').fill('Jacob Kyle');
-  await p.locator('button', { hasText: 'Save 1 module' }).click();
+  await p.locator('button', { hasText: 'Save 1 session' }).click();
   await p.waitForFunction(() => /Saved/.test(document.querySelector('.ops-program .bar .hint')?.innerText || ''), null, { timeout: 15000 });
   const g5 = await p.evaluate(async () => (await fetch('/api/ops/program?series=spanda-karikas-a-close-reading-2027-01')).json());
   ok(g5.sessions[1].values['Course Host'] === 'Jacob Kyle', 'session 2 has its own host');
@@ -117,9 +115,9 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   // 8. The new program on the list, as one row; the existing series drawer opens
   await p.goto(`${BASE}/ops/events?all=1`, { waitUntil: 'networkidle' });
   ok((await p.locator('.pg-name').allInnerTexts()).filter(t => /Spanda Kārikās Close Reading/.test(t)).length === 1, 'new program is one row');
-  await p.goto(`${BASE}/ops/events?event=P-sadhana-fall-2026&tab=sessions`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/events?event=P-ss-open-sessions`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
-  ok(await p.locator('.ops-modules li').count() >= 5, 'existing series opens as a program');
+  ok(await p.locator('.ops-modules li').count() >= 3, 'existing series opens as a program');
 
   // Phone width
   await p.setViewportSize({ width: 390, height: 844 });

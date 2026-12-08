@@ -29,7 +29,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   { const res = await get('/ops/events?event=2026-12-01-wsml&show=past'), loc = res.headers.get('location') || '';
     t('a past session (?show=past&event=) stays on the Past list', res.status === 307 && new URL(loc, B).pathname === '/ops/programs' && /show=past/.test(loc) && /event=2026-12-01-wsml/.test(loc), loc);
     const r2 = await get('/ops/programs?show=past&event=2026-12-01-wsml'); t('/ops/programs?show=past&event= loads the Past list', r2.status === 200); }
-  for (const tab of ['', '?tab=sessions', '?tab=faculty', '?tab=launch', '?tab=circle', '?tab=recordings', '?tab=library']) { const r = await get('/ops/programs/P-sadhana-fall-2026' + tab); t(`program page ${tab || '(overview)'} loads`, r.status === 200, String(r.status)); }
+  for (const tab of ['', '?tab=sessions', '?tab=faculty', '?tab=launch', '?tab=circle', '?tab=recordings', '?tab=library']) { const r = await get('/ops/programs/P-sadhana-fall-2026' + tab); t(`program page ${tab || '(page)'} loads`, r.status === 200, String(r.status)); }
   { const r = await get('/ops/programs/E002'); t('a session ID opens its program (one redirect to the program key)', r.status === 307 || r.status === 200, String(r.status)); }
   t('a teacher can open a program page', (await get('/ops/programs/P-sadhana-fall-2026', cookie('abha@example.com'))).status === 200);
   t('a teacher is not offered the Launch tab', !/tab=launch/.test(await (await get('/ops/programs/P-sadhana-fall-2026', cookie('abha@example.com'))).text()));

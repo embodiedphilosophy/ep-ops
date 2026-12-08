@@ -10,12 +10,14 @@ import { sheetChecks } from '@/lib/ops/sheetchecks';
 import { readRange, toObjects } from '@/lib/google';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
-import { GROUPS, groupOf, programHref, launchFor, circleOf, readyOf, sections, campaignRows } from '@/lib/ops/programindex';
+import { GROUPS, groupOf, groupsOf, isWeekend, programHref, launchFor, circleOf, readyOf, sections, campaignRows } from '@/lib/ops/programindex';
 import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import CalendarEvent from './CalendarEvent';
+import Weekends from './Weekends';
+import { facultyNames } from '@/lib/ops/facultynames';
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -63,12 +65,12 @@ export default async function ProgramsIndex({ searchParams }) {
   const tracks = editor ? await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean)).catch(() => []) : [];
 
   // The rows, each with its launch, Circle state and group; campaigns come from the launches that no program claims
-  const programs = rows.map(r => ({ ...r, group: groupOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null }));
+  const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null }));
   const camps = staff ? campaignRows(launches, plan, programs, today) : [];
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
-  const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.group === chip);
+  const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
   const shownCamps = chip === 'all' || chip === 'campaigns' ? camps : [];
-  const count = k => k === 'all' ? programs.length + camps.length : k === 'campaigns' ? camps.length : programs.filter(r => r.group === k).length;
+  const count = k => k === 'all' ? programs.length + camps.length : k === 'campaigns' ? camps.length : programs.filter(r => r.groups.includes(k)).length;
   const calendar = first(sp.layout) === 'calendar';
   const { attention, months } = sections([...shown, ...shownCamps], today);
   const sub = r => r.campaign ? r.kind : r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
@@ -99,6 +101,9 @@ export default async function ProgramsIndex({ searchParams }) {
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
   </>);
   const issues = editor ? sheetChecks(fullCal) : [];
+  // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
+  const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
+  const faculty = weekendSeries.length ? await facultyNames().catch(() => []) : [];
 
   return (
     <Shell user={user} current="programs" desc="Every program and campaign, what needs attention first." eyebrow={`Programs · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
@@ -108,6 +113,7 @@ export default async function ProgramsIndex({ searchParams }) {
           {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         </nav>)}
       <IdeasStrip ideas={ideas} user={user} />
+      {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
           <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>

@@ -4,11 +4,14 @@ import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
 import { readRows, updateRows, nextIds, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
-import { FIELDS, check } from '@/lib/ops/eventfields';
+import { FIELDS, check, CIRCLE_TRACKS } from '@/lib/ops/eventfields';
 import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName } from '@/lib/ops/programs';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
+import { runCircleSync, liveAllowed, needsCircle } from '@/lib/ops/circlesync';
+import { loadCalendar } from '@/lib/calendar';
+import { circleConfigured } from '@/lib/circle';
 
 export const dynamic = 'force-dynamic';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -113,6 +116,25 @@ export async function POST(req) {
 const ensureProgramCols = () => ensureColumns(TABLES.details.title, PROGRAM_COLS, { headerRow: TABLES.details.headerRow });
 const done = (written, extra = {}) => { if (written.length) refreshSite(); return NextResponse.json({ ok: true, written: written.length, ...extra }); };
 
+// After a save, bring the changed sessions' Circle events in step (time, title, description), so nobody has to press anything.
+// Only when Circle is switched on for the dashboard (CIRCLE_EVENT_SYNC=live); new events are still made as drafts, and publishing
+// stays "Push to Circle". Never fails the save: a Circle problem comes back as a sentence.
+async function followCircle(sessions) {
+  const maybe = new Set(sessions.filter(s => CIRCLE_TRACKS.includes(s.track)).map(s => s.id));
+  if (!maybe.size) return '';
+  // Only the sessions actually taught in Circle (a pasted Zoom link, or "Where it happens", keeps a session out)
+  const cal = await loadCalendar().catch(() => []);
+  const ids = cal.filter(e => maybe.has(e.sched_id) && needsCircle(e)).map(e => e.sched_id);
+  if (!ids.length) return '';
+  if (!liveAllowed() || !circleConfigured()) return ' Circle isn’t switched on for the dashboard yet, so Circle wasn’t changed.';
+  try {
+    const out = await runCircleSync({ dry: false, only: ids });
+    if (out.errors.length) return ` Circle: ${out.errors[0]}`;
+    if (out.flags.length) return ` Circle needs a look: ${out.flags[0].replace(/^E\d+ \S+ /, '')}`;
+    return out.done.length ? ' Circle is updated too.' : '';
+  } catch (e) { console.error('Circle follow failed', e.message); return ' Circle couldn’t be updated just now; the daily job will try again.'; }
+}
+
 async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '' }, who) {
   const tracks = toObjects(await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50")).map(r => String(r.track).toUpperCase()).filter(Boolean);
   const T = String(track || '').toUpperCase();
@@ -212,7 +234,8 @@ async function saveModules({ series, name = '', modules = [], before = {} }, who
   if (Object.keys(errors).length) return fail('Some sessions need fixing', 400, { errors });
   if (det.length) await ensureProgramCols();
   const written = [...(det.length ? await updateRows('details', det, { who, create: true }) : []), ...(sched.length ? await updateRows('schedule', sched, { who }) : [])];
-  return done(written, { message: written.length ? `Saved. The website and the Sādhana School page update within a minute.${people ? ' Reminder emails now go to the session’s teachers and course host.' : ''}${missingNote([...missing])}` : 'Nothing to save.' });
+  const circle = written.length ? await followCircle(sessions.filter(s => [...det, ...sched].some(x => x.id === s.id))) : '';
+  return done(written, { message: written.length ? `Saved. The website and the Sādhana School page update within a minute.${people ? ' Reminder emails now go to the session’s teachers and course host.' : ''}${missingNote([...missing])}${circle}` : 'Nothing to save.' });
 }
 
 async function saveShared({ series, changes = {}, before = {} }, who) {
@@ -251,7 +274,8 @@ async function saveShared({ series, changes = {}, before = {} }, who) {
   }
   if ('Program Name' in clean || 'Parent Program' in clean) await ensureProgramCols();
   const written = [...(sched.length ? await updateRows('schedule', sched, { who }) : []), ...(det.length ? await updateRows('details', det, { who, create: true }) : [])];
-  return done(written, { message: written.length ? `Saved for all ${sessions.length} sessions.${follow ? ' Reminder emails now follow the teachers.' : ''}${missingNote([...missing])}` : 'Nothing to save.' });
+  const circle = written.length && ('Program Name' in clean || 'Time' in clean) ? await followCircle(sessions) : '';
+  return done(written, { message: written.length ? `Saved for all ${sessions.length} sessions.${follow ? ' Reminder emails now follow the teachers.' : ''}${missingNote([...missing])}${circle}` : 'Nothing to save.' });
 }
 
 async function addSession({ series, date = '' }, who) {

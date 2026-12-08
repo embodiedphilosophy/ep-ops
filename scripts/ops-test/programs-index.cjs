@@ -21,7 +21,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   if (/Needs attention/.test(groups[0])) ck('Needs attention is the first group', true); else console.log('note  nothing needs attention in the mock right now:', groups.join(', '));
   ck('the groups after it are months, in order', groups.slice(/Needs attention/.test(groups[0]) ? 1 : 0).every(g => /^[A-Z][a-z]+ 20\d\d$/.test(g)), groups.join(','));
   const names = await p.locator('.pg-name').allInnerTexts();
-  ck('the Fall Sādhana series is one row (its sessions are not listed one by one)', names.filter(t => /Fall 2026 wk 6/.test(t)).length === 1, names.join(' / '));
+  ck('a series is one row (its sessions are not listed one by one)', names.filter(t => /^Open Session \d$/.test(t)).length === 1, names.join(' / '));
   ck('every row has a status word in a pill', (await p.locator('.pg-table tbody tr:not(.pg-group)').count()) === (await p.locator('.pg-table .ops-status').count()));
   ck('the chips: All, Sādhana School, Wisdom School, Meditation Pass, Sahṛdaya Upāya, Campaigns', (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Sādhana School|Wisdom School|Meditation Pass|Sahṛdaya Upāya|Campaigns');
   ck('"Add a program" is the one terra button', await p.getByRole('button', { name: 'Add a program' }).count() === 1);
@@ -62,7 +62,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('List and Calendar switch back', await p.getByRole('link', { name: 'List', exact: true }).count() === 1);
 
   // a row opens the program , and the older modes still work
-  await p.goto(U + '/ops/programs'); await p.locator('.pg-name', { hasText: 'Fall 2026 wk 6' }).click(); await p.waitForURL(/\/ops\/programs\/P-sadhana-fall-2026/); await p.waitForSelector('.ops-tiles');
+  await p.goto(U + '/ops/programs'); await p.locator('.pg-name', { hasText: 'Open Session 1' }).click(); await p.waitForURL(/\/ops\/programs\/P-ss-open-sessions/); await p.waitForSelector('.ops-tiles');
   ck('a row opens the program page with its count cards and Is it ready?', await p.locator('.ops-tile').count() === 4 && await p.locator('section[aria-label="Is it ready?"]').count() === 1);
   for (const [show, text] of [['past', 'Add past event'], ['cancelled', 'Cancelled'], ['done', 'Recently done']]) {
     await p.goto(U + `/ops/programs?show=${show}`); await p.waitForSelector('main.ops');
