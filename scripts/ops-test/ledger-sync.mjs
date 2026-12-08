@@ -72,6 +72,9 @@ assert.equal(L.stripeCategory('Śiva Sūtras (On Demand)'), 'SLO');
 assert.equal(L.stripeCategory('Meditation Monday drop-in'), 'Meditation Pass');
 assert.equal(L.circleCategory('Sahṛdaya Upāya mentorship'), 'SLO');
 assert.equal(L.paypalCategory('T0006', 'monthly premium'), 'Wisdom School');
+// UScreen's fee handed back on a refund: a negative fee, not a $1.08 sale
+const back = L.paypalRow({ transaction_info: { transaction_id: 'PPBACK', transaction_event_code: 'T0113', transaction_status: 'S', transaction_amount: { value: '1.08' }, transaction_subject: 'Membership: Wisdom School', transaction_initiation_date: `${today}T12:00:00+0000` } });
+assert.deepEqual([back[3], back[4], back[8]], [0, -1.08, 'UScreen']);
 
 // Dry run: reports, writes nothing
 const d = await L.sync();
