@@ -1255,3 +1255,9 @@ unfolding into its editor (the whole program editor for a series, the session ed
 (`?by=session`), every session by day, each unfolding on its own: a program's session through the program editor for just that
 session (`ids`), so its module title stays its own; a single event through the session editor. Campaigns and "Needs attention"
 stay in List (`?layout=list`), which keeps the table. Teachers keep their own table.
+
+## Programs: one Show switch (Jake, 9 Dec 2026)
+The two rows of view buttons (Outline/List/Calendar and By program/By session) are now one switch just above the list:
+**Show: By program · By session · Calendar** (`?layout=` '' / `sessions` / `calendar`). By session works under every outlined
+filter, not only All. List is gone from the switch; `?layout=list` still gives the table (and campaigns, Sahṛdaya Upāya and
+teachers keep List · Calendar). The "look off" notice moved above the filters.

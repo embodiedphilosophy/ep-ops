@@ -59,7 +59,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('Calendar shows month grids with sessions as links', await p.locator('.pg-cal .ev').count() > 3);
   const first = await p.locator('.pg-cal .ev').first().getAttribute('href');
   ck('a calendar session links to its program', /\/ops\/programs\?(event|.*)/.test(first), first);
-  ck('List and Calendar switch back', await p.getByRole('link', { name: 'List', exact: true }).count() === 1);
+  ck('By program and Calendar switch back', await p.getByRole('link', { name: 'By program', exact: true }).count() === 1);
 
   // a row opens the program , and the older modes still work
   await p.goto(U + '/ops/programs?layout=list'); await p.locator('.pg-name', { hasText: 'Open Session 1' }).click(); await p.waitForURL(/\/ops\/programs\/P-ss-open-sessions/); await p.waitForSelector('.ops-tiles');

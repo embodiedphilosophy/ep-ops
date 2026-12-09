@@ -22,7 +22,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('Wisdom School is laid out by year, with the year’s project', secs.some(t => /^2026 · The Pilgrimage Project$/.test(t)) || secs.some(t => /^2027 · The Attention Project$/.test(t)), secs.join(' | '));
   const groups = await p.locator('.ol-group h3').allInnerTexts();
   ck('…then monthly lectures and learning pathways', groups.some(t => /Monthly lectures/i.test(t)) && groups.some(t => /Learning pathways/i.test(t)), groups.join(' | '));
-  ck('Outline is the lit view, with List and Calendar beside it', (await p.locator('nav[aria-label="How to show the programs"] a[aria-current=page]').innerText()) === 'Outline');
+  ck('By program is the lit view, with By session and Calendar beside it, and no List', (await p.locator('nav[aria-label="Show"] a[aria-current=page]').innerText()) === 'By program' && await p.locator('nav[aria-label="Show"] a').count() === 3 && await p.locator('nav[aria-label="Show"] a', { hasText: /^List$/ }).count() === 0);
   ck('nothing is drawn inside an item until it’s opened', await p.locator('.ol-body').count() === 0);
   // A pathway unfolds into the program editor; a session's title saves from here
   const path0 = p.locator('.ol-group', { hasText: 'Learning pathways' }).locator('.ol-item').first();
@@ -59,11 +59,11 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('All opens as the outline, a section per month', asec.length > 1 && asec.filter(t => t !== 'No dates yet').every(t => /^[A-Z][a-z]+ 20\d\d$/.test(t)), asec.join(' | '));
   const monthsInOrder = asec.filter(t => t !== 'No dates yet').map(t => Date.parse(`1 ${t}`));
   ck('…in date order', monthsInOrder.every((d, i) => !i || d > monthsInOrder[i - 1]));
-  ck('…with By program lit, and By session beside it', (await p.locator('nav[aria-label="Programs or sessions"] a[aria-current=page]').innerText()) === 'By program');
+  ck('…with By program lit, and By session beside it', (await p.locator('nav[aria-label="Show"] a[aria-current=page]').innerText()) === 'By program');
   const ser = p.locator('.ol-item', { hasText: 'Many Faces' }).first();
   await ser.locator('summary').click(); await ser.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
   ck('a program in All unfolds into its whole editor', await ser.locator('.ops-modules li').count() === 3 && await ser.locator('#settings').count() === 1);
-  await p.getByRole('link', { name: 'By session' }).click(); await p.waitForURL(/by=session/); await p.waitForSelector('.ol-sec');
+  await p.getByRole('link', { name: 'By session' }).click(); await p.waitForURL(/layout=sessions/); await p.waitForSelector('.ol-sec');
   const stitles = await p.locator('.ol-item').count();
   ck('By session lists every session, more rows than programs', stitles > (await p.locator('.ol-sec-head .sub').allInnerTexts()).length);
   const one = p.locator('.ol-item', { hasText: 'Many Faces' }).first();
