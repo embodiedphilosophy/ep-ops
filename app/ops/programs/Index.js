@@ -19,7 +19,7 @@ import CalendarEvent from './CalendarEvent';
 import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
-import { outlineOf } from '@/lib/ops/programoutline';
+import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
@@ -119,15 +119,27 @@ export default async function ProgramsIndex({ searchParams }) {
     const sessionItem = ({ ev, row: r }) => {
       const link = zoomLinkOf(ev) || (ev.series && seriesLinks[ev.series]) || '', circle = inCircle(ev);
       const wd = new Date(`${ev.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-      return { key: `s-${ev.sched_id}`, title: ev.module_title || ev.title, label: r.program ? r.title : (labelOfGroup(r.group) || ''), date: ev.date,
+      const wk = r.program && isWeekend(r) ? `${workshopTitle(ev)} (SS Workshop)` : '';
+      return { key: `s-${ev.sched_id}`, title: wk ? `${/practicum/i.test(`${ev.internal_title || ''} ${ev.title || ''} ${r.title}`) ? 'Practicum' : 'Open Session'}: ${workshopTitle(ev)}` : ev.module_title || ev.title, label: wk || (r.program ? r.title : (labelOfGroup(r.group) || '')), date: ev.date,
         when: `${wd}${ev.time ? ` · ${ev.time}` : ''}`, count: 0, teachers: ev.teachers || '', href: programHref(r.key),
         ready: (ev.end_date || ev.date) < today ? { word: 'Done', cls: 'ok', next: '' } : String(ev.teachers || '').trim() ? { word: 'Teacher named', cls: 'ok', next: '' } : { word: 'Teacher to name', cls: 'soon', next: '' },
         ids: r.program ? [ev.sched_id] : null, sessionId: r.program ? '' : ev.sched_id,
         shown: { [evId(ev)]: { teachers: ev.teachers || '', host: ev.course_host || '' } },
         zoom: { id: ev.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev) : '', recipients: emailsOf(ev), series: false, own: false, missing: zoomLinkOf(ev) ? 0 : 1 } };
     };
+    // A weekend workshop: its Open Session and Practicum, edited together
+    const weekendItem = w => {
+      const done = w.events.every(e => (e.end_date || e.date) < today), open = w.events.filter(e => !String(e.teachers || '').trim()).length;
+      const names = [...new Set(w.events.flatMap(e => String(e.teachers || '').split(',').map(x => x.trim()).filter(Boolean)))];
+      const ev0 = w.events[0], link = zoomLinkOf(ev0) || (ev0.series && seriesLinks[ev0.series]) || '', circle = inCircle(ev0);
+      return { key: w.key, title: w.title, label: 'Sādhana School', date: w.date, when: w.events.map(e => new Date(`${e.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })).join(' & '),
+        count: 0, teachers: names.join(', '), href: '', ids: w.events.map(e => e.sched_id),
+        ready: done ? { word: 'Done', cls: 'ok', next: '' } : open ? { word: 'Teacher to name', cls: 'soon', next: '' } : { word: 'Teachers named', cls: 'ok', next: '' },
+        shown: Object.fromEntries(w.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])),
+        zoom: { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: false, own: false, missing: zoomLinkOf(ev0) ? 0 : 1 } };
+    };
     const o = outlineOf(chip, shown, { bySession });
-    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.ev ? sessionItem(x) : item(x)) })) })) };
+    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.weekend ? weekendItem(x) : x.ev ? sessionItem(x) : item(x)) })) })) };
     outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
   }
 

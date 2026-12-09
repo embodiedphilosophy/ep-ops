@@ -1261,3 +1261,9 @@ The two rows of view buttons (Outline/List/Calendar and By program/By session) a
 **Show: By program · By session · Calendar** (`?layout=` '' / `sessions` / `calendar`). By session works under every outlined
 filter, not only All. List is gone from the switch; `?layout=list` still gives the table (and campaigns, Sahṛdaya Upāya and
 teachers keep List · Calendar). The "look off" notice moved above the filters.
+
+## Weekend workshops as one row in All (Jake, 9 Dec 2026)
+In Programs › All (By program) a Sādhana School weekend workshop is one row per weekend, named by its module title plus
+"(SS Workshop)", e.g. "Tasting the Real (SS Workshop)", instead of the two year-long rows "Open Session" and "Practicum". It
+unfolds into both sessions (Saturday's Open Session and Sunday's Practicum) in the program editor (`ids`). By session labels
+each as "Open Session: …" / "Practicum: …" under the workshop's name. `weekendRows` in `lib/ops/programoutline.js`.
