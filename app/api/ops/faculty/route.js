@@ -54,7 +54,7 @@ export async function POST(req) {
       const name = String(b.name || '').trim();
       if (!name) return fail('Whose onboarding?');
       const email = (await emailBook())(name);
-      if (!email) return fail(`There’s no email address for ${name} yet. Take them off and add them again with their email.`);
+      if (!email) return NextResponse.json({ error: `There’s no email address for ${name} yet. Add it here and we’ll set them up and send the onboarding email.`, noEmail: true }, { status: 400 });
       const team = (await teamRows()).find(r => r.email === email);
       if (team?.active && String(team.type).toLowerCase() !== 'teacher') return fail(`${team.name || name} is on the staff, so there’s no teacher onboarding to send.`);
       if (!team?.active) await addPerson({ name, email, type: 'teacher' }, user);
