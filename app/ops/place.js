@@ -25,13 +25,14 @@ const LOADERS = {
     pods: () => import('./students/PodsView'), 'one-to-ones': () => import('./students/OneToOnesView'), ce: () => import('./students/CeView'),
   },
   // Ads: five tabs. Next steps, What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
-  ads: { overview: () => import('./ads/OverviewView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
+  ads: { live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const ADS_OLD = { suggestions: ['next', 'suggestions'], experiments: ['next', 'experiments'], learned: ['works', 'learned'], creative: ['works', 'creative'], library: ['works', 'library'],
   insights: ['works', 'insights'], customers: ['works', 'customers'], safety: ['settings', 'safety'], autonomy: ['settings', 'autonomy'] };
+const ADS_GONE = { overview: 'live' };   // Overview became Live (Dec 2026)
 
 // Which view the address asks for: ?view=, or the older query strings that used to pick a page. Returns the view and the query the view's
 // page should see (a few older addresses are really a view plus a setting).
@@ -49,6 +50,7 @@ function wanted(place, sp) {
   // Settings: the older ?t=<table> and ?view=tables | team | social-rules | reminders addresses open the right group and section
   if (place === 'settings') { const o = oldSettingsAddress(sp); if (o) return { view: o.view || '', sp: { ...sp, ...o } }; }
   // Ads: the older tabs (?view=safety, ?view=learned…) open their part of the new tab, so links in alerts and emails keep working
+  if (place === 'ads' && ADS_GONE[v]) return { view: ADS_GONE[v], sp: { ...sp, view: ADS_GONE[v] } };
   if (place === 'ads' && ADS_OLD[v]) return { view: ADS_OLD[v][0], sp: { ...sp, view: ADS_OLD[v][0], part: ADS_OLD[v][1] } };
   // Students: the older Surveys and Partners views are tabs of the Mentee year (the old Settings pages)
   if (place === 'students' && (v === 'polls' || v === 'partners')) return { view: 'mentee', sp: { ...sp, view: 'mentee', tab: v === 'polls' ? 'surveys' : 'partners' } };

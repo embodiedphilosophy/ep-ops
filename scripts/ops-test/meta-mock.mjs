@@ -326,6 +326,12 @@ http.createServer(async (req, res) => {
       if (mode.failInsights) return fail(res, '(mock) Too many calls to this ad-account. Please try again later.', 17, 400);
       const lvl = url.searchParams.get('level'), W2 = worldCampaigns(worldName);
       if (W2 && (lvl === 'account' || (lvl === 'campaign' && !url.searchParams.get('filtering')))) { let tr = {}; try { tr = JSON.parse(url.searchParams.get('time_range') || '{}'); } catch {} return page(res, url, worldInsights(W2, lvl, tr.since, tr.until)); }
+      // Ads › Live: every ad set's days for the whole account (each campaign's day shared evenly over its ad sets, purchases to the first)
+      if (W2 && lvl === 'adset' && !url.searchParams.get('filtering')) {
+        let tr = {}; try { tr = JSON.parse(url.searchParams.get('time_range') || '{}'); } catch {}
+        const sets = setsOf(W2);
+        return page(res, url, worldInsights(W2, 'campaign', tr.since, tr.until).flatMap(r => { const mine = sets.filter(x => x.campaign_id === r.campaign_id); return mine.map((x, i) => ({ ...r, adset_id: x.id, spend: (Number(r.spend) / mine.length).toFixed(2), ...(i ? { actions: [], action_values: [] } : {}) })); }));
+      }
       let only = ''; try { only = (JSON.parse(url.searchParams.get('filtering') || '[]').find(f => f.field === 'campaign.id') || {}).value || ''; } catch {}
       return send(res, 200, { data: insights(url.searchParams.get('level'), only) });
     }
