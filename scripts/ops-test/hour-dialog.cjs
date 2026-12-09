@@ -1,5 +1,6 @@
-// The one-hour email pop-up (Programs › Sessions › "Set up"; app/ops/programs/HourDialog.js → reminders hour-draft / hour-approve).
-// The rule's wording opens editable, with a live preview; the session's start time can be changed (and is saved on the session);
+// The one-hour email pop-up (Programs › Sessions › "Set up"; app/ops/programs/HourDialog.js → reminders hour-draft / hour-preview /
+// hour-approve). The email is laid out like EP's hand-made reminders (lib/ops/hourtree.js; the Practicum starting version for
+// practicums): every part editable, the preview being the real email; the session's start time can be changed (and is saved on the session);
 // the send time follows it (an hour before) and can be changed by hand; a send time after the start is refused; "Approve and
 // schedule" makes the email in Kit (mock) WITH its send time, so it's scheduled, and Ops shows it as Scheduled; the bulk button
 // walks the missing ones one by one with Skip. Mock only. Fresh run.sh.
@@ -25,7 +26,7 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   await p.locator('.ops-modules .pg-hour button', { hasText: 'Set up' }).first().click();
   const dlg = p.locator('form[aria-label="One-hour email"]');
   await dlg.locator('input[aria-label="Session start time, Eastern"]').waitFor({ timeout: 15000 });
-  ck('the pop-up opens with the rule’s wording', (await dlg.locator('label', { hasText: 'Subject' }).locator('input').inputValue()).includes('{title}'));
+  ck('the pop-up opens with the rule’s wording', (await dlg.getByRole('textbox', { name: 'Subject', exact: true }).inputValue()).includes('{title}'));
   ck('it shows who gets it', /Member: Wisdom School/.test(await dlg.innerText()));
   ck('the session’s start time is filled in', await dlg.locator('input[aria-label="Session start time, Eastern"]').inputValue() === '10:00');
   ck('the send time is worked out: an hour before', await dlg.locator('input[aria-label="Send time, Eastern"]').inputValue() === '09:00');
@@ -37,9 +38,14 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   await dlg.locator('input[aria-label="Send time, Eastern"]').fill('12:00');
   ck('a send time after the start is refused', /before the session starts/.test(await dlg.innerText()) && await dlg.getByRole('button', { name: 'Approve and schedule' }).isDisabled());
   await dlg.locator('input[aria-label="Send time, Eastern"]').fill('10:45');
-  await dlg.locator('label', { hasText: 'Message' }).locator('textarea').fill('Hello mentees,\n\n{title} starts {day} at {time}. Bring a notebook.');
-  ck('the preview fills the words in', /starts \w+day at 11:30 ET\. Bring a notebook/.test(await dlg.locator('.hd-preview').innerText()));
-  ck('the preview shows the button', /Join on Zoom/.test(await dlg.locator('.hd-preview').innerText()));
+  ck('the Practicum starting version: its checklist and the Zoom room button', /Teacher Formation Manual/.test(await dlg.locator('label', { hasText: 'Before we start' }).locator('textarea').inputValue()) && await dlg.getByRole('textbox', { name: 'Button', exact: true }).inputValue() === 'Join the Zoom room →');
+  await dlg.locator('label', { hasText: 'Opening paragraph' }).locator('textarea').fill('{Day’s} practicum, **{title}**, begins at {time} ET / {uk} UK. Bring a notebook.');
+  const doc = async () => p.evaluate(() => document.querySelector('.hd-preview iframe')?.getAttribute('srcdoc') || '');
+  await p.waitForFunction(() => /Bring a notebook/.test(document.querySelector('.hd-preview iframe')?.getAttribute('srcdoc') || ''), null, { timeout: 15000 });
+  const html = await doc();
+  ck('the preview is the real email, words filled in (11:30 a.m. ET and the UK time)', /<strong>Practicum \d<\/strong>, begins at 11:30 a\.m\. ET \/ 4:30 p\.m\. UK\. Bring a notebook/.test(html), html.match(/begins at[^<]{0,80}/)?.[0]);
+  ck('the preview has the logo, the button, the meeting ID, the checklist, the signature and the footer', /sNy6tXg8PBU4u8j7rBoKXX/.test(html) && /Join the Zoom room/.test(html) && /Meeting ID: 800 0000 0001/.test(html) && /Before we start/.test(html) && /Jacob Kyle/.test(html) && /interdisciplinary, contemplative education/.test(html));
+  ck('the inbox line shows the subject and preview text', /We begin in (45 minutes|one hour): Practicum \d/.test(await dlg.locator('.hd-inbox').innerText()), await dlg.locator('.hd-inbox').innerText());
   const date = await dlg.locator('input[aria-label="Send date, Eastern"]').inputValue();
   await dlg.getByRole('button', { name: 'Approve and schedule' }).click();
   await dlg.waitFor({ state: 'detached', timeout: 20000 });
@@ -47,7 +53,11 @@ const log = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8');
   const sendAt = (made[0] || '').split('| send_at ').pop().trim();
   ck('one email made in Kit', made.length === 1, made.join(' / '));
   ck('…with its send time, so it is scheduled (10:45 ET on the session day)', sendAt && new Date(sendAt).toLocaleString('en-CA', { timeZone: 'America/New_York', hour12: false }).startsWith(`${date}, 10:45`), sendAt);
-  ck('the edited words went to Kit', /Bring a notebook/.test(log()));
+  const kitId = (made[0] || '').match(/KIT DRAFT CREATED (\d+)/)?.[1];
+  const kb = await (await fetch(`${process.env.M || 'http://localhost:4555'}/kit/v4/broadcasts/${kitId}`)).json().catch(() => ({}));
+  const tree = JSON.stringify(kb.broadcast?.content_tree || []);
+  ck('Kit gets editable blocks, laid out like the hand-made reminders', /"type":"row"/.test(tree) && /Bring a notebook/.test(tree) && /Join the Zoom room/.test(tree) && /subscriber.first_name/.test(tree) && kb.broadcast?.email_template_id === 5602939, tree.slice(0, 200));
+  ck('with the subject and preview text', /^We begin in 45 minutes: Practicum \d$/.test(kb.broadcast?.subject || '') && /Your Zoom link is inside/.test(kb.broadcast?.preview_text || ''), `${kb.broadcast?.subject} | ${kb.broadcast?.preview_text}`);
   ck('the new start time was saved on the session (Master Schedule › Time)', /WROTE .*Schedule.*11:30am ET/.test(log()));
   await p.waitForFunction(() => /Scheduled/.test(document.querySelector('.ops-modules .pg-hour')?.innerText || ''), null, { timeout: 20000 });
   ck('Ops shows it as Scheduled, with its time', /Scheduled\s+10:45/.test(await p.locator('.ops-modules .pg-hour').first().innerText()), await p.locator('.ops-modules .pg-hour').first().innerText());

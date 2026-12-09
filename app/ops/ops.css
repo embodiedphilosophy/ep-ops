@@ -1387,14 +1387,18 @@
 @media (max-width: 640px) { .ops-shell .pg-who { grid-template-columns: 1fr } .ops-shell .pg-flat { padding: 12px } }
 .ops-shell .pg-zlink a { color: var(--ink); overflow-wrap: anywhere }
 /* The one-hour email pop-up (app/ops/programs/HourDialog.js) */
-.ops-shell .hd { max-height: calc(100vh - 40px); overflow-y: auto }
+.ops-shell .hd { max-height: calc(100vh - 40px); overflow-y: auto; width: min(1100px, calc(100vw - 32px)); max-width: none }
+.ops-shell .hd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start }
+.ops-shell .hd-parts { display: flex; flex-direction: column; gap: 8px }
+.ops-shell .hd-preview iframe { width: 100%; height: 640px; border: 0; background: #EFE8D3 }
+.ops-shell .hd-inbox { margin: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ops-shell .hd-inbox span { color: var(--ink-soft) }
 .ops-shell .hd-times { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px }
 .ops-shell .hd-pair { display: flex; gap: 6px }
 .ops-shell .hd-pair input { flex: 1; min-width: 0 }
-.ops-shell .hd-preview { border: 1px solid var(--line); background: #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px }
-.ops-shell .hd-preview p { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.5 }
-.ops-shell .hd-btn { align-self: flex-start; padding: 6px 14px; background: var(--accent); color: #fff; font-size: 13px }
+.ops-shell .hd-preview { border: 1px solid var(--line); background: #fff; padding: 10px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0 }
 .ops-shell .hd-check { display: flex; gap: 8px; align-items: center; flex-direction: row }
 .ops-shell .hd-check input { width: auto }
 .ops-shell .hd-done { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft) }
+@media (max-width: 860px) { .ops-shell .hd-cols { grid-template-columns: 1fr } .ops-shell .hd-preview { position: static } .ops-shell .hd-preview iframe { height: 520px } }
 @media (max-width: 640px) { .ops-shell .hd-times { grid-template-columns: 1fr } }

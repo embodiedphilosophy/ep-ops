@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditEmail, canEditEvents } from '@/lib/ops/nav';
-import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED, hourStatus, hourDraft, approveHour } from '@/lib/ops/reminders';
+import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED, hourStatus, hourDraft, hourPreview, approveHour } from '@/lib/ops/reminders';
 import { kitSnapshot } from '@/lib/ops/emailkit';
 import { updatePlain, addPlain } from '@/lib/ops/store';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -33,12 +33,13 @@ export async function POST(req) {
   const user = await currentUser();
   const peek = await req.clone().json().catch(() => ({}));
   // The one-hour email pop-up: { action: 'hour-draft', id } → what it starts from; { action: 'hour-approve', id, subject, body,
-  // button_label, time, send_at, save_wording } → the session's time saved if changed, the email made and scheduled in Kit
-  if (peek.action === 'hour-draft' || peek.action === 'hour-approve') {
+  // button_label, time, send_at, save_wording } → the session's time saved if changed, the email made and scheduled in Kit;
+  // { action: 'hour-preview', id, template, time, send_at } → the email as it will look (nothing written)
+  if (['hour-draft', 'hour-preview', 'hour-approve'].includes(peek.action)) {
     if (!(canEditEmail(user) || canEditEvents(user))) return NextResponse.json({ error: 'Only the email team can set these up' }, { status: 403 });
     if (!/^E\d{3,}$/i.test(String(peek.id || ''))) return NextResponse.json({ error: 'Which session?' }, { status: 400 });
     try {
-      const r = peek.action === 'hour-draft' ? await hourDraft(peek.id) : await approveHour(peek, user.name || user.email);
+      const r = peek.action === 'hour-draft' ? await hourDraft(peek.id) : peek.action === 'hour-preview' ? await hourPreview(peek) : await approveHour(peek, user.name || user.email);
       if (r.error) return NextResponse.json({ error: r.error }, { status: 400 });
       if (peek.action === 'hour-approve') refreshSite();
       return NextResponse.json({ ok: true, ...r });

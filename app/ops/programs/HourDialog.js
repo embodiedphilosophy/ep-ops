@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// The one-hour email, approved by a person (Programs › Sessions › "Set up"). Starts from the reminder rule's wording, with
-// {title}, {day}, {time}, {teacher} and {zoom} filled in as you type; shows the session's start time (change it, or add it if
-// it's missing: it's saved on the session) and the send time worked out from it (an hour before; change it if you need to).
+// The one-hour email, approved by a person (Programs › Sessions › "Set up"). Starts from the reminder rule's wording, laid out
+// like EP's hand-made reminders (lib/ops/hourtree.js): every part editable, with a preview of the email exactly as it will
+// arrive; shows the session's start time (change it, or add it if it's missing: it's saved on the session) and the send time
+// worked out from it (an hour before; change it if you need to).
 // "Approve and schedule" makes the email in Kit already scheduled, so nobody has to go into Kit to check it
 // (app/api/ops/email/reminders › hour-approve, lib/ops/reminders.js › approveHour). ids: one session, or several in turn.
 const TZ = 'America/New_York';
@@ -15,8 +16,15 @@ const etParts = iso => { if (!iso) return { date: '', hm: '' }; const d = new Da
 const toHm = t => { const m = String(t || '').toLowerCase().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/); if (!m) return ''; let h = +m[1]; if (m[3] === 'pm' && h < 12) h += 12; if (m[3] === 'am' && h === 12) h = 0; return `${String(h).padStart(2, '0')}:${m[2] || '00'}`; };
 const toText = hm => { if (!hm) return ''; const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'} ET`; };
 const longDay = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const fill = (t, d, hm) => String(t || '').replace(/\{title\}/g, d.title).replace(/\{teacher\}/g, d.teachers || '').replace(/\{zoom\}/g, d.zoom || '')
-  .replace(/\{day\}/g, new Date(`${d.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })).replace(/\{time\}/g, hm ? `${hm} ET` : '{time}');
+// The parts of the email, in the order they appear (lib/ops/hourtree.js › DEFAULT_TEMPLATE)
+const PARTS = [
+  ['subject', 'Subject', 'line'], ['preview', 'Preview text (shown after the subject in the inbox)', 'line'],
+  ['eyebrow', 'Small heading', 'line'], ['heading', 'Big heading', 'line'], ['greeting', 'Greeting', 'line'],
+  ['intro', 'Opening paragraph', 'text'], ['button', 'Button', 'line'],
+  ['checklist', '“Before we start” list (one item per line; leave empty for none)', 'text'],
+  ['closing', 'After the button', 'text'], ['signoff', 'Sign-off', 'line'], ['name', 'Signed by', 'line'], ['title_line', 'Their title', 'line'],
+  ['trouble', '“Trouble joining?” note (leave empty for none)', 'line'],
+];
 
 export default function HourDialog({ ids, onClose, onDone }) {
   const [i, setI] = useState(0);
@@ -37,7 +45,7 @@ export default function HourDialog({ ids, onClose, onDone }) {
       if (off) return;
       if (!res?.ok) { setErr(j?.error || 'Couldn’t open this email. Try again.'); setD({ id }); return; }
       const hm = toHm(j.time), send = etParts(j.send_at);
-      setD(j); setF({ subject: j.subject, body: j.body, button_label: j.button_label, start: hm, send_date: send.date || j.date, send_hm: send.hm, save_wording: false });
+      setD(j); setF({ t: j.template, start: hm, send_date: send.date || j.date, send_hm: send.hm, save_wording: false });
     })();
     return () => { off = true; };
   }, [id]);
@@ -50,12 +58,25 @@ export default function HourDialog({ ids, onClose, onDone }) {
     if (k === 'start' && !sendTouched && d?.minutes_before && v) { const p = etParts(new Date(Date.parse(etIso(d.date, v)) - d.minutes_before * 60000).toISOString()); n.send_date = p.date; n.send_hm = p.hm; }
     return n;
   });
+  const setPart = (k, v) => setF(x => ({ ...x, t: { ...x.t, [k]: v } }));
   const next = () => { if (i + 1 < ids.length) setI(i + 1); else onClose(); };
+  // The preview: the real email, built on the server from what's in the boxes (a moment after typing stops)
+  const [pv, setPv] = useState(null);
+  useEffect(() => {
+    if (!f || !d?.id) return;
+    const h = setTimeout(async () => {
+      const res = await fetch('/api/ops/email/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'hour-preview', id: d.id, template: f.t, time: toText(f.start), send_at: etIso(f.send_date, f.send_hm) }) }).catch(() => null);
+      const j = await res?.json().catch(() => null);
+      if (res?.ok && j) setPv(j);
+    }, 450);
+    return () => clearTimeout(h);
+  }, [f, d?.id]);
 
   async function approve() {
     setBusy('approve'); setErr('');
     const res = await fetch('/api/ops/email/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-      action: 'hour-approve', id, subject: f.subject, body: f.body, button_label: f.button_label, time: toText(f.start), send_at: etIso(f.send_date, f.send_hm), save_wording: f.save_wording }) }).catch(() => null);
+      action: 'hour-approve', id, template: f.t, time: toText(f.start), send_at: etIso(f.send_date, f.send_hm), save_wording: f.save_wording }) }).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     setBusy('');
     if (!res?.ok) return setErr(j?.error || 'Couldn’t schedule it. Nothing was sent. Try again.');
@@ -90,14 +111,17 @@ export default function HourDialog({ ids, onClose, onDone }) {
               </span></label>
           </div>
           <span className="pg-zoom-msg">{!d.time ? 'The session had no start time: the one you set is saved on it. ' : f.start !== toHm(d.time) ? 'The new start time is saved on the session when you approve. ' : ''}{gap != null && gap > 0 ? `Goes out ${gap >= 60 && gap % 60 === 0 ? `${gap / 60} hour${gap === 60 ? '' : 's'}` : `${gap} minutes`} before the start.` : ''}</span>
-          <label>Subject<input type="text" value={f.subject} maxLength={300} onChange={e => set('subject', e.target.value)} /></label>
-          <label>Message<textarea rows={7} value={f.body} maxLength={5000} onChange={e => set('body', e.target.value)} /></label>
-          <label>Button<input type="text" value={f.button_label} maxLength={60} onChange={e => set('button_label', e.target.value)} /></label>
-          <span className="pg-zoom-msg">{'{title}'}, {'{day}'}, {'{time}'}, {'{teacher}'} and {'{zoom}'} fill themselves in. The button opens {d.zoom ? <a href={d.zoom} target="_blank" rel="noopener">the session’s Zoom link</a> : 'the Zoom link (none yet: add it under Links › Join)'}.</span>
-          <div className="hd-preview" aria-label="Preview">
-            <b>{fill(f.subject, d, f.start)}</b>
-            <p>{fill(f.body, d, f.start)}</p>
-            <span className="hd-btn">{f.button_label}</span>
+          <div className="hd-cols">
+            <div className="hd-parts">
+              {PARTS.map(([k, label, kind]) => kind === 'text'
+                ? <label key={k}>{label}<textarea rows={k === 'intro' ? 5 : 3} value={f.t[k] ?? ''} maxLength={3000} onChange={e => setPart(k, e.target.value)} /></label>
+                : <label key={k}>{label}<input type="text" value={f.t[k] ?? ''} maxLength={400} onChange={e => setPart(k, e.target.value)} /></label>)}
+              <span className="pg-zoom-msg">These fill themselves in: {'{title}'}, {'{kind}'}, {'{program}'}, {'{soon}'}, {'{Day’s}'}, {'{day}'}, {'{date}'}, {'{time}'}, {'{uk}'}, {'{end}'}, {'{end_uk}'}, {'{with}'}, {'{teachers}'}, {'{first name}'}. **Bold**, *italic* and [a link](https://…) work too. The button opens {d.zoom ? <a href={d.zoom} target="_blank" rel="noopener">the session’s Zoom link</a> : 'the Zoom link (none yet: add it under Links › Join)'}, and its meeting ID goes under it.</span>
+            </div>
+            <div className="hd-preview" aria-label="Preview">
+              <p className="hd-inbox"><b>{pv?.subject || '…'}</b> <span>{pv?.preview_text || ''}</span></p>
+              {pv?.html ? <iframe title="The email as it will arrive" srcDoc={`<!doctype html><html><body style="margin:0;background:#EFE8D3">${pv.html}</body></html>`} sandbox="" /> : <p className="pg-zoom-msg">Building the preview…</p>}
+            </div>
           </div>
           <label className="hd-check"><input type="checkbox" checked={f.save_wording} onChange={e => set('save_wording', e.target.checked)} /> Use this wording for every session this rule covers</label>
           {(err || warn) && <span className="pg-zoom-msg err" role="alert">{err || warn}</span>}
