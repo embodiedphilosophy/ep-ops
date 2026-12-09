@@ -31,10 +31,11 @@ function Item({ it, today, faculty, editor, staff }) {
             {editor && it.zoom && (
               <div className="ol-zoom"><span className="ol-k">Join</span>
                 <ZoomLink id={it.zoom.id} link={it.zoom.link} recipients={it.zoom.recipients} series={it.zoom.series} title={it.title} own={it.zoom.own} missing={it.zoom.missing} circle={it.zoom.circle} circleLink={it.zoom.circleLink} /></div>)}
-            {editor && it.program ? <ProgramEditor series={it.program} reminders={staff} shown={it.shown} faculty={faculty} />
+            {editor && it.ids?.length ? <ProgramEditor ids={it.ids} reminders={staff} shown={it.shown} faculty={faculty} />
+              : editor && it.program ? <ProgramEditor series={it.program} reminders={staff} shown={it.shown} faculty={faculty} />
               : editor && it.sessionId ? <SessionEditor id={it.sessionId} date={it.date} faculty={faculty} reminders={staff} title={it.title} />
               : <p className="hint">{it.teachers || 'Teacher to be named'} · {it.when}</p>}
-            <p className="ol-more"><a href={it.href}>Full page: launch, Circle, recordings, tasks →</a></p>
+            {it.href && <p className="ol-more"><a href={it.href}>Full page: launch, Circle, recordings, tasks →</a></p>}
           </div>)}
       </details>
     </li>);

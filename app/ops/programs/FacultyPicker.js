@@ -10,7 +10,7 @@ const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 async function post(body) {
   const res = await fetch('/api/ops/faculty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   const j = await res?.json().catch(() => ({}));
-  return res?.ok ? j : { error: j?.error || 'Couldn’t reach the dashboard. Try again.' };
+  return res?.ok ? j : { error: j?.error || 'Couldn’t reach the dashboard. Try again.', noEmail: !!j?.noEmail };
 }
 
 export default function FacultyPicker({ value, onChange, names = [], placeholder = 'Add a teacher', disabled = false, label = 'Faculty' }) {
@@ -43,7 +43,10 @@ export default function FacultyPicker({ value, onChange, names = [], placeholder
     if (!confirm(`Send ${n} their onboarding email? It signs them in to their faculty dashboard to set up their profile.`)) return;
     setBusy(true); setMsg('');
     const j = await post({ action: 'onboardName', name: n });
-    setBusy(false); setMsg(j.error || j.message);
+    setBusy(false);
+    // Someone on the session the dashboard has no address for: ask for it here, then set them up and send it
+    if (j.noEmail) { setFresh({ name: n, email: '', missing: true }); return setMsg(''); }
+    setMsg(j.error || j.message);
   };
   return (
     <div className="fp-wrap">
@@ -61,7 +64,7 @@ export default function FacultyPicker({ value, onChange, names = [], placeholder
       </div>
       {fresh && !disabled && (
         <div className="fp-new" role="group" aria-label={`Add ${fresh.name} to the faculty`}>
-          <span className="hint"><b>{fresh.name}</b> is new to us. Add their email to put them on the faculty:</span>
+          <span className="hint"><b>{fresh.name}</b> {fresh.missing || isKnown(fresh.name) ? 'has no email address here yet' : 'is new to us'}. Add their email to set them up as a teacher (so they can sign in and get their reminders):</span>
           <input type="email" value={fresh.email} placeholder="name@example.com" aria-label={`${fresh.name}’s email`} disabled={busy}
             onChange={e => setFresh(f => ({ ...f, email: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPerson(false); } }} />
           <button type="button" className="chip primary" disabled={busy} onClick={() => addPerson(true)}>{busy ? 'Adding…' : 'Add and send onboarding email'}</button>

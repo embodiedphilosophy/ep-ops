@@ -37,6 +37,18 @@ const logText = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
   // Take Priya back off, so the session stays Abha's
   await lec.getByRole('button', { name: 'Take Priya Newname off' }).click();
 
+  // A name kept without an email: ✉ asks for it, then sets them up and sends the onboarding
+  await fp.fill('Noemail Person'); await fp.press('Enter');
+  await lec.getByRole('button', { name: 'Not now' }).click();
+  await lec.getByRole('button', { name: 'Send Noemail Person their onboarding email' }).click();
+  await lec.locator('.fp-new').waitFor({ timeout: 15000 });
+  ck('✉ on a name with no email asks for the email', /no email address here yet/.test(await lec.locator('.fp-new').innerText()));
+  await lec.locator('.fp-new input[type=email]').fill('noemail@example.com');
+  await lec.getByRole('button', { name: 'Add and send onboarding email' }).click();
+  await p.waitForFunction(() => /added/.test(document.querySelector('.fp-msg')?.innerText || ''), null, { timeout: 20000 });
+  ck('…then sets them up and sends it', (await mail()).some(m => String(m.to).includes('noemail@example.com')) && /WROTE .*Team.*noemail@example.com/.test(logText()));
+  await lec.getByRole('button', { name: 'Take Noemail Person off' }).click();
+
   // ✉ on a teacher's chip
   await lec.getByRole('button', { name: 'Send Abha Rajbhandari their onboarding email' }).click();
   await p.waitForFunction(() => /sent to Abha/i.test(document.querySelector('.fp-msg')?.innerText || ''), null, { timeout: 20000 });

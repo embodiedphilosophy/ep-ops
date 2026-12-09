@@ -53,6 +53,18 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('a season unfolds into its sessions, editable here', await season.locator('.ops-modules li').count() === 3);
   await p.locator('.wk-list > li').first().waitFor({ timeout: 15000 });
   ck('…with the weekends editable right there', await p.locator('.wk-list > li .wk-day').count() >= 2);
+  // Meditation Pass: by year, then a month at a time, each month's Mondays edited together
+  await p.goto(U + '/ops/programs?program=meditation'); await p.waitForSelector('.ol-sec');
+  const msec = await p.locator('.ol-sec-head h2').allInnerTexts(), mtitles = await p.locator('.ol-title').allInnerTexts();
+  ck('Meditation Pass is laid out by year, then by month', msec.every(t => /^Meditation Pass 20\d\d$/.test(t)) && mtitles.length > 0 && mtitles.every(t => /^[A-Z][a-z]+ 20\d\d$/.test(t)), `${msec.join(' | ')} / ${mtitles.join(' | ')}`);
+  const mon = p.locator('.ol-item').first(), nMon = Number(((await mon.locator('.ol-meta').innerText()).match(/^(\d+) Monday/) || [])[1]);
+  await mon.locator('summary').click(); await mon.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
+  ck('a month unfolds into its Mondays, and only those', await mon.locator('.ops-modules li').count() === nMon && nMon > 0, `${nMon}`);
+  ck('…with nothing program-wide to change there', await mon.locator('#settings').count() === 0 && await mon.getByRole('button', { name: '+ Add a session' }).count() === 0);
+  await mon.locator('.ops-modules li').first().locator('textarea').fill('A quiet sit for the new month.');
+  await mon.locator('#modules .bar .chip.primary').click();
+  await p.waitForFunction(() => /Saved/.test([...document.querySelectorAll('.ol-item #modules .bar .hint')].map(x => x.innerText).join(' ')), null, { timeout: 20000 });
+  ck('a Monday’s description saves from the month', /WROTE .*A quiet sit for the new month/.test(fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8')));
   // Special Events
   await p.goto(U + '/ops/programs?program=special'); await p.waitForSelector('.ol-sec');
   const sp = await p.locator('.ol-title').allInnerTexts();

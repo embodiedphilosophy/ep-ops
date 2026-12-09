@@ -1241,3 +1241,10 @@ and search and sharing. The session list itself is the program's Sessions.
   shows now, so the form opens filled in.
 - **New pages**: "Start a landing page" fills in the program's name, dates and teachers (bios from the Teachers tab), saves
   as a draft, then Publish. An address the website already uses is refused; an address can't change after the first save.
+
+## Meditation Pass by month; ✉ asks for a missing email (Jake, 9 Dec 2026)
+- Programs › Meditation Pass opens as an outline: a section per year, one row per month ("December 2026 · 4 Mondays: 7, 14,
+  21, 28"). A month unfolds into the program editor for just those Mondays (`ProgramEditor ids=…`, `/api/ops/program?ids=`
+  and `modules` with `ids`): title, description, faculty, host, one-hour email, send to the teacher. Nothing program-wide.
+- ✉ on a faculty chip whose name has no email anywhere now opens the email box (answer `noEmail`), then adds them to the Team
+  tab as a teacher and sends the onboarding email.

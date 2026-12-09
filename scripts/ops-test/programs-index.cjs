@@ -31,7 +31,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/programs?program=sadhana&layout=list'); await p.waitForSelector('.pg-table');
   const sn = await p.locator('.pg-name').allInnerTexts();
   ck('Sādhana School shows its programs and not Meditation Mondays', sn.some(t => /Fall 2026/.test(t)) && !sn.some(t => /Meditation Monday/i.test(t)), sn.join(' / '));
-  await p.goto(U + '/ops/programs?program=meditation'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?program=meditation&layout=list'); await p.waitForSelector('.pg-table');
   ck('Meditation Pass shows the Mondays', (await p.locator('.pg-name').allInnerTexts()).some(t => /Meditation Monday/i.test(t)));
 
   // a launch beside its program, and a campaign beside the programs (made in the mock through the Launches API)

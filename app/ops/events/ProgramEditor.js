@@ -90,7 +90,9 @@ const SHARED_FIELDS = [
 // Event drawer for a program: its modules (title + description per session, which the website shows),
 // the settings every session shares, and adding a session.
 // shown (optional): { [event ID]: { teachers, host } } as each session ends up, so a row left blank says who it falls back to
-export function ProgramEditor({ series, reminders = false, shown = {}, faculty = [] }) {
+// ids: edit just these sessions (Programs › Meditation Pass, a month at a time): the sessions list only, nothing shared, no readings
+export function ProgramEditor({ series = '', ids = null, reminders = false, shown = {}, faculty = [] }) {
+  const scope = ids?.length ? `ids=${encodeURIComponent(ids.join(','))}` : `series=${encodeURIComponent(series)}`, month = !!ids?.length;
   const router = useRouter();
   const [data, setData] = useState(null);
   const [mods, setMods] = useState({});
@@ -106,7 +108,7 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
 
   const load = async (again = 1) => {
     setBusy(true);
-    const res = await fetch(`/api/ops/program?series=${encodeURIComponent(series)}`).catch(() => null);
+    const res = await fetch(`/api/ops/program?${scope}`).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     // A busy minute at Google (or a blip): try once more by itself after a few seconds, then offer the button
     if (!res?.ok && again && (!res || res.status >= 500)) { setMsg('One moment, trying again…'); await new Promise(r => setTimeout(r, 5000)); return load(0); }
@@ -117,7 +119,7 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
     setShared({ ...j.shared, 'Program Name': j.shared['Program Name'] || j.name });
     setOrder((j.readings?.weeks || []).map(w => w.n));
   };
-  useEffect(() => { load(); }, [series]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <div className="ops-program"><h2 className="pg-sec">Sessions</h2><p className="hint">{busy && !msg ? 'Loading…' : msg}</p>
     {!busy && msg && <button type="button" className="chip" onClick={() => { setMsg(''); load(); }}>Try again</button>}</div>;
@@ -130,7 +132,7 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
 
   const saveMods = async () => {
     setBusy(true); setMsg(''); setErrors({});
-    const j = await post({ action: 'modules', series, name: shared['Program Name'], modules: changedMods.map(id => ({ id, ...mods[id], ...(teacher ? { host: undefined } : {}) })),
+    const j = await post({ action: 'modules', ...(month ? { ids } : { series }), name: shared['Program Name'], modules: changedMods.map(id => ({ id, ...mods[id], ...(teacher ? { host: undefined } : {}) })),
       before: Object.fromEntries(changedMods.map(id => [id, orig(id)])) });
     setBusy(false);
     if (j.error) { setErrors(j.errors || {}); return say('modules', j.error); }
@@ -201,12 +203,12 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
         <div className="bar pg-sticky">
           <button type="button" className="chip primary" disabled={busy || !changedMods.length} onClick={saveMods}>{busy ? 'Saving…' : changedMods.length ? `Save ${changedMods.length} session${changedMods.length === 1 ? '' : 's'}` : 'No changes'}</button>
           {changedMods.length > 0 && <button type="button" className="chip" disabled={busy} onClick={() => setMods(m => ({ ...m, ...Object.fromEntries(changedMods.map(id => [id, orig(id)])) }))}>Undo</button>}
-          {!teacher && <button type="button" className="chip" disabled={busy} onClick={addSession}>+ Add a session</button>}
+          {!teacher && !month && <button type="button" className="chip" disabled={busy} onClick={addSession}>+ Add a session</button>}
           {note('modules')}
         </div>
       </section>
 
-      {!teacher && (
+      {!teacher && !month && (
         <section id="settings" aria-label="For every session">
           <h2 className="pg-sec">For every session</h2>
           <p className="hint">Saved to every session of the program. Blank where sessions differ. A name or host typed on one session above wins for that session.</p>

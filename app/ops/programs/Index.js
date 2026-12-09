@@ -23,7 +23,7 @@ import { outlineOf } from '@/lib/ops/programoutline';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
-const OUTLINE_CHIPS = ['sadhana', 'wisdom', 'special'];
+const OUTLINE_CHIPS = ['sadhana', 'wisdom', 'meditation', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -100,8 +100,17 @@ export default async function ProgramsIndex({ searchParams }) {
           own: !!ev0.series && r.events.length > 1 && zoomMode(ev0.zoom) === 'one-off', missing: coming.filter(e => !zoomLinkOf(e)).length } : null,
       };
     };
+    // Meditation Pass: a month of Mondays, edited together (the program editor, for just those sessions)
+    const monthItem = m => {
+      const coming = m.events.filter(e => (e.end_date || e.date) >= today), names = [...new Set(m.events.flatMap(e => String(e.teachers || '').split(',').map(x => x.trim()).filter(Boolean)))];
+      const open = m.events.filter(e => !String(e.teachers || '').trim()).length;
+      return { key: m.key, title: m.title, label: '', date: m.date, when: `${m.events.length} Monday${m.events.length === 1 ? '' : 's'}: ${m.events.map(e => Number(e.date.slice(8))).join(', ')}`,
+        count: 0, teachers: names.join(', '), href: '', ids: m.events.map(e => e.sched_id),
+        ready: !coming.length ? { word: 'Done', cls: 'ok', next: '' } : open ? { word: `${open} to name`, cls: 'soon', next: `Teacher to name on ${open} Monday${open === 1 ? '' : 's'}` } : { word: 'Teachers named', cls: 'ok', next: '' },
+        shown: Object.fromEntries(m.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])), zoom: null };
+    };
     const o = outlineOf(chip, shown);
-    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(item) })) })) };
+    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : item(x)) })) })) };
     outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
   }
 

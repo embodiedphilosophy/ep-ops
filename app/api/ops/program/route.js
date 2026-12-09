@@ -22,6 +22,8 @@ const fail = (error, status = 400, extra = {}) => NextResponse.json({ error, ...
 const field = key => FIELDS.find(f => f.key === key);
 // Where each editable value lives
 const TABLE_OF = { 'Teachers & Hosts': 'schedule', Time: 'schedule', 'Program Name': 'details', 'Module Title': 'details', 'Parent Program': 'details' };
+// "E047,E052" → ['E047', 'E052'] (a month of sessions), or null
+const idsOf = v => { const xs = String(v || '').split(',').map(x => x.trim().toUpperCase()).filter(x => ID.test(x)); return xs.length ? [...new Set(xs)].slice(0, 40) : null; };
 const tableOf = key => TABLE_OF[key] || field(key)?.table || 'details';
 
 async function editor({ teachers = false } = {}) {
@@ -36,11 +38,13 @@ const teaches = (user, s) => String(s.values['Teachers & Hosts']).split(',').map
   || String(s.values['Teacher/Host Emails']).toLowerCase().split(/[\s,;]+/).includes(String(user.email).toLowerCase());
 
 // A program's sessions straight from Schedule + Event Details (fresh), soonest first
-async function sessionsOf(series) {
+// ids: instead of a series, these sessions (Programs › Meditation Pass edits a month at a time, whatever series each Monday has)
+async function sessionsOf(series, ids = null) {
   const [sched, det] = await Promise.all([readRows('schedule'), readRows('details')]);
   const D = Object.fromEntries(det.map(r => [r.id, r.fields]));
+  const want = ids && new Set(ids);
   return sched
-    .filter(r => String(D[r.id]?.Series || '').trim() === series)
+    .filter(r => want ? want.has(r.id) : String(D[r.id]?.Series || '').trim() === series)
     .map(r => {
       const d = D[r.id] || {}, s = r.fields;
       return {
@@ -82,9 +86,10 @@ export async function GET(req) {
 }
 async function getProgram(req) {
   const [user, denied] = await editor({ teachers: true }); if (!user) return denied;
-  const series = new URL(req.url).searchParams.get('series') || '';
-  if (!series) return fail('Which program?');
-  const sessions = await sessionsOf(series);
+  const sp = new URL(req.url).searchParams, series = sp.get('series') || '';
+  const ids = idsOf(sp.get('ids'));
+  if (!series && !ids) return fail('Which program?');
+  const sessions = await sessionsOf(series, ids);
   if (!sessions.length) return fail('No sessions with that series on the Schedule', 404);
   if (!canEditEvents(user)) {
     const mine = sessions.filter(s => teaches(user, s)).map(s => s.id);
@@ -93,7 +98,7 @@ async function getProgram(req) {
     return NextResponse.json({ series, name: guessName(sessions), shared: {}, sessions: sessions.map(slim), mine, teacher: true });
   }
   // A season with Season Readings (Sādhana School): which week's topic and readings sits on each session
-  const plan = await readingWeeks(series).catch(e => { console.error('Season Readings read failed', e.message); return null; });
+  const plan = ids ? null : await readingWeeks(series).catch(e => { console.error('Season Readings read failed', e.message); return null; });
   const readings = plan && { season: plan.season, weeks: plan.weeks.map(({ n, title, focus }) => ({ n, title, focus })) };
   const asks = await requestsFor(sessions.map(s => s.id)).catch(() => ({}));
   return NextResponse.json({ series, name: guessName(sessions), shared: sharedOf(sessions), sessions, readings, asks });
@@ -189,9 +194,10 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}` });
 }
 
-async function saveModules({ series, name = '', modules = [], before = {} }, who, teacher = null) {
-  if (!series) return fail('Which program?');
-  let sessions = await sessionsOf(series);
+async function saveModules({ series, ids: idList, name = '', modules = [], before = {} }, who, teacher = null) {
+  const ids = idsOf(Array.isArray(idList) ? idList.join(',') : idList);
+  if (!series && !ids) return fail('Which program?');
+  let sessions = await sessionsOf(series, ids);
   if (teacher) {
     const programName = guessName(sessions);
     sessions = sessions.filter(s => teaches(teacher, s));
