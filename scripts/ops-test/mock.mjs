@@ -368,6 +368,7 @@ const kitSent = [{ id: 31, subject: '[E002] Promo #3', published_at: daysAgo(2),
 // Real sales for the ads rules (GET /__sales?reset=1 | ?add=kit|circle&utm=tag&count=3&cents=10000&day=2026-11-20 | ?untagged=1): extra purchases tagged for a test campaign, each with a MARKER
 // buyer address that must never leave; untagged=1 strips the campaign tag from the built-in purchases (tagging "not working").
 const extraSales = { kit: [], circle: [], untagged: false };
+const webVisits = { visits: [], events: [], fail: 0 };
 const extraLeads = { rows: [], fail: false };
 const siteTags = { rows: [], fail: false };
 const salesOf = (list, extra) => [...list.map(p => (extraSales.untagged ? { ...p, utm_campaign: '' } : p)), ...extra];
@@ -511,6 +512,29 @@ http.createServer(async (req, res) => {
       if (siteTags.fail) return send(res, 503, { ok: false });
       const from = url.searchParams.get('from'), to = url.searchParams.get('to');
       return send(res, 200, { ok: true, rows: siteTags.rows.filter(r => r.day >= from && r.day <= to) });
+    }
+    // Vercel Web Analytics (lib/ops/pagevisits.js: VERCEL_API_BASE = this mock's /vercel, VERCEL_ANALYTICS_TOKEN = mock-vercel-token).
+    // GET /__visits?reset=1 | ?add=visit&utm=&content=&visitors= | ?add=event&name=checkout_click&utm=&content=&visitors=&count= | ?fail=401|402|0
+    if (p === '/__visits') {
+      if (url.searchParams.get('reset')) { webVisits.visits = []; webVisits.events = []; webVisits.fail = 0; }
+      if (url.searchParams.has('fail')) webVisits.fail = Number(url.searchParams.get('fail')) || 0;
+      const add = url.searchParams.get('add'), q = k => url.searchParams.get(k) || '';
+      if (add === 'visit') webVisits.visits.push({ utmCampaign: q('utm'), utmContent: q('content'), visitors: Number(q('visitors')) || 1, pageviews: Number(q('visitors')) || 1 });
+      if (add === 'event') webVisits.events.push({ eventName: q('name') || 'checkout_click', utmCampaign: q('utm'), utmContent: q('content'), visitors: Number(q('visitors')) || 1, count: Number(q('count')) || Number(q('visitors')) || 1 });
+      return send(res, 200, { visits: webVisits.visits.length, events: webVisits.events.length });
+    }
+    const va = p.match(/^\/vercel\/v1\/query\/web-analytics\/(visits|events)\/aggregate$/);
+    if (va) {
+      if (req.headers.authorization !== 'Bearer mock-vercel-token' || webVisits.fail === 401) return send(res, 401, { error: { code: 'forbidden' } });
+      if (webVisits.fail === 402) return send(res, 402, { error: { code: 'payment_required', message: 'Web Analytics Plus is required' } });
+      const by = url.searchParams.getAll('by'), f = url.searchParams.get('filter') || '';
+      let rows = va[1] === 'visits' ? webVisits.visits : webVisits.events;
+      if (/utmContent ne ''/.test(f)) rows = rows.filter(r => r.utmContent);
+      if (/eventName eq 'checkout_click'/.test(f)) rows = rows.filter(r => r.eventName === 'checkout_click');
+      rows = rows.filter(r => r.utmCampaign);
+      const groups = new Map();
+      for (const r of rows) { const k = by.map(b => r[b] ?? '').join('|'); const g = groups.get(k) || Object.fromEntries(by.map(b => [b, r[b] ?? ''])); g.visitors = (g.visitors || 0) + r.visitors; if (va[1] === 'visits') g.pageviews = (g.pageviews || 0) + r.pageviews; else g.count = (g.count || 0) + r.count; groups.set(k, g); }
+      return send(res, 200, { version: 1, data: [...groups.values()] });
     }
     if (p === '/__sales') {
       if (url.searchParams.get('reset')) { extraSales.kit = []; extraSales.circle = []; extraSales.untagged = false; }

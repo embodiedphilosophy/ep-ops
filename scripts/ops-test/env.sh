@@ -89,3 +89,6 @@ true
 export QUIZ_REPORT_URL=$M/quiz QUIZ_ADMIN_KEY=mock-quiz-key-not-real
 [ "$MOCK_NOQUIZ" = 1 ] && unset QUIZ_ADMIN_KEY
 true
+# Page visits (lib/ops/pagevisits.js): Vercel Web Analytics answered by the mock's /vercel (set with /__visits). Test only.
+export VERCEL_API_BASE=$M/vercel
+export VERCEL_ANALYTICS_TOKEN=mock-vercel-token
