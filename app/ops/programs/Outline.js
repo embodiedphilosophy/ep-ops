@@ -6,6 +6,7 @@ import ZoomLink from './ZoomLink';
 import Weekends from './Weekends';
 import LandingEditor from './LandingEditor';
 import BuildPage from './BuildPage';
+import ConnectPage from './ConnectPage';
 
 // Programs › Sādhana School / Wisdom School / Special Events, laid out the way the program runs (lib/ops/programoutline.js):
 // seasons, then the weekend workshops; years, then monthly lectures, quarterly workshops and learning pathways; special events.
@@ -16,8 +17,27 @@ import BuildPage from './BuildPage';
 // like one, and a button to edit it right here (the form is drawn only once asked for). No page yet: say so, and offer to build one.
 function LandingRow({ landing }) {
   const [open, setOpen] = useState(false), [building, setBuilding] = useState(false), [made, setMade] = useState(null);
+  const [linking, setLinking] = useState(false), [linked, setLinked] = useState(landing.linked ? landing.url : null), [note, setNote] = useState('');
   const short = u => u.replace(/^https?:\/\/(www\.)?/, '');
   const url = landing.url || made?.url || '';
+  const connected = (u, m) => { setLinked(u || ''); setLinking(false); setNote(m || ''); };
+  // A page made elsewhere and connected by its link (or just connected/taken off here)
+  if (linked !== null && (linked || landing.linked)) return (
+    <div className="ol-lp">
+      <div className="ol-lp-row">
+        <span className="ol-k">Landing page</span>
+        {linked ? <a className="ol-link" href={linked} target="_blank" rel="noopener">{short(linked)} <span aria-hidden="true">↗</span></a> : <span className="ol-none">No landing page yet</span>}
+        {linked && <span className="sub">made outside Ops, so it’s changed where it was made</span>}
+        {linked ? <button type="button" className="chip small" aria-expanded={linking} onClick={() => setLinking(o => !o)}>{linking ? 'Close' : 'Change the link'}</button>
+          : <>
+            <button type="button" className="chip small primary" onClick={() => setBuilding(true)}>Build a landing page</button>
+            <button type="button" className="chip small" onClick={() => setLinking(true)}>Connect an existing page</button>
+          </>}
+      </div>
+      {note && <p className="hint" role="status">{note}</p>}
+      {linking && <div className="ol-lp-body"><ConnectPage series={landing.owner} current={linked} onDone={connected} onCancel={() => setLinking(false)} /></div>}
+      {building && <BuildPage owner={landing.owner} claim={landing.slug} onClose={() => setBuilding(false)} onDone={j => { setBuilding(false); setMade(j); setLinked(null); setOpen(true); }} />}
+    </div>);
   return (
     <div className="ol-lp">
       <div className="ol-lp-row">
@@ -27,8 +47,13 @@ function LandingRow({ landing }) {
           : <span className="ol-none">No landing page yet</span>}
         {landing.code ? <span className="sub">written in the website’s code, so it’s changed there</span>
           : url || made ? <button type="button" className="chip small" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Close' : landing.draft || (made && !landing.url) ? 'Read, preview and publish the draft' : 'Edit the page'}</button>
-          : <button type="button" className="chip small primary" onClick={() => setBuilding(true)}>Build a landing page</button>}
+          : <>
+            <button type="button" className="chip small primary" onClick={() => setBuilding(true)}>Build a landing page</button>
+            <button type="button" className="chip small" aria-expanded={linking} onClick={() => setLinking(o => !o)}>Connect an existing page</button>
+          </>}
       </div>
+      {note && <p className="hint" role="status">{note}</p>}
+      {linking && <div className="ol-lp-body"><ConnectPage series={landing.owner} onDone={connected} onCancel={() => setLinking(false)} /></div>}
       {building && <BuildPage owner={landing.owner} claim={landing.slug} onClose={() => setBuilding(false)} onDone={j => { setBuilding(false); setMade(j); setOpen(true); }} />}
       {open && <div className="ol-lp-body"><LandingEditor series={landing.owner} slug={landing.slug} /></div>}
     </div>);

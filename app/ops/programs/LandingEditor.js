@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import BuildPage from './BuildPage';
+import ConnectPage from './ConnectPage';
 
 // Programs → a program → Landing page (lib/ops/landing.js): every word, picture, price and link on the program's landing page,
 // section by section in the order the page shows them, laid out for the page's own design (content.layout: the season layout
@@ -90,7 +91,7 @@ export default function LandingEditor({ series, slug: hint = '' }) {
   const [data, setData] = useState(null), [c, setC] = useState(null), [slug, setSlug] = useState('');
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState('');
   const [loaded, setLoaded] = useState('');
-  const [building, setBuilding] = useState(false), [view, setView] = useState('doc'), [peek, setPeek] = useState(false);
+  const [building, setBuilding] = useState(false), [linking, setLinking] = useState(false), [view, setView] = useState('doc'), [peek, setPeek] = useState(false);
   const load = async () => {
     setErr('');
     const res = await fetch(`/api/ops/landing?series=${encodeURIComponent(series)}${hint ? `&slug=${encodeURIComponent(hint)}` : ''}`).catch(() => null);
@@ -104,10 +105,22 @@ export default function LandingEditor({ series, slug: hint = '' }) {
   if (!data) return <p className="hint">Loading…</p>;
   const page = data.page;
   if (page?.unreadable) return <p className="hint">This program has a landing page (<a href={page.url} target="_blank" rel="noopener">{page.url}</a>), but the website didn’t say what’s on it just now. Try again in a minute.</p>;
+  const relinked = async (u, m) => { setLinking(false); await load(); setMsg(m); };
+  if (page?.linked) return (
+    <div className="lp-start">
+      <p>This program’s landing page was made outside Ops: <a className="ol-link" href={page.url} target="_blank" rel="noopener">{page.url.replace(/^https?:\/\/(www\.)?/, '')} <span aria-hidden="true">↗</span></a>. Change it where it was made; here you can change the link or take it off.</p>
+      {msg && <p className="hint" role="status">{msg}</p>}
+      <ConnectPage series={series} current={page.url} onDone={relinked} />
+    </div>);
   if (!c) return (
     <div className="lp-start">
-      <p>This program has no landing page yet. Build one: choose what kind of page it is, the pricing and the pictures, and it’s drafted from the program for you to read, change, preview and publish.</p>
-      <button type="button" className="chip primary" onClick={() => setBuilding(true)}>Build a landing page</button>
+      <p>This program has no landing page yet. Build one: choose what kind of page it is, the pricing and the pictures, and it’s drafted from the program for you to read, change, preview and publish. If the page was already made somewhere else, connect it by its link instead.</p>
+      {msg && <p className="hint" role="status">{msg}</p>}
+      <div className="lp-connect-do">
+        <button type="button" className="chip primary" onClick={() => setBuilding(true)}>Build a landing page</button>
+        <button type="button" className="chip" aria-expanded={linking} onClick={() => setLinking(o => !o)}>Connect an existing page</button>
+      </div>
+      {linking && <ConnectPage series={series} onDone={relinked} onCancel={() => setLinking(false)} />}
       {building && <BuildPage owner={series} claim={hint} onClose={() => setBuilding(false)} onDone={async j => { setBuilding(false); await load(); setMsg(j.message); }} />}
     </div>);
 
