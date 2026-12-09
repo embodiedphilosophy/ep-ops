@@ -1297,3 +1297,13 @@ program's sessions, teachers' bios, the pricing and notes, in the shape and voic
 draft, and Publish. The card shows "Draft: not live yet", then the live link.
 Next: the website layouts for lead magnets, lectures and special events, and annual programs (each joins the builder as it lands);
 then step 3, the card's invitation to set up promo emails (finding or making the Kit tag) and ads once the page is live.
+
+## Connect an existing landing page (Jake, 9 Dec 2026)
+Some pages are made outside Ops (Heart of Recognition was). Next to **Build a landing page**, the card and the program page's
+Landing page section offer **Connect an existing page** (`ConnectPage.js`): paste the page's https link and the card shows it like
+any other page, marked "made outside Ops", with **Change the link**; the program page also has **Take the link off**, after which
+Build and Connect come back. Stored as a row on Site Landing Pages with status `linked`, a `link` column (added on first use) and
+slug `linked-<series>`; taking it off sets `unlinked` and clears the link (`connectLanding` / `disconnectLanding` in
+`lib/ops/landing.js`, `/api/ops/landing` actions `connect` / `disconnect`). The website only shows `live` rows, so it ignores these.
+A program with a page made in Ops can't be connected, and a connected one can't be built over until its link is taken off.
+Test: `scripts/ops-test/lp-connect.cjs`.

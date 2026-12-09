@@ -105,6 +105,7 @@ export default async function ProgramsIndex({ searchParams }) {
       const lp = pageForProgram(lpPages, { series: r.program, firstDay: r.events.find(e => e.sched_id)?.date || r.date });
       const owner = r.program || (lp?.editable ? ev0?.sched_id : '') || ev0?.sched_id || '';
       const row = owner && lpRows.find(x => x.series === owner);
+      if (row && String(row.status).toLowerCase() === 'linked') return { owner, slug: '', url: row.link, linked: true };
       if (row) return { owner, slug: '', url: pageUrl(row.slug), draft: String(row.status).toLowerCase() !== 'live' };
       if (lp && !lp.editable) return { url: lp.url, code: true };
       return owner ? { owner, slug: lp?.editable && !lp.series ? lp.slug : '', url: lp?.url || '' } : null;

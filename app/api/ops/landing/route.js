@@ -4,7 +4,7 @@ import { canEditSite } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { refreshSite } from '@/lib/ops/refresh';
-import { landingFor, saveLanding, setStatus, starter, landingRows, previewUrl, pageUrl, SLUG } from '@/lib/ops/landing';
+import { landingFor, saveLanding, setStatus, starter, landingRows, previewUrl, pageUrl, SLUG, connectLanding, disconnectLanding } from '@/lib/ops/landing';
 import { readLandingPages } from '@/lib/ops/landingpages';
 import { namesOf } from '@/lib/ops/teacheremails';
 import { draftPage, libraryImages } from '@/lib/ops/lpbuild';
@@ -58,7 +58,8 @@ export async function POST(req) {
     if (b.action === 'build') {
       if (!series) return fail('Which program?');
       if (!SLUG.test(slug)) return fail('The page address: lowercase letters, numbers and dashes, like many-faces-of-kali');
-      if ((await landingRows({ fresh: true })).some(r => r.series === series)) return fail('This program already has a landing page. Edit it instead.');
+      const has = (await landingRows({ fresh: true })).find(r => r.series === series);
+      if (has) return fail(String(has.status).toLowerCase() === 'linked' ? 'This program is connected to a page made elsewhere. Take that link off first.' : 'This program already has a landing page. Edit it instead.');
       const taken = (await readLandingPages().catch(() => ({ pages: [] }))).pages.find(p => p.slug === slug);
       if (taken || (await landingRows({ fresh: true })).some(r => r.slug === slug)) return fail(`The website already has a page at /lp/${slug}. Pick another address.`);
       const p = b.pricing || {}, kind = ['free', 'fixed', 'plan', 'pwyc'].includes(p.kind) ? p.kind : '';
@@ -70,6 +71,19 @@ export async function POST(req) {
       refreshSite();
       return NextResponse.json({ ok: true, slug, before: r.json, preview: previewUrl(slug), url: pageUrl(slug), drafted: d.drafted,
         message: d.drafted ? 'Drafted from the program. Read it through, change anything, then preview and publish.' : d.note });
+    }
+    // A page made elsewhere, connected by its link (or taken off again)
+    if (b.action === 'connect') {
+      if (!series) return fail('Which program?');
+      const url = await connectLanding({ series, link: b.link }, user);
+      refreshSite();
+      return NextResponse.json({ ok: true, url, message: 'Connected. The card now links to that page.' });
+    }
+    if (b.action === 'disconnect') {
+      if (!series) return fail('Which program?');
+      await disconnectLanding(series, user);
+      refreshSite();
+      return NextResponse.json({ ok: true, message: 'Taken off. You can connect another page or build one here.' });
     }
     // A picture for the page, stored with the site's other pictures (Vercel Blob) → its link
     if (b.action === 'upload') {
