@@ -1386,3 +1386,15 @@
 @media (max-width: 960px) { .ops-shell .pg-main { grid-template-columns: 1fr } .ops-shell .pg-side { position: static } }
 @media (max-width: 640px) { .ops-shell .pg-who { grid-template-columns: 1fr } .ops-shell .pg-flat { padding: 12px } }
 .ops-shell .pg-zlink a { color: var(--ink); overflow-wrap: anywhere }
+/* The one-hour email pop-up (app/ops/programs/HourDialog.js) */
+.ops-shell .hd { max-height: calc(100vh - 40px); overflow-y: auto }
+.ops-shell .hd-times { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px }
+.ops-shell .hd-pair { display: flex; gap: 6px }
+.ops-shell .hd-pair input { flex: 1; min-width: 0 }
+.ops-shell .hd-preview { border: 1px solid var(--line); background: #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .hd-preview p { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.5 }
+.ops-shell .hd-btn { align-self: flex-start; padding: 6px 14px; background: var(--accent); color: #fff; font-size: 13px }
+.ops-shell .hd-check { display: flex; gap: 8px; align-items: center; flex-direction: row }
+.ops-shell .hd-check input { width: auto }
+.ops-shell .hd-done { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft) }
+@media (max-width: 640px) { .ops-shell .hd-times { grid-template-columns: 1fr } }

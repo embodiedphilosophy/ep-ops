@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditEmail, canEditEvents } from '@/lib/ops/nav';
-import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED, hourStatus, setUpHour } from '@/lib/ops/reminders';
+import { ruleRows, ruleOf, runReminders, parseSends, sendsText, BUILT_IN, SEED, hourStatus, hourDraft, approveHour } from '@/lib/ops/reminders';
 import { kitSnapshot } from '@/lib/ops/emailkit';
 import { updatePlain, addPlain } from '@/lib/ops/store';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -29,20 +29,24 @@ export async function GET(req) {
 }
 
 // POST { action: 'save', id, changes } | { action: 'create' } | { action: 'run', id, confirm }
-//      { action: 'setup-hour', ids: ['E101', …], confirm } → make those sessions' missing one-hour reminders in Kit
 export async function POST(req) {
   const user = await currentUser();
   const peek = await req.clone().json().catch(() => ({}));
-  if (peek.action === 'setup-hour') {
+  // The one-hour email pop-up: { action: 'hour-draft', id } → what it starts from; { action: 'hour-approve', id, subject, body,
+  // button_label, time, send_at, save_wording } → the session's time saved if changed, the email made and scheduled in Kit
+  if (peek.action === 'hour-draft' || peek.action === 'hour-approve') {
     if (!(canEditEmail(user) || canEditEvents(user))) return NextResponse.json({ error: 'Only the email team can set these up' }, { status: 403 });
-    const ids = sessionIds(peek.ids);
-    if (!ids.length) return NextResponse.json({ error: 'Which sessions?' }, { status: 400 });
-    if (!peek.confirm) return NextResponse.json({ error: 'Please confirm first' }, { status: 400 });
+    if (!/^E\d{3,}$/i.test(String(peek.id || ''))) return NextResponse.json({ error: 'Which session?' }, { status: 400 });
     try {
-      const r = await setUpHour(ids);
-      refreshSite();
+      const r = peek.action === 'hour-draft' ? await hourDraft(peek.id) : await approveHour(peek, user.name || user.email);
+      if (r.error) return NextResponse.json({ error: r.error }, { status: 400 });
+      if (peek.action === 'hour-approve') refreshSite();
       return NextResponse.json({ ok: true, ...r });
-    } catch (e) { console.error('One-hour reminders not made', e.message); return NextResponse.json({ error: 'Couldn’t make them in Kit just now. Try again shortly.' }, { status: 502 }); }
+    } catch (e) {
+      if (e?.name === 'ConflictError') return NextResponse.json({ error: 'Someone changed this session a moment ago. Reload and try again.' }, { status: 409 });
+      console.error('One-hour email not made', e.message);
+      return NextResponse.json({ error: 'Kit wouldn’t take it just now. Nothing was scheduled. Try again shortly.' }, { status: 502 });
+    }
   }
   if (!canEditEmail(user)) return NextResponse.json({ error: 'Only the email team can change this' }, { status: 403 });
   const b = await req.json().catch(() => ({})), me = user.name || user.email, bad = (error, status = 400) => NextResponse.json({ error }, { status });
