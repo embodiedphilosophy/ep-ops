@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { parseDollars } from '@/lib/ops/adsaccountmath';
+import NewAdSet from './NewAdSet';
 
 // Ads › Live: running campaigns, each with its ad sets, the numbers for the chosen stretch, what the morning rules say, and the hands-on buttons (each asks first; only recorded unless
 // live changes are on). Reads /api/ops/ads-live (lib/ops/adslive.js), which reads the look the safety net saves every hour, and the safety net's board for the "needs you" strip.
@@ -18,7 +19,7 @@ const post = body => fetch('/api/ops/ads-live', { method: 'POST', headers: { 'Co
 
 export default function LiveBoard() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [days, setDays] = useState('7'), [all, setAll] = useState(false), [q, setQ] = useState(''), [typed, setTyped] = useState('');
-  const [safe, setSafe] = useState(null), [working, setWorking] = useState(false), [open, setOpen] = useState({}), [budgetFor, setBudgetFor] = useState(''), [amount, setAmount] = useState('');
+  const [safe, setSafe] = useState(null), [working, setWorking] = useState(false), [open, setOpen] = useState({}), [budgetFor, setBudgetFor] = useState(''), [amount, setAmount] = useState(''), [adding, setAdding] = useState('');
   const load = (o = {}) => {
     const p = new URLSearchParams({ days: o.days ?? days, ...((o.all ?? all) ? { all: '1' } : {}), ...((o.q ?? q) ? { q: o.q ?? q } : {}) });
     return fetch(`/api/ops/ads-live?${p}`).then(r => r.json().then(j => (r.ok ? (setD(j), setErr('')) : setErr(j.error || 'Couldn’t read the ads just now.')))).catch(() => setErr('Couldn’t read the ads just now.'));
@@ -98,11 +99,13 @@ export default function LiveBoard() {
                 <span className="live-acts">
                   {!c.made_in_ops && c.act?.pause && <button type="button" className="soc-btn small" disabled={working} onClick={() => campaign(c, 'pause')}>Pause campaign</button>}
                   {!c.made_in_ops && c.act?.resume && <button type="button" className="soc-btn small" disabled={working} onClick={() => campaign(c, 'resume')}>Resume campaign</button>}
+                  {!c.made_in_ops && !['ARCHIVED', 'DELETED'].includes(c.status) && c.status_word !== 'Ended' && <button type="button" className="soc-btn small" disabled={working} aria-expanded={adding === c.id} onClick={() => { setAdding(adding === c.id ? '' : c.id); setOpen(o => ({ ...o, [c.id]: true })); }}>Add an ad set</button>}
                   {c.made_in_ops && <a className="soc-btn small" href={`/ops/ads/${c.ops_id}`}>Open</a>}
                   <a className="acct-open" href={c.manager_url} target="_blank" rel="noopener noreferrer">Ads Manager</a>
                 </span>
               </header>
               <p className="sub live-meta">{c.start ? `From ${day(c.start)}` : ''}{c.end ? ` to ${day(c.end)}` : c.no_end ? ' · no end date' : ''}{c.budget ? ` · ${money(c.budget.cents)} ${c.budget.kind === 'daily' ? 'a day' : 'in all'}${c.budget.on_ad_sets ? ' across its ad sets' : ''}` : ''}</p>
+              {adding === c.id && <NewAdSet campaign={c} onCancel={() => setAdding('')} onDone={async m => { setAdding(''); setErr(''); setMsg(m); await load(); }} />}
               {isOpen && (c.adsets.length ? (
                 <div className="ads-scroll"><table className="acct-table live-sets" aria-label={`Ad sets of ${c.name}`}>
                   <thead><tr><th>Ad set</th><th>Status</th><th className="num">Daily budget</th><th className="num">Spent</th><th className="num">Results</th><th className="num">Return</th><th>Morning rules say</th><th><span className="sr-only">Change</span></th></tr></thead>

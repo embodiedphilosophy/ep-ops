@@ -13,6 +13,7 @@ source scripts/ops-test/env.sh
 node scripts/ops-test/ads-account.mjs || bad=1
 env -u DATABASE_URL node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-board.mjs || bad=1
 env -u DATABASE_URL node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-rulesby.mjs || bad=1
+env -u DATABASE_URL node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-newset.mjs || bad=1
 for ph in a b c d e; do
   case $ph in a) export MOCK_META= MOCK_ADS=;; c) export MOCK_META= MOCK_ADS=live;; *) export MOCK_META=ready MOCK_ADS=;; esac
   echo "== phase $ph"
@@ -20,7 +21,7 @@ for ph in a b c d e; do
   source scripts/ops-test/env.sh
   case $ph in b) curl -s "http://localhost:4556/__world?name=account" >/dev/null;; d) curl -s "http://localhost:4556/__world?name=account" >/dev/null; curl -s "http://localhost:4556/__mode?rateLimitReads=1" >/dev/null;; e) curl -s "http://localhost:4556/__world?name=empty" >/dev/null;; esac
   if [ $ph = a ] || [ $ph = b ] || [ $ph = c ]; then node scripts/ops-test/ads-account-api.mjs $ph || bad=1; fi
-  if [ $ph = b ]; then node scripts/ops-test/ads-board.cjs || bad=1; node scripts/ops-test/ads-rules.cjs || bad=1; fi
+  if [ $ph = b ]; then node scripts/ops-test/ads-board.cjs || bad=1; node scripts/ops-test/ads-rules.cjs || bad=1; node scripts/ops-test/ads-newset.cjs || bad=1; fi
 done
 export MOCK_META= MOCK_ADS=
 bash scripts/ops-test/run.sh --no-build >/dev/null 2>&1
