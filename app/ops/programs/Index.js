@@ -21,6 +21,7 @@ import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
 import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
+import { landingRows, pageUrl } from '@/lib/ops/landing';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
@@ -98,10 +99,13 @@ export default async function ProgramsIndex({ searchParams }) {
     const seriesLinks = seriesLinksOf(fullCal);
     // Each program's landing page (the website feed), so a card can edit it in place
     const lpPages = editor ? (await readLandingPages().catch(() => ({ pages: [] }))).pages : [];
+    const lpRows = editor ? await landingRows().catch(() => []) : []; // drafts aren't on the website's list yet
     const landingOf = (r, ev0) => {
       if (!editor) return null;
       const lp = pageForProgram(lpPages, { series: r.program, firstDay: r.events.find(e => e.sched_id)?.date || r.date });
-      const owner = r.program || (lp?.editable ? ev0?.sched_id : '');
+      const owner = r.program || (lp?.editable ? ev0?.sched_id : '') || ev0?.sched_id || '';
+      const row = owner && lpRows.find(x => x.series === owner);
+      if (row) return { owner, slug: '', url: pageUrl(row.slug), draft: String(row.status).toLowerCase() !== 'live' };
       if (lp && !lp.editable) return { url: lp.url, code: true };
       return owner ? { owner, slug: lp?.editable && !lp.series ? lp.slug : '', url: lp?.url || '' } : null;
     };

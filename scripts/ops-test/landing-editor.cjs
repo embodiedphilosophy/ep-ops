@@ -49,22 +49,26 @@ const logText = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
   const noTitle = await api(p, '/api/ops/landing', { action: 'save', series: 'ss-winter-2027', slug: 'many-faces-of-kali', content: { ...now.page.content, hero: { ...now.page.content.hero, title: '' } }, before: now.page.before });
   ck('a page needs a title', noTitle.status === 400 && /title/.test(noTitle.error));
 
-  // A program without a page starts one
+  // A program without a page builds one (the builder: app/ops/programs/BuildPage.js; more in lp-build.cjs)
   await p.goto(U + '/ops/programs/P-ws-inner-pilgrimage?tab=landing'); await p.locator('#landing .lp-start').waitFor({ timeout: 20000 });
-  ck('a program without a page offers to start one, with an address', /no landing page yet/.test(await L.innerText()) && (await L.locator('.lp-start input').inputValue()).length > 3);
-  await L.locator('.lp-start input').fill('spanda-intensive');
-  await L.getByRole('button', { name: 'Start a landing page' }).click();
+  ck('a program without a page offers to build one', /no landing page yet/.test(await L.innerText()) && await L.getByRole('button', { name: 'Build a landing page' }).count() === 1);
+  const build = async addr => {
+    await L.getByRole('button', { name: 'Build a landing page' }).click();
+    const d = p.locator('form[aria-label="Build a landing page"]'); await d.waitFor();
+    await p.waitForFunction(() => document.querySelector('input[aria-label="Page address"]')?.value.length > 3, null, { timeout: 15000 });
+    await d.locator('input[aria-label="Page address"]').fill(addr);
+    await d.locator('.bp-type', { hasText: 'Course or learning pathway' }).click();
+    await d.locator('.bp-prices label', { hasText: 'Free' }).click();
+    await d.getByRole('button', { name: 'Create landing page' }).click();
+    return d;
+  };
+  const d1 = await build('spanda-intensive');
+  await p.waitForFunction(() => /already has a page/.test(document.querySelector('form[aria-label="Build a landing page"] .pg-zoom-msg')?.innerText || ''), null, { timeout: 30000 });
+  ck('an address the website already uses is refused', true);
+  await d1.getByRole('button', { name: 'Cancel' }).click();
+  await build('inner-pilgrimage');
+  await L.locator('.lp-ed').waitFor({ timeout: 60000 });
   ck('it starts from the program’s own name', (await L.locator('.lp-sec', { hasText: 'The top of the page' }).locator('label', { hasText: /^Title/ }).locator('input').inputValue()).length > 3);
-  ck('…dates', /live sessions/.test(await L.locator('label', { hasText: 'When (in bold)' }).locator('input').inputValue()));
-  await L.getByRole('button', { name: 'Save as a draft' }).click();
-  await L.locator('.bar .hint').waitFor();
-  ck('an address the website already uses is refused', /already has a page at \/lp\/spanda-intensive/.test(await L.locator('.bar .hint').innerText()));
-  await p.goto(U + '/ops/programs/P-ws-inner-pilgrimage?tab=landing'); await p.locator('#landing .lp-start').waitFor({ timeout: 20000 });
-  await L.locator('.lp-start input').fill('inner-pilgrimage');
-  await L.getByRole('button', { name: 'Start a landing page' }).click();
-  await L.locator('label', { hasText: 'Opening sentence' }).locator('textarea').fill('A pathway inward.');
-  await L.getByRole('button', { name: 'Save as a draft' }).click();
-  await p.waitForFunction(() => /draft/.test(document.querySelector('#landing .bar .hint')?.innerText || ''), null, { timeout: 20000 });
   ck('a new page saves as a draft', /Draft/.test(await L.locator('.lp-top').innerText()) && /Site Landing Pages.*inner-pilgrimage.*draft/.test(logText()), await L.locator('.lp-top').innerText());
   const prev = await L.getByRole('link', { name: 'Preview the draft →' }).getAttribute('href');
   ck('…with a private preview link', /\/lp\/inner-pilgrimage\?preview=[0-9a-f]{24}$/.test(prev), prev);

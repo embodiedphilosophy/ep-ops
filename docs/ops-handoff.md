@@ -1285,3 +1285,15 @@ from it, with the Site Landing Pages row over it once saved.
   it `umbrella` and the editor doesn't list it; By session leaves it out; it isn't counted. Same-day sessions sort by time.
 - The card's landing page is now a row under Join: LANDING PAGE · the address as a real link (↗) · Edit the page / Build a
   landing page, the form opening under it.
+
+## Build a landing page (Jake, 9 Dec 2026), step 1 of 3
+A program card with no landing page says so and offers **Build a landing page** (`BuildPage.js`): the kind of page (`lib/ops/lptypes.js`:
+course or learning pathway and workshop use the season design, pay what you can Meditation Resolution's; lead magnet, lecture or
+special event and annual program are listed as "coming next"), the address, the pricing (a set price, a payment plan, pay what you
+can with suggested amounts, or free; the checkout link if there is one), pictures (upload to Vercel Blob, pick from the Image Library,
+or describe), and notes. **Create** (`lib/ops/lpbuild.js`, `/api/ops/landing` action `build`) drafts the page with the model from the
+program's sessions, teachers' bios, the pricing and notes, in the shape and voice of the kind's example page, never inventing facts
+(gaps are `[to add: …]`), and saves it as a draft. It opens "As a document" (or "As a form"), with an in-place Preview of the private
+draft, and Publish. The card shows "Draft: not live yet", then the live link.
+Next: the website layouts for lead magnets, lectures and special events, and annual programs (each joins the builder as it lands);
+then step 3, the card's invitation to set up promo emails (finding or making the Kit tag) and ads once the page is live.

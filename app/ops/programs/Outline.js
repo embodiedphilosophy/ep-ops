@@ -5,6 +5,7 @@ import SessionEditor from './SessionEditor';
 import ZoomLink from './ZoomLink';
 import Weekends from './Weekends';
 import LandingEditor from './LandingEditor';
+import BuildPage from './BuildPage';
 
 // Programs › Sādhana School / Wisdom School / Special Events, laid out the way the program runs (lib/ops/programoutline.js):
 // seasons, then the weekend workshops; years, then monthly lectures, quarterly workshops and learning pathways; special events.
@@ -14,18 +15,21 @@ import LandingEditor from './LandingEditor';
 // The program's landing page, as a row of its own near the top of the card (Jake, 9 Dec 2026): what it is, a link that looks
 // like one, and a button to edit it right here (the form is drawn only once asked for). No page yet: say so, and offer to build one.
 function LandingRow({ landing }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [building, setBuilding] = useState(false), [made, setMade] = useState(null);
   const short = u => u.replace(/^https?:\/\/(www\.)?/, '');
+  const url = landing.url || made?.url || '';
   return (
     <div className="ol-lp">
       <div className="ol-lp-row">
         <span className="ol-k">Landing page</span>
-        {landing.url ? <a className="ol-link" href={landing.url} target="_blank" rel="noopener">{short(landing.url)} <span aria-hidden="true">↗</span></a>
+        {landing.url && !landing.draft ? <a className="ol-link" href={landing.url} target="_blank" rel="noopener">{short(landing.url)} <span aria-hidden="true">↗</span></a>
+          : landing.draft || made ? <span className="ol-none">{short(url)} <span className="ops-status soon">Draft: not live yet</span></span>
           : <span className="ol-none">No landing page yet</span>}
         {landing.code ? <span className="sub">written in the website’s code, so it’s changed there</span>
-          : <button type="button" className={`chip small${landing.url ? '' : ' primary'}`} aria-expanded={open} onClick={() => setOpen(o => !o)}>
-            {open ? 'Close' : landing.url ? 'Edit the page' : 'Build a landing page'}</button>}
+          : url || made ? <button type="button" className="chip small" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Close' : landing.draft || (made && !landing.url) ? 'Read, preview and publish the draft' : 'Edit the page'}</button>
+          : <button type="button" className="chip small primary" onClick={() => setBuilding(true)}>Build a landing page</button>}
       </div>
+      {building && <BuildPage owner={landing.owner} claim={landing.slug} onClose={() => setBuilding(false)} onDone={j => { setBuilding(false); setMade(j); setOpen(true); }} />}
       {open && <div className="ol-lp-body"><LandingEditor series={landing.owner} slug={landing.slug} /></div>}
     </div>);
 }

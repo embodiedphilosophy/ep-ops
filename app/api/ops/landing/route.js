@@ -7,6 +7,7 @@ import { refreshSite } from '@/lib/ops/refresh';
 import { landingFor, saveLanding, setStatus, starter, landingRows, previewUrl, pageUrl, SLUG } from '@/lib/ops/landing';
 import { readLandingPages } from '@/lib/ops/landingpages';
 import { namesOf } from '@/lib/ops/teacheremails';
+import { draftPage, libraryImages } from '@/lib/ops/lpbuild';
 
 // Programs → a program → Landing page (app/ops/programs/LandingEditor.js, lib/ops/landing.js)
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,8 @@ async function starterFor(series) {
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
   const sp = new URL(req.url).searchParams, series = sp.get('series') || '', hint = sp.get('slug') || '';
+  // The builder's picture picker: the Image Library, best match first
+  if (sp.has('images')) return NextResponse.json({ images: await libraryImages(sp.get('images') || '').catch(() => []) });
   if (!series) return fail('Which program?');
   try {
     const page = await landingFor(series, hint);
@@ -51,6 +54,34 @@ export async function POST(req) {
   const b = await req.json().catch(() => ({}));
   const slug = String(b.slug || '').trim(), series = String(b.series || '').trim();
   try {
+    // Build: draft a new page from the program, its kind, pricing, pictures and notes, saved as a draft (lib/ops/lpbuild.js)
+    if (b.action === 'build') {
+      if (!series) return fail('Which program?');
+      if (!SLUG.test(slug)) return fail('The page address: lowercase letters, numbers and dashes, like many-faces-of-kali');
+      if ((await landingRows({ fresh: true })).some(r => r.series === series)) return fail('This program already has a landing page. Edit it instead.');
+      const taken = (await readLandingPages().catch(() => ({ pages: [] }))).pages.find(p => p.slug === slug);
+      if (taken || (await landingRows({ fresh: true })).some(r => r.slug === slug)) return fail(`The website already has a page at /lp/${slug}. Pick another address.`);
+      const p = b.pricing || {}, kind = ['free', 'fixed', 'plan', 'pwyc'].includes(p.kind) ? p.kind : '';
+      if (!kind) return fail('Choose how it’s priced');
+      if ((kind === 'fixed' || kind === 'plan') && !String(p.amount || '').replace(/[^0-9.]/g, '')) return fail('The price, please');
+      if (kind !== 'free' && p.checkout && !/^https:\/\//.test(p.checkout)) return fail('The checkout link should start with https://');
+      const d = await draftPage({ owner: series, type: b.type, pricing: { ...p, kind }, pictures: b.pictures || {}, notes: b.notes || '' });
+      const r = await saveLanding({ slug, series, content: d.content, before: '', status: 'draft' }, user);
+      refreshSite();
+      return NextResponse.json({ ok: true, slug, before: r.json, preview: previewUrl(slug), url: pageUrl(slug), drafted: d.drafted,
+        message: d.drafted ? 'Drafted from the program. Read it through, change anything, then preview and publish.' : d.note });
+    }
+    // A picture for the page, stored with the site's other pictures (Vercel Blob) → its link
+    if (b.action === 'upload') {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) return fail('Picture storage isn’t connected here.', 503);
+      const m = String(b.data || '').match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
+      if (!m) return fail('Send a JPEG, PNG or WebP picture');
+      const bytes = Buffer.from(m[3], 'base64');
+      if (bytes.length > 8_000_000) return fail('Pictures up to 8 MB, please');
+      const { put } = await import('@vercel/blob');
+      const blob = await put(`lp/${SLUG.test(slug) ? slug : 'new'}/${Date.now().toString(36)}.${m[2] === 'jpeg' ? 'jpg' : m[2]}`, bytes, { access: 'public', contentType: m[1] });
+      return NextResponse.json({ ok: true, url: blob.url });
+    }
     if (b.action === 'save') {
       if (!series) return fail('Which program?');
       if (!SLUG.test(slug)) return fail('The page address: lowercase letters, numbers and dashes, like many-faces-of-kali');

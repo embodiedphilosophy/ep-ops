@@ -789,6 +789,13 @@ http.createServer(async (req, res) => {
       const src = (() => { try { return JSON.parse(b.messages?.[0]?.content || '{}').sources || []; } catch { return []; } })();
       const user = String(b.messages?.[0]?.content || '');
       anthropicLog.push(raw);   // the whole request, so a test can look for anything that must never be sent
+      // The landing page builder (lib/ops/lpbuild.js): the example page with the program's name, and a note of what it was given
+      if (/landing page copy/.test(b.system || '')) {
+        const u = (() => { try { return JSON.parse(user); } catch { return {}; } })(), ex = u.EXAMPLE || {};
+        log('ANTHROPIC LANDING', 'program=' + (u.PROGRAM?.name || ''), 'sessions=' + (u.PROGRAM?.sessions || []).length, 'price=' + (u.PRICING?.shown_as || ''), 'notes=' + (u.NOTES ? 'yes' : 'no'));
+        const out = { ...ex, hero: { ...(ex.hero || {}), title: u.PROGRAM?.name || 'Untitled', subtitle: `Drafted for ${u.PROGRAM?.name}: ${u.NOTES || ''}`.trim() } };
+        return send(res, 200, { id: 'msg_mock_lp', type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] });
+      }
       if ((b.tools || []).some(t => t.type === 'web_search_20250305')) {   // the outside research: Anthropic's web search tool
         research.calls++;
         log('ANTHROPIC RESEARCH', research.mode, 'tool=' + (b.tools.find(t => t.type === 'web_search_20250305').name), 'turns=' + (b.messages || []).length, req.headers['x-api-key'] ? 'key-sent' : 'NO-KEY');
