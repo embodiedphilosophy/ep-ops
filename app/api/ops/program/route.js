@@ -55,7 +55,10 @@ function normDate(v) {
   const s = String(v || '').trim();
   if (DATE.test(s)) return s;
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : s;
+  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  // a bare day number from the sheet (46701 is 2027-11-10), as lib/calendar.js reads it
+  if (/^\d{5}(\.\d+)?$/.test(s) && +s > 30000 && +s < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(+s) * 864e5).toISOString().slice(0, 10);
+  return s;
 }
 // The values every session shares (blank where sessions differ)
 function sharedOf(sessions) {

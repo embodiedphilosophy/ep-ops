@@ -90,6 +90,10 @@ const schedule = [H,
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
   // "Create Zoom link" (app/api/ops/zoom): a Wisdom School pathway on Zoom with no link yet, three weekly sessions
   ...[2, 3, 4].map((w, k) => ev(sat(w, 4), 'WS', `Inner Pilgrimage ${k + 1}`, { ...T('Mary Reilly Nichols'), Time: '7pm ET', Series: 'ws-inner-pilgrimage', Website: 'TRUE' })),
+  // A session today (New York), so Faculty can invite to it and Finance › To pay counts it as taught (faculty.cjs)
+  ev(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), 'LRL', 'Living Room Lecture: Taught Today', { ...T('Abha Rajbhandari'), Time: '12am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960967' }),
+  // A date the sheet holds as a bare day number (Google's serial, as the real sheet had on 9 Dec 2026): it must still show
+  ev(String(Math.round((Date.parse(soon(75)) - Date.UTC(1899, 11, 30)) / 864e5)), 'LRL', 'Living Room Lecture: A Number for a Date', { ...T('Jacob Kyle'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/82204960966' }),
   // A coming Sādhana School season (Programs › Sādhana School outline: the seasons)
   ...[0, 1, 2].map(k => ev(soon(50 + 7 * k), 'SS', `The Many Faces of Kālī wk ${k + 1}`, { ...T('Jacob Kyle'), Time: '9am ET', Series: 'ss-winter-2027', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/82204960965' })),
   // Sahṛdaya Upāya weekend workshops (Programs › Sahṛdaya Upāya outline): a Saturday Open Session and a Sunday Practicum series, three weekends

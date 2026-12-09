@@ -100,6 +100,12 @@ const logText = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
   const cs = await p.evaluate(async s => (await fetch('/api/ops/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id, changes: { Summary: 'A new description for Circle' }, before: { Summary: s.values.Summary } }) })).json(), k0);
   ck('a single session’s save follows Circle too', /Circle/.test(cs.message || ''), JSON.stringify(cs));
 
+  // A session whose date the sheet holds as a number still shows, on its right day
+  await p.goto(U + '/ops/programs?program=lrl&layout=list'); await p.waitForSelector('.pg-table');
+  const nrow = p.locator('.pg-table tbody tr', { hasText: 'A Number for a Date' });
+  const want = new Date(Date.now() + 75 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  ck('a date stored as a number still shows, on its day', await nrow.count() === 1 && (await nrow.innerText()).includes(want), want);
+
   // Phone width: the new-faculty prompt fits
   const ph = await open(cookie, { width: 390, height: 800 }); await ph.goto(U + '/ops/programs?program=wisdom'); await ph.waitForSelector('.ol-sec');
   const l3 = ph.locator('.ol-item', { hasText: 'Abha Rajbhandari' }).first();

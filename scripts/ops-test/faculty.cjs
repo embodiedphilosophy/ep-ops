@@ -24,12 +24,12 @@ const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await f
   ok((await call(p, '/api/ops/site', { tab: 'contracts', changes: { name: 'Standard teaching agreement', kind: 'Course', active: 'TRUE',
     body: 'Teaching agreement\n\nBetween Embodied Philosophy and {{teacher_name}} ({{teacher_email}}).\nOffering: {{offering}}, {{sessions}} session(s): {{dates}}.\nFee: {{fee}}.\n\n{{terms}}\n\nSigned {{today}}. For EP: {{director}}.' } })).ok, 'agreement added');
 
-  // 2. Invite through the form (SS season), preview, send
+  // 2. Invite through the form (a coming SS season: the invitation lists only what's still to come), preview, send
   await p.goto(`${BASE}/ops/people?view=invitations`, { waitUntil: 'networkidle' });
   await p.fill('#iv-name', 'Tova Olsson');
   await p.fill('#iv-email', 'tova@example.com');
   await p.selectOption('#iv-kind', 'Sādhana School');
-  const opt = await p.locator('#iv-off option', { hasText: 'Heart of Recognition' }).first().getAttribute('value');
+  const opt = await p.locator('#iv-off option', { hasText: 'Many Faces' }).first().getAttribute('value');
   await p.selectOption('#iv-off', opt);
   await p.fill('#iv-fee', '300');
   await p.fill('#iv-terms', 'Sessions are recorded for enrolled students.');
@@ -68,7 +68,9 @@ const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await f
   ok(/Signed/.test(await p.locator('.ops-invites').innerText()), 'staff list shows Signed');
 
   // 5. A flat fee for a session already taught shows on Finance → To pay; mark it paid
-  const r = await call(p, '/api/ops/faculty', { action: 'create', name: 'Abha Rajbhandari', email: 'abha@example.com', kind: 'Course', offering: 'event:E006', fee: '500', fee_unit: 'flat', template: 'Standard teaching agreement' });
+  await p.goto(`${BASE}/ops/people?view=invitations`, { waitUntil: 'networkidle' });
+  const todayOff = await p.locator('#iv-off option', { hasText: 'Taught Today' }).first().getAttribute('value');
+  const r = await call(p, '/api/ops/faculty', { action: 'create', name: 'Abha Rajbhandari', email: 'abha@example.com', kind: 'Course', offering: todayOff, fee: '500', fee_unit: 'flat', template: 'Standard teaching agreement' });
   ok(r.ok && r.link, 'second invitation by API');
   ok((await call(p, '/api/invite', { token: r.link.split('/invite/')[1], action: 'sign', name: 'Abha Rajbhandari', agree: true })).ok, 'signed by API');
   await p.goto(`${BASE}/ops/business?view=finance`, { waitUntil: 'networkidle' });
@@ -85,15 +87,17 @@ const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await f
   const tctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
   await tctx.addCookies([{ name: 'ep_ops', value: tc, domain: 'localhost', path: '/' }]);
   const tp = await tctx.newPage();
-  await tp.goto(`${BASE}/ops/events?event=P-sadhana-fall-2026&skip=1`, { waitUntil: 'networkidle' });
-  const g = await tp.evaluate(async () => (await fetch('/api/ops/program?series=sadhana-fall-2026')).json());
-  ok(g.teacher && g.mine?.length > 0, `teacher sees the program (${g.mine?.length} of their sessions)`);
+  await tp.goto(`${BASE}/ops/events?event=P-ss-winter-2027&skip=1`, { waitUntil: 'networkidle' });
+  // A teacher not on the Team tab is known by the sessions they're on; the calendar read is cached, so allow it a moment
+  let g = {};
+  for (let i = 0; i < 30 && !g.teacher; i++) { g = await tp.evaluate(async () => (await fetch('/api/ops/program?series=ss-winter-2027')).json()); if (!g.teacher) await tp.waitForTimeout(3000); }
+  ok(g.teacher && g.mine?.length > 0, `teacher sees the program (${g.mine?.length} of their sessions) ${g.error || ''}`);
   const mineId = g.mine?.[0];
-  ok((await call(tp, '/api/ops/program', { action: 'modules', series: 'sadhana-fall-2026', modules: [{ id: mineId, module: 'The first sūtra', summary: 'Citi is free.' }] })).ok, 'teacher saves their module');
-  ok((await call(tp, '/api/ops/program', { action: 'shared', series: 'sadhana-fall-2026', changes: { 'Course Host': 'Me' } })).status === 403, 'teacher can’t change program-wide settings');
+  ok((await call(tp, '/api/ops/program', { action: 'modules', series: 'ss-winter-2027', modules: [{ id: mineId, module: 'The first sūtra', summary: 'Citi is free.' }] })).ok, 'teacher saves their module');
+  ok((await call(tp, '/api/ops/program', { action: 'shared', series: 'ss-winter-2027', changes: { 'Course Host': 'Me' } })).status === 403, 'teacher can’t change program-wide settings');
 
   // 7. Start a new program from the season (modules copied)
-  const c = await call(p, '/api/ops/program', { action: 'create', name: 'The Heart of Recognition', track: 'SS', start: '2027-01-06', count: 3, every: 'weekly', copyFrom: 'sadhana-fall-2026', series: 'sadhana-winter-2027' });
+  const c = await call(p, '/api/ops/program', { action: 'create', name: 'The Heart of Recognition', track: 'SS', start: '2027-01-06', count: 3, every: 'weekly', copyFrom: 'ss-winter-2027', series: 'sadhana-winter-2027' });
   ok(c.ok, 'program created from the earlier one');
   const g2 = await p.evaluate(async () => (await fetch('/api/ops/program?series=sadhana-winter-2027')).json());
   ok(g2.sessions?.some(s => s.values['Module Title'] === 'The first sūtra'), 'module copied over');
