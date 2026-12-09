@@ -59,7 +59,7 @@ if (PHASE === 'a') {
 
   console.log('-- tags and rule numbers');
   ck('a bad tag is refused; a good one is saved lower case', (await adopt({ action: 'saveTag', id: 'OC_SALES', tag: 'no spaces allowed' })).status === 400 && (await adopt({ action: 'saveTag', id: 'OC_SALES', tag: 'Cyber-Week-Test' })).j.tag === 'cyber-week-test');
-  await adopt({ action: 'saveTag', id: 'OC_SHARED', tag: 'shared-test' }); await adopt({ action: 'saveTag', id: 'OC_LIFE', tag: 'life-test' });
+  await adopt({ action: 'saveTag', id: 'OC_SHARED', tag: 'shared-test' }); await adopt({ action: 'saveTag', id: 'OC_LIFE', tag: 'life-test' }); await adopt({ action: 'saveTag', id: 'OC_LEADS', tag: 'leads-test' });   // a lead campaign's raise needs real quiz leads (ads-realleads.mjs)
   const rr = await adopt({ action: 'saveRule', id: 'OC_SALES', values: { off_min_spend: 40, raise_pct: 20 } });
   ck('unchanged numbers change nothing', rr.status === 200 && rr.j.changed.length === 0);
   ck('an absurd number is refused in words', /needs a number from/.test((await adopt({ action: 'saveRule', id: 'OC_SALES', values: { raise_pct: 500 } })).j.error));
@@ -73,6 +73,7 @@ if (PHASE === 'a') {
   // real sales for the tagged campaigns agree with Meta's, so a raise is allowed
   await fetch(`${MK}/__sales?reset=1`);
   for (let d = 1; d <= 6; d++) for (const [tag, cents] of [['cyber-week-test', 9020], ['shared-test', 6000], ['life-test', 10000]]) await fetch(`${MK}/__sales?add=kit&utm=${tag}&count=1&cents=${cents}&day=${nyDay(-d)}`);
+  await fetch(`${MK}/__leads?reset=1`); for (let d = 1; d <= 12; d++) await fetch(`${MK}/__leads?add=1&utm=leads-test&count=1000&day=${nyDay(-d)}`);   // more quiz leads than Meta reports: they back Meta's number
   await cron('/api/ops/ads-sync');
   g = (await get('/api/ops/ads-adoption')).j;
   ck('each adopted campaign says what it would do today, in words', row(g, 'OC_SALES').would.text === 'Would turn off 1 ad set, would raise 1 ad set' && row(g, 'OC_UNTAGGED').would.text === 'Would turn off 1 ad set' && row(g, 'OC_LEADS').would.text === 'Would turn off 1 ad set, would raise 1 ad set' && /^Would turn off 1 ad set/.test(row(g, 'OC_SHARED').would.text), JSON.stringify(g.rows.map(r => [r.id, r.would?.text])));
