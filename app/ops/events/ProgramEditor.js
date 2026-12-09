@@ -173,11 +173,11 @@ export function ProgramEditor({ series = '', ids = null, reminders = false, show
     <div className="ops-program pg-flat">
       {/* One page, no tabs: every session's title, description and faculty, then what every session shares, then the topics order */}
       <section id="modules" aria-label="Sessions">
-        <h2 className="pg-sec">Sessions <span className="sub">{data.sessions.length} · type straight into any box, then save</span></h2>
+        <h2 className="pg-sec">Sessions <span className="sub">{data.sessions.filter(s => !s.umbrella).length} · type straight into any box, then save</span></h2>
         <p className="hint">{teacher ? 'Write the title and description of the sessions you teach. They show on the website’s events list within a minute of saving.'
           : `Each title and description goes on the website (as “${shared['Program Name'] || 'Title'}${String(shared['Program Name'] || '').includes(':') ? ' —' : ':'} title”) and, for sessions taught in Circle, on the Circle event.`}</p>
         <ol className="ops-modules">
-          {data.sessions.map((s, i) => (
+          {data.sessions.filter(s => !s.umbrella).map((s, i) => (
             <li key={s.id} className={`${errors[s.id] ? 'bad' : ''}${changedMods.includes(s.id) ? ' changed' : ''}`}>
               <div className="when"><b>{i + 1}</b><span>{short(s.date)}</span></div>
               <div className="fields">

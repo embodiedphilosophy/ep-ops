@@ -90,6 +90,10 @@ const schedule = [H,
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
   // "Create Zoom link" (app/api/ops/zoom): a Wisdom School pathway on Zoom with no link yet, three weekly sessions
   ...[2, 3, 4].map((w, k) => ev(sat(w, 4), 'WS', `Inner Pilgrimage ${k + 1}`, { ...T('Mary Reilly Nichols'), Time: '7pm ET', Series: 'ws-inner-pilgrimage', Website: 'TRUE' })),
+  // A program with a multi-day row standing for it (its website listing) and its own sessions, two on one day (Meditation Resolution's shape)
+  ev(soon(90), 'EVENT', 'Test Symposium  (Mar 01–Mar 02)', { Series: 'test-symposium', Website: 'TRUE', 'Public Title': 'Test Symposium' }),
+  ev(soon(90), 'EVENT', 'Test Symposium — lecture', { Series: 'test-symposium', Time: '2pm ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960968' }),
+  ev(soon(90), 'EVENT', 'Test Symposium — meditation', { Series: 'test-symposium', Time: '9am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960969' }),
   // A session today (New York), so Faculty can invite to it and Finance › To pay counts it as taught (faculty.cjs)
   ev(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), 'LRL', 'Living Room Lecture: Taught Today', { ...T('Abha Rajbhandari'), Time: '12am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960967' }),
   // A date the sheet holds as a bare day number (Google's serial, as the real sheet had on 9 Dec 2026): it must still show
@@ -785,6 +789,13 @@ http.createServer(async (req, res) => {
       const src = (() => { try { return JSON.parse(b.messages?.[0]?.content || '{}').sources || []; } catch { return []; } })();
       const user = String(b.messages?.[0]?.content || '');
       anthropicLog.push(raw);   // the whole request, so a test can look for anything that must never be sent
+      // The landing page builder (lib/ops/lpbuild.js): the example page with the program's name, and a note of what it was given
+      if (/landing page copy/.test(b.system || '')) {
+        const u = (() => { try { return JSON.parse(user); } catch { return {}; } })(), ex = u.EXAMPLE || {};
+        log('ANTHROPIC LANDING', 'program=' + (u.PROGRAM?.name || ''), 'sessions=' + (u.PROGRAM?.sessions || []).length, 'price=' + (u.PRICING?.shown_as || ''), 'notes=' + (u.NOTES ? 'yes' : 'no'));
+        const out = { ...ex, hero: { ...(ex.hero || {}), title: u.PROGRAM?.name || 'Untitled', subtitle: `Drafted for ${u.PROGRAM?.name}: ${u.NOTES || ''}`.trim() } };
+        return send(res, 200, { id: 'msg_mock_lp', type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] });
+      }
       if ((b.tools || []).some(t => t.type === 'web_search_20250305')) {   // the outside research: Anthropic's web search tool
         research.calls++;
         log('ANTHROPIC RESEARCH', research.mode, 'tool=' + (b.tools.find(t => t.type === 'web_search_20250305').name), 'turns=' + (b.messages || []).length, req.headers['x-api-key'] ? 'key-sent' : 'NO-KEY');

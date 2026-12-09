@@ -53,8 +53,14 @@ async function sessionsOf(series, ids = null) {
       };
     })
     .filter(x => !/cancel/i.test(x.status))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => a.date.localeCompare(b.date) || timeOrder(a.values.Time) - timeOrder(b.values.Time))
+    // A multi-day row standing for the whole program ("Meditation Resolution (Jan 01–Jan 05)": its website listing, promos and
+    // Circle event) beside the program's own sessions: kept for what every session shares, but not listed as a session
+    .map((x, _, all) => ({ ...x, umbrella: RANGE.test(x.event) && all.length > 1 }));
 }
+const RANGE = /\([A-Za-z]{3}\s*\d{1,2}\s*[–-]\s*[A-Za-z]{3}\s*\d{1,2}\)/;
+// "9am ET" → minutes, so two sessions on one day list in the order they happen
+const timeOrder = t => { const m = String(t || '').match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)/i); if (!m) return 9999; return (Number(m[1]) % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + Number(m[2] || 0); };
 function normDate(v) {
   const s = String(v || '').trim();
   if (DATE.test(s)) return s;

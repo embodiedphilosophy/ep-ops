@@ -1471,7 +1471,54 @@
 .ops-shell .ops-sheetchecks + .pg-chips { margin-top: 12px }
 .ops-shell .lp-f.lp-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink) }
 .ops-shell .lp-f select { padding: 8px 10px }
-/* Programs outline: the landing page fold inside a card */
-.ops-shell .ol-lp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px }
-.ops-shell .ol-lp > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 4px 0 }
-.ops-shell .ol-lp[open] > summary { margin-bottom: 10px }
+/* Programs outline: the landing page row inside a card (label · link · button), lined up with the Join row */
+.ops-shell .ol-lp { padding-top: 12px }
+.ops-shell .ol-lp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.ops-shell .ol-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; word-break: break-all }
+.ops-shell .ol-link:hover { text-decoration-thickness: 2px }
+.ops-shell .ol-none { color: var(--ink-soft) }
+.ops-shell .ol-lp-body { margin-top: 12px; padding: 14px; border: 1px solid var(--line); background: var(--ground) }
+/* "Build a landing page" pop-up (BuildPage.js) */
+.ops-shell .pg-zoom-mail.bp { width: min(860px, 96vw); max-width: none; max-height: calc(100vh - 32px); overflow-y: auto; display: block }
+.ops-shell .bp-sec { border: 0; border-top: 1px solid var(--line); margin: 14px 0 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.ops-shell .bp-sec legend { font-weight: 700; padding: 0 }
+.ops-shell .bp-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.ops-shell .bp-type { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); cursor: pointer; font-size: 13px; color: var(--ink-soft); background: var(--ground) }
+.ops-shell .bp-type b { color: var(--ink); font-size: 14px }
+.ops-shell .bp-type input { position: absolute; opacity: 0; pointer-events: none }
+.ops-shell .bp-type.on { border: 2px solid var(--accent); padding: 9px 11px; background: #fff }
+.ops-shell .bp-type.soon { opacity: .55; cursor: default }
+.ops-shell .bp-type em { font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent) }
+.ops-shell .pg-zoom-mail .bp-addr { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px; font-size: 14px }
+.ops-shell .pg-zoom-mail .bp-addr input { flex: 1 1 220px; width: auto; height: auto; min-height: 0; padding: 6px 8px }
+.ops-shell .bp-prices { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .bp-prices label input { position: absolute; opacity: 0; pointer-events: none }
+.ops-shell .bp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .bp-row input:not([type=checkbox]) { flex: 1 1 140px; min-width: 0; padding: 6px 8px }
+.ops-shell .bp-row .bp-amt { flex: 0 1 90px }
+.ops-shell .pg-zoom-mail .bp-sugg { display: flex; flex-direction: row; gap: 4px; align-items: center; font-size: 13px; white-space: nowrap }
+.ops-shell .bp-tiers { display: flex; flex-direction: column; gap: 6px; align-items: flex-start }
+.ops-shell .bp-upload { position: relative; overflow: hidden }
+.ops-shell .bp-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.ops-shell .bp-q { flex: 1 1 220px }
+.ops-shell .bp-pics, .ops-shell .bp-lib { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px }
+.ops-shell .bp-pics li { position: relative }
+.ops-shell .bp-pics img, .ops-shell .bp-lib img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover }
+.ops-shell .bp-pics button { position: absolute; top: 2px; right: 2px; border: 0; background: #fff; width: 22px; height: 22px; cursor: pointer }
+.ops-shell .bp-lib { max-height: 260px; overflow-y: auto }
+.ops-shell .bp-lib button { border: 2px solid transparent; padding: 0; background: none; cursor: pointer; width: 100% }
+.ops-shell .bp-lib button.on { border-color: var(--accent) }
+.ops-shell .bp textarea { width: 100%; padding: 8px 10px }
+@media (max-width: 760px) { .ops-shell .bp-types { grid-template-columns: 1fr } }
+/* The landing page editor as a document (LandingEditor.js "As a document"): one column, quiet labels, the words in front */
+.ops-shell .lp-view button { border: 0; background: none; cursor: pointer; font: inherit; padding: 8px 14px }
+.ops-shell .lp-doc .lp-sec { border: 0; border-top: 1px solid var(--line); padding: 18px 0 6px; max-width: 760px }
+.ops-shell .lp-doc .lp-sec legend { font-family: var(--font-serif, Georgia), serif; font-size: 22px; font-weight: 500; padding: 0 0 4px }
+.ops-shell .lp-doc .lp-grid { grid-template-columns: 1fr; gap: 12px }
+.ops-shell .lp-doc .lp-f { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em }
+.ops-shell .lp-doc .lp-f input:not([type=checkbox]):not([type=radio]):not([type=file]), .ops-shell .lp-doc .lp-f textarea:not([disabled]), .ops-shell .lp-doc .lp-f textarea { text-transform: none; letter-spacing: 0; border: 0 !important; border-bottom: 1px solid var(--line) !important; background: transparent !important; border-radius: 0; font-size: 16px; line-height: 1.55; padding: 6px 0 }
+.ops-shell .lp-doc .lp-f textarea { field-sizing: content; min-height: 2.6em }
+.ops-shell .lp-doc .lp-item { border-left: 0; padding-left: 0; border-top: 1px dashed var(--line) }
+.ops-shell .lp-peek { border: 1px solid var(--line); background: #fff }
+.ops-shell .lp-peek .hint { padding: 8px 12px; margin: 0 }
+.ops-shell .lp-peek iframe { display: block; width: 100%; height: 720px; border: 0 }

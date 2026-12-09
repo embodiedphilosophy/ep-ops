@@ -5,20 +5,33 @@ import SessionEditor from './SessionEditor';
 import ZoomLink from './ZoomLink';
 import Weekends from './Weekends';
 import LandingEditor from './LandingEditor';
+import BuildPage from './BuildPage';
 
 // Programs › Sādhana School / Wisdom School / Special Events, laid out the way the program runs (lib/ops/programoutline.js):
 // seasons, then the weekend workshops; years, then monthly lectures, quarterly workshops and learning pathways; special events.
 // Each item unfolds right here with its editing: a season or pathway gets the whole program editor (every session's title,
 // description, faculty, host and one-hour email, plus what every session shares); a single session gets its own editor; both get
 // the Zoom link. What's inside an item is only drawn once it's opened. "Full page" keeps Launch, Circle and Recordings.
-// The program's landing page, edited right in the card: every word, picture, price and link (drawn only once opened)
-function LandingFold({ landing }) {
-  const [open, setOpen] = useState(false);
+// The program's landing page, as a row of its own near the top of the card (Jake, 9 Dec 2026): what it is, a link that looks
+// like one, and a button to edit it right here (the form is drawn only once asked for). No page yet: say so, and offer to build one.
+function LandingRow({ landing }) {
+  const [open, setOpen] = useState(false), [building, setBuilding] = useState(false), [made, setMade] = useState(null);
+  const short = u => u.replace(/^https?:\/\/(www\.)?/, '');
+  const url = landing.url || made?.url || '';
   return (
-    <details className="ol-lp" onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary><b>Landing page</b> <span className="sub">{landing.url ? landing.url.replace(/^https?:\/\/(www\.)?/, '') : 'none yet: start one here'}</span></summary>
-      {open && <LandingEditor series={landing.owner} slug={landing.slug} />}
-    </details>);
+    <div className="ol-lp">
+      <div className="ol-lp-row">
+        <span className="ol-k">Landing page</span>
+        {landing.url && !landing.draft ? <a className="ol-link" href={landing.url} target="_blank" rel="noopener">{short(landing.url)} <span aria-hidden="true">↗</span></a>
+          : landing.draft || made ? <span className="ol-none">{short(url)} <span className="ops-status soon">Draft: not live yet</span></span>
+          : <span className="ol-none">No landing page yet</span>}
+        {landing.code ? <span className="sub">written in the website’s code, so it’s changed there</span>
+          : url || made ? <button type="button" className="chip small" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Close' : landing.draft || (made && !landing.url) ? 'Read, preview and publish the draft' : 'Edit the page'}</button>
+          : <button type="button" className="chip small primary" onClick={() => setBuilding(true)}>Build a landing page</button>}
+      </div>
+      {building && <BuildPage owner={landing.owner} claim={landing.slug} onClose={() => setBuilding(false)} onDone={j => { setBuilding(false); setMade(j); setOpen(true); }} />}
+      {open && <div className="ol-lp-body"><LandingEditor series={landing.owner} slug={landing.slug} /></div>}
+    </div>);
 }
 
 function Item({ it, today, faculty, editor, staff }) {
@@ -42,12 +55,11 @@ function Item({ it, today, faculty, editor, staff }) {
             {editor && it.zoom && (
               <div className="ol-zoom"><span className="ol-k">Join</span>
                 <ZoomLink id={it.zoom.id} link={it.zoom.link} recipients={it.zoom.recipients} series={it.zoom.series} title={it.title} own={it.zoom.own} missing={it.zoom.missing} circle={it.zoom.circle} circleLink={it.zoom.circleLink} /></div>)}
+            {editor && it.landing && (it.landing.owner || it.landing.code) && <LandingRow landing={it.landing} />}
             {editor && it.ids?.length ? <ProgramEditor ids={it.ids} reminders={staff} shown={it.shown} faculty={faculty} />
               : editor && it.program ? <ProgramEditor series={it.program} reminders={staff} shown={it.shown} faculty={faculty} />
               : editor && it.sessionId ? <SessionEditor id={it.sessionId} date={it.date} faculty={faculty} reminders={staff} title={it.title} />
               : <p className="hint">{it.teachers || 'Teacher to be named'} · {it.when}</p>}
-            {it.landing?.code && <p className="ol-more">Landing page: <a href={it.landing.url} target="_blank" rel="noopener">{it.landing.url.replace(/^https?:\/\/(www\.)?/, '')}</a> (written in the website’s code, so it’s changed there)</p>}
-            {it.landing?.owner && <LandingFold landing={it.landing} />}
             {it.href && <p className="ol-more"><a href={it.href}>Full page: launch, Circle, recordings, tasks →</a></p>}
           </div>)}
       </details>
