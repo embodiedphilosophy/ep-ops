@@ -94,8 +94,9 @@ export default async function ProgramPage({ params, searchParams }) {
   const crumb = (
     <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Programs</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span><span aria-hidden="true">/</span></>}<span>{title}</span></nav>);
   const titleEl = r.program ? <ProgramTitle as="h1" key={`t-${r.key}`} series={r.program} title={title} saved={r.program_name} parent={r.parent} editable={editor} /> : <h1 className="ops-name">{title}</h1>;
+  const lp = await landingPageOf(r, all);
   const jump = [['modules', 'Sessions'], ...(editor && r.program ? [['settings', 'For every session']] : []), ['ready', 'Is it ready?'], ['tasks', 'Tasks'],
-    ...(can.launch ? [['launch', 'Launch']] : []), ...(can.circle ? [['circle', 'Circle']] : []), ...(editor && r.program ? [['landing', 'Landing page']] : []), ...(can.recordings ? [['recordings', 'Recordings']] : []), ...(can.library ? [['library', 'Library']] : [])];
+    ...(can.launch ? [['launch', 'Launch']] : []), ...(can.circle ? [['circle', 'Circle']] : []), ...(editor && (r.program || lp?.editable) ? [['landing', 'Landing page']] : []), ...(can.recordings ? [['recordings', 'Recordings']] : []), ...(can.library ? [['library', 'Library']] : [])];
   const head = (
     <nav className="pg-jump" aria-label="On this page">
       {jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}
@@ -117,7 +118,6 @@ export default async function ProgramPage({ params, searchParams }) {
       <EventEditor key={r.key} label={r.program ? 'Edit one session' : undefined} sessions={r.events.filter(e => e.sched_id).map(e => ({ id: e.sched_id, date: e.date, track: e.track, label: `${short(e.date)} · ${e.title}` }))} />
     </details>);
 
-  const lp = await landingPageOf(r, all);
   const folds = [];
   if (can.launch) {
     // "New launch" starts from what the program already knows (playbook, dates, landing page, enrolment tag), so nothing is typed twice.
@@ -135,9 +135,10 @@ export default async function ProgramPage({ params, searchParams }) {
   }
   if (can.recordings) folds.push(<Fold key="rec" id="recordings" title="Recordings" sub="Replays of these sessions" open={tab === 'recordings'}><Media only={ids} /></Fold>);
   // The program's landing page: every word, picture, price and link, edited here and shown on the website (lib/ops/landing.js)
-  if (editor && r.program) folds.push(<Fold key="lp" id="landing" title="Landing page" sub={lp ? `${lp.url.replace(/^https?:\/\/(www\.)?/, '')}${lp.editable ? '' : ' · written in code'}` : 'Start one here'} open={tab === 'landing'}>
+  const lpOwner = r.program || (lp?.editable ? r.events.find(e => e.sched_id)?.sched_id : '');
+  if (editor && lpOwner) folds.push(<Fold key="lp" id="landing" title="Landing page" sub={lp ? `${lp.url.replace(/^https?:\/\/(www\.)?/, '')}${lp.editable ? '' : ' · written in code'}` : 'Start one here'} open={tab === 'landing'}>
     {lp && !lp.editable ? <p className="ops-empty">This program’s page (<a href={lp.url} target="_blank" rel="noopener">{lp.url}</a>) is written in the website’s code, so it’s changed there. Pages made here, like The Many Faces of Kālī, can be edited word by word.</p>
-      : <LandingEditor key={`lp-${r.key}`} series={r.program} />}</Fold>);
+      : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library listing" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
   const body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,

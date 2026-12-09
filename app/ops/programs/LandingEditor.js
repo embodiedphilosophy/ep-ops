@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Programs → a program → Landing page (lib/ops/landing.js): every word, picture, price and link on the program's season-style
-// landing page, section by section in the order the page shows them. Opens filled in with what the page shows now; Save
+// Programs → a program → Landing page (lib/ops/landing.js): every word, picture, price and link on the program's landing page,
+// section by section in the order the page shows them, laid out for the page's own design (content.layout: the season layout
+// of The Many Faces of Kālī, or Meditation Resolution's symposium). Opens filled in with what the page shows now; Save
 // writes it to the "Site Landing Pages" tab and the website shows it on the next visit. A program without a page can start
 // one (a draft, seen only through its preview link, until it is published). The session list on the page is this program's
 // own Sessions (titles, teachers, descriptions), so it isn't repeated here.
-const S = {
+const SEASON = {
+  sections: {
   hero: ['The top of the page', [['eyebrow', 'Small line above the title'], ['title', 'Title'], ['subtitle', 'Opening sentence', 3], ['schedule', 'When (in bold)'],
     ['note', 'Small note under it'], ['cta_label', 'Main button (with the price)'], ['cta2_label', 'Second button'], ['cta2_href', 'Second button goes to', 0, '#sessions or a link'],
     ['image', 'Picture (link)', 0, 'https://…'], ['image_alt', 'Picture description (for screen readers)']]],
@@ -19,35 +21,78 @@ const S = {
   faq: ['Questions', [['heading', 'Heading']]],
   closing: ['The end of the page', [['mantra', 'Mantra or line above'], ['heading', 'Heading'], ['text', 'Text', 2], ['cta_label', 'Button'], ['credits', 'Picture credits', 2]]],
   meta: ['Search and sharing', [['title', 'Page title (browser tab and Google)'], ['description', 'Description (Google and link previews)', 3], ['image', 'Picture for link previews (link)', 0, 'https://…']]],
-};
-// The lists: section → [key, label, fields, an empty item]
-const LISTS = {
+},
+  // The lists: section → [key, label, fields, an empty item]
+  lists: {
   intro: ['gallery', 'Pictures under the text', [['src', 'Picture (link)', 0, 'https://…'], ['alt', 'Description']], { src: '', alt: '' }],
   teachers: ['list', 'Teachers', [['name', 'Name'], ['role', 'Role or title'], ['bio', 'Bio', 4]], { name: '', role: '', bio: '' }],
   join: ['plans', 'Ways to join', [['name', 'Name'], ['price', 'Price'], ['badge', 'Badge (e.g. Best value; highlights it)'], ['features', 'What it includes (one per line)', 4, '', 'lines'],
     ['cta_label', 'Button'], ['cta_url', 'Button goes to (blank: the main checkout)', 0, 'https://…']], { name: '', price: '', badge: '', features: [], cta_label: 'Join', cta_url: '' }],
   faq: ['items', 'Questions and answers', [['q', 'Question'], ['a', 'Answer', 3]], { q: '', a: '' }],
+},
+  order: ['hero', 'intro', 'sessions', 'teachers', 'included', 'join', 'faq', 'closing', 'meta'],
+  checkoutIn: 'hero',
+  note: 'The session list on the page is this program’s Sessions above: their titles, teachers and descriptions. Change them there.',
 };
-const ORDER = ['hero', 'intro', 'sessions', 'teachers', 'included', 'join', 'faq', 'closing', 'meta'];
+// Meditation Resolution's layout (ep-website app/lp/meditation-resolution): days that each pair a meditation and a lecture,
+// the sūtras, pay-what-you-can tiers and where to go next. In text, *words* are italic and [words](link) is a link.
+const SYMPOSIUM = {
+  sections: {
+    hero: ['The top of the page', [['label', 'Small label (gold)'], ['title', 'Title'], ['subtitle', 'Subtitle'], ['lede', 'Opening paragraph', 4],
+      ['facts', 'Facts in boxes (one per line)', 3, '', 'lines'], ['cta_label', 'Main button'], ['cta2_label', 'Second button'], ['cta2_href', 'Second button goes to', 0, '#days or a link'],
+      ['image', 'Picture (link)', 0, '/mr27/… or https://…'], ['image_alt', 'Picture description']]],
+    times: ['Session times', [['meditation', 'Meditations start (every day)', 0, '9am ET'], ['lecture', 'Lectures start (unless a day says otherwise)', 0, '2pm ET']]],
+    intro: ['Why this year (the orange panel)', [['heading', 'Heading'], ['body', 'Text (a blank line starts a new paragraph)', 8], ['image', 'Picture (link)'], ['image_alt', 'Picture description']]],
+    days: ['The days', [['label', 'Small label'], ['heading', 'Heading']]],
+    limbs: ['The idea (the paper panel)', [['heading', 'Heading'], ['body', 'Text', 8], ['image', 'Picture (link)'], ['image_alt', 'Picture description']]],
+    teachers: ['The teachers', [['label', 'Small label'], ['heading', 'Heading'], ['intro', 'Introduction', 3], ['image', 'Corner picture (link)']]],
+    source: ['The source texts', [['label', 'Small label'], ['heading', 'Heading'], ['note', 'Note under them'], ['image', 'Picture (link)'], ['image_alt', 'Picture description']]],
+    quote: ['The quotation', [['text', 'Quotation', 3], ['cite', 'Where it’s from']]],
+    join: ['Pay what you can', [['label', 'Small label'], ['heading', 'Heading'], ['intro', 'Introduction', 3], ['cta_label', 'Button'], ['note', 'Note under the button', 2]]],
+    next: ['After it ends', [['label', 'Small label'], ['heading', 'Heading']]],
+    faq: ['Questions', [['heading', 'Heading']]],
+    closing: ['The end of the page', [['sanskrit', 'Sanskrit line'], ['heading', 'Heading'], ['cta_label', 'Button']]],
+    meta: ['Search and sharing', [['title', 'Page title (browser tab and Google)'], ['description', 'Description (Google and link previews)', 3], ['image', 'Picture for link previews (link)', 0, 'https://…']]],
+  },
+  lists: {
+    days: ['list', 'Days', [['n', 'Number'], ['date', 'Date', 0, 'Fri Jan 1'], ['limb', 'Theme (in italics)'],
+      ['med_title', 'Meditation: title'], ['sutra', 'Meditation: Sanskrit line'], ['ref', 'Meditation: reference'], ['med_text', 'Meditation: description', 4],
+      ['tradition', 'Lecture: tradition'], ['lecture_title', 'Lecture: title'], ['lecture_text', 'Lecture: description', 4], ['lecture_time', 'Lecture time, if not the usual', 0, 'e.g. 5pm ET'],
+      ['image', 'Picture (link)'], ['color', 'Panel colour', 0, '#E790BB'], ['text', 'Text colour', 0, '', 'select', [['dark', 'Dark text'], ['light', 'Light text']]]],
+      { n: '', date: '', limb: '', med_title: '', sutra: '', ref: '', med_text: '', tradition: '', lecture_title: '', lecture_text: '', lecture_time: '', image: '', color: '', text: 'dark' }],
+    limbs: ['captions', 'Words under the picture', [['term', 'Word'], ['meaning', 'Meaning']], { term: '', meaning: '' }],
+    teachers: ['list', 'Teachers', [['name', 'Name'], ['role', 'Role or title'], ['bio', 'Bio', 3], ['photo', 'Photo (link; blank uses the Teachers tab)', 0, 'https://…']], { name: '', role: '', bio: '', photo: '' }],
+    source: ['list', 'Sūtras', [['ref', 'Reference', 0, '3.1'], ['sanskrit', 'Sanskrit'], ['english', 'Translation', 2]], { ref: '', sanskrit: '', english: '' }],
+    join: ['tiers', 'Suggested amounts', [['name', 'Name'], ['price', 'Amount'], ['text', 'What it covers', 2], ['suggested', 'Show as the suggested amount', 0, '', 'bool']], { name: '', price: '', text: '', suggested: false }],
+    next: ['list', 'Where to go next', [['title', 'Title'], ['text', 'Text', 2], ['href', 'Link', 0, '/meditation-pass']], { title: '', text: '', href: '' }],
+    faq: ['items', 'Questions and answers', [['q', 'Question'], ['a', 'Answer', 3]], { q: '', a: '' }],
+  },
+  order: ['hero', 'times', 'intro', 'days', 'limbs', 'teachers', 'source', 'quote', 'join', 'next', 'faq', 'closing', 'meta'],
+  checkoutIn: 'join',
+  note: 'In any text, *words* are shown in italics and [words](link) becomes a link.',
+};
+const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM };
 const asText = (v, kind) => kind === 'lines' ? (Array.isArray(v) ? v.join('\n') : String(v || '')) : String(v ?? '');
 const fromText = (t, kind) => kind === 'lines' ? String(t).split('\n') : t;
 
-function Field({ label, value, onChange, rows = 0, ph = '', kind, disabled }) {
+function Field({ label, value, onChange, rows = 0, ph = '', kind, opts, disabled }) {
+  if (kind === 'bool') return <label className="lp-f lp-check"><input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)} disabled={disabled} /> {label}</label>;
+  if (kind === 'select') return <label className="lp-f">{label}<select value={value || opts[0][0]} onChange={e => onChange(e.target.value)} disabled={disabled}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
   const v = asText(value, kind), set = e => onChange(fromText(e.target.value, kind));
   return (
     <label className={`lp-f${rows ? ' wide' : ''}`}>{label}
       {rows ? <textarea rows={rows} value={v} placeholder={ph} onChange={set} disabled={disabled} /> : <input value={v} placeholder={ph} onChange={set} disabled={disabled} />}
-      {/^https?:\/\/\S+\.(jpe?g|png|webp|gif)(\?|$)/i.test(v) && <img className="lp-thumb" src={v} alt="" />}
+      {/^(https?:\/\/\S+|\/\S+)\.(jpe?g|png|webp|gif)(\?|$)/i.test(v) && <img className="lp-thumb" src={/^\//.test(v) ? `https://www.embodiedphilosophy.com${v}` : v} alt="" />}
     </label>);
 }
 
-export default function LandingEditor({ series }) {
+export default function LandingEditor({ series, slug: hint = '' }) {
   const [data, setData] = useState(null), [c, setC] = useState(null), [slug, setSlug] = useState('');
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState('');
   const [loaded, setLoaded] = useState('');
   const load = async () => {
     setErr('');
-    const res = await fetch(`/api/ops/landing?series=${encodeURIComponent(series)}`).catch(() => null);
+    const res = await fetch(`/api/ops/landing?series=${encodeURIComponent(series)}${hint ? `&slug=${encodeURIComponent(hint)}` : ''}`).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     if (!res?.ok) return setErr(j?.error || 'Couldn’t load the landing page.');
     setData(j);
@@ -66,13 +111,14 @@ export default function LandingEditor({ series }) {
     </div>);
 
   const dirty = JSON.stringify(c) !== loaded;
+  const schema = SCHEMAS[c.layout] || SEASON;
   const set = (sec, k) => v => setC(x => ({ ...x, [sec]: { ...(x[sec] || {}), [k]: v } }));
   const setItem = (sec, key, i, k) => v => setC(x => { const list = [...(x[sec]?.[key] || [])]; list[i] = { ...list[i], [k]: v }; return { ...x, [sec]: { ...x[sec], [key]: list } }; });
   const move = (sec, key, i, d) => setC(x => { const list = [...(x[sec]?.[key] || [])]; const j = i + d; if (j < 0 || j >= list.length) return x; [list[i], list[j]] = [list[j], list[i]]; return { ...x, [sec]: { ...x[sec], [key]: list } }; });
   const drop = (sec, key, i) => setC(x => ({ ...x, [sec]: { ...x[sec], [key]: (x[sec]?.[key] || []).filter((_, n) => n !== i) } }));
   const add = (sec, key, blank) => setC(x => ({ ...x, [sec]: { ...(x[sec] || {}), [key]: [...(x[sec]?.[key] || []), { ...blank }] } }));
   const post = async body => {
-    const res = await fetch('/api/ops/landing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ series, slug, ...body }) }).catch(() => null);
+    const res = await fetch('/api/ops/landing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ series, slug, ...(hint ? { claim: hint } : {}), ...body }) }).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     return res?.ok ? j : { error: j?.error || 'Couldn’t reach the dashboard. Try again.' };
   };
@@ -104,15 +150,15 @@ export default function LandingEditor({ series }) {
           title={dirty ? 'Save first' : undefined}>{live ? 'Back to draft' : 'Publish'}</button>}
         {page?.updated_by && <span className="hint">Last saved by {page.updated_by}</span>}
       </div>
-      <p className="hint">The session list on the page is this program’s Sessions above: their titles, teachers and descriptions. Change them there.</p>
-      {ORDER.map(sec => {
-        const [title, fields] = S[sec], list = LISTS[sec];
+      <p className="hint">{schema.note}</p>
+      {schema.order.map(sec => {
+        const [title, fields] = schema.sections[sec], list = schema.lists[sec];
         return (
           <fieldset key={sec} className="lp-sec">
             <legend>{title}</legend>
             <div className="lp-grid">
-              {fields.map(([k, label, rows, ph, kind]) => <Field key={k} label={label} rows={rows} ph={ph} kind={kind} value={c[sec]?.[k]} onChange={set(sec, k)} disabled={busy} />)}
-              {sec === 'hero' && <Field label="Checkout (where the buttons go)" ph="https://…" value={c.checkout?.url} onChange={v => setC(x => ({ ...x, checkout: { ...(x.checkout || {}), url: v } }))} disabled={busy} />}
+              {fields.map(([k, label, rows, ph, kind, opts]) => <Field key={k} label={label} rows={rows} ph={ph} kind={kind} opts={opts} value={c[sec]?.[k]} onChange={set(sec, k)} disabled={busy} />)}
+              {sec === schema.checkoutIn && <Field label="Checkout (where the buttons go)" ph="https://…" value={c.checkout?.url} onChange={v => setC(x => ({ ...x, checkout: { ...(x.checkout || {}), url: v } }))} disabled={busy} />}
             </div>
             {list && (() => {
               const [key, lbl, lf, blank] = list, items = c[sec]?.[key] || [];
@@ -121,7 +167,7 @@ export default function LandingEditor({ series }) {
                   <h4>{lbl}</h4>
                   {items.map((it, i) => (
                     <div key={i} className="lp-item">
-                      <div className="lp-grid">{lf.map(([k, label, rows, ph, kind]) => <Field key={k} label={label} rows={rows} ph={ph} kind={kind} value={it[k]} onChange={setItem(sec, key, i, k)} disabled={busy} />)}</div>
+                      <div className="lp-grid">{lf.map(([k, label, rows, ph, kind, opts]) => <Field key={k} label={label} rows={rows} ph={ph} kind={kind} opts={opts} value={it[k]} onChange={setItem(sec, key, i, k)} disabled={busy} />)}</div>
                       <div className="lp-item-bar">
                         <button type="button" className="chip small" onClick={() => move(sec, key, i, -1)} disabled={busy || i === 0} aria-label={`Move ${lbl} ${i + 1} up`}>↑</button>
                         <button type="button" className="chip small" onClick={() => move(sec, key, i, 1)} disabled={busy || i === items.length - 1} aria-label={`Move ${lbl} ${i + 1} down`}>↓</button>

@@ -1469,3 +1469,5 @@
 .ops-shell .pg-show .ops-filters { margin: 0 }
 .ops-shell .pg-show-k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
 .ops-shell .ops-sheetchecks + .pg-chips { margin-top: 12px }
+.ops-shell .lp-f.lp-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink) }
+.ops-shell .lp-f select { padding: 8px 10px }

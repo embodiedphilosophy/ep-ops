@@ -22,7 +22,7 @@ async function editor() {
 
 // What a new page starts with: the program's name, dates and teachers (with their bios from the Teachers tab)
 async function starterFor(series) {
-  const cal = (await loadCalendar().catch(() => [])).filter(e => e.series === series && !/cancel/i.test(e.status || '')).sort((a, b) => a.date.localeCompare(b.date));
+  const cal = (await loadCalendar().catch(() => [])).filter(e => (e.series === series || e.sched_id === series) && !/cancel/i.test(e.status || '')).sort((a, b) => a.date.localeCompare(b.date));
   const name = cal[0]?.program_name || String(cal[0]?.title || '').split(':')[0].trim() || series;
   const parent = cal[0]?.parent_program || cal[0]?.host || '';
   const names = [...new Set(cal.flatMap(e => namesOf(e.teachers)))];
@@ -35,10 +35,10 @@ async function starterFor(series) {
 // GET ?series= → { page } (the page and what it shows now) or { page: null, start: { slug, content } }
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
-  const series = new URL(req.url).searchParams.get('series') || '';
+  const sp = new URL(req.url).searchParams, series = sp.get('series') || '', hint = sp.get('slug') || '';
   if (!series) return fail('Which program?');
   try {
-    const page = await landingFor(series);
+    const page = await landingFor(series, hint);
     if (page) return NextResponse.json({ page });
     return NextResponse.json({ page: null, start: await starterFor(series) });
   } catch (e) { console.error('Landing page read failed', e.message); return fail('Couldn’t read the landing page just now. Try again shortly.', 502); }
@@ -58,7 +58,7 @@ export async function POST(req) {
       const mine = (await landingRows({ fresh: true })).find(r => r.series === series);
       if (!mine) {
         const taken = (await readLandingPages().catch(() => ({ pages: [] }))).pages.find(p => p.slug === slug);
-        if (taken && !(taken.editable && taken.series === series)) return fail(`The website already has a page at /lp/${slug}. Pick another address.`);
+        if (taken && !(taken.editable && (taken.series === series || (!taken.series && b.claim === slug)))) return fail(`The website already has a page at /lp/${slug}. Pick another address.`);
       } else if (mine.slug !== slug) return fail('This program’s page already has an address; it can’t be changed here.');
       const folder = !mine && (await readLandingPages().catch(() => ({ pages: [] }))).pages.some(p => p.slug === slug);
       const r = await saveLanding({ slug, series, content: b.content, before: b.before || '', status: !mine && folder ? 'live' : undefined }, user);

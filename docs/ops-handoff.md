@@ -1267,3 +1267,13 @@ In Programs › All (By program) a Sādhana School weekend workshop is one row p
 "(SS Workshop)", e.g. "Tasting the Real (SS Workshop)", instead of the two year-long rows "Open Session" and "Practicum". It
 unfolds into both sessions (Saturday's Open Session and Sunday's Practicum) in the program editor (`ids`). By session labels
 each as "Open Session: …" / "Practicum: …" under the workshop's name. `weekendRows` in `lib/ops/programoutline.js`.
+
+## Meditation Resolution's landing page, edited in Programs (Jake, 9 Dec 2026)
+The Landing page form now follows the page's own layout (`content.layout`): `season` (The Many Faces of Kālī, and new pages) or
+`symposium` (Meditation Resolution: session times; days each pairing a meditation and a lecture, with a day's own lecture time,
+picture, panel colour and text colour; the idea panel and its captions; teachers with photos; the sūtras; the quotation;
+pay-what-you-can tiers with the suggested one; where to go next; questions; the close). Schemas: `SEASON` and `SYMPOSIUM` in
+`LandingEditor.js`; the server keeps every layout's sections (`SECTIONS` in `lib/ops/landing.js`).
+A one-event program (Meditation Resolution is one row, E051) owns its page by its event ID, found through the website feed by
+its first day (`slug` hint / `claim`). Website: `app/lp/meditation-resolution/content.js` holds today's page; the page draws
+from it, with the Site Landing Pages row over it once saved.

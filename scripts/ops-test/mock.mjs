@@ -679,7 +679,7 @@ http.createServer(async (req, res) => {
         { slug: 'meditation-for-real-life', title: 'Meditation for Real Life', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-for-real-life`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-90) },
         { slug: 'navaratri-2025', title: 'Navarātri 2025: Song of the Goddess', teacher: 'Tova Olsson', url: `${S}/lp/navaratri-2025`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-400), startsAt: d(-370), endsAt: d(-361) },
         // a page that names no series: found for the Meditation Resolution program (37 days ahead) by its first day
-        { slug: 'meditation-resolution', title: 'Meditation Resolution 2027', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-resolution`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-10), startsAt: d(37), endsAt: d(37) }, // the mock's Meditation Resolution is soon(37)
+        { slug: 'meditation-resolution', title: 'Meditation Resolution 2027', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-resolution`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-10), startsAt: d(37), endsAt: d(37), editable: true }, // the mock's Meditation Resolution is soon(37); its words are edited in Ops
         { slug: 'old-retreat', title: 'Taos Summer Retreat', teacher: 'Jacob Kyle', url: `${S}/lp/old-retreat`, publishedAt: d(-200), startsAt: d(-120), endsAt: d(-115) },
         // a season page whose words Ops edits (Programs → the program → Landing page; lib/ops/landing.js)
         { slug: 'many-faces-of-kali', title: 'The Many Faces of Kālī: A Winter Sādhana', series: 'ss-winter-2027', teacher: 'Tova Olsson', url: `${S}/lp/many-faces-of-kali`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-2), startsAt: d(50), endsAt: d(64), editable: true },
@@ -689,6 +689,24 @@ http.createServer(async (req, res) => {
     if (p === '/site/api/landing-content') {
       if (req.headers['x-revalidate-secret'] !== 'mock-secret') return send(res, 401, { error: 'unauthorized' });
       const slug = url.searchParams.get('slug'); log('SITE LANDING-CONTENT GET', slug);
+      if (slug === 'meditation-resolution') return send(res, 200, { slug, folder: true, series: '', status: 'live', saved: false, preview: 'x', content: {
+        layout: 'symposium', meta: { title: 'Meditation Resolution 2027 — Embodied Philosophy', description: 'Five days.', image: '' },
+        checkout: { key: 'medresCheckout', url: 'https://kit.example.org/products/medres' }, times: { meditation: '9am ET', lecture: '2pm ET' },
+        hero: { label: 'Pay what you can', title: 'Meditation Resolution 2027', subtitle: 'A New Year Symposium on Saṃyama', lede: 'Five guided meditations on *dhāraṇā*.', facts: ['January 1–5, 2027', '5 meditations · 5 lectures'], cta_label: 'Save your place', cta2_label: 'See the five days', cta2_href: '#days', image: '/mr27/collage-01.webp', image_alt: 'A meditator' },
+        intro: { heading: 'Begin the new year with attention.', body: 'Each January…', image: '/mr27/collage-06.webp', image_alt: 'A yogi' },
+        days: { label: 'The five days', heading: 'A meditation and a lecture, every day.', list: [
+          { n: '1', date: 'Fri Jan 1', limb: 'Dhāraṇā', med_title: 'Binding attention to a place', sutra: 'deśabandhaś cittasya dhāraṇā', ref: 'Yoga Sūtra 3.1', med_text: 'We choose one place.', tradition: 'Classical Yoga', lecture_title: 'Patañjali’s map of the mind', lecture_text: 'The mind and its fluctuations.', lecture_time: '', image: '/mr27/collage-02.webp', color: '#E790BB', text: 'dark' },
+          { n: '2', date: 'Sat Jan 2', limb: 'Dhyāna', med_title: 'The unbroken stream', sutra: 'tatra pratyayaikatānatā dhyānam', ref: 'Yoga Sūtra 3.2', med_text: 'A single stream.', tradition: 'Buddhist traditions', lecture_title: 'Calm and insight', lecture_text: 'Śamatha and vipaśyanā.', lecture_time: '5pm ET', image: '/mr27/collage-04.webp', color: '#93BADB', text: 'dark' }] },
+        limbs: { heading: 'Three limbs. One practice.', body: '*Dhāraṇā* comes from *√dhṛ*.', image: '/mr27/collage-09.webp', image_alt: 'Panels', captions: [{ term: 'Dhāraṇā', meaning: 'concentration' }] },
+        teachers: { label: 'Your teachers', heading: 'Five teachers, five traditions.', intro: 'Led by faculty.', image: '/mr27/collage-10.webp', list: [{ name: 'Tova Olsson', role: 'Founder, Saraswati Studies', bio: 'Scholar of religion.', photo: '' }] },
+        source: { label: 'The source', heading: 'Six sūtras.', note: 'Translations by Embodied Philosophy.', image: '/mr27/collage-08.webp', image_alt: 'A tree', list: [{ ref: '3.1', sanskrit: 'deśabandhaś cittasya dhāraṇā', english: 'Dhāraṇā is binding the mind to a place.' }] },
+        quote: { text: 'Yoga is known through yoga.', cite: 'Yoga Bhāṣya on Yoga Sūtra 3.6' },
+        join: { label: 'Pay what you can', heading: 'No one is kept out by price.', intro: 'Give what’s true for you.', cta_label: 'Save your place — choose your amount', note: 'Everyone receives all ten sessions.',
+          tiers: [{ name: 'Sharing', price: '$54', text: 'Helps cover someone else’s.', suggested: false }, { name: 'Your place', price: '$27', text: 'Covers your own place.', suggested: true }] },
+        next: { label: 'After the five days', heading: 'Keep the resolution.', list: [{ title: 'Meditation Pass', text: 'Every week.', href: '/meditation-pass' }] },
+        faq: { heading: 'Questions', items: [{ q: 'Do I need experience?', a: 'None.' }] },
+        closing: { sanskrit: 'trayam ekatra saṃyamaḥ', heading: 'Three limbs. One point. A whole year.', cta_label: 'Save your place' },
+      } });
       if (slug !== 'many-faces-of-kali') return send(res, 404, { error: 'no such page' });
       return send(res, 200, { slug, folder: true, series: 'ss-winter-2027', status: 'live', saved: false, preview: 'x', content: {
         meta: { title: 'The Many Faces of Kālī: A Winter Sādhana — Sādhana School — Embodied Philosophy', description: 'Eight live Wednesday sessions.', image: 'https://example.org/kali.jpg' },
