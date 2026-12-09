@@ -23,7 +23,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const names = await p.locator('.pg-name').allInnerTexts();
   ck('a series is one row (its sessions are not listed one by one)', names.filter(t => /^Open Session \d$/.test(t)).length === 1, names.join(' / '));
   ck('every row has a status word in a pill', (await p.locator('.pg-table tbody tr:not(.pg-group)').count()) === (await p.locator('.pg-table .ops-status').count()));
-  ck('the chips: All, Sādhana School, Wisdom School, Meditation Pass, Sahṛdaya Upāya, Campaigns', (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Sādhana School|Wisdom School|Meditation Pass|Sahṛdaya Upāya|Campaigns');
+  ck('the chips: All, Sādhana School, Wisdom School, Meditation Pass, Sahṛdaya Upāya, Living Room Lectures, Special Events, Campaigns', (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Sādhana School|Wisdom School|Meditation Pass|Sahṛdaya Upāya|Living Room Lectures|Special Events|Campaigns');
   ck('"Add a program" is the one terra button', await p.getByRole('button', { name: 'Add a program' }).count() === 1);
   ck('no page errors', !p.errs.length, p.errs.join());
 
@@ -68,12 +68,13 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
     await p.goto(U + `/ops/programs?show=${show}`); await p.waitForSelector('main.ops');
     ck(`?show=${show} still opens the old list`, (await p.locator('main.ops').innerText()).includes(text));
   }
-  await p.goto(U + '/ops/events?event=2026-12-01-wsml'); await p.waitForSelector('h1.ops-name'); ck('/ops/events?event=… opens that session as a program page', /\/ops\/programs\/2026-12-01-wsml/.test(p.url()) && /Sanctifying/.test(await p.locator('h1.ops-name').innerText()), p.url());
+  const d8 = new Date(Date.now() + 8 * 864e5).toISOString().slice(0, 10); // the mock's "Monthly Lecture: Return", eight days ahead
+  await p.goto(U + `/ops/events?event=${d8}-wsml`); await p.waitForSelector('h1.ops-name'); ck('/ops/events?event=… opens that session as a program page', p.url().includes(`/ops/programs/${d8}-wsml`) && /Monthly Lecture|Return/.test(await p.locator('h1.ops-name').innerText()), p.url());
   ck('no page errors (director)', !p.errs.length, p.errs.join());
 
   // each role
   const fl = await open(as('floss@example.com')); await fl.goto(U + '/ops/programs'); await fl.waitForSelector('.pg-table');
-  ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 6 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
+  ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 8 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
   const ic = await open(as('ichha@example.com')); await ic.goto(U + '/ops/programs'); await ic.waitForSelector('.pg-table');
   ck('Ichha sees the list but cannot add', await ic.getByRole('button', { name: 'Add a program' }).count() === 0);
   const te = await open(as('abha@example.com')); await te.goto(U + '/ops/programs'); await te.waitForSelector('main.ops');

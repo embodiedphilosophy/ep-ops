@@ -5,7 +5,7 @@ import { canEditEvents, isTeacher } from '@/lib/ops/nav';
 import { readRows, updateRows, nextIds, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { FIELDS, check, CIRCLE_TRACKS } from '@/lib/ops/eventfields';
-import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName } from '@/lib/ops/programs';
+import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName, hostLabelOf } from '@/lib/ops/programs';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
@@ -178,7 +178,7 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
       Date: dates[i], Track: T, Event: sessionName(title, i + 1), 'Teachers & Hosts': values['Teachers & Hosts'], Time: values.Time, Status: 'Not started',
     } })), { who, create: true, dates: ['Date'] })),
     ...(await updateRows('details', ids.map((id, i) => ({ id, changes: {
-      Series: slug, 'Program Name': title, ...(parentName ? { 'Parent Program': parentName } : {}), 'Public Title': publicTitle(title, mod(i)['Module Title']), 'Teacher/Host Emails': values['Teacher/Host Emails'],
+      Series: slug, 'Program Name': title, ...(parentName ? { 'Parent Program': parentName } : {}), ...(hostLabelOf(parentName) && !values['Host Label'] ? { 'Host Label': hostLabelOf(parentName) } : {}), 'Public Title': publicTitle(title, mod(i)['Module Title']), 'Teacher/Host Emails': values['Teacher/Host Emails'],
       'Course Host': values['Course Host'], Website: website ? 'TRUE' : 'FALSE',
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
@@ -271,6 +271,11 @@ async function saveShared({ series, changes = {}, before = {} }, who) {
     }
     // A new program name renames every session's public title
     if ('Program Name' in clean) dc['Public Title'] = publicTitle(clean['Program Name'], s.values['Module Title']);
+    // What it falls under also becomes the website's label, unless a different label was typed by hand
+    if ('Parent Program' in clean && !('Host Label' in clean)) {
+      const label = hostLabelOf(clean['Parent Program']), cur = String(s.values['Host Label'] || '').trim(), was = String(s.values['Parent Program'] || '').trim();
+      if (label && (!cur || cur === was || cur === hostLabelOf(was)) && cur !== label) dc['Host Label'] = label;
+    }
     if (Object.keys(sc).length) sched.push({ id: s.id, changes: sc });
     if (Object.keys(dc).length) det.push({ id: s.id, changes: dc });
   }

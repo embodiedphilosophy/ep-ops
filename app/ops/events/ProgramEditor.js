@@ -75,7 +75,8 @@ export function AddProgram({ tracks, past = [], initial = null }) {
 }
 
 const SHARED_FIELDS = [
-  ['Parent Program', 'Part of', 'The school or program it falls under, e.g. Wisdom School. To rename the program, click its title at the top.'],
+  ['Parent Program', 'Part of', 'The school or program it falls under: Wisdom School, Sādhana School, Sahṛdaya Upāya, Meditation Mondays, Living Room Lectures or Special Events. To rename the program, click its title at the top.'],
+  ['Host Label', 'Website label', 'What the website lists these sessions under. It follows “Part of” unless you type something else here.'],
   ['Teachers & Hosts', 'Teachers', 'For every session. Change one session’s teacher on that session above.'],
   ['Teacher/Host Emails', 'Reminder emails', 'Only these addresses get session reminders.'],
   ['Course Host', 'Course host', 'For every session. Change one session’s host on that session above.'],
