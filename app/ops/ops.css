@@ -1464,3 +1464,8 @@
 .ops-shell .lp-start .lp-f { flex-direction: row; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink) }
 .ops-shell .lp-start .lp-f input { width: auto; flex: 1 1 200px }
 @media (max-width: 760px) { .ops-shell .lp-grid { grid-template-columns: 1fr } }
+/* Programs: the one "Show" switch above the list (Programs · Sessions · Calendar) */
+.ops-shell .pg-show { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 14px }
+.ops-shell .pg-show .ops-filters { margin: 0 }
+.ops-shell .pg-show-k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ops-sheetchecks + .pg-chips { margin-top: 12px }

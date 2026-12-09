@@ -55,8 +55,11 @@ export default async function ProgramsIndex({ searchParams }) {
   // Sādhana School, Wisdom School and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
   // All (Jake, 9 Dec 2026): every program by start date, or every session by day (?by=session), each unfolding to edit. Staff only;
   // a teacher keeps the table of their own sessions.
-  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list'].includes(first(sp.layout));
-  const bySession = first(sp.by) === 'session';
+  // One switch above the list (Jake, 9 Dec 2026: two rows of view buttons were confusing): Programs (the outline), Sessions (every
+  // session by day, each unfolding on its own), Calendar. ?layout=list still gives the old table (campaigns, teachers, and links).
+  const view = first(sp.layout) === 'calendar' ? 'calendar' : first(sp.layout) === 'list' ? 'list' : first(sp.layout) === 'sessions' || first(sp.by) === 'session' ? 'sessions' : '';
+  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list'].includes(view);
+  const bySession = view === 'sessions';
   const weeks = useOutline ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline ? '12 months' : rangeLabel0;
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
   const today = todayET();
@@ -83,7 +86,7 @@ export default async function ProgramsIndex({ searchParams }) {
   const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
   const shownCamps = chip === 'all' || chip === 'campaigns' ? camps : [];
   const count = k => k === 'all' ? programs.length + camps.length : k === 'campaigns' ? camps.length : programs.filter(r => r.groups.includes(k)).length;
-  const calendar = first(sp.layout) === 'calendar';
+  const calendar = view === 'calendar';
   const { attention, months } = sections([...shown, ...shownCamps], today);
   const sub = r => r.campaign ? r.kind : r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
   const dates = r => !r.date ? 'No dates yet' : r.end_date && r.end_date !== r.date ? `${day(r.date)} – ${day(r.end_date, r.end_date.slice(0, 4) !== today.slice(0, 4))}` : day(r.date, r.date.slice(0, 4) !== today.slice(0, 4));
@@ -144,17 +147,20 @@ export default async function ProgramsIndex({ searchParams }) {
   const ideas = staff && canAds(user) ? await sentIdeas().catch(() => []) : [];
   const pick = ideas.find(i => i.id === first(sp.idea));
   const cols = staff ? 6 : 4;
+  const outlined = (staff || editor) && OUTLINE_CHIPS.includes(chip);
+  const show = (
+    <div className="pg-show">
+      <span className="pg-show-k">Show</span>
+      <nav className="ops-filters" aria-label="Show">
+        {outlined ? <>
+          <a href={href(sp, { layout: '' })} aria-current={view === '' || view === 'list' ? 'page' : undefined}>By program</a>
+          <a href={href(sp, { layout: 'sessions' })} aria-current={view === 'sessions' ? 'page' : undefined}>By session</a>
+        </> : <a href={href(sp, { layout: '' })} aria-current={!calendar ? 'page' : undefined}>List</a>}
+        <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
+      </nav>
+      <span className="sub">{calendar ? 'Month by month' : view === 'sessions' ? 'Every session, day by day. Open one to edit it.' : outlined ? 'Soonest first. Open one to edit it.' : ''}</span>
+    </div>);
   const head = (<>
-    <nav className="ops-filters" aria-label="How to show the programs">
-      {OUTLINE_CHIPS.includes(chip) && <a href={href(sp, { layout: '' })} aria-current={useOutline ? 'page' : undefined}>Outline</a>}
-      <a href={href(sp, { layout: OUTLINE_CHIPS.includes(chip) ? 'list' : '' })} aria-current={!calendar && !useOutline ? 'page' : undefined}>List</a>
-      <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
-    </nav>
-    {useOutline && chip === 'all' && (
-      <nav className="ops-filters" aria-label="Programs or sessions">
-        <a href={href(sp, { by: '' })} aria-current={!bySession ? 'page' : undefined}>By program</a>
-        <a href={href(sp, { by: 'session' })} aria-current={bySession ? 'page' : undefined}>By session</a>
-      </nav>)}
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
   </>);
   const issues = editor ? sheetChecks(fullCal) : [];
@@ -163,19 +169,20 @@ export default async function ProgramsIndex({ searchParams }) {
   const faculty = weekendSeries.length ? await facultyNames().catch(() => []) : [];
 
   return (
-    <Shell user={user} current="programs" desc="Every program and campaign, what needs attention first." eyebrow={`Programs · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
+    <Shell user={user} current="programs" desc="Everything coming up, soonest first. Open anything to edit it." eyebrow={`Programs · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
-      {staff && (
-        <nav className="pg-chips" aria-label="Which programs">
-          {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
-        </nav>)}
-      <IdeasStrip ideas={ideas} user={user} />
-      {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
           <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
+      {staff && (
+        <nav className="pg-chips" aria-label="Which programs">
+          {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
+        </nav>)}
+      {show}
+      <IdeasStrip ideas={ideas} user={user} />
+      {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
         : shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
         : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} editor={editor} /> : (
