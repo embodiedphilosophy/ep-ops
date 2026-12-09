@@ -1,8 +1,9 @@
 import { groupView } from './GroupView';
 
-// Ads › Settings: the safety net (its checks, ceilings and who is alerted) and Autonomy (what Ops may change in Meta by itself, and the stop switch)
+// Ads › Settings: the morning rules (who pauses and raises: Make, Ops or nobody), the safety net (its checks, ceilings and who is alerted), and the older step-by-step controls
 export const PARTS = [
+  { key: 'rules', label: 'Morning rules', hint: 'Who pauses and raises budgets', load: () => import('./RulesView') },
   { key: 'safety', label: 'Safety net', hint: 'Hourly checks and alerts', load: () => import('./SafetyView') },
-  { key: 'autonomy', label: 'Autonomy', hint: 'What Ops may change by itself', load: () => import('./AutonomyView') },
+  { key: 'autonomy', label: 'Detailed controls', hint: 'The step-by-step limits', load: () => import('./AutonomyView') },
 ];
 export default function SettingsView(props) { return groupView('settings', PARTS, props); }

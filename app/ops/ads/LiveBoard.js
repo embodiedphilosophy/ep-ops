@@ -11,7 +11,9 @@ const results = (kind, w) => (kind === 'lead' ? `${w.leads} ${w.leads === 1 ? 'l
 const ret = m => (!m ? '—' : m.type === 'roas' ? `${m.value.toFixed(2)}×` : m.value == null ? 'No leads' : `${money(m.value)} a lead`);
 const retTone = (m, rules) => (!m || m.type !== 'roas' ? '' : m.value < rules.pause_below ? 'bad' : m.value >= rules.raise_at ? 'good' : '');
 const RULE_TONE = { pause: 'bad', raise: 'good', ceiling: 'good', hold: 'calm', early: 'calm', not_judged: 'calm' };
-const WHO = { AUTO: 'Make’s Ad Agent applies them each morning (AUTO)', 'RECOMMEND ONLY': 'Make’s Ad Agent only recommends; nobody applies them automatically', OFF: 'Nobody applies them automatically' };
+const who = d => (d.rules_by === 'ops' ? (d.live && d.make_mode !== 'AUTO' ? 'Ops applies them each morning' : 'Ops is chosen to apply them, but is only writing down for now')
+  : d.rules_by === 'nobody' ? 'Nobody applies them automatically: you press the buttons'
+  : d.make_mode === 'AUTO' ? 'Make’s Ad Agent applies them each morning' : 'Make is chosen, but its Ad Agent isn’t on AUTO, so nobody applies them automatically');
 const post = body => fetch('/api/ops/ads-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, confirm: true }) }).then(r => r.json().then(j => ({ ok: r.ok, ...j }))).catch(() => ({ ok: false, error: 'That didn’t work. Nothing was changed. Try again in a moment.' }));
 
 export default function LiveBoard() {
@@ -58,7 +60,7 @@ export default function LiveBoard() {
             <button key={k} type="button" aria-pressed={days === k} onClick={() => { setDays(k); load({ days: k }); }}>{l}</button>))}</div>
         </div>
 
-        {rules && <p className="live-rules sub">Morning rules: pause an ad set under {rules.pause_below}× after {money(rules.min_spend_cents)} spent ({money(rules.no_sale_cents)} with no sale); raise it {rules.pct}% at {rules.raise_at}× or more with {rules.min_purchases}+ sales, up to {money(rules.ceiling_cents)} a day. {WHO[d.make_mode] || 'Ops can’t tell whether Make’s Ad Agent is applying them'}. <a href="/ops/ads?view=settings&part=autonomy">Who applies them</a></p>}
+        {rules && <p className="live-rules sub">Morning rules: pause an ad set under {rules.pause_below}× after {money(rules.min_spend_cents)} spent ({money(rules.no_sale_cents)} with no sale); raise it {rules.pct}% at {rules.raise_at}× or more with {rules.min_purchases}+ sales, up to {money(rules.ceiling_cents)} a day. {who(d)}. <a href="/ops/ads?view=settings&part=rules">Change who applies them</a></p>}
 
         {d?.totals && camps.length > 0 && (
           <ul className="ads-kpis" aria-label="Totals for this stretch">
