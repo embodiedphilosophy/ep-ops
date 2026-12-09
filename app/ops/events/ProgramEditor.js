@@ -104,12 +104,14 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
   // Staff: each session's one-hour reminder email, shown on its row (this editor is the program's one list of sessions)
   const hour = useHourEmails((data?.sessions || []).map(s => String(s.id).toUpperCase()), reminders && !!data);
 
-  const load = async () => {
+  const load = async (again = 1) => {
     setBusy(true);
     const res = await fetch(`/api/ops/program?series=${encodeURIComponent(series)}`).catch(() => null);
     const j = await res?.json().catch(() => ({}));
+    // A busy minute at Google (or a blip): try once more by itself after a few seconds, then offer the button
+    if (!res?.ok && again && (!res || res.status >= 500)) { setMsg('One moment, trying again…'); await new Promise(r => setTimeout(r, 5000)); return load(0); }
     setBusy(false);
-    if (!res?.ok) return setMsg(j?.error || 'Couldn’t load the program');
+    if (!res?.ok) return setMsg(j?.error || 'Couldn’t load the program. Try again in a few seconds.');
     setData(j);
     setMods(Object.fromEntries(j.sessions.map(s => [s.id, { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'], host: s.values['Course Host'] ?? '' }])));
     setShared({ ...j.shared, 'Program Name': j.shared['Program Name'] || j.name });
@@ -117,7 +119,8 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
   };
   useEffect(() => { load(); }, [series]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!data) return <div className="ops-program"><h2 className="pg-sec">Sessions</h2><p className="hint">{busy ? 'Loading…' : msg}</p></div>;
+  if (!data) return <div className="ops-program"><h2 className="pg-sec">Sessions</h2><p className="hint">{busy && !msg ? 'Loading…' : msg}</p>
+    {!busy && msg && <button type="button" className="chip" onClick={() => { setMsg(''); load(); }}>Try again</button>}</div>;
   const orig = id => { const s = data.sessions.find(x => x.id === id); return { module: s.values['Module Title'], summary: s.values.Summary, teachers: s.values['Teachers & Hosts'], host: s.values['Course Host'] ?? '' }; };
   const teacher = !!data.teacher, mine = id => !teacher || (data.mine || []).includes(id);
   const changedMods = Object.keys(mods).filter(id => mine(id) && ['module', 'summary', ...(teacher ? [] : ['teachers', 'host'])].some(k => String(mods[id][k] ?? '') !== String(orig(id)[k] ?? '')));

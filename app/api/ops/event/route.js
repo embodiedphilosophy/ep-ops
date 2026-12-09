@@ -30,6 +30,13 @@ const teaches = (user, sc, dt) => String(sc?.fields['Teachers & Hosts'] || '').s
 
 // GET ?id=E028 → the event's editable values, straight from Schedule and Event Details
 export async function GET(req) {
+  try { return await getEvent(req); }
+  catch (e) {
+    console.error('Event read failed', e.message);
+    return NextResponse.json({ error: /\b429\b|Quota/i.test(e.message) ? 'Google’s sheet is busy for a moment (too many reads this minute). Try again in a few seconds.' : 'Couldn’t read this session just now. Try again shortly.' }, { status: 503 });
+  }
+}
+async function getEvent(req) {
   const [user, denied] = await editor({ teachers: true }); if (!user) return denied;
   const id = new URL(req.url).searchParams.get('id') || '';
   if (!ID.test(id)) return NextResponse.json({ error: 'Unknown event' }, { status: 400 });

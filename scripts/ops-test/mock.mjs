@@ -467,6 +467,7 @@ const stripeSubs = () => {
   ];
 };
 const resendSent = [];
+const busy429 = { n: 0 };
 let quizMode = 'ok';
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -593,7 +594,10 @@ http.createServer(async (req, res) => {
       if (p === '/calendly/scheduled_events') return send(res, 200, { collection: [['MOCKEV1', 30], ['MOCKEV2', 54], ['MOCKEV3', 120]].map(([id, h]) => ({ uri: 'https://api.calendly.com/scheduled_events/' + id, event_type: ET, start_time: iso(h), end_time: iso(h + 0.75), location: { join_url: 'https://zoom.example/j/' + id } })) });
       return send(res, 404, {});
     }
+    // Google's reads-a-minute limit: GET /__sheets429?n=5 makes the next 5 value reads answer 429 (program-busy.cjs)
+    if (p === '/__sheets429') { busy429.n = Number(url.searchParams.get('n') || 0); return send(res, 200, busy429); }
     if (p.startsWith('/v4/spreadsheets/')) {
+      if (req.method === 'GET' && p.includes('/values/') && busy429.n > 0) { busy429.n--; log('SHEETS 429'); return send(res, 429, { error: { message: "Quota exceeded for quota metric 'Read requests'" } }); }
       if (process.env.MOCK_READONLY && req.method !== 'GET') { log('BLOCKED sheet write', req.method, decodeURIComponent(p)); return send(res, 403, { error: 'writes blocked' }); }
       if (req.method === 'GET' && !p.includes('/values')) { const names = Object.keys(tabs).filter(t => tabs[t]); return send(res, 200, { sheets: names.map((t, i) => ({ properties: { sheetId: 900 + i, title: t, gridProperties: { rowCount: (grid[t] ??= tabs[t].length), columnCount: colsOf(t) } } })) }); }
       const cp = p.match(/\/sheets\/(\d+):copyTo$/);
