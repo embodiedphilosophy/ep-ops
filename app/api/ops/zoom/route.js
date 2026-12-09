@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
-import { ConflictError } from '@/lib/ops/store';
+import { ConflictError, updateRows } from '@/lib/ops/store';
 import { refreshSite } from '@/lib/ops/refresh';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, zoomLinkOf } from '@/lib/events';
@@ -18,7 +18,7 @@ export async function POST(req) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can make Zoom links' }, { status: 403 });
-  const { id, title, mode } = await req.json().catch(() => ({}));
+  const { id, title, mode, action, link: newLink, before: oldLink = '' } = await req.json().catch(() => ({}));
   if (!/^E\d+$/i.test(String(id || ''))) return NextResponse.json({ error: 'Which session? (an E number)' }, { status: 400 });
 
   const cal = await loadCalendar({ fresh: true });
@@ -26,6 +26,24 @@ export async function POST(req) {
   if (!ev) return NextResponse.json({ error: `${id} isn’t on the calendar` }, { status: 404 });
   const today = todayET(), who = user.name || user.email;
   const sessions = ev.series ? cal.filter(e => e.series === ev.series) : [ev];
+
+  // "Change" on a shared series link (the Sunday Practicums): every coming session that carried the old link gets the new one,
+  // so one change covers the series. Sessions with their own different link are left alone.
+  if (action === 'set') {
+    const url = String(newLink || '').trim();
+    if (!/^https:\/\/\S+$/.test(url)) return NextResponse.json({ error: 'Paste the full link, starting https://' }, { status: 400 });
+    const old = String(oldLink || '').trim();
+    const coming = sessions.filter(e => !/cancel/i.test(e.status || '') && (e.end_date || e.date) >= today);
+    const targets = coming.filter(e => e.sched_id === ev.sched_id || (old && zoomLinkOf(e) === old));
+    try {
+      await updateRows('details', targets.map(e => ({ id: e.sched_id, changes: { 'Zoom Link': url }, before: { 'Zoom Link': zoomLinkOf(e) } })), { who, create: true });
+    } catch (e) {
+      if (e instanceof ConflictError) return NextResponse.json({ error: 'Someone changed a Zoom link a moment ago. Reload to see it.' }, { status: 409 });
+      throw e;
+    }
+    refreshSite();
+    return NextResponse.json({ ok: true, link: url, message: targets.length > 1 ? `Saved for all ${targets.length} coming sessions that used the old link.` : 'Saved.' });
+  }
   try {
     if (mode === 'each' || sessions.length === 1) {
       const r = await eachLinks(sessions, { title, today, who });

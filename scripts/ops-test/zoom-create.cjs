@@ -66,6 +66,13 @@ const PG = `${U}/ops/programs/P-ws-inner-pilgrimage`;
   // The Sundays keep their one shared link, which can still be changed
   await p.goto(`${U}/ops/programs/P-su-practicum`); await p.waitForSelector('.pg-side section[aria-label="Links"]');
   ck('the Sundays keep one link, with Change', /80000000001/.test(await join().innerText()) && await join().getByRole('button', { name: 'Change' }).count() === 1);
+  // Changing the shared Sunday link changes it on every coming Sunday that used it
+  await join().getByRole('button', { name: 'Change' }).click();
+  await join().locator('input[aria-label="Zoom link"]').fill('https://us02web.zoom.us/j/81111111111');
+  await join().getByRole('button', { name: 'Save' }).click();
+  await p.waitForFunction(() => /Saved for all/.test(document.querySelector('section[aria-label="Links"] .pg-zoom')?.innerText || ''), null, { timeout: 20000 });
+  const su = await p.evaluate(async () => (await fetch('/api/ops/program?series=su-practicum')).json());
+  ck('a changed Sunday link is saved on every coming Sunday', su.sessions.every(x => x.values['Zoom Link'] === 'https://us02web.zoom.us/j/81111111111'), su.sessions.map(x => x.values['Zoom Link']).join(' '));
 
   const ic = await open(as('ichha@example.com')); await ic.goto(PG); await ic.waitForSelector('.ops-tiles');
   ck('Ichha gets no button', await ic.getByRole('button', { name: /Zoom link/ }).count() === 0);
