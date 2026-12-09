@@ -41,6 +41,13 @@ const logText = () => fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
     && await L.locator('[aria-label="Suggested amounts"] .lp-item').first().locator('input[type=checkbox]').isChecked()
     && await L.locator('[aria-label="Where to go next"] .lp-item').count() === 2);
   ck('it stays live (the page has a folder of its own)', /Live/.test(await L.locator('.lp-top').innerText()));
+  // …and right in the program's card in Programs
+  await p.goto(U + '/ops/programs?program=special'); await p.waitForSelector('.ol-sec');
+  const card = p.locator('.ol-item', { hasText: 'Meditation Resolution' }).first();
+  await card.locator('summary').first().click(); await card.locator('.ol-lp').waitFor({ timeout: 15000 });
+  ck('the card has a Landing page fold, naming the page', /lp\/meditation-resolution/.test(await card.locator('.ol-lp > summary').innerText()));
+  await card.locator('.ol-lp > summary').click(); await card.locator('.ol-lp .lp-ed').waitFor({ timeout: 20000 });
+  ck('…which opens the same form, with the saved edits', (await card.locator('.ol-lp legend').allInnerTexts()).includes('The days') && await card.locator('.ol-lp label', { hasText: 'Meditations start' }).locator('input').inputValue() === '8am ET');
   // Kālī keeps its season form
   await p.goto(U + '/ops/programs/P-ss-winter-2027?tab=landing'); await p.locator('#landing .lp-ed').waitFor({ timeout: 20000 });
   const kl = await L.locator('legend').allInnerTexts();
