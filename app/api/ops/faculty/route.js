@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
 import { createInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
-import { ConflictError } from '@/lib/ops/store';
-import { addPerson, setActive, sendOnboardingLink, sendWelcomeLink } from '@/lib/ops/people';
+import { ConflictError, readPlain, addPlain, createTab } from '@/lib/ops/store';
+import { addPerson, setActive, sendOnboardingLink, sendWelcomeLink, teamRows } from '@/lib/ops/people';
+import { emailBook } from '@/lib/ops/teacheremails';
 
 export const dynamic = 'force-dynamic';
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -13,6 +14,14 @@ const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 //      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink' | 'welcomeLink', name, email }
 //      { action: 'preview', …same }  → the contract as the teacher will read it (nothing saved or sent)
 //      { action: 'resend' | 'cancel', id }
+// The onboarding sends, as People › Onboarding records them ("sent 9 Dec"); best effort
+async function noteSent(email, name, who) {
+  try {
+    if (!(await readPlain('Onboarding Sends').catch(() => null))) await createTab('Onboarding Sends', ['email', 'name', 'sent_at', 'sent_by'], [], { who });
+    await addPlain('Onboarding Sends', { email, name, sent_at: new Date().toISOString(), sent_by: who }, { who });
+  } catch (e) { console.error('Recording the onboarding send failed', e.message); }
+}
+
 export async function POST(req) {
   const user = await currentUser();
   if (!user) return fail('Please sign in again', 401);
@@ -28,6 +37,7 @@ export async function POST(req) {
       const p = await addPerson({ name: b.name, email: b.email, type: b.type, roles: b.roles }, user);
       const teacher = p.type === 'teacher', what = teacher ? 'onboarding link' : 'welcome email';
       const mail = b.onboard ? await (teacher ? sendOnboardingLink(p, base) : sendWelcomeLink({ ...p, roles: b.roles }, base)) : null;
+      if (mail?.sent && teacher) await noteSent(p.email, p.name, who);
       return NextResponse.json({ ok: true, message: `${p.name} is ${p.back ? 'back' : 'added'}.${mail ? (mail.sent ? ` Their ${what} is on its way.` : ` The ${what} wasn’t sent: ${mail.why}`) : ''}` });
     }
     if (b.action === 'welcomeLink') {
@@ -37,6 +47,21 @@ export async function POST(req) {
     if (b.action === 'removePerson' || b.action === 'restorePerson') {
       const p = await setActive(b.email, b.action === 'restorePerson', user);
       return NextResponse.json({ ok: true, message: b.action === 'restorePerson' ? `${p.name} is back on the team.` : `${p.name} is off the team and can no longer sign in. Nothing was deleted.` });
+    }
+    // Programs › Faculty: send the onboarding email to a name already on a session (their address from the email book).
+    // Someone not yet on the Team tab is added there as a teacher first, so the link lets them in.
+    if (b.action === 'onboardName') {
+      const name = String(b.name || '').trim();
+      if (!name) return fail('Whose onboarding?');
+      const email = (await emailBook())(name);
+      if (!email) return fail(`There’s no email address for ${name} yet. Take them off and add them again with their email.`);
+      const team = (await teamRows()).find(r => r.email === email);
+      if (team?.active && String(team.type).toLowerCase() !== 'teacher') return fail(`${team.name || name} is on the staff, so there’s no teacher onboarding to send.`);
+      if (!team?.active) await addPerson({ name, email, type: 'teacher' }, user);
+      const mail = await sendOnboardingLink({ name, email }, base);
+      if (!mail.sent) return fail(`The onboarding email wasn’t sent: ${mail.why}`);
+      await noteSent(email, name, who);
+      return NextResponse.json({ ok: true, message: `Onboarding email sent to ${name} (${email}).` });
     }
     if (b.action === 'onboardingLink') {
       const mail = await sendOnboardingLink({ name: b.name, email: b.email }, base);

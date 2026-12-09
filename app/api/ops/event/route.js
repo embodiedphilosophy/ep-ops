@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
-import { canEditEvents } from '@/lib/ops/nav';
+import { canEditEvents, isTeacher } from '@/lib/ops/nav';
 import { getRow, updateRow, nextId, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { readRange, toObjects } from '@/lib/google';
@@ -10,27 +10,39 @@ import { zoomMode } from '@/lib/zoomplan';
 import { FIELDS, check } from '@/lib/ops/eventfields';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
+import { followCircle } from '@/lib/ops/circlefollow';
+import { requestsFor, markEdited } from '@/lib/ops/teacherask';
 
 export const dynamic = 'force-dynamic';
 const ID = /^E\d{3,}$/;
 
-async function editor() {
+async function editor({ teachers = false } = {}) {
   const user = await currentUser();
   if (!user) return [null, NextResponse.json({ error: 'Please sign in again' }, { status: 401 })];
-  if (!canEditEvents(user)) return [null, NextResponse.json({ error: 'Only Jacob, Irene and Floss can edit events' }, { status: 403 })];
+  if (!canEditEvents(user) && !(teachers && isTeacher(user))) return [null, NextResponse.json({ error: 'Only Jacob, Irene and Floss can edit events' }, { status: 403 })];
   return [user];
 }
+// A teacher may change the title and description of a session they teach (named in Teachers & Hosts, or their email in
+// its reminder emails), nothing else: the "Send to the teacher to edit" link lands them here (lib/ops/teacherask.js)
+const TEACHER_FIELDS = ['Public Title', 'Summary'];
+const teaches = (user, sc, dt) => String(sc?.fields['Teachers & Hosts'] || '').split(',').map(x => x.trim()).includes(user.name)
+  || String(dt?.fields['Teacher/Host Emails'] || '').toLowerCase().split(/[\s,;]+/).includes(String(user.email).toLowerCase());
 
 // GET ?id=E028 → the event's editable values, straight from Schedule and Event Details
 export async function GET(req) {
-  const [user, denied] = await editor(); if (!user) return denied;
+  const [user, denied] = await editor({ teachers: true }); if (!user) return denied;
   const id = new URL(req.url).searchParams.get('id') || '';
   if (!ID.test(id)) return NextResponse.json({ error: 'Unknown event' }, { status: 400 });
   const [schedule, details] = await Promise.all([getRow('schedule', id), getRow('details', id)]);
   if (!schedule) return NextResponse.json({ error: `${id} isn't on the Schedule tab` }, { status: 404 });
   const values = {}, locked = [...schedule.locked, ...(details?.locked || [])];
   for (const f of FIELDS) values[f.key] = (f.table === 'schedule' ? schedule.fields : details?.fields || {})[f.key] ?? '';
-  return NextResponse.json({ id, values, locked });
+  if (!canEditEvents(user)) {
+    if (!teaches(user, schedule, details)) return NextResponse.json({ error: 'You don’t teach this session' }, { status: 403 });
+    return NextResponse.json({ id, values: Object.fromEntries(TEACHER_FIELDS.map(k => [k, values[k] ?? ''])), teacher: true });
+  }
+  const ask = (await requestsFor([id]).catch(() => ({})))[id] || null;
+  return NextResponse.json({ id, values, locked, ask });
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -42,8 +54,8 @@ const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 //      { action: 'cancel' | 'restore', id }                     Status Cancelled (hidden everywhere) / back
 //      { id, changes: { field: value }, before: { field: value as shown } }   edit details
 export async function POST(req) {
-  const [user, denied] = await editor(); if (!user) return denied;
   const body = await req.json().catch(() => ({}));
+  const [user, denied] = await editor({ teachers: !body.action }); if (!user) return denied;
   const who = user.name || user.email;
   try {
     if (body.action === 'add') return await addEvent(body, who);
@@ -56,6 +68,12 @@ export async function POST(req) {
   }
   const { id, changes = {}, before = {} } = body;
   if (!ID.test(String(id))) return NextResponse.json({ error: 'Unknown event' }, { status: 400 });
+  const teacher = !canEditEvents(user);
+  if (teacher) {
+    const [sc, dt] = await Promise.all([getRow('schedule', id), getRow('details', id)]);
+    if (!teaches(user, sc, dt)) return NextResponse.json({ error: 'You don’t teach this session' }, { status: 403 });
+    if (Object.keys(changes).some(k => !TEACHER_FIELDS.includes(k))) return NextResponse.json({ error: 'You can change the title and description' }, { status: 403 });
+  }
   const byTable = { schedule: {}, details: {} }, errors = {};
   for (const [key, raw] of Object.entries(changes)) {
     const f = FIELDS.find(x => x.key === key);
@@ -83,7 +101,11 @@ export async function POST(req) {
       ...(await updateRow('details', id, byTable.details, { before: pick(Object.keys(byTable.details)), who, create: true })),
     ];
     if (written.length) refreshSite();
-    return NextResponse.json({ ok: true, written, note });
+    // The Circle event follows the title, description and time (only when Circle is switched on, and only for sessions taught there)
+    const circle = written.length && ['Public Title', 'Summary', 'Time', 'Teachers & Hosts'].some(k => k in changes)
+      ? await followCircle([{ id, track: String((await getRow('schedule', id))?.fields.Track || '').toUpperCase() }]) : '';
+    if (teacher && written.length) await markEdited([id], user);
+    return NextResponse.json({ ok: true, written, note: `${note}${circle}`.trim(), message: written.length ? `Saved. The website updates within a minute.${note ? ` ${note}` : ''}${circle}` : 'Nothing to save.' });
   } catch (e) {
     if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
     console.error('Event save failed', id, e.message);
@@ -132,6 +154,7 @@ async function moveEvent({ id, date }, who) {
   catch (e) { note = ' Its tasks couldn’t be moved in Motion; the daily sync will make new ones.'; console.error('Task move failed', e.message); }
   if (zoomMode(ev.zoom) === 'one-off') note += ' The Zoom sync makes a meeting for the new date; delete the old one in Zoom.';
   refreshSite();
+  note += await followCircle([{ id, track: String(ev.track || '').toUpperCase() }]);
   return NextResponse.json({ ok: true, key: keyOf(date, ev.track), message: `Moved to ${date}.${moved ? ` ${moved} open task${moved === 1 ? '' : 's'} moved with it.` : ''}${note}` });
 }
 

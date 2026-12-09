@@ -30,7 +30,7 @@ const SU = `${U}/ops/programs?program=sahridaya`;
   await fp.fill('Tova Olsson'); await fp.press('Enter');
   await fp.fill('Nataraj Chaitanya'); await fp.press('Enter');
   ck('the faculty picker shows the names as chips', (await w2.locator('.wk-day').nth(1).locator('.fp-chip').count()) === 2);
-  await w2.locator('.wk-day').nth(1).locator('.fp-chip', { hasText: 'Nataraj' }).locator('button').click();
+  await w2.locator('.wk-day').nth(1).locator('.fp-chip', { hasText: 'Nataraj' }).getByRole('button', { name: /^Take / }).click();
   ck('× takes a name off', (await w2.locator('.wk-day').nth(1).locator('.fp-chip').count()) === 1);
   ck('a changed weekend is marked and can be saved', await p.locator('.wk-list > li.changed').count() === 1 && /Save this weekend/.test(await w2.locator('.bar .chip.primary').innerText()));
   await w2.locator('.bar .chip.primary').click();

@@ -19,6 +19,7 @@ import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
 import { zoomMode } from '@/lib/zoomplan';
+import SessionEditor from '../SessionEditor';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
@@ -105,6 +106,8 @@ export default async function ProgramPage({ params, searchParams }) {
   const sessions = (editor || teacherView) && r.program
     ? <ProgramEditor key={`p-${r.key}-${r.title}-${r.parent}`} series={r.program} reminders={staff && !teacherView} faculty={faculty}
         shown={Object.fromEntries(all.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }]))} />
+    : teacherView ? <section id="modules" aria-label="Your session"><h2 className="pg-sec">Your session <span className="sub">write or change its title and description, then save</span></h2>
+        {all.filter(e => e.sched_id).map(e => <div key={e.sched_id} className="pg-teach-one"><p className="sub">{short(e.date)}{e.time ? ` · ${e.time}` : ''}</p><SessionEditor id={e.sched_id} date={e.date} title={e.title} /></div>)}</section>
     : <section id="modules" aria-label="Sessions"><h2 className="pg-sec">Sessions</h2><SessionsTable reminders={staff} programHost={hostOf(all).shared}
         rows={all.map(e => ({ id: evId(e), when: short(e.date), title: e.module_title || e.title, teachers: e.teachers || '', host: e.course_host || '' }))} /></section>;
   const oneSession = editor && (

@@ -4,16 +4,16 @@ import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
 import { readRows, updateRows, nextIds, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
-import { FIELDS, check, CIRCLE_TRACKS } from '@/lib/ops/eventfields';
+import { FIELDS, check } from '@/lib/ops/eventfields';
 import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName, hostLabelOf } from '@/lib/ops/programs';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
-import { runCircleSync, liveAllowed, needsCircle } from '@/lib/ops/circlesync';
 import { loadCalendar } from '@/lib/calendar';
 import { eachLinks, zoomTrouble } from '@/lib/ops/zoomlinks';
 import { zoomMode } from '@/lib/zoomplan';
-import { circleConfigured } from '@/lib/circle';
+import { followCircle } from '@/lib/ops/circlefollow';
+import { askTeacher, requestsFor, markEdited } from '@/lib/ops/teacherask';
 
 export const dynamic = 'force-dynamic';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -84,7 +84,8 @@ export async function GET(req) {
   // A season with Season Readings (Sādhana School): which week's topic and readings sits on each session
   const plan = await readingWeeks(series).catch(e => { console.error('Season Readings read failed', e.message); return null; });
   const readings = plan && { season: plan.season, weeks: plan.weeks.map(({ n, title, focus }) => ({ n, title, focus })) };
-  return NextResponse.json({ series, name: guessName(sessions), shared: sharedOf(sessions), sessions, readings });
+  const asks = await requestsFor(sessions.map(s => s.id)).catch(() => ({}));
+  return NextResponse.json({ series, name: guessName(sessions), shared: sharedOf(sessions), sessions, readings, asks });
 }
 
 // POST { action: 'create', name, track, start, count, every, time?, teachers?, emails?, course_host?, website?, series? }
@@ -100,6 +101,16 @@ export async function POST(req) {
     if (body.action === 'create') return await create(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
     if (body.action === 'shared') return await saveShared(body, who);
+    if (body.action === 'ask') {
+      // Send a session's title and description to its teachers to look over and edit (lib/ops/teacherask.js)
+      if (!canEditEvents(user)) return fail('Only Jacob, Irene and Floss can send this', 403);
+      const id = String(body.id || '').toUpperCase();
+      if (!ID.test(id)) return fail('Which session?');
+      const base = process.env.OPS_URL || new URL(req.url).origin;
+      const r = await askTeacher(id, { note: String(body.note || '').trim().slice(0, 1000), base, user });
+      if (!r.sent.length) return fail(r.why, 400);
+      return NextResponse.json({ ok: true, message: `Sent to ${r.sent.join(' and ')}. When they save a change, it shows here and goes to the website and Circle.`, ask: (await requestsFor([id]).catch(() => ({})))[id] || null });
+    }
     if (body.action === 'add-session') return await addSession(body, who);
     if (body.action === 'readings') {
       if (!canEditEvents(user)) return fail('Only Jacob, Irene and Floss can move readings', 403);
@@ -117,25 +128,6 @@ export async function POST(req) {
 
 const ensureProgramCols = () => ensureColumns(TABLES.details.title, PROGRAM_COLS, { headerRow: TABLES.details.headerRow });
 const done = (written, extra = {}) => { if (written.length) refreshSite(); return NextResponse.json({ ok: true, written: written.length, ...extra }); };
-
-// After a save, bring the changed sessions' Circle events in step (time, title, description), so nobody has to press anything.
-// Only when Circle is switched on for the dashboard (CIRCLE_EVENT_SYNC=live); new events are still made as drafts, and publishing
-// stays "Push to Circle". Never fails the save: a Circle problem comes back as a sentence.
-async function followCircle(sessions) {
-  const maybe = new Set(sessions.filter(s => CIRCLE_TRACKS.includes(s.track)).map(s => s.id));
-  if (!maybe.size) return '';
-  // Only the sessions actually taught in Circle (a pasted Zoom link, or "Where it happens", keeps a session out)
-  const cal = await loadCalendar().catch(() => []);
-  const ids = cal.filter(e => maybe.has(e.sched_id) && needsCircle(e)).map(e => e.sched_id);
-  if (!ids.length) return '';
-  if (!liveAllowed() || !circleConfigured()) return ' Circle isn’t switched on for the dashboard yet, so Circle wasn’t changed.';
-  try {
-    const out = await runCircleSync({ dry: false, only: ids });
-    if (out.errors.length) return ` Circle: ${out.errors[0]}`;
-    if (out.flags.length) return ` Circle needs a look: ${out.flags[0].replace(/^E\d+ \S+ /, '')}`;
-    return out.done.length ? ' Circle is updated too.' : '';
-  } catch (e) { console.error('Circle follow failed', e.message); return ' Circle couldn’t be updated just now; the daily job will try again.'; }
-}
 
 async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '' }, who) {
   const tracks = toObjects(await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50")).map(r => String(r.track).toUpperCase()).filter(Boolean);
@@ -237,6 +229,7 @@ async function saveModules({ series, name = '', modules = [], before = {} }, who
   if (det.length) await ensureProgramCols();
   const written = [...(det.length ? await updateRows('details', det, { who, create: true }) : []), ...(sched.length ? await updateRows('schedule', sched, { who }) : [])];
   const circle = written.length ? await followCircle(sessions.filter(s => [...det, ...sched].some(x => x.id === s.id))) : '';
+  if (teacher && det.length) await markEdited(det.map(x => x.id), teacher);
   return done(written, { message: written.length ? `Saved. The website and the Sādhana School page update within a minute.${people ? ' Reminder emails now go to the session’s teachers and course host.' : ''}${missingNote([...missing])}${circle}` : 'Nothing to save.' });
 }
 

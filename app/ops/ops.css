@@ -1434,3 +1434,15 @@
 .ops-shell .ol-grid label.wide { grid-column: 1 / -1 }
 .ops-shell .ol-grid input, .ops-shell .ol-grid textarea { width: 100%; padding: 8px 10px }
 @media (max-width: 760px) { .ops-shell .ol-grid { grid-template-columns: 1fr } .ops-shell .ol-item summary { flex-direction: column; align-items: flex-start } .ops-shell .ol-side { align-items: flex-start; max-width: none; text-align: left } .ops-shell .ol-zoom { flex-direction: column } }
+/* Faculty: adding someone new from the picker, and "Send to the teacher to edit" (Programs) */
+.ops-shell .fp-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.ops-shell .fp-chip button.fp-mail { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .fp-new { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: #FFFAF0; border: 1px solid var(--soon) }
+.ops-shell .fp-new input[type=email] { flex: 1 1 200px; min-width: 0; padding: 6px 8px }
+.ops-shell .ol-grid > .wide { grid-column: 1 / -1 }
+.ops-shell .ol-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ask-t { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.ops-shell .ask-t .ask-done { color: var(--ok, #3C6E47) }
+.ops-shell .ask-t-form { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; min-width: 0 }
+.ops-shell .ask-t-form textarea { width: 100%; padding: 6px 8px }
+.ops-shell .pg-teach-one { margin-bottom: 18px }
