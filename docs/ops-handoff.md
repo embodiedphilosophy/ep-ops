@@ -1208,3 +1208,20 @@ Each row unfolds in place (`app/ops/programs/Outline.js`): the Join row (Zoom), 
 `SessionEditor.js` for a single session (title, description, faculty, host, time/date, one-hour email). The body is only
 drawn once opened, so the page stays light. "Full page" still links to Launch, Circle and Recordings. The outline looks a
 year ahead. Test: `scripts/ops-test/outline.cjs`.
+
+## Faculty from Programs, and "Send to the teacher to edit" (Jake, 9 Dec 2026)
+- **New faculty in the picker** (`app/ops/programs/FacultyPicker.js`): a typed name that isn't on the faculty asks for their
+  email, then adds them to the Team tab as a teacher (`/api/ops/faculty` addPerson), optionally sending the onboarding email.
+  ✉ on any chip sends a teacher's onboarding email (`onboardName`: the address from the email book; staff are refused). Sends
+  are recorded on Onboarding Sends, as People › Onboarding does.
+- **Send to the teacher to edit** (`AskTeacher.js`, `lib/ops/teacherask.js`, `/api/ops/program` action `ask`): beside each
+  session's description. Emails the session's teachers (not the course host) the title and description as saved, an optional
+  note, and a 14-day sign-in button to `/ops/programs/E####modules`. Kept on the **Teacher Edit Requests** tab; Programs shows
+  "Sent to … on …", then "… edited it on …" once the teacher saves.
+- **Teachers edit**: a series through the program editor (as before: title and description of the sessions they teach); a
+  single session through `SessionEditor` in teacher mode (`/api/ops/event` lets a teacher change only Public Title and Summary
+  of a session they teach).
+- **Where edits go**: the sheet, so the dashboard, the website's events and every landing page that reads its sessions from Ops
+  (`lib/lp/sessions.js` in ep-website, e.g. The Many Faces of Kālī) follow straight away through `refreshSite()`. Circle follows
+  through `lib/ops/circlefollow.js` (moved out of the program route): series saves already did; single-session saves and moves
+  now do too. Hand-written landing page copy (hero titles, the Meditation Resolution day list) is not read from the sheet.

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { CADENCES, PARENTS, sessionDates, seriesSlug } from '@/lib/ops/programs';
 import { useHourEmails, HourEmail, HourBar } from '../programs/SessionsTable';
 import FacultyPicker from '../programs/FacultyPicker';
+import AskTeacher from '../programs/AskTeacher';
 
 const post = async body => {
   const res = await fetch('/api/ops/program', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -184,6 +185,8 @@ export function ProgramEditor({ series, reminders = false, shown = {}, faculty =
                       onChange={v => setMods(m => ({ ...m, [s.id]: { ...m[s.id], teachers: v } }))} />
                     <input aria-label={`Session ${i + 1} course host`} placeholder={shown[sid(s.id)]?.host ? `Course host: ${shown[sid(s.id)].host} (the program’s)` : 'Course host (if different)'} value={mods[s.id]?.host ?? ''} onChange={setMod(s.id, 'host')} disabled={busy} className="small" />
                   </div>)}
+                {!teacher && <AskTeacher key={`${s.id}-${data.asks?.[s.id]?.sent_at || ''}-${data.asks?.[s.id]?.edited_at || ''}`} id={s.id} ask={data.asks?.[s.id] || null}
+                  dirty={changedMods.includes(s.id)} hasTeacher={!!String(orig(s.id).teachers || shown[sid(s.id)]?.teachers || '').trim()} />}
                 {!teacher && s.values['Zoom Link'] && <small className="hint pg-zlink">Zoom: <a href={s.values['Zoom Link']} target="_blank" rel="noopener">{s.values['Zoom Link'].replace(/^https:\/\//, '')}</a></small>}
                 {reminders && <small className="hint pg-hour">One-hour email: <HourEmail h={hour} id={sid(s.id)} /></small>}
                 {errors[s.id] && <span className="hint">{errors[s.id]}</span>}
