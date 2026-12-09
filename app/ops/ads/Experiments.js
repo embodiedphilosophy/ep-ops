@@ -29,7 +29,7 @@ export default function Experiments() {
       <section className="ads-panel" aria-label="How this works">
         <div className="ph"><h2>How experiments work</h2></div>
         <p className="sub">An experiment states what you expect, how much it should win by, and the day it is read. Ops proposes experiments from what it already knows; <b>only a person starts one</b> (by building its draft and pressing Launch). When the read date comes Ops only reads the numbers, judged on real sales where they can be matched, and writes down what it found.</p>
-        <p className="sub">{auto.map(a => `“${a.title}”: ${STATE_WORD[a.state]}${a.acting !== a.state ? ' (acting as Recommend only)' : ''}`).join(' · ')}. <a href="/ops/ads?view=autonomy">Change this on Autonomy</a></p>
+        <p className="sub">{auto.map(a => `“${a.title}”: ${STATE_WORD[a.state]}${a.acting !== a.state ? ' (acting as Recommend only)' : ''}`).join(' · ')}. <a href="/ops/ads?view=autonomy">Change this in Settings › Detailed controls</a></p>
       </section>
 
       <section className="ads-panel" aria-label="Proposed experiments">

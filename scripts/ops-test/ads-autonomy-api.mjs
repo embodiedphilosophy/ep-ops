@@ -33,7 +33,7 @@ if (PHASE === 'a') {
     const c = email ? cookie(email) : DIR;
     ck(`${who}: the API answers ${want}`, (await get('/api/ops/ads-autonomy', c)).status === want);
     const pg = await get('/ops/ads?view=autonomy', c);
-    ck(`${who}: the Autonomy tab ${want === 200 ? 'opens' : 'is not shown'}`, want === 200 ? pg.status === 200 && /Autonomy/.test(pg.text) : pg.status !== 200);
+    ck(`${who}: Settings › Detailed controls ${want === 200 ? "opens" : "is not shown"}`, want === 200 ? pg.status === 200 && /Detailed controls/.test(pg.text) : pg.status !== 200);
     ck(`${who}: the write door answers ${email === null ? 'a plain unknown request (400)' : '403'}`, (await post({ action: 'nope' }, c)).status === (email === null ? 400 : 403));
   }
   ck('the Ads role sees the page but is told plainly that only directors can change it', (await get('/api/ops/ads-autonomy', rb)).j.can_edit === false && /Only directors/.test((await post({ action: 'setState', step: 'scale_winners', state: 'off' }, rb)).j.error));
@@ -85,7 +85,7 @@ if (PHASE === 'a') {
   ck('on, with who and when; the step still says On but acts as Recommend only', k.status === 200 && v.kill.on === true && !!v.kill.by && !!v.kill.at && v.steps[0].state === 'on' && v.steps[0].effective === 'recommend');
   ck('the Ads role cannot press it', (await post({ action: 'kill', on: false }, rb)).status === 403 && (await get('/api/ops/ads-autonomy', rb)).j.kill.on === true);
   const page = await get('/ops/ads?view=autonomy');
-  ck('the page is served with the tab and the heading', page.status === 200 && /Autonomy/.test(page.text));
+  ck('the page is served with the tab and the heading', page.status === 200 && /Detailed controls/.test(page.text));
 
   console.log('-- the morning rules through the real cron route: nothing happens while the kill switch is on');
   await setMake('OFF');

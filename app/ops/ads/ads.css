@@ -430,3 +430,17 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
   .ops-shell .ads-livepage .live-nums { width: 100%; justify-content: space-between }
   .ops-shell .ads-livepage .live-meta { margin-left: 0 }
 }
+
+/* Ads › Settings › Morning rules (RulesSettings.js) */
+.ops-shell .ads-rules { display: flex; flex-direction: column; gap: 16px }
+.ops-shell .ads-rules .rules-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px }
+.ops-shell .ads-rules .rules-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--card); cursor: pointer; min-height: 44px }
+.ops-shell .ads-rules .rules-choice.on { border-color: var(--pine); background: #EEF3EF }
+.ops-shell .ads-rules .rules-choice input { margin-top: 4px }
+.ops-shell .ads-rules .rules-choice > span { display: flex; flex-direction: column; gap: 4px }
+.ops-shell .ads-rules .rules-todo { margin: 0; padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ads-rules .rules-camps { list-style: none; margin: 0; padding: 0 }
+.ops-shell .ads-rules .rules-camps li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line-in) }
+.ops-shell .ads-rules .rules-camps .n { flex: 1 1 240px }
+@media (max-width: 560px) { .ops-shell .ads-rules .rules-camps li { padding: 8px 0 } .ops-shell .ads-rules .rules-camps .n { flex-basis: 100% } }
+.ops-shell .ads-rules .rules-alone { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; min-height: 44px }

@@ -1339,3 +1339,12 @@ pull requests: (A) Live, (B) one "who applies the morning rules" setting in plac
   raises the urgent "spending blind" alert: tracking evidently works through the website's own pixel or dataset. The card says so and asks to check `META_PIXEL_ID`.
 - Tests: `scripts/ops-test/ads-board.mjs` and `ads-board.cjs` (run by `ads-account.sh`); the Meta mock answers account-wide ad set results. `ads-account.cjs` and `ads-manual.cjs`
   (the removed list) are retired; the API tests for `/api/ops/ads-account` stay.
+
+## Ads › Settings › Morning rules (Dec 2026, branch `ads-rules-setting`): step two of five
+One choice in place of the locks, steps and per-campaign adoption: **who applies the morning rules** (pause under 1.2× after $40, $75 with no sale; raise 20% at 1.5× with 3 sales, every 48 hours at most, up to $60 a day).
+- `lib/ops/adsrulesby.js` keeps the choice in `ads_settings` key `rules_by` (`make` | `ops` | `nobody`, `left_alone[]`, who, when, history). **Nothing is taken over until a director saves a choice**: before that `reconcile` does nothing and the older controls (now Settings › Detailed controls) decide, so deploying this changes nothing in production.
+- Once chosen, the hourly sync (`adssync.js`, before `syncAdopted`) calls `reconcile`: every running sales or lead campaign not built in Ops is adopted, **On** when Ops is chosen, **Recommend only** (written down beside Make) when Make is, not at all when Nobody is or the campaign is left alone. The two rule steps follow (`adsautonomy.setRuleSteps`, scope all campaigns). Choosing Ops needs `confirm`.
+- Ops only really acts when all three locks are open (OPS_LIVE, META_ADS_LIVE=live, Make's Ad Agent mode not AUTO) and the stop switch is off. The page says what will happen tomorrow morning and lists what is left to open.
+- API `/api/ops/ads-rules-by`: GET for directors and the Ads role, POST (`by`, `alone`, `kill`) directors only. Page: `app/ops/ads/RulesView.js` (`RulesSettings` + the Make side-by-side panel); Settings now opens on it. Ads › Live's "who applies the rules" line links here.
+- Tests: `ads-rulesby.mjs` (node) and `ads-rules.cjs` (browser), both run by `ads-account.sh`. `ads-experiments` ("sent and started") and `floor` (ERR_TUNNEL_CONNECTION_FAILED in this sandbox) fail the same way on main; `ads-account` phase c's "Ad 1–5 don't have all the sizes yet" too.
+- **The handover (before 23 Dec):** set Make's Mode to RECOMMEND ONLY on the revenue sheet's Ad Agent tab and switch off its three Ad Agent scenarios, set META_ADS_LIVE=live, then choose Ops here.
