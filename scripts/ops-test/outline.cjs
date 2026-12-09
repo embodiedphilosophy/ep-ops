@@ -60,6 +60,12 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const monthsInOrder = asec.filter(t => t !== 'No dates yet').map(t => Date.parse(`1 ${t}`));
   ck('…in date order', monthsInOrder.every((d, i) => !i || d > monthsInOrder[i - 1]));
   ck('…with By program lit, and By session beside it', (await p.locator('nav[aria-label="Show"] a[aria-current=page]').innerText()) === 'By program');
+  const ats = await p.locator('.ol-title').allInnerTexts();
+  ck('a weekend workshop is one row, by its title', ats.some(t => /^\S.* \(SS Workshop\)$/.test(t)) && !ats.some(t => /^(Open Session|Practicum)$/.test(t)), ats.join(' | '));
+  const wk = p.locator('.ol-item', { hasText: '(SS Workshop)' }).first();
+  ck('…showing its Saturday and Sunday', / & /.test(await wk.locator('.ol-meta').innerText()));
+  await wk.locator('summary').click(); await wk.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
+  ck('…and unfolding into both, the Open Session and the Practicum, to edit together', await wk.locator('.ops-modules li').count() === 2);
   const ser = p.locator('.ol-item', { hasText: 'Many Faces' }).first();
   await ser.locator('summary').click(); await ser.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
   ck('a program in All unfolds into its whole editor', await ser.locator('.ops-modules li').count() === 3 && await ser.locator('#settings').count() === 1);
