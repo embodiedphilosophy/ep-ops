@@ -1,7 +1,7 @@
 import { listTasks } from '@/lib/ops/taskstore';
 import { dedupe, visibleTo } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
-import { todayET } from '@/lib/events';
+import { todayET, zoomLinkOf, emailsOf } from '@/lib/events';
 import { readinessRows } from '@/lib/ops/readiness';
 import { isTeacher, canEditEvents, isStaff, canAds } from '@/lib/ops/nav';
 import { sentIdeas } from '@/lib/ops/adsinsights';
@@ -18,6 +18,12 @@ import { AddProgram } from '../events/ProgramEditor';
 import CalendarEvent from './CalendarEvent';
 import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
+import Outline from './Outline';
+import { outlineOf } from '@/lib/ops/programoutline';
+import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
+import { zoomMode } from '@/lib/zoomplan';
+import { evId } from '@/lib/ops/emailkit';
+const OUTLINE_CHIPS = ['sadhana', 'wisdom', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -45,7 +51,10 @@ export default async function ProgramsIndex({ searchParams }) {
   const teacherView = isTeacher(user), staff = isStaff(user), editor = canEditEvents(user);
   let tasks = [], error = '';
   try { tasks = dedupe(await listTasks()); if (teacherView) tasks = visibleTo(user, tasks); } catch (e) { error = e.message; }
-  const [, weeks, rangeLabel] = rangeOf(sp);
+  const [, weeks0, rangeLabel0] = rangeOf(sp);
+  // Sādhana School, Wisdom School and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
+  const useOutline = OUTLINE_CHIPS.includes(first(sp.program)) && !['calendar', 'list'].includes(first(sp.layout));
+  const weeks = useOutline ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline ? '12 months' : rangeLabel0;
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
   const today = todayET();
 
@@ -76,6 +85,25 @@ export default async function ProgramsIndex({ searchParams }) {
   const sub = r => r.campaign ? r.kind : r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
   const dates = r => !r.date ? 'No dates yet' : r.end_date && r.end_date !== r.date ? `${day(r.date)} – ${day(r.end_date, r.end_date.slice(0, 4) !== today.slice(0, 4))}` : day(r.date, r.date.slice(0, 4) !== today.slice(0, 4));
   const target = r => r.campaign ? r.href : programHref(r.key);
+  // The outline: every item with what it needs to unfold and be edited in place
+  let outline = null, outlineFaculty = [];
+  if (useOutline) {
+    const seriesLinks = seriesLinksOf(fullCal);
+    const item = r => {
+      const coming = r.events.filter(e => e.sched_id && !/cancel/i.test(e.status || '') && (e.end_date || e.date) >= today), ev0 = coming[0] || r.events.find(e => e.sched_id);
+      const link = ev0 ? (zoomLinkOf(ev0) || (ev0.series && seriesLinks[ev0.series]) || '') : '', circle = ev0 ? inCircle(ev0) : false;
+      return {
+        key: r.key, title: r.title, label: r.label || '', date: r.date || '', when: dates(r), count: r.program ? r.allSessions : r.events.length, teachers: r.teachers || '',
+        ready: readyOf(r), href: programHref(r.key), program: r.program || '', sessionId: !r.program && ev0 ? ev0.sched_id : '',
+        shown: Object.fromEntries(r.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])),
+        zoom: ev0 ? { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: !!ev0.series && r.events.length > 1,
+          own: !!ev0.series && r.events.length > 1 && zoomMode(ev0.zoom) === 'one-off', missing: coming.filter(e => !zoomLinkOf(e)).length } : null,
+      };
+    };
+    const o = outlineOf(chip, shown);
+    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(item) })) })) };
+    outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
+  }
 
   const row = r => {
     const rd = r.campaign ? { word: r.launch.status, cls: r.status === 'green' ? 'ok' : 'none', next: '' } : readyOf(r);
@@ -95,7 +123,8 @@ export default async function ProgramsIndex({ searchParams }) {
   const cols = staff ? 6 : 4;
   const head = (<>
     <nav className="ops-filters" aria-label="How to show the programs">
-      <a href={href(sp, { layout: '' })} aria-current={!calendar ? 'page' : undefined}>List</a>
+      {OUTLINE_CHIPS.includes(chip) && <a href={href(sp, { layout: '' })} aria-current={useOutline ? 'page' : undefined}>Outline</a>}
+      <a href={href(sp, { layout: OUTLINE_CHIPS.includes(chip) ? 'list' : '' })} aria-current={!calendar && !useOutline ? 'page' : undefined}>List</a>
       <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
     </nav>
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
@@ -119,7 +148,8 @@ export default async function ProgramsIndex({ searchParams }) {
           <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
-      {shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
+      {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
+        : shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
         : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} editor={editor} /> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
@@ -127,8 +157,9 @@ export default async function ProgramsIndex({ searchParams }) {
             {months.map(m => <tbody key={m.month}><tr className="pg-group"><th colSpan={cols} scope="colgroup">{monthName(m.month)}</th></tr>{m.rows.map(row)}</tbody>)}
           </table></div>)}
       <nav className="pg-more" aria-label="Range and older sessions">
-        <span>Show the next</span>
-        {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}
+        {!outline && <><span>Show the next</span>
+        {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
+        {outline && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}

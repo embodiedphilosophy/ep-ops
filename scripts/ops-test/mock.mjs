@@ -90,6 +90,8 @@ const schedule = [H,
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
   // "Create Zoom link" (app/api/ops/zoom): a Wisdom School pathway on Zoom with no link yet, three weekly sessions
   ...[2, 3, 4].map((w, k) => ev(sat(w, 4), 'WS', `Inner Pilgrimage ${k + 1}`, { ...T('Mary Reilly Nichols'), Time: '7pm ET', Series: 'ws-inner-pilgrimage', Website: 'TRUE' })),
+  // A coming Sādhana School season (Programs › Sādhana School outline: the seasons)
+  ...[0, 1, 2].map(k => ev(soon(50 + 7 * k), 'SS', `The Many Faces of Kālī wk ${k + 1}`, { ...T('Jacob Kyle'), Time: '9am ET', Series: 'ss-winter-2027', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/82204960965' })),
   // Sahṛdaya Upāya weekend workshops (Programs › Sahṛdaya Upāya outline): a Saturday Open Session and a Sunday Practicum series, three weekends
   ...[1, 5, 9].flatMap((w, k) => [
     ev(sat(w), 'SSWW', `Open Session ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'ss-open-sessions', Website: 'TRUE' }),

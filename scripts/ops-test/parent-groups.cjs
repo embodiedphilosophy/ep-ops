@@ -12,7 +12,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-chips a');
   const chips = (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim());
   ck('filters for Living Room Lectures and Special Events', chips.includes('Living Room Lectures') && chips.includes('Special Events'), chips.join('|'));
-  await p.goto(U + '/ops/programs?program=special'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?program=special&layout=list'); await p.waitForSelector('.pg-table');
   const special = await p.locator('.pg-name').allInnerTexts();
   ck('Special Events lists the special events (EVENT track)', special.some(t => /Meditation Resolution/.test(t)), special.join(' / '));
   // The editor offers both, and choosing one saves Parent Program + Host Label on every session
@@ -25,7 +25,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const g = await p.evaluate(async () => (await fetch('/api/ops/program?series=ws-inner-pilgrimage')).json());
   ck('every session falls under Special Events', g.sessions.every(s => s.values['Parent Program'] === 'Special Events'));
   ck('and the website label (Host Label) says Special Events', g.sessions.every(s => s.values['Host Label'] === 'Special Events'), g.sessions.map(s => s.values['Host Label']).join('|'));
-  await p.goto(U + '/ops/programs?program=special'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?program=special&layout=list'); await p.waitForSelector('.pg-table');
   ck('it now shows under Special Events', (await p.locator('.pg-name').allInnerTexts()).some(t => /Inner Pilgrimage/.test(t)));
   // A label typed by hand is kept
   await p.goto(U + '/ops/programs/P-ws-inner-pilgrimage'); await p.waitForSelector('[id="ps-Host Label"]', { timeout: 15000 });

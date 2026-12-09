@@ -1193,3 +1193,18 @@ Jake asked for the quiz site's own dashboard (report.embodiedphilosophy.com/admi
 - **"Part of"** (Parent Program, Event Details) now offers Living Room Lectures and Special Events too (`PARENTS`, `lib/ops/programs.js`), in "Add a program" and "For every session". Choosing one also sets the session's **Host Label**, the label the website lists it under (ep-website `lib/calendar.js` uses Host Label, else its track's default, e.g. EVENT → "Seasonal immersion"), unless a different label was typed by hand (`hostLabelOf`). "Website label" (Host Label) is now in "For every session". Meditation Mondays keeps its track's label.
 - **Programs filters**: Living Room Lectures (Parent Program, or track LRL) and Special Events (Parent Program, or track EVENT) (`GROUPS`, `groupOf`, `lib/ops/programindex.js`).
 - Test: `parent-groups.cjs`. `programs-index.cjs`: the chip list, and its 1 Dec lecture (now more than a week old) swapped for one eight days ahead.
+
+## Programs as an outline: seasons, years, special events (Jake, 9 Dec 2026)
+Sādhana School, Wisdom School and Special Events open as an outline by default (`?layout=list` keeps the table, Calendar is
+unchanged). The grouping is pure, in `lib/ops/programoutline.js`:
+- **Sādhana School**: one section per school year (Fall to Summer, "Sādhana School 2026–27"), each season a row labelled
+  "Winter 2027"; then **Weekend workshops** (the Sahṛdaya Upāya Saturday/Sunday outline, `Weekends.js`); then anything else.
+- **Wisdom School**: one section per year with its project (`WS_YEARS`: 2026 The Pilgrimage Project, 2027 The Attention
+  Project; add a year there), then Monthly lectures (WSML), Quarterly workshops (WSQ), Learning pathways (a multi-session
+  course) and anything else (`wsKind`).
+- **Special Events**: one-off events and sādhanas (track EVENT or Part of = Special Events), by year, weekend sessions left out.
+
+Each row unfolds in place (`app/ops/programs/Outline.js`): the Join row (Zoom), then the whole program editor for a series, or
+`SessionEditor.js` for a single session (title, description, faculty, host, time/date, one-hour email). The body is only
+drawn once opened, so the page stays light. "Full page" still links to Launch, Circle and Recordings. The outline looks a
+year ahead. Test: `scripts/ops-test/outline.cjs`.

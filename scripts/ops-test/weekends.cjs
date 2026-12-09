@@ -16,7 +16,7 @@ const SU = `${U}/ops/programs?program=sahridaya`;
 
   await p.goto(SU); await p.waitForSelector('.wk-list > li', { timeout: 15000 });
   ck('the Sahṛdaya Upāya chip lists the Open Sessions and Practicums', await p.locator('.pg-name', { hasText: 'Open Session 1' }).count() === 1 && await p.locator('.pg-name', { hasText: 'Practicum 1' }).count() === 1);
-  await p.goto(`${U}/ops/programs?program=sadhana`); ck('the weekend workshops still show under Sādhana School', await p.locator('.pg-name', { hasText: 'Open Session 1' }).count() === 1);
+  await p.goto(`${U}/ops/programs?program=sadhana&layout=list`); ck('the weekend workshops still show under Sādhana School', await p.locator('.pg-name', { hasText: 'Open Session 1' }).count() === 1);
   ck('no outline under Sādhana School', await p.locator('.wk').count() === 0);
   await p.goto(SU); await p.waitForSelector('.wk-list > li', { timeout: 15000 });
   ck('three weekends, each a Saturday and a Sunday side by side', await p.locator('.wk-list > li').count() === 3 && await p.locator('.wk-list > li').first().locator('.wk-day').count() === 2);

@@ -1402,3 +1402,35 @@
 .ops-shell .hd-done { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft) }
 @media (max-width: 860px) { .ops-shell .hd-cols { grid-template-columns: 1fr } .ops-shell .hd-preview { position: static } .ops-shell .hd-preview iframe { height: 520px } }
 @media (max-width: 640px) { .ops-shell .hd-times { grid-template-columns: 1fr } }
+/* Programs outline (Sādhana School seasons + weekend workshops, Wisdom School years, Special Events): app/ops/programs/Outline.js */
+.ops-shell .ol { display: flex; flex-direction: column; gap: 28px }
+.ops-shell .ol-sec-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px }
+.ops-shell .ol-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 600 }
+.ops-shell .ol-sec-head .sub { color: var(--ink-soft); font-size: 13px }
+.ops-shell .ol-group { margin-bottom: 14px }
+.ops-shell .ol-group h3 { margin: 6px 0 8px; font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ol-group h3 .sub { text-transform: none; letter-spacing: 0; font-weight: 400 }
+.ops-shell .ol-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .ol-item > details { border: 1px solid var(--line); background: var(--panel) }
+.ops-shell .ol-item.open > details { border-color: var(--ink) }
+.ops-shell .ol-item summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; min-height: 44px }
+.ops-shell .ol-item summary::-webkit-details-marker { display: none }
+.ops-shell .ol-item summary::before { content: '▸'; color: var(--ink-soft); font-size: 12px; margin-right: 2px }
+.ops-shell .ol-item details[open] > summary::before { content: '▾' }
+.ops-shell .ol-head { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0 }
+.ops-shell .ol-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
+.ops-shell .ol-title { font-family: var(--serif); font-size: 19px; font-weight: 600 }
+.ops-shell .ol-meta { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .ol-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; max-width: 40% }
+.ops-shell .ol-next { font-size: 12px }
+.ops-shell .ol-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line-in) }
+.ops-shell .ol-zoom { display: flex; gap: 12px; align-items: flex-start; padding-top: 12px }
+.ops-shell .ol-k { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); padding-top: 6px; min-width: 40px }
+.ops-shell .ol-more { margin: 0; font-size: 13px }
+.ops-shell .ol-more a { color: var(--ink) }
+.ops-shell .ol-session { padding-top: 12px; display: flex; flex-direction: column; gap: 10px }
+.ops-shell .ol-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.ops-shell .ol-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ol-grid label.wide { grid-column: 1 / -1 }
+.ops-shell .ol-grid input, .ops-shell .ol-grid textarea { width: 100%; padding: 8px 10px }
+@media (max-width: 760px) { .ops-shell .ol-grid { grid-template-columns: 1fr } .ops-shell .ol-item summary { flex-direction: column; align-items: flex-start } .ops-shell .ol-side { align-items: flex-start; max-width: none; text-align: left } .ops-shell .ol-zoom { flex-direction: column } }
