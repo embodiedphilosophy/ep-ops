@@ -22,15 +22,24 @@ export default function ZoomLink({ id, link, recipients, series, title = '', own
     if (!/^https:\/\/\S+$/.test(url)) return say('Paste the full link, starting https://', true);
     setBusy('save'); say('');
     try {
-      // what the sheet holds now, so a change someone else made isn't overwritten
-      const cur = await fetch(`/api/ops/event?id=${encodeURIComponent(id)}`).then(r => r.json());
-      if (cur.error) throw new Error(cur.error);
-      const res = await fetch('/api/ops/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, changes: { 'Zoom Link': url }, before: { 'Zoom Link': cur.values?.['Zoom Link'] ?? '' } }) });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.errors?.['Zoom Link'] || out.error || 'Could not save');
-      setEditing(false);
-      say(recipients.length ? 'Saved. Send it to the teachers when you’re ready.' : 'Saved.');
+      let saved = 'Saved.';
+      if (series && !own) {
+        // One link for the series: the change goes on every coming session that used the old link
+        const res = await fetch('/api/ops/zoom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set', id, link: url, before: link || '' }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error || 'Could not save');
+        saved = out.message || saved;
+      } else {
+        // what the sheet holds now, so a change someone else made isn't overwritten
+        const cur = await fetch(`/api/ops/event?id=${encodeURIComponent(id)}`).then(r => r.json());
+        if (cur.error) throw new Error(cur.error);
+        const res = await fetch('/api/ops/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, changes: { 'Zoom Link': url }, before: { 'Zoom Link': cur.values?.['Zoom Link'] ?? '' } }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.errors?.['Zoom Link'] || out.error || 'Could not save');
+      }
+      setVal(url); setEditing(false);
+      say(recipients.length ? `${saved} Send it to the teachers when you’re ready.` : saved);
       router.refresh();
     } catch (err) { say(err.message || 'Could not save. Try again shortly.', true); }
     setBusy('');
