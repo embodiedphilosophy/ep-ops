@@ -11,7 +11,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const b = await chromium.launch();
   const open = async (ck_, vp = { width: 1360, height: 1000 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: ck_, url: U }]); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };
   const p = await open(cookie);
-  await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
   ck('the title is "Everything EP runs"', (await p.locator('h1').innerText()) === 'Everything EP runs');
   ck('Programs is the lit place and the views sit above', (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Recordings'));
   const heads = (await p.locator('.pg-table thead th').allInnerTexts()).join('|');
@@ -42,7 +42,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const a = await api({ action: 'create', confirm: true, name: 'Practice Report', kind: 'Offer', playbook_id: pr.playbook_id, dates: pr.dates, make_drafts: false, steps: await prev(pr.playbook_id, pr.dates) });
   const c = await api({ action: 'create', confirm: true, name: 'Meditation Resolution 2027', kind: 'Event', event_id: mr.event_id, playbook_id: mr.playbook_id, dates: mr.dates, make_drafts: false, steps: await prev(mr.playbook_id, mr.dates) });
   ck('made a campaign and a launch in the mock', a.id && c.id, JSON.stringify([a.error, c.error]));
-  await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
   const rows = await p.locator('.pg-table tbody tr:not(.pg-group)').evaluateAll(trs => trs.map(t => ({ name: t.querySelector('.pg-name')?.innerText, cells: [...t.children].map(x => x.innerText.replace(/\s+/g, ' ').trim()) })));
   const camp = rows.find(r => r.name === 'Practice Report'), prog = rows.find(r => /Meditation Resolution/.test(r.name));
   ck('the Practice Report campaign sits in the same table', !!camp, rows.map(r => r.name).join(' / '));
@@ -62,7 +62,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('List and Calendar switch back', await p.getByRole('link', { name: 'List', exact: true }).count() === 1);
 
   // a row opens the program , and the older modes still work
-  await p.goto(U + '/ops/programs'); await p.locator('.pg-name', { hasText: 'Open Session 1' }).click(); await p.waitForURL(/\/ops\/programs\/P-ss-open-sessions/); await p.waitForSelector('.ops-tiles');
+  await p.goto(U + '/ops/programs?layout=list'); await p.locator('.pg-name', { hasText: 'Open Session 1' }).click(); await p.waitForURL(/\/ops\/programs\/P-ss-open-sessions/); await p.waitForSelector('.ops-tiles');
   ck('a row opens the program page with its count cards and Is it ready?', await p.locator('.ops-tile').count() === 4 && await p.locator('section[aria-label="Is it ready?"]').count() === 1);
   for (const [show, text] of [['past', 'Add past event'], ['cancelled', 'Cancelled'], ['done', 'Recently done']]) {
     await p.goto(U + `/ops/programs?show=${show}`); await p.waitForSelector('main.ops');
@@ -73,16 +73,16 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('no page errors (director)', !p.errs.length, p.errs.join());
 
   // each role
-  const fl = await open(as('floss@example.com')); await fl.goto(U + '/ops/programs'); await fl.waitForSelector('.pg-table');
+  const fl = await open(as('floss@example.com')); await fl.goto(U + '/ops/programs?layout=list'); await fl.waitForSelector('.pg-table');
   ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 8 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
-  const ic = await open(as('ichha@example.com')); await ic.goto(U + '/ops/programs'); await ic.waitForSelector('.pg-table');
+  const ic = await open(as('ichha@example.com')); await ic.goto(U + '/ops/programs?layout=list'); await ic.waitForSelector('.pg-table');
   ck('Ichha sees the list but cannot add', await ic.getByRole('button', { name: 'Add a program' }).count() === 0);
   const te = await open(as('abha@example.com')); await te.goto(U + '/ops/programs'); await te.waitForSelector('main.ops');
   ck('a teacher sees only their own table: four columns, no chips, no add, no Launches view', await te.locator('.pg-table thead th').count() === 4 && await te.locator('.pg-chips').count() === 0 && await te.getByRole('button', { name: 'Add a program' }).count() === 0 && await te.locator('nav[aria-label="programs views"]').count() === 0);
   ck('no page errors (roles)', !fl.errs.length && !ic.errs.length && !te.errs.length, [...fl.errs, ...ic.errs, ...te.errs].join());
 
   // phone
-  const ph = await open(cookie, { width: 390, height: 800 }); await ph.goto(U + '/ops/programs'); await ph.waitForSelector('.pg-table');
+  const ph = await open(cookie, { width: 390, height: 800 }); await ph.goto(U + '/ops/programs?layout=list'); await ph.waitForSelector('.pg-table');
   ck('phone: no sideways scroll on the page', !(await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   ck('phone: the table scrolls inside its own panel', await ph.evaluate(() => { const s = document.querySelector('.pg-scroll'); return s.scrollWidth > s.clientWidth; }));
   const small = await ph.evaluate(() => [...document.querySelectorAll('.pg-chips a, .pg-more a, .ops-filters a, .pg-add .chip')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.innerText));

@@ -23,7 +23,7 @@ import { outlineOf } from '@/lib/ops/programoutline';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
-const OUTLINE_CHIPS = ['sadhana', 'wisdom', 'meditation', 'special'];
+const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -53,7 +53,10 @@ export default async function ProgramsIndex({ searchParams }) {
   try { tasks = dedupe(await listTasks()); if (teacherView) tasks = visibleTo(user, tasks); } catch (e) { error = e.message; }
   const [, weeks0, rangeLabel0] = rangeOf(sp);
   // Sādhana School, Wisdom School and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
-  const useOutline = OUTLINE_CHIPS.includes(first(sp.program)) && !['calendar', 'list'].includes(first(sp.layout));
+  // All (Jake, 9 Dec 2026): every program by start date, or every session by day (?by=session), each unfolding to edit. Staff only;
+  // a teacher keeps the table of their own sessions.
+  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list'].includes(first(sp.layout));
+  const bySession = first(sp.by) === 'session';
   const weeks = useOutline ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline ? '12 months' : rangeLabel0;
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
   const today = todayET();
@@ -109,8 +112,19 @@ export default async function ProgramsIndex({ searchParams }) {
         ready: !coming.length ? { word: 'Done', cls: 'ok', next: '' } : open ? { word: `${open} to name`, cls: 'soon', next: `Teacher to name on ${open} Monday${open === 1 ? '' : 's'}` } : { word: 'Teachers named', cls: 'ok', next: '' },
         shown: Object.fromEntries(m.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])), zoom: null };
     };
-    const o = outlineOf(chip, shown);
-    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : item(x)) })) })) };
+    // All › by session: one session, edited on its own (a program's session through the program editor, so its module title stays its own)
+    const sessionItem = ({ ev, row: r }) => {
+      const link = zoomLinkOf(ev) || (ev.series && seriesLinks[ev.series]) || '', circle = inCircle(ev);
+      const wd = new Date(`${ev.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      return { key: `s-${ev.sched_id}`, title: ev.module_title || ev.title, label: r.program ? r.title : (labelOfGroup(r.group) || ''), date: ev.date,
+        when: `${wd}${ev.time ? ` · ${ev.time}` : ''}`, count: 0, teachers: ev.teachers || '', href: programHref(r.key),
+        ready: (ev.end_date || ev.date) < today ? { word: 'Done', cls: 'ok', next: '' } : String(ev.teachers || '').trim() ? { word: 'Teacher named', cls: 'ok', next: '' } : { word: 'Teacher to name', cls: 'soon', next: '' },
+        ids: r.program ? [ev.sched_id] : null, sessionId: r.program ? '' : ev.sched_id,
+        shown: { [evId(ev)]: { teachers: ev.teachers || '', host: ev.course_host || '' } },
+        zoom: { id: ev.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev) : '', recipients: emailsOf(ev), series: false, own: false, missing: zoomLinkOf(ev) ? 0 : 1 } };
+    };
+    const o = outlineOf(chip, shown, { bySession });
+    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.ev ? sessionItem(x) : item(x)) })) })) };
     outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
   }
 
@@ -136,6 +150,11 @@ export default async function ProgramsIndex({ searchParams }) {
       <a href={href(sp, { layout: OUTLINE_CHIPS.includes(chip) ? 'list' : '' })} aria-current={!calendar && !useOutline ? 'page' : undefined}>List</a>
       <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
     </nav>
+    {useOutline && chip === 'all' && (
+      <nav className="ops-filters" aria-label="Programs or sessions">
+        <a href={href(sp, { by: '' })} aria-current={!bySession ? 'page' : undefined}>By program</a>
+        <a href={href(sp, { by: 'session' })} aria-current={bySession ? 'page' : undefined}>By session</a>
+      </nav>)}
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
   </>);
   const issues = editor ? sheetChecks(fullCal) : [];

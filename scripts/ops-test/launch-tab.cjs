@@ -9,7 +9,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   for (const [label, vp] of [['desktop', { width: 1360, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-table');
+    await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
     const href = await p.locator('.pg-name', { hasText: /^Sādhana School — / }).first().getAttribute('href');
     await p.goto(U + href.split('?')[0] + '?tab=launch');
     try { await p.waitForSelector('section[aria-label="What a launch is"]:visible', { timeout: 60000 }); } catch (e) { console.log(p.url(), (await p.locator('main.ops').innerText()).slice(0, 600)); throw e; }

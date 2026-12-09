@@ -53,6 +53,31 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('a season unfolds into its sessions, editable here', await season.locator('.ops-modules li').count() === 3);
   await p.locator('.wk-list > li').first().waitFor({ timeout: 15000 });
   ck('…with the weekends editable right there', await p.locator('.wk-list > li .wk-day').count() >= 2);
+  // All: every program by the month it starts, each unfolding to edit; By session: every session by day, each its own editor
+  await p.goto(U + '/ops/programs'); await p.waitForSelector('.ol-sec');
+  const asec = await p.locator('.ol-sec-head h2').allInnerTexts();
+  ck('All opens as the outline, a section per month', asec.length > 1 && asec.filter(t => t !== 'No dates yet').every(t => /^[A-Z][a-z]+ 20\d\d$/.test(t)), asec.join(' | '));
+  const monthsInOrder = asec.filter(t => t !== 'No dates yet').map(t => Date.parse(`1 ${t}`));
+  ck('…in date order', monthsInOrder.every((d, i) => !i || d > monthsInOrder[i - 1]));
+  ck('…with By program lit, and By session beside it', (await p.locator('nav[aria-label="Programs or sessions"] a[aria-current=page]').innerText()) === 'By program');
+  const ser = p.locator('.ol-item', { hasText: 'Many Faces' }).first();
+  await ser.locator('summary').click(); await ser.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
+  ck('a program in All unfolds into its whole editor', await ser.locator('.ops-modules li').count() === 3 && await ser.locator('#settings').count() === 1);
+  await p.getByRole('link', { name: 'By session' }).click(); await p.waitForURL(/by=session/); await p.waitForSelector('.ol-sec');
+  const stitles = await p.locator('.ol-item').count();
+  ck('By session lists every session, more rows than programs', stitles > (await p.locator('.ol-sec-head .sub').allInnerTexts()).length);
+  const one = p.locator('.ol-item', { hasText: 'Many Faces' }).first();
+  ck('…each says which program it belongs to', /Many Faces/.test(await one.locator('.ol-label').textContent()));
+  await one.locator('summary').click(); await one.locator('.ops-modules li').first().waitFor({ timeout: 15000 });
+  ck('a program’s session unfolds into just that session', await one.locator('.ops-modules li').count() === 1 && await one.locator('#settings').count() === 0);
+  await one.locator('.ops-modules li textarea').fill('Edited from the day view.');
+  await one.locator('#modules .bar .chip.primary').click();
+  await p.waitForFunction(() => /Saved/.test([...document.querySelectorAll('.ol-item #modules .bar .hint')].map(x => x.innerText).join(' ')), null, { timeout: 20000 });
+  ck('…and saves from there', /WROTE .*Edited from the day view/.test(fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8')));
+  const single = p.locator('.ol-item', { hasText: 'A Number for a Date' }).first();
+  await single.locator('summary').click(); await single.locator('.ol-session input').first().waitFor({ timeout: 15000 });
+  ck('a single event unfolds into its session editor', await single.locator('.ol-session input[type=date]').count() === 1);
+
   // Meditation Pass: by year, then a month at a time, each month's Mondays edited together
   await p.goto(U + '/ops/programs?program=meditation'); await p.waitForSelector('.ol-sec');
   const msec = await p.locator('.ol-sec-head h2').allInnerTexts(), mtitles = await p.locator('.ol-title').allInnerTexts();
