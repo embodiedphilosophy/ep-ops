@@ -18,15 +18,16 @@ export default function SessionEditor({ id, date, faculty = [], reminders = fals
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState('');
   const [teacher, setTeacher] = useState(false), [ask, setAsk] = useState(undefined);
   const hour = useHourEmails([id], reminders);
-  const load = async () => {
+  const load = async (again = 1) => {
     const res = await fetch(`/api/ops/event?id=${encodeURIComponent(id)}`).catch(() => null);
     const j = await res?.json().catch(() => ({}));
-    if (!res?.ok) return setErr(j?.error || 'Couldn’t load this session.');
+    if (!res?.ok && again && (!res || res.status >= 500)) { await new Promise(r => setTimeout(r, 5000)); return load(0); }
+    if (!res?.ok) return setErr(j?.error || 'Couldn’t load this session. Try again in a few seconds.');
     const o = Object.fromEntries(FIELDS.map(([k]) => [k, String(j.values?.[k] ?? '')]));
     setOrig(o); setV(o); setTeacher(!!j.teacher); setAsk(j.ask || null);
   };
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (err && !v) return <p className="hint">{err}</p>;
+  if (err && !v) return <p className="hint">{err} <button type="button" className="chip small" onClick={() => { setErr(''); load(); }}>Try again</button></p>;
   if (!v) return <p className="hint">Loading…</p>;
   const changed = FIELDS.map(([k]) => k).filter(k => v[k].trim() !== orig[k].trim());
   const moved = !teacher && day && day !== date;

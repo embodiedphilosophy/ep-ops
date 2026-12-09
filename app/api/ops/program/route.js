@@ -73,6 +73,14 @@ const guessName = sessions => sharedOf(sessions)['Program Name']
 
 // GET ?series=slug → the program's sessions and shared values, for the Modules editor
 export async function GET(req) {
+  try { return await getProgram(req); }
+  catch (e) {
+    // Most often Google's limit on reads a minute (429) after a busy few minutes: say so plainly, the editor offers to try again
+    console.error('Program read failed', e.message);
+    return fail(/\b429\b|Quota/i.test(e.message) ? 'Google’s sheet is busy for a moment (too many reads this minute). Try again in a few seconds.' : 'Couldn’t read the program just now. Try again shortly.', 503);
+  }
+}
+async function getProgram(req) {
   const [user, denied] = await editor({ teachers: true }); if (!user) return denied;
   const series = new URL(req.url).searchParams.get('series') || '';
   if (!series) return fail('Which program?');
@@ -112,7 +120,7 @@ export async function POST(req) {
       const base = process.env.OPS_URL || new URL(req.url).origin;
       const r = await askTeacher(id, { note: String(body.note || '').trim().slice(0, 1000), base, user });
       if (!r.sent.length) return fail(r.why, 400);
-      return NextResponse.json({ ok: true, message: `Sent to ${r.sent.join(' and ')}. When they save a change, it shows here and goes to the website and Circle.`, ask: (await requestsFor([id]).catch(() => ({})))[id] || null });
+      return NextResponse.json({ ok: true, message: `Sent to ${r.sent.join(' and ')}. When they save a change, it shows here and goes to the website and Circle.`, ask: r.record || null });
     }
     if (body.action === 'add-session') return await addSession(body, who);
     if (body.action === 'readings') {
