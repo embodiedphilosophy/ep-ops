@@ -11,6 +11,8 @@ import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { readingWeeks, moveWeeks } from '@/lib/ops/seasonreadings';
 import { runCircleSync, liveAllowed, needsCircle } from '@/lib/ops/circlesync';
 import { loadCalendar } from '@/lib/calendar';
+import { eachLinks, zoomTrouble } from '@/lib/ops/zoomlinks';
+import { zoomMode } from '@/lib/zoomplan';
 import { circleConfigured } from '@/lib/circle';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +45,7 @@ async function sessionsOf(series) {
       const d = D[r.id] || {}, s = r.fields;
       return {
         id: r.id, date: normDate(s.Date), track: String(s.Track || '').toUpperCase(), event: s.Event || '', status: s.Status || '',
-        values: Object.fromEntries([...SHARED, 'Module Title', 'Summary', 'Public Title'].map(k => [k, String((tableOf(k) === 'schedule' ? s : d)[k] ?? '')])),
+        values: Object.fromEntries([...SHARED, 'Module Title', 'Summary', 'Public Title', 'Zoom Link'].map(k => [k, String((tableOf(k) === 'schedule' ? s : d)[k] ?? '')])),
       };
     })
     .filter(x => !/cancel/i.test(x.status))
@@ -286,13 +288,25 @@ async function addSession({ series, date = '' }, who) {
   if (!DATE.test(when) || isNaN(Date.parse(when))) return fail('Pick a date');
   if (sessions.some(s => s.date === when)) return fail('There is already a session on that date');
   const last = sessions.at(-1), name = guessName(sessions), shared = sharedOf(sessions);
+  // A series where every session has its own Zoom meeting (the Saturday Open Sessions): the new one does too
+  const cal0 = await loadCalendar({ fresh: true }).catch(() => []);
+  const own = cal0.filter(e => e.series === series && !/cancel/i.test(e.status || ''));
+  const ownMeetings = own.length > 0 && own.every(e => zoomMode(e.zoom) === 'one-off');
   const [id] = await nextIds('schedule', 1);
   await ensureProgramCols();
   const written = [
     ...(await updateRows('schedule', [{ id, changes: { Date: when, Track: last.track, Event: sessionName(name, sessions.length + 1),
       'Teachers & Hosts': shared['Teachers & Hosts'], Time: shared.Time, Status: 'Not started' } }], { who, create: true, dates: ['Date'] })),
-    ...(await updateRows('details', [{ id, changes: { Series: series, 'Program Name': name, 'Public Title': name,
+    ...(await updateRows('details', [{ id, changes: { Series: series, 'Program Name': name, 'Public Title': name, ...(ownMeetings ? { 'Zoom Type': 'one-off' } : {}),
       ...Object.fromEntries(SHARED.filter(k => tableOf(k) === 'details' && k !== 'Program Name' && shared[k]).map(k => [k, shared[k]])) } }], { who, create: true })),
   ];
-  return done(written, { id, date: when, message: `Added a session on ${when}.` });
+  let zoomNote = '';
+  if (ownMeetings) {
+    try {
+      const fresh = (await loadCalendar({ fresh: true })).filter(e => e.sched_id === id);
+      const r = await eachLinks(fresh, { title: name, today: todayET(), who });
+      zoomNote = r.made ? ' It has its own Zoom meeting, link saved.' : r.failed.length ? ` Its Zoom meeting couldn’t be made yet (${zoomTrouble(r.failed[0].error)}); the daily job will try again.` : '';
+    } catch (e) { zoomNote = ' Its Zoom meeting will be made by the daily job.'; }
+  }
+  return done(written, { id, date: when, message: `Added a session on ${when}.${zoomNote}` });
 }

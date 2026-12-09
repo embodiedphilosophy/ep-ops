@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { listTasks } from '@/lib/ops/taskstore';
 import { loadTeam, dedupe, visibleTo } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
-import { emailsOf, todayET } from '@/lib/events';
+import { emailsOf, todayET, zoomLinkOf } from '@/lib/events';
 import { joinUrlFor, seriesLinksOf, upcomingMeetings, inCircle } from '@/lib/ops/joinurl';
 import { readinessRows, labelOf } from '@/lib/ops/readiness';
 import { kitConfigured, tagCounts } from '@/lib/kit';
@@ -18,6 +18,7 @@ import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
 import Shell, { opsUser } from '../../Shell';
 import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
+import { zoomMode } from '@/lib/zoomplan';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
@@ -198,7 +199,9 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
         <section className="pg-card" aria-label="Links">
           <div className="pg-card-head"><h2>Links</h2></div>
           <dl className="pg-dl">
-            <dt>Join</dt><dd>{editor && !circle && ev0.sched_id ? <ZoomLink key={ev0.sched_id} id={ev0.sched_id} link={zoom} recipients={emailsOf(ev0)} series={!!ev0.series && all.length > 1} />
+            <dt>Join</dt><dd>{editor && ev0.sched_id ? <ZoomLink key={ev0.sched_id} id={ev0.sched_id} link={circle ? '' : zoom} recipients={emailsOf(ev0)} series={!!ev0.series && all.length > 1} title={r.title}
+                own={!!ev0.series && all.length > 1 && zoomMode(ev0.zoom) === 'one-off'} circle={circle} circleLink={circle ? zoom : ''}
+                missing={all.filter(e => e.sched_id && !/cancel/i.test(e.status || '') && (e.end_date || e.date) >= today && !zoomLinkOf(e)).length} />
               : zoom ? <>{circle ? 'Circle: ' : ''}<a href={zoom} target="_blank" rel="noopener">{zoom}</a></> : circle ? 'Circle live stream: the event isn’t made yet' : 'Zoom link not set yet'}</dd>
             {r.program && !teacherView && <><dt>Course host</dt><dd><CourseHost series={r.program} {...hostOf(all)} editable={editor} suggestions={hostNames} /></dd></>}
             <dt>Registration</dt><dd>{registration ? <a href={registration} target="_blank" rel="noopener">{registration}</a> : '—'}{!ev0.registration_url && registration && <span className="sub"> · the landing page’s checkout</span>}</dd>

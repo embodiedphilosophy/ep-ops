@@ -2,10 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Program page › Overview › Links: add or change the session's Zoom link right here (it saves to the session's
+// Program page › Links › Join: make the Zoom meeting ("Create Zoom link", app/api/ops/zoom), or add or change the session's Zoom link right here (it saves to the session's
 // "Zoom link" field, the same one as Sessions → Edit one session), then email it to that session's teachers.
 // id: the session (E###) the link goes on; link: the join link shown now; recipients: its Teacher/Host Emails.
-export default function ZoomLink({ id, link, recipients, series }) {
+// series: the program has several sessions; own: each session has its own meeting ("Zoom: its own meeting");
+// missing: coming sessions of an own-meeting series still without a link; circle: the session is taught in Circle now.
+export default function ZoomLink({ id, link, recipients, series, title = '', own = false, missing = 0, circle = false, circleLink = '' }) {
   const router = useRouter();
   const [editing, setEditing] = useState(!link);
   const [val, setVal] = useState(link || '');
@@ -31,6 +33,23 @@ export default function ZoomLink({ id, link, recipients, series }) {
       say(recipients.length ? 'Saved. Send it to the teachers when you’re ready.' : 'Saved.');
       router.refresh();
     } catch (err) { say(err.message || 'Could not save. Try again shortly.', true); }
+    setBusy('');
+  }
+
+  // "Create Zoom link": Ops makes the meeting in Zoom (one recurring meeting for a series) and saves its link here
+  async function create(mode) {
+    const ask = mode === 'each' ? 'Make its own Zoom meeting for each coming session (and for sessions added later), and save the links?'
+      : series ? 'Make one Zoom meeting for every coming session of this series, and save its link here?' : 'Make a Zoom meeting for this session, and save its link here?';
+    if (!confirm(circle ? `${ask} The sessions will then run on Zoom instead of a Circle live stream.` : ask)) return;
+    setBusy('create'); say('');
+    try {
+      const res = await fetch('/api/ops/zoom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, title, mode }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Couldn’t make the meeting.');
+      setVal(out.link); setEditing(false);
+      say(`${out.message}${recipients.length ? ' Send it to the teachers when you’re ready.' : ''}`);
+      router.refresh();
+    } catch (err) { say(err.message || 'Couldn’t make the meeting. Try again shortly.', true); }
     setBusy('');
   }
 
@@ -64,8 +83,24 @@ export default function ZoomLink({ id, link, recipients, series }) {
     setBusy('');
   }
 
+  const making = busy === 'create';
+  const makeButtons = (
+    <div className="pg-zoom-row">
+      {series ? <>
+        <button type="button" className="go" disabled={!!busy} onClick={() => create('each')}>{making ? 'Making it in Zoom…' : 'Create a Zoom link for each session'}</button>
+        <button type="button" disabled={!!busy} onClick={() => create('series')}>One Zoom link for all sessions</button>
+      </> : <button type="button" className="go" disabled={!!busy} onClick={() => create('series')}>{making ? 'Making it in Zoom…' : 'Create Zoom link'}</button>}
+    </div>);
+  if (circle && !val) return (
+    <div className="pg-zoom">
+      <span>{circleLink ? <>Circle: <a href={circleLink} target="_blank" rel="noopener">{circleLink}</a></> : 'Circle live stream: the event isn’t made yet'}</span>
+      <span className="pg-zoom-msg">Run it on Zoom instead:</span>
+      {makeButtons}
+      {msg.text && <span className={`pg-zoom-msg${msg.err ? ' err' : ''}`} role="status">{msg.text}</span>}
+    </div>);
   return (
     <div className="pg-zoom">
+      {editing && !val && makeButtons}
       {editing ? (
         <form className="pg-zoom-row" onSubmit={save}>
           <input type="text" inputMode="url" value={val} onChange={e => setVal(e.target.value)} placeholder="Paste the Zoom link" aria-label="Zoom link" autoFocus={!!link} />
@@ -93,7 +128,9 @@ export default function ZoomLink({ id, link, recipients, series }) {
             {msg.text && msg.err && <span className="pg-zoom-msg err" role="alert">{msg.text}</span>}
           </form>
         </div>)}
-      {series && editing && <span className="pg-zoom-msg">One link here is used for every session in this series.</span>}
+      {series && editing && !own && <span className="pg-zoom-msg">{val ? 'One link here is used for every session in this series.' : 'Or paste a link you made yourself: one link here is used for every session in this series.'}</span>}
+      {own && !editing && <span className="pg-zoom-msg">Each session has its own Zoom link (this is the next one). Every session’s link shows under Sessions.</span>}
+      {own && missing > 0 && <button type="button" disabled={!!busy} onClick={() => create('each')}>{making ? 'Making them in Zoom…' : `Make the ${missing} missing link${missing === 1 ? '' : 's'}`}</button>}
       {msg.text && <span className={`pg-zoom-msg${msg.err ? ' err' : ''}`} role="status">{msg.text}</span>}
     </div>);
 }

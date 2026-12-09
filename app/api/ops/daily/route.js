@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { loadTeam, loadTemplates } from '@/lib/calendar';
+import { loadTeam, loadTemplates, loadCalendar } from '@/lib/calendar';
 import { syncTasks, addDays, dedupe, needsOwner, ownersOf, NUDGE_DAYS, needsYouFor } from '@/lib/ops/tasks';
 import { syncPayables } from '@/lib/ops/payables';
 import { listTasks } from '@/lib/ops/taskstore';
@@ -15,6 +15,7 @@ import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
+import { fillOwnLinks, zoomTrouble } from '@/lib/ops/zoomlinks';
 import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
 
@@ -129,6 +130,16 @@ export async function GET(req) {
       if (c.done.length) refreshSite(); // the reminders below read the new links
       out.errors.push(...c.errors.map(e => 'Circle: ' + e));
     } catch (e) { out.errors.push('Circle: ' + e.message); }
+  }
+
+  // Sessions marked "Zoom: its own meeting" with no link yet (a new Saturday Open Session…) get their meeting, before reminders
+  if (!preview) {
+    try {
+      const z = await fillOwnLinks(await loadCalendar({ fresh: true }), { today: todayET() });
+      out.zoom = { made: z.made, failed: z.failed.map(f => `${f.id}: ${zoomTrouble(f.error)}`) };
+      if (z.made) refreshSite();
+      if (z.failed.length) out.errors.push(`Zoom: ${zoomTrouble(z.failed[0].error)}`);
+    } catch (e) { out.errors.push('Zoom: ' + e.message); }
   }
 
   const { cal, byEmail, seriesLinks } = await load();
