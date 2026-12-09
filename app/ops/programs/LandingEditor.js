@@ -41,7 +41,6 @@ const SYMPOSIUM = {
     hero: ['The top of the page', [['label', 'Small label (gold)'], ['title', 'Title'], ['subtitle', 'Subtitle'], ['lede', 'Opening paragraph', 4],
       ['facts', 'Facts in boxes (one per line)', 3, '', 'lines'], ['cta_label', 'Main button'], ['cta2_label', 'Second button'], ['cta2_href', 'Second button goes to', 0, '#days or a link'],
       ['image', 'Picture (link)', 0, '/mr27/… or https://…'], ['image_alt', 'Picture description']]],
-    times: ['Session times', [['meditation', 'Meditations start (every day)', 0, '9am ET'], ['lecture', 'Lectures start (unless a day says otherwise)', 0, '2pm ET']]],
     intro: ['Why this year (the orange panel)', [['heading', 'Heading'], ['body', 'Text (a blank line starts a new paragraph)', 8], ['image', 'Picture (link)'], ['image_alt', 'Picture description']]],
     days: ['The days', [['label', 'Small label'], ['heading', 'Heading']]],
     limbs: ['The idea (the paper panel)', [['heading', 'Heading'], ['body', 'Text', 8], ['image', 'Picture (link)'], ['image_alt', 'Picture description']]],
@@ -55,9 +54,9 @@ const SYMPOSIUM = {
     meta: ['Search and sharing', [['title', 'Page title (browser tab and Google)'], ['description', 'Description (Google and link previews)', 3], ['image', 'Picture for link previews (link)', 0, 'https://…']]],
   },
   lists: {
+    // Each day's meditation and lecture titles, descriptions, teachers and times come from the program's sessions (the list above)
     days: ['list', 'Days', [['n', 'Number'], ['date', 'Date', 0, 'Fri Jan 1'], ['limb', 'Theme (in italics)'],
-      ['med_title', 'Meditation: title'], ['sutra', 'Meditation: Sanskrit line'], ['ref', 'Meditation: reference'], ['med_text', 'Meditation: description', 4],
-      ['tradition', 'Lecture: tradition'], ['lecture_title', 'Lecture: title'], ['lecture_text', 'Lecture: description', 4], ['lecture_time', 'Lecture time, if not the usual', 0, 'e.g. 5pm ET'],
+      ['sutra', 'Meditation: Sanskrit line'], ['ref', 'Meditation: reference'], ['tradition', 'Lecture: tradition'],
       ['image', 'Picture (link)'], ['color', 'Panel colour', 0, '#E790BB'], ['text', 'Text colour', 0, '', 'select', [['dark', 'Dark text'], ['light', 'Light text']]]],
       { n: '', date: '', limb: '', med_title: '', sutra: '', ref: '', med_text: '', tradition: '', lecture_title: '', lecture_text: '', lecture_time: '', image: '', color: '', text: 'dark' }],
     limbs: ['captions', 'Words under the picture', [['term', 'Word'], ['meaning', 'Meaning']], { term: '', meaning: '' }],
@@ -67,9 +66,9 @@ const SYMPOSIUM = {
     next: ['list', 'Where to go next', [['title', 'Title'], ['text', 'Text', 2], ['href', 'Link', 0, '/meditation-pass']], { title: '', text: '', href: '' }],
     faq: ['items', 'Questions and answers', [['q', 'Question'], ['a', 'Answer', 3]], { q: '', a: '' }],
   },
-  order: ['hero', 'times', 'intro', 'days', 'limbs', 'teachers', 'source', 'quote', 'join', 'next', 'faq', 'closing', 'meta'],
+  order: ['hero', 'intro', 'days', 'limbs', 'teachers', 'source', 'quote', 'join', 'next', 'faq', 'closing', 'meta'],
   checkoutIn: 'join',
-  note: 'In any text, *words* are shown in italics and [words](link) becomes a link.',
+  note: 'Each meditation’s and lecture’s title, description, teacher and time come from the program’s sessions: edit them there. In any text here, *words* are shown in italics and [words](link) becomes a link.',
 };
 const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM };
 const asText = (v, kind) => kind === 'lines' ? (Array.isArray(v) ? v.join('\n') : String(v || '')) : String(v ?? '');

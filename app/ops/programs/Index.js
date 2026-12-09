@@ -109,7 +109,9 @@ export default async function ProgramsIndex({ searchParams }) {
       const coming = r.events.filter(e => e.sched_id && !/cancel/i.test(e.status || '') && (e.end_date || e.date) >= today), ev0 = coming[0] || r.events.find(e => e.sched_id);
       const link = ev0 ? (zoomLinkOf(ev0) || (ev0.series && seriesLinks[ev0.series]) || '') : '', circle = ev0 ? inCircle(ev0) : false;
       return {
-        key: r.key, title: r.title, label: r.label || '', date: r.date || '', when: dates(r), count: r.program ? r.allSessions : r.events.length, teachers: r.teachers || '',
+        key: r.key, title: r.title, label: r.label || '', date: r.date || '', when: dates(r), teachers: r.teachers || '',
+        // a multi-day row standing for the whole program (Meditation Resolution) isn't counted as one of its sessions
+        count: (r.program ? r.allSessions : r.events.length) - (r.events.length > 1 ? r.events.filter(e => e.end_date && e.end_date !== e.date).length : 0),
         ready: readyOf(r), href: programHref(r.key), program: r.program || '', sessionId: !r.program && ev0 ? ev0.sched_id : '',
         shown: Object.fromEntries(r.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])), landing: landingOf(r, ev0),
         zoom: ev0 ? { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: !!ev0.series && r.events.length > 1,

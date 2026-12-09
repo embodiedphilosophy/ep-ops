@@ -90,6 +90,10 @@ const schedule = [H,
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
   // "Create Zoom link" (app/api/ops/zoom): a Wisdom School pathway on Zoom with no link yet, three weekly sessions
   ...[2, 3, 4].map((w, k) => ev(sat(w, 4), 'WS', `Inner Pilgrimage ${k + 1}`, { ...T('Mary Reilly Nichols'), Time: '7pm ET', Series: 'ws-inner-pilgrimage', Website: 'TRUE' })),
+  // A program with a multi-day row standing for it (its website listing) and its own sessions, two on one day (Meditation Resolution's shape)
+  ev(soon(90), 'EVENT', 'Test Symposium  (Mar 01–Mar 02)', { Series: 'test-symposium', Website: 'TRUE', 'Public Title': 'Test Symposium' }),
+  ev(soon(90), 'EVENT', 'Test Symposium — lecture', { Series: 'test-symposium', Time: '2pm ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960968' }),
+  ev(soon(90), 'EVENT', 'Test Symposium — meditation', { Series: 'test-symposium', Time: '9am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960969' }),
   // A session today (New York), so Faculty can invite to it and Finance › To pay counts it as taught (faculty.cjs)
   ev(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), 'LRL', 'Living Room Lecture: Taught Today', { ...T('Abha Rajbhandari'), Time: '12am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960967' }),
   // A date the sheet holds as a bare day number (Google's serial, as the real sheet had on 9 Dec 2026): it must still show

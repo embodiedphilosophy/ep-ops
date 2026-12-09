@@ -1471,7 +1471,10 @@
 .ops-shell .ops-sheetchecks + .pg-chips { margin-top: 12px }
 .ops-shell .lp-f.lp-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink) }
 .ops-shell .lp-f select { padding: 8px 10px }
-/* Programs outline: the landing page fold inside a card */
-.ops-shell .ol-lp { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px }
-.ops-shell .ol-lp > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 4px 0 }
-.ops-shell .ol-lp[open] > summary { margin-bottom: 10px }
+/* Programs outline: the landing page row inside a card (label · link · button), lined up with the Join row */
+.ops-shell .ol-lp { padding-top: 12px }
+.ops-shell .ol-lp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.ops-shell .ol-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; word-break: break-all }
+.ops-shell .ol-link:hover { text-decoration-thickness: 2px }
+.ops-shell .ol-none { color: var(--ink-soft) }
+.ops-shell .ol-lp-body { margin-top: 12px; padding: 14px; border: 1px solid var(--line); background: var(--ground) }

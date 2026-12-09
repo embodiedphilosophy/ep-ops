@@ -1277,3 +1277,11 @@ pay-what-you-can tiers with the suggested one; where to go next; questions; the 
 A one-event program (Meditation Resolution is one row, E051) owns its page by its event ID, found through the website feed by
 its first day (`slug` hint / `claim`). Website: `app/lp/meditation-resolution/content.js` holds today's page; the page draws
 from it, with the Site Landing Pages row over it once saved.
+
+## A program with a row for the whole of it; the card's Landing page row (Jake, 9 Dec 2026)
+- Meditation Resolution keeps its multi-day row (E051: the website listing, the promos tagged [E051], its Circle event) and gains
+  its own sessions in the same series (`meditation-resolution-2027`): a meditation and a lecture each day. A multi-day row
+  ("(Jan 01–Jan 05)" in its Event name) beside other sessions of its series is that program's listing: the program API marks
+  it `umbrella` and the editor doesn't list it; By session leaves it out; it isn't counted. Same-day sessions sort by time.
+- The card's landing page is now a row under Join: LANDING PAGE · the address as a real link (↗) · Edit the page / Build a
+  landing page, the form opening under it.
