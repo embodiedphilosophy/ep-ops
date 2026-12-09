@@ -22,7 +22,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   ck('breadcrumb starts with Programs', (await p.locator('.ops-crumb').innerText()).startsWith('Programs'));
   ck('the name is the page title, in Cormorant', await p.locator('h1.ops-name').count() === 1 && /Cormorant/.test(await p.locator('h1.ops-name').evaluate(e => getComputedStyle(e).fontFamily)));
   ck('no tabs any more', await p.locator('nav[aria-label="Program tabs"]').count() === 0);
-  ck('the director gets jump links to every part', (await jumpOf(p)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Recordings|Library', await jumpOf(p));
+  ck('the director gets jump links to every part', (await jumpOf(p)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Landing page|Recordings|Library', await jumpOf(p));
   ck('Programs is the lit place in the sidebar', (await p.locator('.ops-nav a[aria-current=page]').innerText()).includes('Programs'));
   ck('four count cards', await p.locator('.ops-tile').count() === 4);
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
@@ -31,7 +31,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   ck('"Is it ready?" and Links sit beside the sessions', await p.locator('.pg-side section[aria-label="Is it ready?"]').count() === 1 && await p.locator('.pg-side section[aria-label="Links"]').count() === 1);
   ck('tasks and who teaches are on the page', await p.locator('section#tasks').count() === 1 && await p.locator('section[aria-label="Faculty"]').count() === 1);
   ck('"Move, cancel or change everything about one session" is there for editors', await p.getByText('Move, cancel or change everything about one session').count() === 1);
-  ck('Launch, Circle, Recordings and Library are folded and not loaded yet', await p.locator('details.pg-fold').count() === 4 && await p.locator('details.pg-fold[open]').count() === 0 && await p.locator('.pg-fold-body').count() === 0);
+  ck('Launch, Circle, Landing page, Recordings and Library are folded and not loaded yet', await p.locator('details.pg-fold').count() === 5 && await p.locator('details.pg-fold[open]').count() === 0 && await p.locator('.pg-fold-body').count() === 0);
 
   // Edit a session right here: a faculty chip added and saved
   const li2 = p.locator('.ops-modules li').nth(1);
@@ -76,7 +76,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
 
   // roles
   const fl = await open(as('floss@example.com')); await fl.goto(PG); await fl.waitForSelector('.ops-tiles');
-  ck('Floss (events staff) gets every part', (await jumpOf(fl)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Recordings|Library', await jumpOf(fl));
+  ck('Floss (events staff) gets every part', (await jumpOf(fl)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Landing page|Recordings|Library', await jumpOf(fl));
   const ic = await open(as('ichha@example.com')); await ic.goto(PG); await ic.waitForSelector('.ops-tiles');
   ck('Ichha (support): sessions to read, Launch and Recordings; no Circle push, no Library', (await jumpOf(ic)) === 'Sessions|Is it ready?|Tasks|Launch|Recordings', await jumpOf(ic));
   ck('Ichha has no editors', await ic.getByText('Move, cancel or change').count() === 0 && await ic.locator('.ops-program').count() === 0);

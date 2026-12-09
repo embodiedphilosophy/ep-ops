@@ -1446,3 +1446,21 @@
 .ops-shell .ask-t-form { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; min-width: 0 }
 .ops-shell .ask-t-form textarea { width: 100%; padding: 6px 8px }
 .ops-shell .pg-teach-one { margin-bottom: 18px }
+/* Programs › a program › Landing page (LandingEditor.js) */
+.ops-shell .lp-ed { display: flex; flex-direction: column; gap: 14px }
+.ops-shell .lp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.ops-shell .lp-sec { border: 1px solid var(--line); padding: 12px 14px 14px; margin: 0; min-width: 0 }
+.ops-shell .lp-sec legend { font-weight: 700; padding: 0 6px }
+.ops-shell .lp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.ops-shell .lp-f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft); min-width: 0 }
+.ops-shell .lp-f.wide { grid-column: 1 / -1 }
+.ops-shell .lp-f input, .ops-shell .lp-f textarea { width: 100%; padding: 8px 10px; font-size: 14px; color: var(--ink) }
+.ops-shell .lp-thumb { max-width: 120px; max-height: 90px; object-fit: cover; border: 1px solid var(--line); margin-top: 4px }
+.ops-shell .lp-list { margin-top: 12px; display: flex; flex-direction: column; gap: 10px }
+.ops-shell .lp-list h4 { margin: 0; font-size: 13px }
+.ops-shell .lp-item { border-left: 3px solid var(--sand); padding: 8px 0 8px 12px; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .lp-item-bar { display: flex; gap: 6px }
+.ops-shell .lp-start { display: flex; flex-direction: column; gap: 10px; align-items: flex-start }
+.ops-shell .lp-start .lp-f { flex-direction: row; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink) }
+.ops-shell .lp-start .lp-f input { width: auto; flex: 1 1 200px }
+@media (max-width: 760px) { .ops-shell .lp-grid { grid-template-columns: 1fr } }

@@ -9,15 +9,15 @@ const U = 'http://localhost:3100'; let bad = 0; const ck = (n, c) => { if (!c) {
     const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]);
     const p = await ctx.newPage(), errs = [], posts = []; p.on('pageerror', e => errs.push(e.message));
     await p.route('**/api/**', r => { if (r.request().method() === 'POST') { posts.push(r.request().url()); return r.abort(); } return r.continue(); });
-    await p.goto(U + '/ops/programs/2027-01-13-event'); await p.waitForSelector('[aria-label="Links"]');
+    await p.goto(U + `/ops/programs/${new Date(Date.now() + 37 * 864e5).toISOString().slice(0, 10)}-event`); await p.waitForSelector('[aria-label="Links"]');
     const links = await p.locator('[aria-label="Links"]').innerText(); if (process.env.DEBUG) console.log(links);
     ck(`${name}: Links names the landing page`, /Landing page\s*\S*\/lp\/meditation-resolution/.test(links));
     ck(`${name}: the program's own registration link wins over the landing page's checkout`, links.includes('enroll.embodiedphilosophy.com/resolution') && !links.includes('the landing page’s checkout'));
     ck(`${name}: no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
-    await p.goto(U + '/ops/programs/2027-01-13-event?tab=launch'); await p.getByRole('button', { name: 'New launch' }).click();
+    await p.goto(U + `/ops/programs/${new Date(Date.now() + 37 * 864e5).toISOString().slice(0, 10)}-event?tab=launch`); await p.getByRole('button', { name: 'New launch' }).click();
     await p.getByRole('button', { name: 'Next: key dates' }).click();
     ck(`${name}: a new launch starts with a landing page link (the program's own sign-up link wins over the /lp/ page)`, (await p.locator('.em-f:has(.cap:has-text("Landing page link")) input').inputValue()) === 'https://enroll.embodiedphilosophy.com/resolution');
-    await p.goto(U + '/ops/programs/2027-01-13-event'); await p.waitForSelector('[aria-label="Links"]');
+    await p.goto(U + `/ops/programs/${new Date(Date.now() + 37 * 864e5).toISOString().slice(0, 10)}-event`); await p.waitForSelector('[aria-label="Links"]');
     ck(`${name}: no page errors, nothing posted`, !errs.length && !posts.length); if (errs.length) console.log(errs);
     await ctx.close();
   }

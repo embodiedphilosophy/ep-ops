@@ -1225,3 +1225,19 @@ year ahead. Test: `scripts/ops-test/outline.cjs`.
   (`lib/lp/sessions.js` in ep-website, e.g. The Many Faces of Kālī) follow straight away through `refreshSite()`. Circle follows
   through `lib/ops/circlefollow.js` (moved out of the program route): series saves already did; single-session saves and moves
   now do too. Hand-written landing page copy (hero titles, the Meditation Resolution day list) is not read from the sheet.
+
+## Landing pages edited in Programs (Jake, 9 Dec 2026)
+Programs › a program › **Landing page** (`app/ops/programs/LandingEditor.js`, `lib/ops/landing.js`, `/api/ops/landing`) edits
+every word, picture, price and link of the program's season-style landing page, section by section in page order: the top
+(title, opening, when, buttons, checkout, picture), about the season (text, pictures), the sessions' heading, teachers
+(name, role, bio), what's included, ways to join (name, price, badge, features, button, link), questions, the end of the page,
+and search and sharing. The session list itself is the program's Sessions.
+- **Storage**: one row per page on the **Site Landing Pages** tab (slug, series, status, content as JSON, updated_at/by,
+  published_at), written through `store.js` with a conflict check on the content; `refreshSite()` after each save.
+- **Website** (ep-website): `app/lp/_kit/SeasonPage.js` is the Kālī layout; `lib/lp/content.js` reads the tab. A page with
+  a folder (`many-faces-of-kali`, listed in `lib/lp/editable.js`) shows its `content.js` until the row exists, then the row.
+  Any other slug is drawn from the row by `app/lp/[slug]/page.js`: drafts only with `?preview=` (HMAC of the slug with
+  REVALIDATE_SECRET), live for everyone, and in the feed and sitemap. `/api/landing-content` gives Ops what a folder page
+  shows now, so the form opens filled in.
+- **New pages**: "Start a landing page" fills in the program's name, dates and teachers (bios from the Teachers tab), saves
+  as a draft, then Publish. An address the website already uses is refused; an address can't change after the first save.

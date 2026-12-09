@@ -674,10 +674,30 @@ http.createServer(async (req, res) => {
         { slug: 'spanda-intensive', title: 'Spanda Intensive', teachers: [{ name: 'Tova Olsson' }, { name: 'Jacob Kyle' }], url: `${S}/lp/spanda-intensive`, checkout_url: `${S}/checkout/broken`, published_at: d(-5), starts_at: d(12), ends_at: d(14) },
         { slug: 'meditation-for-real-life', title: 'Meditation for Real Life', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-for-real-life`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-90) },
         { slug: 'navaratri-2025', title: 'Navarātri 2025: Song of the Goddess', teacher: 'Tova Olsson', url: `${S}/lp/navaratri-2025`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-400), startsAt: d(-370), endsAt: d(-361) },
-        // a page that names no series: found for the 13 Jan 2027 program (Meditation Resolution) by its first day
-        { slug: 'meditation-resolution', title: 'Meditation Resolution 2027', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-resolution`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-10), startsAt: '2027-01-13', endsAt: '2027-01-13' },
+        // a page that names no series: found for the Meditation Resolution program (37 days ahead) by its first day
+        { slug: 'meditation-resolution', title: 'Meditation Resolution 2027', teacher: 'Jacob Kyle', url: `${S}/lp/meditation-resolution`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-10), startsAt: d(37), endsAt: d(37) }, // the mock's Meditation Resolution is soon(37)
         { slug: 'old-retreat', title: 'Taos Summer Retreat', teacher: 'Jacob Kyle', url: `${S}/lp/old-retreat`, publishedAt: d(-200), startsAt: d(-120), endsAt: d(-115) },
+        // a season page whose words Ops edits (Programs → the program → Landing page; lib/ops/landing.js)
+        { slug: 'many-faces-of-kali', title: 'The Many Faces of Kālī: A Winter Sādhana', series: 'ss-winter-2027', teacher: 'Tova Olsson', url: `${S}/lp/many-faces-of-kali`, checkoutUrl: `${S}/checkout/ok`, publishedAt: d(-2), startsAt: d(50), endsAt: d(64), editable: true },
       ] });
+    }
+    // What an editable page shows now (ep-website /api/landing-content): the page's own words, for the Ops form to open with
+    if (p === '/site/api/landing-content') {
+      if (req.headers['x-revalidate-secret'] !== 'mock-secret') return send(res, 401, { error: 'unauthorized' });
+      const slug = url.searchParams.get('slug'); log('SITE LANDING-CONTENT GET', slug);
+      if (slug !== 'many-faces-of-kali') return send(res, 404, { error: 'no such page' });
+      return send(res, 200, { slug, folder: true, series: 'ss-winter-2027', status: 'live', saved: false, preview: 'x', content: {
+        meta: { title: 'The Many Faces of Kālī: A Winter Sādhana — Sādhana School — Embodied Philosophy', description: 'Eight live Wednesday sessions.', image: 'https://example.org/kali.jpg' },
+        checkout: { key: 'sadhanaWinter', url: 'https://ss.example.org/checkout/sadhana-school-winter' },
+        hero: { eyebrow: 'Sādhana School · Winter 2027', title: 'The Many Faces of Kālī', subtitle: 'An eight-week sādhana with the fierce Mother.', schedule: '8 live sessions · Wednesdays', note: 'Live on Zoom.', cta_label: 'Join the Winter sādhana — $497', cta2_label: 'See the eight sessions', cta2_href: '#sessions', image: 'https://example.org/kali.jpg', image_alt: 'Kālī' },
+        intro: { eyebrow: 'The season', heading: 'She is never only one thing', body: 'Kālī is the goddess most people think they already know.\n\nThis winter we spend eight weeks with each of these faces.', gallery: [{ src: 'https://example.org/a.jpg', alt: 'A' }, { src: 'https://example.org/b.jpg', alt: 'B' }] },
+        sessions: { eyebrow: 'The eight sessions', heading: 'Eight Wednesdays with the Mother', intro: 'Tova and Nataraj guide the season.' },
+        teachers: { eyebrow: 'Your teachers', heading: 'Scholars, practitioners and devotees', list: [{ name: 'Tova Olsson', role: 'Season guide', bio: 'A scholar of religion.' }, { name: 'Nataraj Chaitanya', role: 'Season guide', bio: 'Devotional heart.' }] },
+        included: { eyebrow: 'What’s included', heading: 'A season of study and practice', items: ['Eight live sessions', 'Recordings'], body: 'For practitioners drawn to Kālī.', image: '', image_alt: '' },
+        join: { eyebrow: 'Join', heading: 'Join for Winter, or for the rest of the year', plans: [{ name: 'Winter only', price: '$497', badge: '', cta_label: 'Join the Winter sādhana', cta_url: '', features: ['Eight live sessions', 'Recordings'] }, { name: 'The rest of the year', price: '$1,497', badge: 'Best value', cta_label: 'Join for the year', cta_url: 'https://ss.example.org/year', features: ['Winter', 'Spring'] }], note: 'Refunds within 30 days. [Read more](/sadhana-school).' },
+        faq: { heading: 'Questions', items: [{ q: 'What if I can’t make Wednesdays live?', a: 'Every session is recorded.' }] },
+        closing: { mantra: 'oṃ krīṃ kālikāyai namaḥ', heading: 'Eight weeks with the Mother.', text: 'Spend the darkest months with her.', cta_label: 'Join the Winter sādhana', credits: 'Paintings: Kalighat.' },
+      } });
     }
     if (p.startsWith('/site/lp/')) { const ok = !p.endsWith('/old-retreat'); return ok ? (res.writeHead(200, { 'Content-Type': 'text/html' }), res.end('<h1>ok</h1>')) : send(res, 404, {}); }
     if (p === '/site/checkout/ok') { if (req.method === 'HEAD') { res.writeHead(405); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('checkout'); }
