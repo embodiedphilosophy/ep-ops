@@ -59,6 +59,7 @@ export default function Live({ id, first }) {
       </ul>
 
       {v.real && <section className="ads-panel" aria-label={v.metric === 'cpl' ? 'Real leads' : 'Real sales'}><div className="ph"><h2>{v.metric === 'cpl' ? 'Real leads' : 'Real sales'}</h2><span className="sub">{v.metric === 'cpl' ? 'who actually finished the quiz from this campaign' : 'what Kit and Circle say actually sold'}</span></div>{v.real.map((t, i) => <p key={i} className="hint">{t}</p>)}</section>}
+      {v.visits && <section className="ads-panel" aria-label="From click to page"><div className="ph"><h2>From click to page</h2><span className="sub">who reached the page, and who clicked Enroll (never moves a budget)</span></div>{v.visits.map((t, i) => <p key={i} className="hint">{t}</p>)}</section>}
 
       <section className="ads-panel" aria-label="Results by ad set">
         <div className="ph"><h2>Results by ad set</h2><span className="sub">last 3 full days ({day(v.window.from)} to {day(v.window.to)}), the same numbers the rules judge on</span></div>

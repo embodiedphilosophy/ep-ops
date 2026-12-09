@@ -41,6 +41,7 @@ function Card({ r, canEdit, run, busy }) {
     <li className="ads-adopt-card" data-id={r.id} data-mode={r.mode}>
       <div className="ph"><b>{r.name}</b><span className={`ads-pill ${r.status === 'active' ? 'good' : 'calm'}`}>{r.status_word}</span></div>
       <p className="sub">{r.goal_word}. Last 7 days: {r.d7 ? money(r.d7.spend_cents) : '—'} spent, return as Meta counts it {metaRet(r)}.{r.adjusted ? ` ${r.adjusted.text}` : ''}</p>
+      {r.mode !== 'none' && r.visits && <p className="sub"><b>From click to page:</b> {r.visits.join(' ')}</p>}
       {r.mode !== 'none' && r.would && <p className="ads-adopt-would"><b>Today:</b> {r.would.text}.{r.mode === 'recommend' ? ' (Written down only: this campaign is in Recommend only.)' : ''}</p>}
       {r.adoptable ? (
         canEdit ? <div className="ads-seg" role="group" aria-label={`Mode of ${r.name}`}>{MODES.map(([m, l]) => <button key={m} type="button" aria-pressed={r.mode === m} disabled={busy} onClick={() => choose(m)}>{l}</button>)}</div>
