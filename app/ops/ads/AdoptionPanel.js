@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Autonomy › "Campaigns under Ops' rules": every campaign in the Meta account, whether Ops' rules look after it (Not adopted | Recommend only | On), what they would do today in words, and its campaign tag.
+// Ads › Autonomy › "Campaigns under Ops' rules": every campaign in the Meta account, whether Ops' rules look after it (Not adopted | Recommend only | On), what they would do today in words, and its campaign tag (sales and lead campaigns: real sales or real quiz leads are matched by it).
 // Directors change it; the Ads role sees it. lib/ops/adsadopt.js, lib/ops/adsadoptview.js, API /api/ops/ads-adoption.
 const API = '/api/ops/ads-adoption';
 const MODES = [['none', 'Not adopted'], ['recommend', 'Recommend only'], ['on', 'On']];
@@ -48,12 +48,12 @@ function Card({ r, canEdit, run, busy }) {
       ) : <p className="sub"><span className="ads-pill calm">Can’t be adopted</span> {r.why_not}</p>}
       {r.mode !== 'none' && <>
         <p className="sub">{r.mode_word}{r.by ? `, set by ${r.by}, ${at(r.at)}` : ''}.{r.sync ? (r.sync.ok ? ` Last read from Meta ${at(r.sync.at)} (${r.sync.sets} ad set${r.sync.sets === 1 ? '' : 's'}).` : ` Ops couldn’t read it from Meta at the last try: ${r.sync.error}`) : ' Not read from Meta yet: the hourly job reads it within the hour.'}</p>
-        {r.goal === 'Purchase' && (
+        {(r.goal === 'Purchase' || r.goal === 'Lead') && (
           <form className="ads-adopt-tag" onSubmit={e => { e.preventDefault(); if (canEdit) run(async () => { const j = await post({ action: 'saveTag', id: r.id, tag }); return j.changed ? (j.tag ? `Campaign tag saved.${j.shared ? ' Another campaign uses the same tag, so its sales can’t be told apart yet.' : ''}` : 'Campaign tag removed.') : 'Nothing was different.'; }); }}>
             <label><span>Campaign tag (the utm_campaign on its ad links; optional)</span>
               <input type="text" value={tag} disabled={!canEdit} maxLength={80} placeholder="for example cyber-week-2026" autoComplete="off" aria-label={`Campaign tag (${r.name})`} onChange={e => setTag(e.target.value)} /></label>
             {canEdit && <button className="soc-btn small" type="submit" disabled={busy}>Save tag</button>}
-            <small>{r.tag ? (r.tag_shared ? 'Another campaign uses this tag, so real sales can’t be matched to this one.' : 'Real sales with this tag adjust its return, as for campaigns built in Ops.') : 'With no tag the page says “Meta’s number only”: ad sets can still be turned off on Meta’s number, but budgets are never raised.'}</small>
+            <small>{r.tag ? (r.tag_shared ? `Another campaign uses this tag, so real ${r.goal === 'Lead' ? 'leads' : 'sales'} can’t be matched to this one.` : r.goal === 'Lead' ? 'Finished quizzes with this tag adjust its cost per lead, as for campaigns built in Ops.' : 'Real sales with this tag adjust its return, as for campaigns built in Ops.') : 'With no tag the page says “Meta’s number only”: ad sets can still be turned off on Meta’s number, but budgets are never raised.'}</small>
           </form>)}
         <Rule r={r} canEdit={canEdit} run={run} />
         {r.history.length > 0 && <details><summary>History</summary><ul className="ads-notes">{r.history.map((h, i) => <li key={i}>{at(h.at)}: {h.by} changed “{h.what}” from {h.from} to {h.to}.</li>)}</ul></details>}
