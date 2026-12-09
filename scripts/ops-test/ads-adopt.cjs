@@ -64,11 +64,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ck('it does not say which is right', !/\b(is right|is wrong|better than|worse than)\b/i.test(mk));
   await p.screenshot({ path: path.join(OUT, 'ads/adopt-1360.png'), fullPage: true });
 
-  console.log('-- Ads › Campaigns carries the chip');
-  const c1 = await as(DIRECTOR); await c1.goto(U + '/ops/ads?view=campaigns'); await c1.waitForSelector('.acct-table');
-  const chips = await c1.locator('a.acct-rules').allInnerTexts();
-  ck('every campaign made in Meta has its chip: Under Ops’ rules: On / Recommend only / Not adopted', chips.length === 8 && chips.filter(t => /: On$/.test(t)).length === 4 && chips.filter(t => /Recommend only$/.test(t)).length === 1 && chips.filter(t => /Not adopted$/.test(t)).length === 3, chips.join(' | '));
-  ck('the chip links to the section on the Autonomy page', (await c1.locator('a.acct-rules').first().getAttribute('href')) === '/ops/ads?view=autonomy#campaigns-under-ops');
+  // (Ads › Campaigns' Meta list and its "Under Ops' rules" chip were replaced by Ads › Live, Dec 2026)
 
   console.log('-- adopt all');
   const bulk = await as(DIRECTOR); await bulk.goto(U + '/ops/ads?view=autonomy'); await bulk.waitForSelector(`${SEC} li.ads-adopt-card`);
@@ -91,7 +87,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ck('tap targets are at least 44px (mode buttons, filters, tag box, Save)', small.length === 0, small.slice(0, 5).join(' | '));
   ck('a card’s three mode buttons are all on screen', await ph.evaluate(() => [...document.querySelectorAll('li[data-id="OC_SALES"] .ads-seg button')].every(e => e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth + 1)));
   await ph.screenshot({ path: path.join(OUT, 'ads/adopt-390.png'), fullPage: true });
-  ck('no page errors', [p, c1, bulk, rb, fl, ph].every(x => x.errs.length === 0), [p, c1, bulk, rb, fl, ph].map(x => x.errs.join()).join());
+  ck('no page errors', [p, bulk, rb, fl, ph].every(x => x.errs.length === 0), [p, bulk, rb, fl, ph].map(x => x.errs.join()).join());
   await b.close();
   console.log(bad ? `\n${bad} failed` : '\nall passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL (crash)', String(e).slice(0, 400)); process.exit(1); });

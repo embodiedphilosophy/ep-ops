@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useState } from 'react';
-import AccountView from './AccountView';
 import Relaunch from './Relaunch';
 
 export const usd = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -31,11 +30,10 @@ export default function Campaigns() {
   return (
     <div className="ads">
       <ModeNote d={d} />
-      <AccountView />
       <ul className="ads-kpis" aria-label="Campaigns at a glance">
         <li><span className="l">Running now</span><span className="v">{running.length}</span><span className="d">live in Meta</span></li>
         <li><span className="l">Drafts to review</span><span className="v">{drafts}</span><span className="d">built from launches</span></li>
-        <li><span className="l">Spent so far</span><span className="v">{spent ? usd(spent) : '—'}</span><span className="d">{spent ? 'across every campaign in Meta' : 'spend arrives once campaigns run'}</span></li>
+        <li><span className="l">Spent so far</span><span className="v">{spent ? usd(spent) : '—'}</span><span className="d">{spent ? 'across the campaigns built here' : 'spend arrives once campaigns run'}</span></li>
       </ul>
       <section className="ads-panel" aria-label="Campaigns">
         <div className="ph"><h2>Campaigns</h2>

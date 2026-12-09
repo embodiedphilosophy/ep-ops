@@ -9,7 +9,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
 const DIRECTOR = fs.readFileSync(path.join(OUT, 'cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
 const writes = async () => (await (await fetch(META + '/__log')).json()).requests.filter(r => r.write).length;
 const SECRETS = /mock-ads-token|mock-anthropic-key|\+?\d{3}[-. ]\d{3}[-. ]\d{4}/;
-const TABS = 'Overview,Campaigns,Next steps,What works,Settings';
+const TABS = 'Live,Built in Ops,Next steps,What works,Settings';
 
 (async () => {
   const b = await chromium.launch();

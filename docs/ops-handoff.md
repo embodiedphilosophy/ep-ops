@@ -1317,3 +1317,25 @@ slug `linked-<series>`; taking it off sets `unlinked` and clears the link (`conn
 `lib/ops/landing.js`, `/api/ops/landing` actions `connect` / `disconnect`). The website only shows `live` rows, so it ignores these.
 A program with a page made in Ops can't be connected, and a connected one can't be built over until its link is taken off.
 Test: `scripts/ops-test/lp-connect.cjs`.
+
+## Ads › Live (Dec 2026, branch `ads-live`): the first of five steps to a simpler Ads area
+Jake found the Ads area confusing (the audit and plan: the Claude Doc "Ops Ads: audit and a simpler setup"). The plan is three tabs, **Live, Build, Learn**, built in five
+pull requests: (A) Live, (B) one "who applies the morning rules" setting in place of Autonomy's locks, steps and adoption, (C) adding an ad set with a targeting group,
+(D) Build (new campaign, new ad), (E) Learn, moving Audience insights to Quiz and Customer value to Business, and retiring the old pages and their jobs. This is (A).
+- **Live is the first tab** (`app/ops/ads/LiveView.js`, `LiveBoard.js`, `lib/ops/adslive.js`, `/api/ops/ads-live`). It replaces **Overview** (deleted; `?view=overview` opens Live) and the
+  long "In your Meta account" list on Campaigns (`AccountView.js`, deleted). Campaigns is now labelled **Built in Ops** and shows only what was built here from launches.
+- **What it shows**: a "Needs you" strip (only the safety net's red and amber cards), how many campaigns and ad sets are running, the morning rules in one sentence and who applies
+  them (Make's mode), totals for the chosen stretch (today so far, last 3, 7 or 30 whole days), and each campaign opening to its ad sets: daily budget, spend, results, Meta's
+  return, and what the morning rules say about it (pause / raise to $X / keep / too early / at the ceiling, judged on the three whole days before today, with Make's lines:
+  1.2× and 1.5×, $40 before judging, $75 with no sale, 3 sales to raise, 20%, the $60 ceiling; leads on cost per lead $2.50 / $1.50). By default only campaigns running, being set up,
+  flagged, or that spent in the last 30 days; "Show paused and ended (this year)"; the search finds any campaign, old ones too. The revenue floor sits under it.
+- **Numbers never wait on Meta**: the hourly safety net's saved look (`ads_settings` key `meta_snapshot`) now also keeps every ad set's last 30 days (`adsetInsights`), and when
+  Meta is slow at a check the last good numbers are kept (marked stale, with when they were read). A page's own Refresh carries them over. No new table.
+- **Buttons on ad sets** (`actOnAdSet` in `lib/ops/adsmanual.js`): Pause, Resume, +20%, −20%, an exact daily budget. Same care as the campaign buttons: Meta is read again first, a
+  page that saw something else is refused, a campaign made in Ops is refused (its own page), raises stop at the $60 ceiling, lowering stops at $1. One row in `ads_actions` per
+  press (`after.level = 'adset'`), and Reverse puts exactly that ad set back (and refuses after a later change). Campaign-level Pause / Resume stay. Through the one write gate:
+  only recorded until `META_ADS_LIVE=live`.
+- **The tracking check**: when the pixel set in Ops (`META_PIXEL_ID`) has never fired (or is quiet) but Meta counted purchases or leads in the last two days, the safety net no longer
+  raises the urgent "spending blind" alert: tracking evidently works through the website's own pixel or dataset. The card says so and asks to check `META_PIXEL_ID`.
+- Tests: `scripts/ops-test/ads-board.mjs` and `ads-board.cjs` (run by `ads-account.sh`); the Meta mock answers account-wide ad set results. `ads-account.cjs` and `ads-manual.cjs`
+  (the removed list) are retired; the API tests for `/api/ops/ads-account` stay.
