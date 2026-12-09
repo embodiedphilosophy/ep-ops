@@ -15,7 +15,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   const open = async (c, vp = { width: 1360, height: 1000 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: c, url: U }]); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };
   const jumpOf = async p => (await p.locator('nav[aria-label="On this page"] a').allInnerTexts()).join('|');
   const p = await open(cookie);
-  await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-table');
+  await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
   const hrefOf = async name => (await p.locator('.pg-name', { hasText: name }).first().getAttribute('href'));
   PE = U + await hrefOf('Practicum: sitting'); EV = decodeURIComponent(PE.split('/').pop()); PT = U + await hrefOf('Wisdom School Monthly Lecture');
   await p.goto(PG); await p.waitForSelector('.ops-tiles');

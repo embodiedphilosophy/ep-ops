@@ -1248,3 +1248,10 @@ and search and sharing. The session list itself is the program's Sessions.
   and `modules` with `ids`): title, description, faculty, host, one-hour email, send to the teacher. Nothing program-wide.
 - ✉ on a faculty chip whose name has no email anywhere now opens the email box (answer `noEmail`), then adds them to the Team
   tab as a teacher and sends the onboarding email.
+
+## All, as an outline (Jake, 9 Dec 2026)
+Programs › All opens (for staff) as the outline too: **By program**, every program by the month it starts, soonest first, each
+unfolding into its editor (the whole program editor for a series, the session editor for a single event); **By session**
+(`?by=session`), every session by day, each unfolding on its own: a program's session through the program editor for just that
+session (`ids`), so its module title stays its own; a single event through the session editor. Campaigns and "Needs attention"
+stay in List (`?layout=list`), which keeps the table. Teachers keep their own table.

@@ -12,7 +12,7 @@ const shot = (page, n) => page.screenshot({ path: `${out}/circle-${n}.png` });
   let fails = 0;
   // the mock's dates move with today: find an upcoming Sādhana session and an upcoming standalone course on the index
   const f0 = await b.newContext(); await f0.addCookies([{ name: 'ep_ops', value: cookie.replace(/^ep_ops=/, ''), domain: 'localhost', path: '/' }]);
-  const fp = await f0.newPage(); await fp.goto('http://localhost:3100/ops/programs'); await fp.waitForSelector('.pg-table');
+  const fp = await f0.newPage(); await fp.goto('http://localhost:3100/ops/programs?layout=list'); await fp.waitForSelector('.pg-table');
   const keys = (await fp.locator('.pg-name').evaluateAll(a => a.map(x => decodeURIComponent(x.getAttribute('href').split('/').pop())))); await f0.close();
   const COURSES = keys.filter(k => /-event$/.test(k) && k >= '2026-12-03'), SS = COURSES[1];
   const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) fails++; };

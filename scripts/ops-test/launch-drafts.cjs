@@ -13,7 +13,7 @@ const W = 'section[aria-label="New launch"]:visible', S = 'section[aria-label="S
   for (const [label, vp] of [['desktop', { width: 1360, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', dl => dl.accept());
-    await p.goto(U + '/ops/programs'); await p.waitForSelector('.pg-table', { timeout: 90000 });
+    await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table', { timeout: 90000 });
     const href = await p.locator('.pg-name', { hasText: /^Sādhana School — / }).first().getAttribute('href');
     const tab = U + href.split('?')[0] + '?tab=launch';
     await p.goto(tab); await p.waitForSelector('section[aria-label="What a launch is"]:visible', { timeout: 60000 });
