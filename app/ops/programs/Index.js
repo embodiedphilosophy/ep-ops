@@ -25,7 +25,7 @@ import { landingRows, pageUrl } from '@/lib/ops/landing';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
-const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'special'];
+const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
 // campaigns beside the programs. It reads exactly what the old page read; a row opens the program. The older modes of that page
@@ -54,7 +54,7 @@ export default async function ProgramsIndex({ searchParams }) {
   let tasks = [], error = '';
   try { tasks = dedupe(await listTasks()); if (teacherView) tasks = visibleTo(user, tasks); } catch (e) { error = e.message; }
   const [, weeks0, rangeLabel0] = rangeOf(sp);
-  // Sādhana School, Wisdom School and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
+  // Sādhana School, Wisdom School, Meditation Pass, Living Room Lectures and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
   // All (Jake, 9 Dec 2026): every program by start date, or every session by day (?by=session), each unfolding to edit. Staff only;
   // a teacher keeps the table of their own sessions.
   // One switch above the list (Jake, 9 Dec 2026: two rows of view buttons were confusing): Programs (the outline), Sessions (every

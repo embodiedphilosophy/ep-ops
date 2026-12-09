@@ -100,6 +100,18 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/programs?program=special'); await p.waitForSelector('.ol-sec');
   const sp = await p.locator('.ol-title').allInnerTexts();
   ck('Special Events lists the special events, not the one-off Open Sessions', sp.some(t => /Meditation Resolution/.test(t)) && !sp.some(t => /Open Session|Practicum/.test(t)), sp.join(' | '));
+  // Living Room Lectures: a year at a time, each lecture named by its month, editable in place
+  await p.goto(U + '/ops/programs?program=lrl'); await p.waitForSelector('.ol-sec');
+  const lrlSecs = await p.locator('.ol-sec h2, .ol-sec h3').allInnerTexts();
+  ck('Living Room Lectures shows as an outline by year', lrlSecs.some(t => /Living Room Lectures 20\d\d/.test(t)) && await p.locator('.pg-table').count() === 0, lrlSecs.join(' | '));
+  const lrlLabels = await p.locator('.ol-label').allInnerTexts();
+  ck('…each lecture labelled by its month', lrlLabels.length > 0 && lrlLabels.every(t => /^(January|February|March|April|May|June|July|August|September|October|November|December)$/i.test(t.trim())), lrlLabels.join(' | '));
+  const lr = p.locator('.ol-item', { hasText: 'A Number for a Date' }).first();
+  await lr.locator('summary').click(); await lr.locator('.ol-session input').first().waitFor({ timeout: 15000 });
+  await lr.locator('.ol-session label', { hasText: 'Title' }).locator('input').fill('Numbers and Dates');
+  await lr.locator('.ol-session .bar .chip.primary').click();
+  await p.waitForFunction(() => /Saved|saved/.test([...document.querySelectorAll('.ol-session .bar .hint')].map(x => x.innerText).join(' ')), null, { timeout: 20000 });
+  ck('…and a lecture saves from right there', /WROTE .*Numbers and Dates/.test(fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf8')));
   // The table is still there
   await p.goto(U + '/ops/programs?program=wisdom&layout=list'); await p.waitForSelector('.pg-table');
   ck('List still shows the table', await p.locator('.ol').count() === 0 && await p.locator('.pg-table tbody tr').count() > 0);
@@ -109,7 +121,10 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await ic.locator('.ol-item summary').first().click();
   ck('Ichha sees the outline but no editors', await ic.locator('.ops-modules, .ol-session, .ol-zoom').count() === 0);
   // Phone
-  const ph = await open(cookie, { width: 390, height: 800 }); await ph.goto(U + '/ops/programs?program=wisdom'); await ph.waitForSelector('.ol-item');
+  const ph = await open(cookie, { width: 390, height: 800 });
+  await ph.goto(U + '/ops/programs?program=lrl'); await ph.waitForSelector('.ol-item'); await ph.locator('.ol-item summary').first().click(); await ph.waitForTimeout(2500);
+  ck('phone: Living Room Lectures, no sideways scroll', !(await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await ph.goto(U + '/ops/programs?program=wisdom'); await ph.waitForSelector('.ol-item');
   await ph.locator('.ol-item summary').first().click(); await ph.waitForTimeout(2500);
   ck('phone: no sideways scroll', !(await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   await ph.screenshot({ path: path.join(__dirname, 'out/outline-phone.png'), fullPage: true });
