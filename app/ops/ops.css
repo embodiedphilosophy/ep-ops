@@ -1385,3 +1385,4 @@
 .ops-shell .wk-list > li.changed .wk-day > input, .ops-shell .wk-list > li.changed .wk-day textarea, .ops-shell .wk-list > li.changed .fp { border-color: var(--soon); background: #FFFAF0 }
 @media (max-width: 960px) { .ops-shell .pg-main { grid-template-columns: 1fr } .ops-shell .pg-side { position: static } }
 @media (max-width: 640px) { .ops-shell .pg-who { grid-template-columns: 1fr } .ops-shell .pg-flat { padding: 12px } }
+.ops-shell .pg-zlink a { color: var(--ink); overflow-wrap: anywhere }

@@ -88,6 +88,8 @@ const schedule = [H,
   ev(soon(5), 'EVENT', 'Open Session 3 — Tasting the Real', { ...T('Floss Harry'), Time: '6pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/82345678901' }),
   ev(soon(6), 'EVENT', 'Practicum: sitting with doubt', { ...T('Floss Harry'), Time: '1pm ET', Website: 'TRUE' }),
   ev(soon(8), 'WSML', 'Wisdom School Monthly Lecture: Return', { ...T('Abha Rajbhandari'), Time: '7pm ET', Website: 'TRUE', 'Zoom Link': 'https://us02web.zoom.us/j/83456789012' }),
+  // "Create Zoom link" (app/api/ops/zoom): a Wisdom School pathway on Zoom with no link yet, three weekly sessions
+  ...[2, 3, 4].map((w, k) => ev(sat(w, 4), 'WS', `Inner Pilgrimage ${k + 1}`, { ...T('Mary Reilly Nichols'), Time: '7pm ET', Series: 'ws-inner-pilgrimage', Website: 'TRUE' })),
   // Sahṛdaya Upāya weekend workshops (Programs › Sahṛdaya Upāya outline): a Saturday Open Session and a Sunday Practicum series, three weekends
   ...[1, 5, 9].flatMap((w, k) => [
     ev(sat(w), 'SSWW', `Open Session ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'ss-open-sessions', Website: 'TRUE' }),
@@ -425,6 +427,7 @@ const grid = {};
 const cgrid = {};
 const colsOf = t => (cgrid[t] ??= Math.max(26, ...(tabs[t] || []).map(r => r.length)));
 const readLog = [];
+const zoomState = { scopes: true, meetings: [] };
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
 const gradientPng = (w = 1200, h = 800) => {
@@ -548,6 +551,32 @@ http.createServer(async (req, res) => {
     if (p === '/__why') { whyMode.mode = url.searchParams.get('mode') || 'good'; return send(res, 200, whyMode); }
     if (p === '/__anthropic-log') { const out = anthropicLog.slice(); if (url.searchParams.get('reset')) anthropicLog.length = 0; return send(res, 200, out); }
     if (p === '/__reads') { const out = { total: readLog.length, reads: readLog.slice() }; if (url.searchParams.get('reset')) readLog.length = 0; return send(res, 200, out); }
+    // Zoom (lib/zoom.js, ZOOM_API_BASE=$M/zoom, ZOOM_OAUTH_BASE=$M/zoomauth): sign-in, the host's meetings, create / read / update.
+    // POST /zoom/__scopes {ok:false} makes every call answer like a Zoom app missing its meeting scopes (code 4711).
+    if (p.startsWith('/zoomauth/')) return send(res, 200, { access_token: 'mock-zoom', expires_in: 3600 });
+    if (p.startsWith('/zoom/')) {
+      if (p === '/zoom/__scopes') { zoomState.scopes = (await body(req)).ok !== false; log('ZOOM SCOPES', zoomState.scopes); return send(res, 200, {}); }
+      if (!zoomState.scopes) return send(res, 400, { code: 4711, message: 'Invalid access token, does not contain scopes:[meeting:read:list_meetings, meeting:read:list_meetings:admin].' });
+      const occ = m => m.type === 8 ? (m.dates || []).map((d, i) => ({ occurrence_id: String(1000 + i), start_time: `${d}T15:00:00Z`, status: 'available' })) : undefined;
+      const view = m => ({ ...m, occurrences: occ(m) });
+      if (/^\/zoom\/users\/[^/]+\/meetings$/.test(p) && req.method === 'GET') return send(res, 200, { meetings: zoomState.meetings.map(view) });
+      if (/^\/zoom\/users\/[^/]+\/meetings$/.test(p) && req.method === 'POST') {
+        const b = await body(req), id = 90000000000 + zoomState.meetings.length + 1;
+        const start = b.start_time.slice(0, 10), end = b.recurrence?.end_date_time?.slice(0, 10);
+        const dates = []; if (b.type === 8) for (let d = start; d < end; d = new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10)) if (String(b.recurrence.weekly_days).split(',').includes(String(new Date(d + 'T12:00:00Z').getUTCDay() + 1))) dates.push(d);
+        const m = { id, ...b, dates, join_url: `https://us02web.zoom.us/j/${id}` }; zoomState.meetings.push(m);
+        log('ZOOM CREATE', id, b.topic, b.type, b.agenda?.split('\n').pop());
+        return send(res, 201, view(m));
+      }
+      const one = p.match(/^\/zoom\/meetings\/(\d+)$/);
+      if (one) {
+        const m = zoomState.meetings.find(x => String(x.id) === one[1]); if (!m) return send(res, 404, { code: 3001, message: 'Meeting does not exist' });
+        if (req.method === 'GET') return send(res, 200, view(m));
+        if (req.method === 'PATCH') { Object.assign(m, await body(req)); log('ZOOM UPDATE', m.id); return send(res, 204, {}); }
+        if (req.method === 'DELETE') { log('ZOOM DELETE OCCURRENCE', m.id); return send(res, 204, {}); }
+      }
+      return send(res, 404, {});
+    }
     // Calendly (read only): the one-to-one bookings and what each invitee wrote (lib/mentee/calendly.js, CALENDLY_API_BASE=$M/calendly)
     if (p.startsWith('/calendly/')) {
       const iso = h => new Date(Date.now() + h * 3600e3).toISOString();
