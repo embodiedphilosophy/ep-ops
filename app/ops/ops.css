@@ -1553,3 +1553,12 @@
 /* Ads › Live: a campaign's own daily budget buttons */
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
 .ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }
+.ops-shell .pg-held { margin: 0 0 16px }
+.ops-shell .pg-who { display: block; border: 0; padding: 0; margin: 14px 0; min-width: 0 }
+.ops-shell .pg-who legend { font-weight: 600; margin-bottom: 8px }
+.ops-shell .pg-who-opt { display: flex !important; width: auto; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px }
+.ops-shell .pg-who-opt.on { border-color: var(--accent) }
+.ops-shell .pg-who-opt .hint { display: block }
+.ops-shell .pg-sugg { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pine) }
+.ops-shell .pg-who-opt input { width: auto; flex: none; margin: 4px 0 0 }
+.ops-shell .pg-who-opt > span { flex: 1; text-align: left; display: block }

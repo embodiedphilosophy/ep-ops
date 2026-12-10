@@ -29,6 +29,7 @@ import { evId } from '@/lib/ops/emailkit';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
 import { statusFor, summarize, STATES } from '@/lib/ops/teacherstatus';
+import { pencilledRows, pencilledHref } from '@/lib/ops/pencilled';
 const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
@@ -90,6 +91,8 @@ export default async function ProgramsIndex({ searchParams }) {
   const [invites, profiles, signed] = staff ? await Promise.all([loadInvites().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : [[], [], new Set()];
   const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
     teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
+  // Programs held as Pencilled (waiting on one teacher's yes): not on the Master Schedule, so listed here
+  const held = staff ? (await pencilledRows().catch(() => [])).filter(r => r.status === 'pencilled') : [];
   const in6m = new Date(Date.parse(today + 'T12:00:00Z') + 183 * 864e5).toISOString().slice(0, 10);
   const teacherCounts = summarize(programs.filter(r => r.date <= in6m).map(r => r.teacher));
   const camps = staff ? campaignRows(launches, plan, programs, today) : [];
@@ -245,6 +248,14 @@ export default async function ProgramsIndex({ searchParams }) {
       {staff && Object.values(teacherCounts).some(Boolean) && (
         <p className="pg-teachers" aria-label="Teachers, next 6 months"><b>Teachers, next 6 months</b>
           {Object.entries(STATES).map(([k, st]) => <span key={k} className={`ops-status ${st.cls}`}>{st.label} {teacherCounts[k]}</span>)}</p>)}
+      {held.length > 0 && (
+        <section className="pg-held" aria-label="Pencilled programs">
+          <h2>Pencilled <span>{held.length}</span></h2>
+          <ul className="ops-hours-req">{held.map(h => (
+            <li key={h.id}><span><a className="pg-name" href={pencilledHref(h.id)}>{h.name}</a> <span className="sub">{day(h.start, true)} · {h.count} session{h.count === 1 ? '' : 's'} · held, nothing public yet</span></span>
+              <span><span className="ops-status none">Pencilled · waiting on the teacher’s yes</span> <a className="chip" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(`pencil:${h.id}`)}`}>Open invitation</a></span></li>))}
+          </ul>
+        </section>)}
       {show}
       <IdeasStrip ideas={ideas} user={user} />
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}

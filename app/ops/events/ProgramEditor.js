@@ -23,14 +23,24 @@ export function AddProgram({ tracks, past = [], initial = null }) {
   const [f, setF] = useState({ name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [mode0, setMode] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   if (!open) return <button className="chip primary" onClick={() => setOpen(true)}>Add a program</button>;
+  // Who's teaching? Courses, workshops and guest lectures wait on one teacher's yes; fixed formats are set up now and filled later
+  const suggested = ['EVENT', 'SSWW'].includes(String(f.track).toUpperCase()) ? 'invite' : 'later', mode = mode0 || suggested;
   const n = Math.max(0, Math.min(60, Number(f.count) || 0));
   const dates = f.start && n ? sessionDates(f.start, n, f.every) : [];
   const slug = seriesSlug(f.series || (f.name && f.start ? `${f.name}-${f.start.slice(0, 7)}` : ''));
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    const j = await post({ action: 'create', ...f, count: n, series: slug });
+    if (mode === 'hand' && !(f.teachers.trim() && f.emails.trim())) { setBusy(false); return setErr('Add the teacher’s name and email, so reminders and onboarding know who they are'); }
+    if (mode === 'invite') {
+      const j = await post({ action: 'pencil', name: f.name, parent: f.parent, track: f.track, start: f.start, count: n, every: f.every, time: f.time });
+      setBusy(false);
+      if (j.error) return setErr(j.error);
+      setOpen(false); router.push(`/ops/teachers?view=invitations&for=${encodeURIComponent('pencil:' + j.id)}`); router.refresh(); return;
+    }
+    const j = await post({ action: 'create', ...f, ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
     setBusy(false);
     if (j.error) return setErr(j.error);
     setOpen(false); router.push(`/ops/programs/${encodeURIComponent(j.key)}?tab=sessions`); router.refresh();
@@ -60,14 +70,23 @@ export function AddProgram({ tracks, past = [], initial = null }) {
         {dates.length > 0 && <span className="hint">{short(dates[0])} to {short(dates.at(-1))}{dates.length > 1 ? ` · ${dates.length} sessions` : ''}. You can add, move or cancel single sessions later.</span>}
       </div>
       <div className="row"><label htmlFor="pg-time">Time</label><input id="pg-time" value={f.time} onChange={set('time')} placeholder="e.g. 9am ET (blank: track default)" /></div>
-      <div className="row"><label htmlFor="pg-teachers">Teachers</label><input id="pg-teachers" value={f.teachers} onChange={set('teachers')} placeholder="Names, comma-separated (or leave for later)" /></div>
-      <div className="row"><label htmlFor="pg-emails">Reminder emails</label><input id="pg-emails" value={f.emails} onChange={set('emails')} placeholder="Only these addresses get session reminders" /></div>
+      <fieldset className="pg-who"><legend>Who’s teaching?</legend>
+        {[['invite', 'Not decided yet: invite someone first', 'For programs that depend on who teaches. The dates are held as Pencilled and nothing public is built. Their yes sets the program up.'],
+          ['hand', 'Already agreed, outside Ops', 'You’ve spoken already. Add them now; Ops treats them as invited and lists what onboarding, agreement or materials are still missing. Nothing is sent until someone presses send.'],
+          ['later', 'Set it up now, teachers later', 'For fixed formats. The sessions are made now and each one shows as “Needs a teacher”.']].map(([k, title, text]) => (
+          <label key={k} className={`check pg-who-opt${mode === k ? ' on' : ''}`}><input type="radio" name="pg-who" checked={mode === k} onChange={() => setMode(k)} />
+            <span><b>{title}</b>{k === suggested && <em className="pg-sugg"> suggested for this kind</em>}<span className="hint">{text}</span></span></label>))}
+      </fieldset>
+      {mode === 'hand' && <><div className="row"><label htmlFor="pg-teachers">Teachers</label><input id="pg-teachers" value={f.teachers} onChange={set('teachers')} placeholder="Names, comma-separated (or leave for later)" /></div>
+      <div className="row"><label htmlFor="pg-emails">Reminder emails</label><input id="pg-emails" value={f.emails} onChange={set('emails')} placeholder="Only these addresses get session reminders" /></div> </>}
+      {mode !== 'invite' && <>
       <div className="row"><label htmlFor="pg-host">Course host</label><input id="pg-host" value={f.course_host} onChange={set('course_host')} /></div>
       <div className="row"><label htmlFor="pg-web">Website</label><label className="check"><input id="pg-web" type="checkbox" checked={f.website} onChange={set('website')} /> Show on the website’s events list</label></div>
       <div className="row"><label htmlFor="pg-series">Series name</label><input id="pg-series" value={f.series} onChange={set('series')} placeholder={slug || 'made from the name and month'} />
         <span className="hint">Ties the sessions together (and to the program’s Circle space and course page). Usually leave it.</span></div>
+      </>}
       <div className="bar">
-        <button className="chip primary" disabled={busy || !n}>{busy ? 'Adding…' : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
+        <button className="chip primary" disabled={busy || !n}>{busy ? 'Saving…' : mode === 'invite' ? 'Pencil it in and write the invitation' : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
         <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>
         {err && <span className="hint">{err}</span>}
       </div>

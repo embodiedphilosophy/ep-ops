@@ -16,6 +16,8 @@ import { launchPrefill } from '@/lib/ops/launchprefill';
 import { SITE } from '@/lib/siteurl';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
 import Shell, { opsUser } from '../../Shell';
+import PencilledPage from '../PencilledPage';
+import { isPencilId } from '@/lib/ops/pencilled';
 import TaskList from '../../TaskList';
 import ZoomLink from '../ZoomLink';
 import { zoomMode } from '@/lib/zoomplan';
@@ -60,6 +62,7 @@ export default async function ProgramPage({ params, searchParams }) {
   const key = decodeURIComponent((await params).id), sp = (await searchParams) || {};
   const user = await opsUser();
   const teacherView = isTeacher(user), staff = isStaff(user), editor = canEditEvents(user);
+  if (isPencilId(key)) return staff ? PencilledPage({ id: key, user }) : redirect('/ops/programs'); // a program held as Pencilled (staff only)
   let tasks = [];
   try { tasks = dedupe(await listTasks()); if (teacherView) tasks = visibleTo(user, tasks); } catch { /* the task lists say so when empty */ }
   const find = rows => rows.find(r => r.key === key) || rows.find(r => r.events.some(e => e.sched_id === key || e.id === key));
