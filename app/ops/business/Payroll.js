@@ -1,13 +1,17 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import GustoPush from './GustoPush';
 
 // Payroll: the month's lines by kind, each editable (hours, rate, amount, what, note; remove / bring back), lines added
 // by hand, people & their usual rates, then Finalize → Send to the payroll admin. Amount = hours × rate unless an
 // amount is typed (then it's fixed; clearing it goes back to hours × rate).
 const API = '/api/ops/payroll';
+// A person's usual way of being paid; a line can also be marked Already paid (paid by hand before the month closes)
 const VIA = [['gusto', 'Gusto (automatic)'], ['manual', 'Pay manually']];
-const viaLabel = v => VIA.find(x => x[0] === v)?.[1] || 'Not set';
+const LINE_VIA = [...VIA, ['paid', 'Already paid']];
+const viaLabel = (v, on) => v === 'paid' ? `Already paid${on ? ` on ${day(on).replace(/^\w+ /, '')}` : ''}` : VIA.find(x => x[0] === v)?.[1] || 'Not set';
 const KINDS = [['faculty', 'Faculty: sessions and modules'], ['salary', 'Salaried staff'], ['hourly', 'Hourly staff'], ['other', 'Other']];
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const nyMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7);
 const shift = (m, n) => { const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const label = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -66,6 +70,7 @@ export default function Payroll({ initialMonth }) {
         <div className="pr-sum pr-via">
           <div><span className="cap">To pay manually</span><b>{usd(d.byPay?.manual)}</b></div>
           <div><span className="cap">Paid automatically through Gusto</span><b>{usd(d.byPay?.gusto)}</b></div>
+          {d.byPay?.paid > 0 && <div className="paid"><span className="cap">Already paid</span><b>{usd(d.byPay.paid)}</b></div>}
           {d.byPay?.unset > 0 && <div className="warn"><span className="cap">Pay method not set</span><b>{usd(d.byPay.unset)}</b></div>}
         </div>
         {d.missing > 0 && !locked && <p className="hint">{d.missing} line{d.missing === 1 ? '' : 's'} still need{d.missing === 1 ? 's' : ''} hours and a rate (or an amount) before the month can be finalized.</p>}
@@ -77,6 +82,7 @@ export default function Payroll({ initialMonth }) {
           {status !== 'open' && <button className="chip" disabled={!!busy} onClick={() => act('reopen', 'Reopen this month to make changes? You’ll need to finalize it again.')}>Reopen</button>}
           <span className="sub">{d.settings?.admin_email ? <>Goes to <b>{d.settings.admin_name || d.settings.admin_email}</b> ({d.settings.admin_email}): a total per person with names and emails, every line, and a spreadsheet file.</> : <>No payroll admin yet. {d.director ? 'Add one under Settings below.' : 'Ask Jacob to add one.'}</>}</span>
         </section>
+        <GustoPush month={month} locked={locked} director={d.director} total={d.total} />
         <People people={d.people || []} month={month} reload={load} setErr={setErr} />
         {d.director && d.access && <Settings d={d} reload={load} setErr={setErr} setMsg={setMsg} />}
       </>}
@@ -107,9 +113,9 @@ function Section({ kind, title, lines, month, locked, reload, setErr }) {
 }
 
 function Line({ l, kind, month, locked, reload, setErr }) {
-  const from = { what: l.what || '', hours: l.hours || '', rate: l.rate || '', amount: l.fixed === 'yes' ? (l.amount || '') : '', note: l.note || '', name: l.name || '', email: l.email || '', pay_via: l.pay_via || '' };
+  const from = { what: l.what || '', hours: l.hours || '', rate: l.rate || '', amount: l.fixed === 'yes' ? (l.amount || '') : '', note: l.note || '', name: l.name || '', email: l.email || '', pay_via: l.pay_via || '', paid_on: l.paid_on || '' };
   const [f, setF] = useState(from); const [busy, setBusy] = useState(false); const [open, setOpen] = useState(false);
-  useEffect(() => setF(from), [l.key, l.what, l.hours, l.rate, l.amount, l.fixed, l.note, l.name, l.email, l.pay_via]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setF(from), [l.key, l.what, l.hours, l.rate, l.amount, l.fixed, l.note, l.name, l.email, l.pay_via, l.paid_on]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = Object.keys(from).some(k => String(f[k]) !== String(from[k]));
   const n = v => { const x = Number(String(v).replace(/[^0-9.]/g, '')); return String(v).trim() === '' || !Number.isFinite(x) ? null : x; };
   const preview = n(f.amount) ?? (n(f.hours) != null && n(f.rate) != null ? Math.round(n(f.hours) * n(f.rate) * 100) / 100 : null);
@@ -123,7 +129,7 @@ function Line({ l, kind, month, locked, reload, setErr }) {
     <div className={`pr-row${removed ? ' removed' : ''}${preview == null && !removed ? ' missing' : ''}`} role="row">
       <span className="pr-what">
         {kind === 'faculty' ? <><span className="mono">{day(l.date)}</span> {l.what}</> : <><Who name={l.name} email={l.email} /> <span className="sub">{l.email}</span><br />{l.what}</>}
-        {!removed && <span className={`pr-via-tag ${l.pay_via || 'unset'}`}>{viaLabel(l.pay_via)}</span>}
+        {!removed && <span className={`pr-via-tag ${l.pay_via || 'unset'}`}>{viaLabel(l.pay_via, l.paid_on)}</span>}
         {l.note && <span className="sub pr-note">{l.note}</span>}
         {l.unsaved && <span className="sub pr-note">Worked out, not saved yet</span>}
         {!locked && !removed && <button className="pr-link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Edit details'}</button>}
@@ -132,7 +138,8 @@ function Line({ l, kind, month, locked, reload, setErr }) {
           <label><span className="cap">Name</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
           <label><span className="cap">Email</span><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
           <label><span className="cap">Note (goes to the payroll admin)</span><input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></label>
-          <label><span className="cap">Paid</span><select value={f.pay_via} onChange={e => setF({ ...f, pay_via: e.target.value })}><option value="">Not set</option>{VIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <label><span className="cap">Paid</span><select value={f.pay_via} onChange={e => setF({ ...f, pay_via: e.target.value, paid_on: e.target.value === 'paid' ? (f.paid_on || today()) : '' })}><option value="">Not set</option>{LINE_VIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          {f.pay_via === 'paid' && <label><span className="cap">Paid on</span><input type="date" value={f.paid_on} onChange={e => setF({ ...f, paid_on: e.target.value })} /></label>}
         </span>}
       </span>
       <input aria-label={`Hours for ${l.what}`} inputMode="decimal" value={f.hours} disabled={locked || removed} onChange={e => setF({ ...f, hours: e.target.value })} />
@@ -142,6 +149,7 @@ function Line({ l, kind, month, locked, reload, setErr }) {
         <b className="mono">{removed ? '' : usd(preview)}</b>
         {!locked && dirty && <button className="chip primary" disabled={busy} onClick={() => save()}>{busy ? '…' : 'Save'}</button>}
         {!locked && dirty && <button className="chip" onClick={() => setF(from)}>Undo</button>}
+        {!locked && !dirty && !removed && l.pay_via !== 'paid' && <button className="chip" disabled={busy} title="Paid by hand before the month closed: it stays in the month’s accounting but won’t be paid again" onClick={() => save({ pay_via: 'paid', paid_on: today() })}>Mark already paid</button>}
         {!locked && !dirty && (removed ? <button className="chip" disabled={busy} onClick={() => save({ removed: false })}>Bring back</button> : <button className="chip" disabled={busy} onClick={() => save({ removed: true })}>Remove</button>)}
       </span>
     </div>
@@ -149,7 +157,7 @@ function Line({ l, kind, month, locked, reload, setErr }) {
 }
 
 function AddLine({ month, reload, setErr }) {
-  const empty = { kind: 'other', name: '', email: '', what: '', date: '', hours: '', rate: '', amount: '', note: '', pay_via: 'manual' };
+  const empty = { kind: 'other', name: '', email: '', what: '', date: '', hours: '', rate: '', amount: '', note: '', pay_via: 'manual', paid_on: '' };
   const [f, setF] = useState(empty); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
@@ -167,7 +175,8 @@ function AddLine({ month, reload, setErr }) {
       <label><span className="cap">Hours</span><input inputMode="decimal" value={f.hours} onChange={e => setF({ ...f, hours: e.target.value })} /></label>
       <label><span className="cap">Rate $/h</span><input inputMode="decimal" value={f.rate} onChange={e => setF({ ...f, rate: e.target.value })} /></label>
       <label><span className="cap">Or an amount $</span><input inputMode="decimal" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
-      <label><span className="cap">Paid</span><select value={f.pay_via} onChange={e => setF({ ...f, pay_via: e.target.value })}>{VIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <label><span className="cap">Paid</span><select value={f.pay_via} onChange={e => setF({ ...f, pay_via: e.target.value, paid_on: e.target.value === 'paid' ? (f.paid_on || today()) : '' })}>{LINE_VIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      {f.pay_via === 'paid' && <label><span className="cap">Paid on</span><input type="date" value={f.paid_on} onChange={e => setF({ ...f, paid_on: e.target.value })} /></label>}
       <label className="wide"><span className="cap">Note</span><input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></label>
       <span className="pr-acts"><button className="chip primary" disabled={busy}>{busy ? 'Adding…' : 'Add'}</button><button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button></span>
     </form>

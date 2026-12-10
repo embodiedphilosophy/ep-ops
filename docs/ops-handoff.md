@@ -1408,3 +1408,34 @@ the Revenue & Metrics sheet, which needs the dashboard's Google account as an **
 - **The monthly close must stop importing the Relay CSV for months the feed covers** (or skip rows whose reference starts `plaid:`),
   or expenses count twice.
 Test: `scripts/ops-test/bank-feed.cjs`.
+
+## Payroll: Already paid, and Push to Gusto (Dec 10 2026, branch `payroll-already-paid`)
+
+- **Already paid.** A line's "Paid" can now be **Already paid** (with a "Paid on" date, today in London by default), for
+  someone paid by hand before the month closes (e.g. Stephanie's $1,000, paid in Gusto on Dec 10). The line stays in
+  the month's total and accounting, but not in "To pay manually"; Payroll shows an **Already paid** total; the email
+  and CSV to the payroll admin mark it "Already paid on <date>: don't pay again". "Mark already paid" sits on each line.
+  It is per line only: a person's usual way of being paid (People & usual rates) is still Gusto (automatic) or Pay
+  manually (`PERSON_VIA`). New column `paid_on` on the Payroll tab (added on first save).
+- **Push to Gusto** (`lib/ops/gusto.js`, `lib/ops/gustomath.js`, `app/api/ops/gusto/*`, `app/ops/business/GustoPush.js`;
+  directors and the Payroll role; connect / disconnect directors only). Jake chose Gusto's own API over a Claude-made
+  draft. **Gusto's API has no contractor-payment drafts: creating a payment group IS the payment.** So it is two steps:
+  1. **Push to Gusto** (finalized months only): the month's *Pay manually* lines, one payment per person, each matched
+     to their Gusto contractor (a remembered pick on the dashboard-owned **Gusto Matches** tab, else the same email,
+     else the same full name ignoring accents and hyphens, if exactly one active contractor has it; anything else is
+     picked by hand). Gusto checks it (`contractor_payment_groups/preview`): totals, debit date, blockers. Nothing is paid.
+     Fixed-wage contractors get the amount as `wage`; hourly ones can't take a wage, so they get the hours at Gusto's rate
+     plus a `bonus` making up Ops' amount (never more). Gusto-automatic lines (Gusto payroll) and Already paid lines are never sent.
+  2. **Pay $X in Gusto**: creates the payment group, only with `GUSTO_PAYMENTS=live`, only from a check made in the last
+     hour whose people and amounts still match, and with the total confirmed. The creation token makes a double press
+     one payment. A payment Gusto hasn't funded can be cancelled from Ops. Without `GUSTO_PAYMENTS=live` the page shows
+     the checked list and says to pay it in Gusto.
+- **Setting it up (Jake):** register an app at dev.gusto.com (Gusto must approve it for production), redirect URL
+  `https://ops.embodiedphilosophy.com/api/ops/gusto/callback`, scopes for contractors (read) and payrolls (read, run).
+  Vercel env: `GUSTO_CLIENT_ID`, `GUSTO_CLIENT_SECRET` (optional `GUSTO_ENV=demo` for Gusto's demo). Then Payroll ›
+  Gusto › **Connect Gusto** as an admin of Embodied Philosophy LLC. `GUSTO_PAYMENTS=live` only once Jake says so.
+  Tokens are kept in Neon (`ops_gusto`), encrypted with a key derived from `OPS_SECRET`; access tokens last 2 h and
+  each refresh replaces the one-use refresh token. Nothing logs tokens or bank details.
+- **Tests:** `MOCK_GUSTO_LIVE=1 bash scripts/ops-test/run.sh` then `bash scripts/ops-test/gusto.sh` (arithmetic in node,
+  then Already paid, connect with the state check, matching, preview pays nothing, pay exactly what was checked, no
+  second payment, cancel, token refresh, roles) against the mock Gusto in `mock.mjs` (`/gusto/*`, synthetic people).
