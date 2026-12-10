@@ -471,3 +471,47 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-livepage .new-row:has(select) { display: grid; gap: 6px; width: 100% }
 .ops-shell .ads-livepage .new-row select { width: 100%; min-width: 0 }
 .ops-shell .ads-livepage .live-new { min-width: 0; max-width: 100%; box-sizing: border-box }
+/* Ads › Build (Build.js): the three ways in, and the New campaign / New ad forms (they share NewAdSet's .live-new look) */
+.ops-shell .ads-build .build-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 4px 0 12px }
+.ops-shell .ads-build .build-door { text-align: left; display: grid; gap: 4px; padding: 14px 16px; min-height: 44px; border: 1px solid var(--line-in); border-radius: 12px; background: var(--panel, #fff); cursor: pointer; font: inherit; color: inherit }
+.ops-shell .ads-build .build-door b { font-size: 15px }
+.ops-shell .ads-build .build-door span { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .ads-build .build-door.on, .ops-shell .ads-build .build-door:hover { border-color: var(--pine); box-shadow: inset 0 0 0 1px var(--pine) }
+.ops-shell .ads-build .build-door:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px }
+.ops-shell .ads-build .live-new { margin: 10px 0 14px; padding: 16px; border: 1px solid var(--line-in); border-radius: 12px; background: var(--panel, #fff); display: grid; gap: 14px; min-width: 0; max-width: 100%; box-sizing: border-box }
+.ops-shell .ads-build .live-new h3 { margin: 0; font-size: 17px }
+.ops-shell .ads-build .live-new fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0 }
+.ops-shell .ads-build .live-new legend { font-weight: 600; margin-bottom: 6px; padding: 0 }
+.ops-shell .ads-build .new-pick { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border-top: 1px solid var(--line-in) }
+.ops-shell .ads-build .new-pick li { border-bottom: 1px solid var(--line-in) }
+.ops-shell .ads-build .new-pick label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; min-height: 44px; box-sizing: border-box; cursor: pointer }
+.ops-shell .ads-build .new-pick input { margin-top: 3px; flex: none }
+.ops-shell .ads-build .new-pick .d { display: block }
+.ops-shell .ads-build .new-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 }
+.ops-shell .ads-build .new-chips button { border: 0; cursor: pointer; min-height: 32px }
+.ops-shell .ads-build .new-countries, .ops-shell .ads-build .new-ages { display: flex; flex-wrap: wrap; gap: 6px 16px }
+.ops-shell .ads-build .new-countries label, .ops-shell .ads-build .new-start { display: inline-flex; gap: 6px; align-items: center; min-height: 44px }
+.ops-shell .ads-build .new-ages label, .ops-shell .ads-build .new-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 44px }
+.ops-shell .ads-build .new-ages input { width: 70px; min-height: 44px; box-sizing: border-box }
+.ops-shell .ads-build .new-row input, .ops-shell .ads-build .new-row select, .ops-shell .ads-build .new-row textarea { min-height: 44px; box-sizing: border-box; max-width: 100%; font: inherit }
+.ops-shell .ads-build .new-row:has(select) { display: grid; gap: 6px; width: 100% }
+.ops-shell .ads-build .new-row select { width: 100%; min-width: 0 }
+.ops-shell .ads-build .new-row input[type=text]:not([inputmode]) { width: min(420px, 100%) }
+.ops-shell .ads-build .new-row input[inputmode] { width: 90px }
+.ops-shell .ads-build .new-row.wide { display: grid; gap: 6px; width: 100% }
+.ops-shell .ads-build .new-row.wide input, .ops-shell .ads-build .new-row.wide textarea { width: 100% }
+.ops-shell .ads-build .new-row .count { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; justify-self: end }
+.ops-shell .ads-build .new-row .count.over { color: var(--rust, #9a3b1b); font-weight: 600 }
+.ops-shell .ads-build .new-acts { display: flex; gap: 10px; flex-wrap: wrap }
+.ops-shell .ads-build .ads-seg button { min-height: 44px }
+.ops-shell .ads-build .build-pick { display: grid; gap: 4px; margin: 0 0 6px }
+.ops-shell .ads-build .build-lib { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 320px; overflow: auto }
+.ops-shell .ads-build .build-lib button { padding: 0; border: 2px solid transparent; border-radius: 8px; background: var(--line-in); width: 100%; aspect-ratio: 1; overflow: hidden; cursor: pointer }
+.ops-shell .ads-build .build-lib button[aria-pressed=true] { border-color: var(--pine) }
+.ops-shell .ads-build .build-lib img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .ads-build .build-crops { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end }
+.ops-shell .ads-build .build-crops figure { margin: 0; display: grid; gap: 4px; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .ads-build .build-crops .crop { height: 120px; border-radius: 6px; overflow: hidden; background: var(--line-in) }
+.ops-shell .ads-build .build-crops .crop img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .ads-build .crop.r916 { aspect-ratio: 9 / 16 } .ops-shell .ads-build .crop.r45 { aspect-ratio: 4 / 5 } .ops-shell .ads-build .crop.r11 { aspect-ratio: 1 } .ops-shell .ads-build .crop.r1911 { aspect-ratio: 1.91 }
+@media (max-width: 560px) { .ops-shell .ads-build .build-crops .crop { height: 90px } }

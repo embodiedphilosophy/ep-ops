@@ -21,7 +21,7 @@ const meta = async (q = '') => (await fetch(`${META}/__log${q}`)).json();
   await p.goto(U + '/ops/ads'); await ready(p);
   ck('Ads opens on Live', /Live/.test(await p.locator('[aria-current="page"]').first().innerText().catch(() => '')) || (await p.locator('section[aria-label="Running now"]').count()) === 1);
   const tabs = await p.locator('nav').allInnerTexts();
-  ck('the tabs are Live, Built in Ops, Next steps, What works, Settings (no Overview)', tabs.some(t => /Live/.test(t) && /Built in Ops/.test(t)) && !tabs.some(t => /\bOverview\b/.test(t) && /Built in Ops/.test(t)));
+  ck('the tabs are Live, Build, Next steps, What works, Settings (no Overview)', tabs.some(t => /Live/.test(t) && /Build/.test(t)) && !tabs.some(t => /\bOverview\b/.test(t) && /Built in Ops/.test(t)));
   const p2 = await as(DIRECTOR); await p2.goto(U + '/ops/ads?view=overview'); await ready(p2);
   ck('the old Overview address opens Live', (await p2.locator('section[aria-label="Running now"]').count()) === 1);
 

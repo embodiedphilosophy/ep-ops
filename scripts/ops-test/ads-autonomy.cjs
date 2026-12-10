@@ -19,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('-- the page (director, 1360px)');
   await p.goto(U + '/ops/ads?view=autonomy&fresh=1'); await p.waitForSelector('[aria-label="The three locks"]'); await p.waitForSelector(`section[aria-label="${PAUSE}"]`);
   const tabs = await p.locator('nav[aria-label="ads views"] a').allInnerTexts();
-  ck('the Ads place has five tabs and Settings › Detailed controls is current', tabs.join() === 'Live,Built in Ops,Next steps,What works,Settings' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Settings' && (await p.locator('.ads-subnav a[aria-current=page] b').innerText()) === 'Detailed controls', tabs.join());
+  ck('the Ads place has five tabs and Settings › Detailed controls is current', tabs.join() === 'Live,Build,Next steps,What works,Settings' && (await p.locator('nav[aria-label="ads views"] a[aria-current=page]').innerText()) === 'Settings' && (await p.locator('.ads-subnav a[aria-current=page] b').innerText()) === 'Detailed controls', tabs.join());
   ck('opening the page posts nothing', p.posts.length === 0);
   ck('three lamps, each open or closed with what it means', (await p.locator('.ads-lamp').count()) === 3 && /Back-office jobs \(OPS_LIVE\): open/.test(await main(p)) && /Meta safety switch \(META_ADS_LIVE\): open/.test(await main(p)) && /Make’s Ad Agent mode: open/.test(await main(p)) && /Make’s Ad Agent is OFF/.test(await main(p)));
   ck('“All three open” is said', /All three open/.test(await main(p)));
