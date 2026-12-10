@@ -86,7 +86,28 @@ const LRL = {
   order: ['hero', 'upcoming', 'past', 'meta'],
   note: 'This is the one page for every Living Room Lecture. Each lecture on it (title, date, teacher, description, replay) is that lecture’s own: edit it in its card. Saving here changes the page on its next visit.',
 };
-const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM, lrl: LRL };
+// The Wisdom School page (ep-website app/wisdom-school): one page for the school's lectures and workshops. Only its own words are
+// here; the sessions, annual themes, pathways, faculty and plan cards come from their own tabs, and prices stay live.
+const SCHOOL = {
+  sections: {
+    hero: ['The top of the page', [['eyebrow', 'Small line above the title'], ['title', 'Title'], ['lede', 'Opening sentence', 3], ['cta_label', 'Main button'], ['cta2_label', 'Second button (to the Meditation Pass)']]],
+    rhythm: ['The live rhythm', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text', 2],
+      ['mm_title', 'Meditations: name'], ['mm_cadence', 'Meditations: how often'], ['mm_empty', 'Meditations: when none are posted'], ['mm_cta', 'Meditations: link'],
+      ['lecture_title', 'Lectures: name'], ['lecture_cadence', 'Lectures: how often'], ['lecture_empty', 'Lectures: when none are posted'],
+      ['workshop_title', 'Workshops: name'], ['workshop_cadence', 'Workshops: how often'], ['workshop_empty', 'Workshops: when none are posted']]],
+    pathways: ['Learning pathways', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text', 4], ['catalog_label', 'Catalog button'], ['ce_lead', 'CE note: bold start'], ['ce_text', 'CE note: the rest'], ['ce_link', 'CE note: link']]],
+    tiers: ['Two ways to join', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text', 2], ['ws_items', 'Wisdom School includes (one per line)', 4, '', 'lines'], ['plus_items', 'Wisdom School Plus includes (one per line)', 5, '', 'lines'], ['note', 'Note under them']]],
+    faculty: ['Faculty', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['core_label', 'Core faculty heading'], ['guest_label', 'Guest faculty heading'], ['more_link', 'Link to all teachers']]],
+    pricing: ['Plans and pricing', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['note', 'Note above the plans'], ['note_link', 'Its link (to the Meditation Pass)']]],
+    pass: ['Meditation Pass', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text', 3], ['cta_label', 'Main button'], ['cta2_label', 'Second button']]],
+    deeper: ['Sādhana School', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text (the next season’s start date is added after it)', 3], ['cta_label', 'Button']]],
+    meta: ['Search and sharing', [['title', 'Page title (browser tab and Google)'], ['description', 'Description (Google and link previews)', 3]]],
+  },
+  lists: {},
+  order: ['hero', 'rhythm', 'pathways', 'tiers', 'faculty', 'pricing', 'pass', 'deeper', 'meta'],
+  note: 'This is the Wisdom School page, shared by its lectures and workshops. The sessions, annual themes, pathways, faculty and plan cards on it come from their own places: edit a lecture in its card. Prices stay up to date by themselves: write {wisdomYear}, {wisdomMonthly}, {wisdomPlusYear}, {wisdomPlusMonthly}, {meditationMonthly}, {meditationYearly} or {dropin} for a price, and {hours} for the library’s hours.',
+};
+const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM, lrl: LRL, school: SCHOOL };
 const asText = (v, kind) => kind === 'lines' ? (Array.isArray(v) ? v.join('\n') : String(v || '')) : String(v ?? '');
 const fromText = (t, kind) => kind === 'lines' ? String(t).split('\n') : t;
 

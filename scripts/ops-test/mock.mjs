@@ -717,6 +717,11 @@ http.createServer(async (req, res) => {
     if (p === '/site/api/landing-content') {
       if (req.headers['x-revalidate-secret'] !== 'mock-secret') return send(res, 401, { error: 'unauthorized' });
       const slug = url.searchParams.get('slug'); log('SITE LANDING-CONTENT GET', slug);
+      if (slug === 'wisdom-school') return send(res, 200, { slug, folder: false, series: '', status: 'draft', saved: false, preview: 'x', content: {
+        layout: 'school', meta: { title: 'Wisdom School — Embodied Philosophy', description: 'A weekly live meditation.' },
+        hero: { eyebrow: 'Membership', title: 'Wisdom School', lede: 'Contemplative study for modern life.', cta_label: 'Join Wisdom School — from {wisdomYear}/yr', cta2_label: 'Just the meditations' },
+        rhythm: { eyebrow: 'The live rhythm', heading: 'What’s happening in Wisdom School', text: 'Three live threads.' },
+        tiers: { eyebrow: 'Two ways to join', heading: 'Wisdom School and Wisdom School Plus', ws_items: ['Meditation Mondays', 'The monthly lecture'], plus_items: ['Everything in Wisdom School', 'Every learning pathway ({hours} hours)'], note: 'Upgrade any time.' } } });
       if (slug === 'living-room-lectures') return send(res, 200, { slug, folder: false, series: '', status: 'draft', saved: false, preview: 'x', content: {
         layout: 'lrl', meta: { title: 'Living Room Lectures — Embodied Philosophy', description: 'Free monthly talks.' },
         hero: { eyebrow: 'Free · Live & online', title: 'Living Room Lectures', lede: 'A free monthly gathering.', next_label: 'Next lecture:', hint: 'Get the link for every upcoming lecture.', signed_up: 'You’re signed up.', signed_up_zoom: 'Your Zoom link is on its way.' },
