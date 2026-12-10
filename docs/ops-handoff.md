@@ -1461,3 +1461,18 @@ Test: `scripts/ops-test/bank-feed.cjs`.
   it just gets the emails. Every Team change goes through store.js (Change Log). "Payroll Admin" grants no access by
   itself (`canPayroll` matches only the exact role "Payroll").
 - Tests: `bash scripts/ops-test/payroll-admin.sh` (fresh run.sh).
+
+## Gusto, as it actually works (Dec 10 2026, branch `gusto-via-claude`)
+
+- **Gusto won't give Ops access to EP's real account.** Its production API program is only for companies building
+  integrations for many Gusto customers; "My Company (private integration)" ends with "not available yet, sign up to
+  be notified" (the pre-approval form, Dec 10). The EP Ops Payroll app (dev.gusto.com, organization Embodied
+  Philosophy) exists with **demo** keys only (`GUSTO_ENV=demo`), connected to the demo "EP Ops Test Company".
+- **So the month reaches Gusto through Claude.** Payroll › **Ready for Gusto** (`HandOff` in `GustoPush.js`; shown
+  whenever Ops isn't connected to a real, non-demo Gusto) lists exactly what would be pushed: Pay manually lines, one
+  payment per person, Already paid and Gusto-automatic lines left out (`peopleToPay`, the same function). Once the month
+  is finalized, Jake asks Claude "Push <month> to Gusto": Claude reads this list and fills in Gusto's contractor payment
+  draft through the Gusto connector on his Claude account (which IS connected to Embodied Philosophy LLC; drafts only,
+  a person submits). The payroll admin checks the draft in Gusto and pays.
+- The direct flow (preview, pay, cancel) is kept for the day Gusto opens self-serve API access: production keys in
+  Vercel, remove `GUSTO_ENV`, Connect Gusto as an EP admin, and the section switches back to Push to Gusto.

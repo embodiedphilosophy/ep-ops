@@ -46,6 +46,8 @@ t('“Already paid” isn’t a usual way of being paid', (s, 'Pick how' in r.ge
 # Jacob's own sessions: hand-picked match test needs one person with no name match
 # ---- not connected yet
 d = g(); t('Gusto set up but not connected', (d['status']['configured'], d['status']['connected']), (True, False))
+t('not connected: the list ready for Gusto (via Claude), Already paid left out', sorted(p['name'] for p in d['ready']), ['Abha Rajbhandari', 'Jacob Kyle', 'Mary Reilly Nichols'])
+t('one payment per person, amounts added up', next(p['amount'] for p in d['ready'] if p['name'] == 'Jacob Kyle'), 500.0)
 FL = cookie('floss@example.com'); ST = cookie('stephanie@example.com')   # Floss: no Payroll role; Stephanie: the Payroll role, not a director
 s, h, _ = req('GET', f'{B}/api/ops/gusto/connect', ck=FL)
 t('only a director connects Gusto', 'gusto=director' in h.get('Location', ''), True)
