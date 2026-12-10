@@ -21,6 +21,7 @@ import ZoomLink from '../ZoomLink';
 import { zoomMode } from '@/lib/zoomplan';
 import SessionEditor from '../SessionEditor';
 import LandingEditor from '../LandingEditor';
+import { sharedPageOf } from '@/lib/ops/sharedpages';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
@@ -135,7 +136,10 @@ export default async function ProgramPage({ params, searchParams }) {
   }
   if (can.recordings) folds.push(<Fold key="rec" id="recordings" title="Recordings" sub="Replays of these sessions" open={tab === 'recordings'}><Media only={ids} /></Fold>);
   // The program's landing page: every word, picture, price and link, edited here and shown on the website (lib/ops/landing.js)
-  const lpOwner = r.program || (lp?.editable ? r.events.find(e => e.sched_id)?.sched_id : '');
+  const shared = sharedPageOf(r); // Living Room Lectures: one page for every lecture, its words edited here
+  if (editor && shared) folds.push(<Fold key="lp" id="landing" title="Landing page" sub={`${shared.url.replace(/^https?:\/\/(www\.)?/, '')} · ${shared.note}`} open={tab === 'landing'}>
+    <LandingEditor key={`lp-${shared.slug}`} series={shared.series} slug={shared.slug} /></Fold>);
+  const lpOwner = shared ? '' : r.program || (lp?.editable ? r.events.find(e => e.sched_id)?.sched_id : '');
   if (editor && lpOwner) folds.push(<Fold key="lp" id="landing" title="Landing page" sub={lp ? `${lp.url.replace(/^https?:\/\/(www\.)?/, '')}${lp.editable ? '' : ' · written in code'}` : 'Start one here'} open={tab === 'landing'}>
     {lp && !lp.editable ? <p className="ops-empty">This program’s page (<a href={lp.url} target="_blank" rel="noopener">{lp.url}</a>) is written in the website’s code, so it’s changed there. Pages made here, like The Many Faces of Kālī, can be edited word by word.</p>
       : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);

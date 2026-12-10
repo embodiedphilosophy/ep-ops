@@ -4,6 +4,7 @@ import { canEditSite } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { refreshSite } from '@/lib/ops/refresh';
+import { sharedBySeries } from '@/lib/ops/sharedpages';
 import { landingFor, saveLanding, setStatus, starter, landingRows, previewUrl, pageUrl, SLUG, connectLanding, disconnectLanding } from '@/lib/ops/landing';
 import { readLandingPages } from '@/lib/ops/landingpages';
 import { namesOf } from '@/lib/ops/teacheremails';
@@ -55,6 +56,7 @@ export async function POST(req) {
   const slug = String(b.slug || '').trim(), series = String(b.series || '').trim();
   try {
     // Build: draft a new page from the program, its kind, pricing, pictures and notes, saved as a draft (lib/ops/lpbuild.js)
+    if (['build', 'connect', 'disconnect', 'publish', 'unpublish'].includes(b.action) && sharedBySeries(series)) return fail(`${sharedBySeries(series).name} has one page for all of them, already live. Edit its words instead.`);
     if (b.action === 'build') {
       if (!series) return fail('Which program?');
       if (!SLUG.test(slug)) return fail('The page address: lowercase letters, numbers and dashes, like many-faces-of-kali');
@@ -98,6 +100,14 @@ export async function POST(req) {
     }
     if (b.action === 'save') {
       if (!series) return fail('Which program?');
+      // A page shared by a whole strand (Living Room Lectures): its one address, always live
+      const sh = sharedBySeries(series);
+      if (sh) {
+        if (slug !== sh.slug) return fail('This page’s address can’t be changed here.');
+        const r = await saveLanding({ slug, series, content: { ...b.content, layout: b.content?.layout || 'lrl' }, before: b.before || '', status: 'live' }, user);
+        refreshSite();
+        return NextResponse.json({ ok: true, before: r.json, status: 'live', url: sh.url, message: `Saved. ${sh.url.replace(/^https?:\/\/(www\.)?/, '')} shows the change on its next visit.` });
+      }
       if (!SLUG.test(slug)) return fail('The page address: lowercase letters, numbers and dashes, like many-faces-of-kali');
       // A new address mustn't be a page the website already has (unless it's this program's own editable page)
       const mine = (await landingRows({ fresh: true })).find(r => r.series === series);

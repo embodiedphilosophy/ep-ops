@@ -45,6 +45,7 @@ function LandingRow({ landing }) {
         {landing.url && !landing.draft ? <a className="ol-link" href={landing.url} target="_blank" rel="noopener">{short(landing.url)} <span aria-hidden="true">↗</span></a>
           : landing.draft || made ? <span className="ol-none">{short(url)} <span className="ops-status soon">Draft: not live yet</span></span>
           : <span className="ol-none">No landing page yet</span>}
+        {landing.shared && <span className="sub">{landing.shared}</span>}
         {landing.code ? <span className="sub">written in the website’s code, so it’s changed there</span>
           : url || made ? <button type="button" className="chip small" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Close' : landing.draft || (made && !landing.url) ? 'Read, preview and publish the draft' : 'Edit the page'}</button>
           : <>

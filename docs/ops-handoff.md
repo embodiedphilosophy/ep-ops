@@ -1371,3 +1371,13 @@ The "Built in Ops" tab is now **Build** (still `?view=campaigns`). At the top, t
 - Refused: Ops-built, archived or ended campaigns; an ad set not in that campaign; no picture, a small or broken one; links without https; words longer than Meta takes; a campaign budget over $300.
 - Meta: `createCampaign` takes `stopTime`; `createAdCreative` carries descriptions when given.
 - Tests: `ads-build.mjs` (node) and `ads-build.cjs` (browser), run by `ads-account.sh`. Mock: campaigns made through the app now start with no ad sets (as in Meta), and their ad sets are listed under them.
+
+## One page for every Living Room Lecture (Jake, 10 Dec 2026)
+Living Room Lectures don't get a landing page each: they share embodiedphilosophy.com/living-room-lectures (`lib/ops/sharedpages.js`).
+Every lecture's card (Programs › Living Room Lectures, an outline by year since #176) links to it, says it's one page for every
+lecture, and has **Edit the page** instead of Build or Connect; the program page's Landing page section edits the same page. Its
+words (hero, the coming-lectures and replays headings and text, search and sharing) are the `lrl` layout in `LandingEditor.js`,
+saved as the Site Landing Pages row `living-room-lectures` (series = slug), always live; Build, Connect and Publish are refused for it.
+The website (ep-website `app/living-room-lectures`, `content.js`) reads that row over its own words; the lectures it lists are each
+lecture's own Schedule and Event Details, so editing a lecture in its card already changes the page (saves refresh the site).
+/lp/, the sitemap and the landing-page feed skip the row. Test: `scripts/ops-test/lrl-page.cjs`.

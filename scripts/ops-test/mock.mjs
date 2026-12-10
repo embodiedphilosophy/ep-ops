@@ -717,6 +717,10 @@ http.createServer(async (req, res) => {
     if (p === '/site/api/landing-content') {
       if (req.headers['x-revalidate-secret'] !== 'mock-secret') return send(res, 401, { error: 'unauthorized' });
       const slug = url.searchParams.get('slug'); log('SITE LANDING-CONTENT GET', slug);
+      if (slug === 'living-room-lectures') return send(res, 200, { slug, folder: false, series: '', status: 'draft', saved: false, preview: 'x', content: {
+        layout: 'lrl', meta: { title: 'Living Room Lectures — Embodied Philosophy', description: 'Free monthly talks.' },
+        hero: { eyebrow: 'Free · Live & online', title: 'Living Room Lectures', lede: 'A free monthly gathering.', next_label: 'Next lecture:', hint: 'Get the link for every upcoming lecture.', signed_up: 'You’re signed up.', signed_up_zoom: 'Your Zoom link is on its way.' },
+        upcoming: { eyebrow: 'Upcoming', heading: 'Join us live' }, past: { eyebrow: 'Replays', heading: 'Past lectures', text: 'Watch the first 15 minutes free.', empty: 'Replays will appear here soon.' } } });
       if (slug === 'meditation-resolution') return send(res, 200, { slug, folder: true, series: '', status: 'live', saved: false, preview: 'x', content: {
         layout: 'symposium', meta: { title: 'Meditation Resolution 2027 — Embodied Philosophy', description: 'Five days.', image: '' },
         checkout: { key: 'medresCheckout', url: 'https://kit.example.org/products/medres' }, times: { meditation: '9am ET', lecture: '2pm ET' },
