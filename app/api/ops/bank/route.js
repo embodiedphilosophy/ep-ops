@@ -7,7 +7,7 @@ import { refreshSite } from '@/lib/ops/refresh';
 // GET → { configured, items (no keys), last sync, cash, asOf, check: the feed's rows still to check }
 // POST { action: 'link' } → { linkToken } for Plaid Link in the browser
 //      { action: 'connect', publicToken, institution } → keeps the login (sealed), then syncs once
-//      { action: 'disconnect', id } · { action: 'sync' } · { action: 'category', row, category }
+//      { action: 'disconnect', id } · { action: 'sync' } · { action: 'category', rows: [{ row, category }] }
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -44,7 +44,8 @@ export async function POST(req) {
       if (r.skipped) return bad(r.reason);
       return NextResponse.json({ ok: true, message: `${r.added ? `${r.added} new payment${r.added === 1 ? '' : 's'} added to Expenses` : 'No new payments'}; cash is up to date.${r.errors.length ? ` ${r.errors.join(' ')}` : ''}` });
     }
-    if (b.action === 'category') { await setCategory({ row: b.row, category: b.category }); refreshSite(); return NextResponse.json({ ok: true }); }
+    // { action: 'category', rows: [{ row, category }] }: one payee's payments, or every payee at once ("File them as suggested")
+    if (b.action === 'category') { const n = await setCategory({ rows: Array.isArray(b.rows) ? b.rows.slice(0, 3000) : [] }); refreshSite(); return NextResponse.json({ ok: true, message: `Filed ${n} payment${n === 1 ? '' : 's'}.` }); }
     return bad('Unknown action');
   } catch (e) { console.error('bank', e.code || '', String(e.message).slice(0, 120)); return bad(/^(Pick|That)/.test(e.message) ? e.message : plain(e), 502); }
 }

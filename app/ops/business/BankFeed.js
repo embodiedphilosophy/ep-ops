@@ -11,6 +11,27 @@ const loadPlaid = () => window.Plaid ? Promise.resolve(window.Plaid) : new Promi
   const s = document.createElement('script'); s.src = 'https://cdn.plaid.com/link/v2/stable/link-initialize.js'; s.onload = () => ok(window.Plaid); s.onerror = () => no(new Error('Plaid’s window didn’t load. Check the connection and try again.')); document.head.appendChild(s);
 });
 
+// To check, one line per payee (Jake, 10 Dec 2026: no endless list of payments): each with how many, the total and a suggested
+// category already picked. Change a category and that payee's payments are filed; "File them all as suggested" files the rest at once.
+// Ten payees show; the rest open with "Show all".
+function ToCheck({ groups, busy, file }) {
+  const [all, setAll] = useState(false), [pick, setPick] = useState({});
+  const shown = all ? groups : groups.slice(0, 10), payments = groups.reduce((n, g) => n + g.count, 0);
+  const cat = g => pick[g.payee] || g.suggested;
+  return (
+    <details className="bank-check" open>
+      <summary><b>To check:</b> {payments} payment{payments === 1 ? '' : 's'} from {groups.length} payee{groups.length === 1 ? '' : 's'} the feed hadn’t seen filed before</summary>
+      <p className="hint">Each payee has a suggested category. Change any that’s wrong (that payee’s payments are filed straight away), then file the rest as suggested. Later payments to the same payee follow what you chose.</p>
+      <ul>{shown.map(g => (
+        <li key={g.payee}><span><b>{g.payee}</b> · {g.count > 1 ? `${g.count} payments, ` : ''}{usd(g.total)} · {g.first === g.last ? g.first : `${g.first} to ${g.last}`}</span>
+          <select aria-label={`Category for ${g.payee}`} value={cat(g)} disabled={busy}
+            onChange={e => { setPick(p => ({ ...p, [g.payee]: e.target.value })); file(g.rows.map(row => ({ row, category: e.target.value }))); }}>
+            {CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></li>))}</ul>
+      {groups.length > 10 && <button type="button" className="chip small" onClick={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${groups.length} payees`}</button>}
+      <div className="bar"><button type="button" className="chip primary" disabled={busy} onClick={() => file(groups.flatMap(g => g.rows.map(row => ({ row, category: cat(g) }))))}>File them all as suggested</button></div>
+    </details>);
+}
+
 export default function BankFeed() {
   const [s, setS] = useState(null), [busy, setBusy] = useState(''), [msg, setMsg] = useState(''), [err, setErr] = useState('');
   const load = async () => { const r = await fetch('/api/ops/bank').catch(() => null); const j = await r?.json().catch(() => null); if (r?.ok) setS(j); else setErr(j?.error || 'Couldn’t read the bank feed.'); };
@@ -54,15 +75,6 @@ export default function BankFeed() {
         {s.items.length > 0 && <button type="button" className="chip primary" disabled={!!busy} onClick={async () => { await post({ action: 'sync' }, 'sync'); load(); }}>{busy === 'sync' ? 'Reading the bank…' : 'Sync now'}</button>}
         {(err || msg) && <span className={`hint${err ? ' err' : ''}`} role="status">{err || msg}</span>}
       </div>
-      {s.check?.length > 0 && (
-        <div className="bank-check" aria-label="Payments to check">
-          <h3>To check ({s.check.length})</h3>
-          <p className="hint">The feed hadn’t seen these payees before, so it filed them as Other Expense. Pick where each belongs; the next payment to the same payee follows your choice.</p>
-          <ul>{s.check.map(r => (
-            <li key={r.row}><span>{r.date} · {r.payee} · {usd(r.amount)} · {r.account}</span>
-              <select aria-label={`Category for ${r.payee} on ${r.date}`} defaultValue={r.category} disabled={!!busy}
-                onChange={async e => { if (await post({ action: 'category', row: r.row, category: e.target.value }, 'category')) load(); }}>
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></li>))}</ul>
-        </div>)}
+      {s.check?.length > 0 && <ToCheck groups={s.check} busy={!!busy} file={async rows => { if (await post({ action: 'category', rows }, 'category')) load(); }} />}
     </section>);
 }
