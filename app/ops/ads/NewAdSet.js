@@ -16,7 +16,7 @@ export default function NewAdSet({ campaign, onDone, onCancel }) {
   useEffect(() => {
     fetch(`/api/ops/ads-live?new_for=${encodeURIComponent(campaign.id)}`).then(r => r.json().then(j => {
       if (!r.ok) return setErr(j.error || 'Couldn’t read the campaign from Meta just now.');
-      setO(j); setSource(j.source); setCountries(j.place.countries); setAgeMin(String(j.place.age_min)); setAgeMax(String(j.place.age_max));
+      setO(j); setSource(j.source || (j.blank ? 'none' : '')); setCountries(j.place.countries); setAgeMin(String(j.place.age_min)); setAgeMax(String(j.place.age_max));
       if (j.budget.start_cents) setAmount(String(j.budget.start_cents / 100));
       if (!j.library.length) setKind('interests');
     })).catch(() => setErr('Couldn’t read the campaign from Meta just now.'));
@@ -33,18 +33,19 @@ export default function NewAdSet({ campaign, onDone, onCancel }) {
   const lib = o.library.find(a => a.id === libId), sv = o.saved.find(a => a.id === savedId);
   const audience = kind === 'library' ? (libId ? { kind, id: libId } : null) : kind === 'saved' ? (savedId ? { kind, id: savedId } : null) : picked.length ? { kind, items: picked } : null;
   const whoName = kind === 'library' ? lib?.name : kind === 'saved' ? sv?.name : picked.length ? `Interests · ${picked.map(i => i.name).join(', ')}` : '';
-  const src = o.sources.find(s => s.id === source), copyable = o.sources.filter(s => s.ads > 0);
+  const blank = source === 'none', src = blank ? { id: 'none', name: '', ads: 0 } : o.sources.find(s => s.id === source), copyable = o.sources.filter(s => s.ads > 0), canMake = copyable.length > 0 || o.blank;
   const submit = async e => {
     e.preventDefault(); setErr('');
     if (!audience) return setErr('Pick who the ad set is for.');
     if (!countries.length) return setErr('Pick at least one country.');
     if (!src) return setErr('Pick an ad set to copy the ads from.');
+    const willStart = start && !blank;
     const spend = o.budget.on_campaign ? 'It shares the campaign’s budget.' : `${money(Math.round(Number(amount) * 100))} a day.`;
-    const q2 = `Add a new ad set to “${o.campaign.name}”?\n\nWho: ${whoName}, ages ${ageMin}–${ageMax}, in ${countries.map(c => o.countries[c]).join(', ')}.\nAds: ${src.ads} copied from “${src.name}”.\nBudget: ${spend}\n${start ? 'It starts as soon as it is made (Meta reviews new ads first).' : 'It stays paused until you press Resume.'}`
+    const q2 = `Add a new ad set to “${o.campaign.name}”?\n\nWho: ${whoName}, ages ${ageMin}–${ageMax}, in ${countries.map(c => o.countries[c]).join(', ')}.\n${blank ? 'Ads: none yet (add them with Build › New ad).' : `Ads: ${src.ads} copied from “${src.name}”.`}\nBudget: ${spend}\n${willStart ? 'It starts as soon as it is made (Meta reviews new ads first).' : 'It stays paused until you press Resume.'}`
       + (o.live ? '' : '\n\nLive changes are off: this will only be recorded, and nothing is made in Meta.');
     if (!confirm(q2)) return;
     setBusy(true);
-    const r = await fetch('/api/ops/ads-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add_adset', confirm: true, campaign: campaign.id, source, audience, countries, age_min: Number(ageMin), age_max: Number(ageMax), dollars: amount, name, start, seen: o.seen }) })
+    const r = await fetch('/api/ops/ads-live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add_adset', confirm: true, campaign: campaign.id, source, audience, countries, age_min: Number(ageMin), age_max: Number(ageMax), dollars: amount, name, start: start && !blank, seen: o.seen }) })
       .then(x => x.json().then(j => ({ ok: x.ok, ...j }))).catch(() => ({ ok: false, error: 'That didn’t work. Nothing was made. Try again in a moment.' }));
     setBusy(false);
     if (!r.ok) setErr(r.error || 'That didn’t work. Nothing was made.'); else onDone(r.message);
@@ -75,16 +76,18 @@ export default function NewAdSet({ campaign, onDone, onCancel }) {
         <div className="new-ages"><label>From age <input type="number" min="18" max="65" value={ageMin} onChange={e => setAgeMin(e.target.value)} /></label><label>to <input type="number" min="18" max="65" value={ageMax} onChange={e => setAgeMax(e.target.value)} /></label></div>
       </fieldset>
       <fieldset><legend>The ads and the money</legend>
-        {copyable.length ? <label className="new-row">Copy the ads from <select value={source} onChange={e => setSource(e.target.value)}>{copyable.map(s => <option key={s.id} value={s.id}>{s.name} ({s.ads} ad{s.ads === 1 ? '' : 's'}{s.status === 'ACTIVE' ? '' : ', paused'})</option>)}</select></label>
-          : <p className="hint err">None of this campaign’s ad sets has ads to copy, so an ad set can’t be added here. Make one in Ads Manager first.</p>}
-        <p className="sub">The new ad set is set up like that one (the same goal and conversion) and runs the same pictures and words.</p>
+        {canMake ? <label className="new-row">Its ads <select value={source} onChange={e => setSource(e.target.value)}>
+            {copyable.map(s => <option key={s.id} value={s.id}>Copy from {s.name} ({s.ads} ad{s.ads === 1 ? '' : 's'}{s.status === 'ACTIVE' ? '' : ', paused'})</option>)}
+            {o.blank && <option value="none">None yet: I’ll add them with New ad</option>}</select></label>
+          : <p className="hint err">None of this campaign’s ad sets has ads to copy, and Ops can’t set one up from scratch for this kind of campaign. Make one in Ads Manager first.</p>}
+        <p className="sub">{blank ? 'It is set up from the campaign’s goal, with Meta choosing where it shows, and stays paused until its ads are added.' : 'The new ad set is set up like that one (the same goal and conversion) and runs the same pictures and words.'}</p>
         {o.budget.on_campaign ? <p className="sub">This campaign holds the budget, so the new ad set shares it.</p>
           : <label className="new-row">Daily budget, in dollars <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} autoComplete="off" /> <span className="sub">up to {money(o.budget.ceiling_cents)}</span></label>}
         <label className="new-row">Name <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder={whoName ? `${whoName.slice(0, 60)} · added today` : 'Named after who it’s for'} /></label>
-        <label className="new-start"><input type="checkbox" checked={start} onChange={e => setStart(e.target.checked)} /> Start it as soon as it is made</label>
+        <label className="new-start"><input type="checkbox" checked={start && !blank} disabled={blank} onChange={e => setStart(e.target.checked)} /> Start it as soon as it is made{blank ? ' (once it has ads)' : ''}</label>
       </fieldset>
       {err && <p className="hint err" role="alert">{err}</p>}
       {!o.live && <p className="sub">Live changes are off: this will be recorded only.</p>}
-      <div className="new-acts"><button type="submit" className="soc-btn" disabled={busy || !copyable.length}>{busy ? 'Adding…' : 'Review and add'}</button><button type="button" className="soc-btn small" onClick={onCancel} disabled={busy}>Cancel</button></div>
+      <div className="new-acts"><button type="submit" className="soc-btn" disabled={busy || !canMake}>{busy ? 'Adding…' : 'Review and add'}</button><button type="button" className="soc-btn small" onClick={onCancel} disabled={busy}>Cancel</button></div>
     </form>);
 }

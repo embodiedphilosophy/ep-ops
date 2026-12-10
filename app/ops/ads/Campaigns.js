@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Relaunch from './Relaunch';
+import Build from './Build';
 
 export const usd = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
@@ -17,8 +18,8 @@ export default function Campaigns() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [f, setF] = useState('all');
   const load = () => fetch('/api/ops/ads').then(r => r.json().then(j => r.ok ? setD(j) : setErr(j.error || 'Couldn’t read the campaigns'))).catch(() => setErr('Couldn’t read the campaigns'));
   useEffect(() => { load(); }, []);
-  if (err && !d) return <p className="hint err" role="alert">{err}</p>;
-  if (!d) return <p className="ops-empty">Reading the campaigns…</p>;
+  if (err && !d) return <div className="ads"><Build /><p className="hint err" role="alert">{err}</p></div>;
+  if (!d) return <div className="ads"><Build /><p className="ops-empty">Reading the campaigns built from launches…</p></div>;
   const rows = d.campaigns, shown = rows.filter((FILTERS.find(x => x[0] === f) || FILTERS[0])[2]);
   const drafts = rows.filter(c => c.status === 'draft').length, running = rows.filter(c => c.status === 'live'), spent = rows.reduce((n, c) => n + (c.spent_cents || 0), 0);
   const reverse = async a => {
@@ -30,13 +31,14 @@ export default function Campaigns() {
   return (
     <div className="ads">
       <ModeNote d={d} />
+      <Build />
       <ul className="ads-kpis" aria-label="Campaigns at a glance">
         <li><span className="l">Running now</span><span className="v">{running.length}</span><span className="d">live in Meta</span></li>
         <li><span className="l">Drafts to review</span><span className="v">{drafts}</span><span className="d">built from launches</span></li>
         <li><span className="l">Spent so far</span><span className="v">{spent ? usd(spent) : '—'}</span><span className="d">{spent ? 'across the campaigns built here' : 'spend arrives once campaigns run'}</span></li>
       </ul>
       <section className="ads-panel" aria-label="Campaigns">
-        <div className="ph"><h2>Campaigns</h2>
+        <div className="ph"><h2>Built from launches</h2>
           <div className="ads-seg" role="group" aria-label="Show">{FILTERS.map(([k, l, fn]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l} <span className="n">{rows.filter(fn).length}</span></button>)}</div></div>
         {!shown.length ? <p className="ops-empty">{rows.length ? 'Nothing in this list.' : <>No campaigns yet. Open a program’s <a href="/ops/programs">Launch</a> tab and switch on “Run Meta ads for this launch”: a draft appears here for you to review.</>}</p> : (
           <div className="ads-scroll"><table className="ads-table">

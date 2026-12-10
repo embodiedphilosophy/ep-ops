@@ -84,7 +84,7 @@ function worldCampaigns(name) {
     c('LW_X', 'Newsletter sign-ups', { hist: 1000, today: 1000, roas: 0, stopDays: 5 })];
   if (name === 'healthy') return base;
   if (name === 'empty') return [];
-  if (name === 'account') return [...base, ...objects.campaigns.map(o => c(o.id, o.name, { status: o.status, effective_status: o.status, objective: o.objective, hist: 0, today: 0, roas: 0, stopDays: 30 })),   // the Ads account view: a mix of everything, with budgets and start dates, some made in Ops (w_ops) and some not
+  if (name === 'account') return [...base, ...objects.campaigns.map(o => c(o.id, o.name, { status: o.status, effective_status: o.status, objective: o.objective, hist: 0, today: 0, roas: 0, stopDays: 30, sets: [], created_time: new Date().toISOString() })),   // the Ads account view: a mix of everything, with budgets and start dates, some made in Ops (w_ops) and some not
     c('W_PAST', 'Old retreat promo', { stopDays: -2, hist: 3000, today: 400, roas: 1.8, daily: 5000, startDays: -40 }),
     c('W_OPEN', 'Evergreen interest test', { stopDays: null, hist: 2000, today: 200, roas: 2.2, daily: 3000, startDays: -60 }),
     c('W_ZERO', 'Spring yoga to sale', { stopDays: 5, hist: 4000, today: 300, roas: 0, lifetime: 90000, startDays: -10 }),
@@ -318,7 +318,7 @@ http.createServer(async (req, res) => {
     const W = worldCampaigns(worldName);
     if (W && second === 'campaigns') return page(res, url, W.map(asMeta));
     // Ads › Live "Add an ad set": ad sets made through the app show in their world campaign; each world ad set has two ads (creatives cr_<ad set>_1/2) and full settings when read alone
-    const madeSets = W ? objects.adsets.filter(a => W.some(c => c.id === a.campaign_id)).map(a => ({ id: a.id, name: a.name, campaign_id: a.campaign_id, status: a.status, effective_status: a.status, ...(a.daily_budget ? { daily_budget: a.daily_budget } : {}) })) : [];
+    const madeSets = W ? objects.adsets.filter(a => W.some(c => c.id === a.campaign_id) || objects.campaigns.some(c => c.id === a.campaign_id)).map(a => ({ id: a.id, name: a.name, campaign_id: a.campaign_id, status: a.status, effective_status: a.status, ...(a.daily_budget ? { daily_budget: a.daily_budget } : {}) })) : [];
     if (W && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, [...setsOf(W), ...madeSets].filter(x => /^act_/.test(first) || x.campaign_id === first));
     if (W && second === 'ads' && /^act_/.test(first)) return page(res, url, worldName === 'trouble' ? WORLD_ISSUES : []);
     if (W && second === 'ads') { const ws = setsOf(W).find(x => x.id === first); const own = objects.ads.filter(a => a.adset_id === first).map(a => ({ id: a.id, name: a.name, status: a.status, effective_status: a.status, creative: { id: a.creative.creative_id } }));
