@@ -13,7 +13,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 // GET ?days=today|3|7|30&all=1&q=… → running campaigns (and those that spent in the last 30 days), each with its ad sets, the numbers for the stretch, what the morning rules say, the
 //                                   last changes, and whether live changes are on. From the look the safety net saves every hour, so Meta is not asked.
 // POST { action: 'adset', id, what: 'pause' | 'resume' | 'raise' | 'lower' | 'set', dollars?, seen, confirm: true }   → one ad set, through the one write gate (lib/ops/adsmanual.js)
-// POST { action: 'campaign', id, what: 'pause' | 'resume', seen, confirm: true }                                       → the whole campaign
+// POST { action: 'campaign', id, what: 'pause' | 'resume' | 'raise' | 'lower' | 'set', dollars?, seen, confirm: true }    → the whole campaign (budget: where it holds one)
 // GET ?new_for=<campaign Meta id>                                                                                      → what "Add an ad set" needs (lib/ops/adsnewset.js): ad sets to copy from, audiences, a starting budget
 // GET ?interests=<word>                                                                                                → Meta's interests for that word (a read)
 // POST { action: 'add_adset', campaign, source, audience, countries, age_min, age_max, dollars, name, start, seen, confirm: true } → a new ad set, through the one write gate
@@ -40,7 +40,7 @@ export async function POST(req) {
   try {
     let r;
     if (b.action === 'adset') r = await actOnAdSet({ id: b.id, what: String(b.what || ''), dollars: b.dollars, seen: b.seen, who: me });
-    else if (b.action === 'campaign' && ['pause', 'resume'].includes(b.what)) r = await actOnCampaign({ id: b.id, what: b.what, seen: b.seen, who: me });
+    else if (b.action === 'campaign' && ['pause', 'resume', 'raise', 'lower', 'set'].includes(b.what)) r = await actOnCampaign({ id: b.id, what: b.what, dollars: b.dollars, seen: b.seen, who: me });
     else if (b.action === 'add_adset') r = await addAdSet(b, me);
     else if (b.action === 'reverse') r = await reverseChange({ actionId: b.action_id, who: me });
     else return bad('Unknown request');

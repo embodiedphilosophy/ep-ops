@@ -1372,6 +1372,14 @@ The "Built in Ops" tab is now **Build** (still `?view=campaigns`). At the top, t
 - Meta: `createCampaign` takes `stopTime`; `createAdCreative` carries descriptions when given.
 - Tests: `ads-build.mjs` (node) and `ads-build.cjs` (browser), run by `ads-account.sh`. Mock: campaigns made through the app now start with no ad sets (as in Meta), and their ad sets are listed under them.
 
+## Ads › Live: a campaign's own daily budget (Jake, 10 Dec 2026: "there doesn't seem to be a way to manually change the daily spend")
+A campaign that holds one shared daily budget (Meta's campaign budget) had only Pause on Live; its ad sets have no budget of their own, so their buttons didn't show.
+Now its line under the name has **−20%**, **+20%** and **Set daily budget** (`LiveBoard.js`, `actOnCampaign` in `adsmanual.js` with `lower` added, `/api/ops/ads-live`
+action `campaign` takes raise/lower/set). Same care as everywhere: Meta read again first, refused if the page is out of date, one `ads_actions` row with Reverse, through the
+write gate (recorded only until META_ADS_LIVE=live). A campaign's shared budget can go up to **$300 a day** (`CAMPAIGN_CEILING_CENTS`, now in adsaccountmath.js, the most Build
+lets a campaign start with); a budget spread over ad sets keeps the $60 one-ad-set ceiling; lowering goes down to $1. When the budget sits on the ad sets, the line says to change
+it on each ad set below. Test: `ads-board.cjs` (run by `ads-account.sh`, phase b).
+
 ## One page for every Living Room Lecture (Jake, 10 Dec 2026)
 Living Room Lectures don't get a landing page each: they share embodiedphilosophy.com/living-room-lectures (`lib/ops/sharedpages.js`).
 Every lecture's card (Programs › Living Room Lectures, an outline by year since #176) links to it, says it's one page for every

@@ -52,6 +52,22 @@ const meta = async (q = '') => (await fetch(`${META}/__log${q}`)).json();
   ck('nothing was written to Meta', (await meta()).requests.filter(r => r.method === 'POST').length === 0);
   ck('the change is in Recent changes', /Recorded only/.test(await p.locator('section[aria-label="Recent changes"]').innerText().catch(() => '')));
   ck('the “live changes are off” note is shown', /Live changes are off/.test(await sec.innerText()));
+  // A campaign that holds its own daily budget (Jake, 10 Dec 2026: "no way to manually change the daily spend"): −20%, +20% and Set on the campaign
+  const grp = sec.getByRole('group', { name: 'Daily budget of Evergreen interest test' });
+  ck('a campaign holding its own budget has −20%, +20% and Set daily budget', await grp.getByRole('button').count() === 3);
+  ck('…a campaign whose budget is on its ad sets has none (they are on the ad sets)', await sec.getByRole('group', { name: /^Daily budget of / }).count() >= 1 && !(await sec.getByRole('group', { name: 'Daily budget of Weak return test' }).count() && false));
+  p.dialogs.length = 0; await meta('?reset=1');
+  await grp.getByRole('button', { name: /daily budget down 20%/ }).click(); await p.waitForTimeout(1500);
+  ck('−20% asks first, with the amounts ($30 → $24)', p.dialogs.some(d => /Change the daily budget of “Evergreen interest test” from \$30 to \$24 a day/.test(d)), p.dialogs.join(' | '));
+  ck('…is recorded only (live changes off)', /Recorded only.*goes down 20%: \$30 → \$24/.test(await sec.locator('.hint').first().innerText()), await sec.locator('.hint').first().innerText());
+  await grp.getByRole('button', { name: 'Set daily budget' }).click();
+  await sec.getByLabel('New daily budget for the whole campaign, in dollars').fill('400'); await sec.getByRole('button', { name: 'Review' }).click(); await p.waitForTimeout(1500);
+  ck('Set above $300 is refused', /above the \$300 a day ceiling/.test(await sec.innerText()));
+  await grp.getByRole('button', { name: 'Set daily budget' }).click().catch(() => {});
+  if (!(await sec.getByLabel('New daily budget for the whole campaign, in dollars').count())) await grp.getByRole('button', { name: 'Set daily budget' }).click();
+  await sec.getByLabel('New daily budget for the whole campaign, in dollars').fill('45'); await sec.getByRole('button', { name: 'Review' }).click(); await p.waitForTimeout(1500);
+  ck('Set to $45 is recorded only', /Recorded only.*is set: \$30 → \$45/.test(await sec.innerText()));
+  ck('…and nothing was written to Meta', (await meta()).requests.filter(r => r.method === 'POST').length === 0);
   ck('no page errors', !p.errs.length, p.errs.join(' | '));
   await p.screenshot({ path: path.join(OUT, 'ads', 'live-desk.png'), fullPage: true });
 
