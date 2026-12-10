@@ -19,6 +19,7 @@ import CalendarEvent from './CalendarEvent';
 import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
+import { sharedPageOf } from '@/lib/ops/sharedpages';
 import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
 import { landingRows, pageUrl } from '@/lib/ops/landing';
@@ -102,6 +103,8 @@ export default async function ProgramsIndex({ searchParams }) {
     const lpRows = editor ? await landingRows().catch(() => []) : []; // drafts aren't on the website's list yet
     const landingOf = (r, ev0) => {
       if (!editor) return null;
+      const sh = sharedPageOf(r); // Living Room Lectures: one page for every lecture
+      if (sh) return { owner: sh.series, slug: sh.slug, url: sh.url, shared: sh.note };
       const lp = pageForProgram(lpPages, { series: r.program, firstDay: r.events.find(e => e.sched_id)?.date || r.date });
       const owner = r.program || (lp?.editable ? ev0?.sched_id : '') || ev0?.sched_id || '';
       const row = owner && lpRows.find(x => x.series === owner);

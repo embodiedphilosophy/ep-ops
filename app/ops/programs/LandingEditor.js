@@ -72,7 +72,21 @@ const SYMPOSIUM = {
   checkoutIn: 'join',
   note: 'Each meditation’s and lecture’s title, description, teacher and time come from the program’s sessions: edit them there. In any text here, *words* are shown in italics and [words](link) becomes a link.',
 };
-const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM };
+// The Living Room Lectures page (ep-website app/living-room-lectures): one page for every lecture. Only its own words are here;
+// the lectures it lists (titles, dates, teachers, descriptions, replays) are each lecture's own, edited in its card.
+const LRL = {
+  sections: {
+    hero: ['The top of the page', [['eyebrow', 'Small line above the title'], ['title', 'Title'], ['lede', 'Opening sentence', 3], ['next_label', 'Before the next lecture’s name'],
+      ['hint', 'Note under the sign-up', 2], ['signed_up', 'After signing up', 2], ['signed_up_zoom', 'After signing up (when Zoom sends each person a link)', 2]]],
+    upcoming: ['The coming lectures', [['eyebrow', 'Small line'], ['heading', 'Heading']]],
+    past: ['The replays', [['eyebrow', 'Small line'], ['heading', 'Heading'], ['text', 'Text', 2], ['empty', 'When there are no replays yet', 2]]],
+    meta: ['Search and sharing', [['title', 'Page title (browser tab and Google)'], ['description', 'Description (Google and link previews)', 3]]],
+  },
+  lists: {},
+  order: ['hero', 'upcoming', 'past', 'meta'],
+  note: 'This is the one page for every Living Room Lecture. Each lecture on it (title, date, teacher, description, replay) is that lecture’s own: edit it in its card. Saving here changes the page on its next visit.',
+};
+const SCHEMAS = { season: SEASON, symposium: SYMPOSIUM, lrl: LRL };
 const asText = (v, kind) => kind === 'lines' ? (Array.isArray(v) ? v.join('\n') : String(v || '')) : String(v ?? '');
 const fromText = (t, kind) => kind === 'lines' ? String(t).split('\n') : t;
 
@@ -162,7 +176,7 @@ export default function LandingEditor({ series, slug: hint = '' }) {
         </nav>
         {(page?.preview || page?.url) && <button type="button" className="chip small" aria-expanded={peek} onClick={() => setPeek(x => !x)}>{peek ? 'Hide the preview' : 'Preview'}</button>}
         <span className={`ops-status ${live ? 'ok' : 'soon'}`}>{live ? 'Live' : page?.saved ? 'Draft' : 'Not saved yet'}</span>
-        <span className="sub">embodiedphilosophy.com/lp/{slug}</span>
+        <span className="sub">{page?.url ? page.url.replace(/^https?:\/\/(www\.)?/, '') : `embodiedphilosophy.com/lp/${slug}`}</span>
         {page?.url && live && <a href={page.url} target="_blank" rel="noopener">View the page →</a>}
         {page?.preview && !live && <a href={page.preview} target="_blank" rel="noopener">Preview the draft →</a>}
         {page?.saved && !page.folder && <button type="button" className="chip small" disabled={busy || dirty} onClick={() => status(live ? 'unpublish' : 'publish')}
