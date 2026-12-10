@@ -1547,3 +1547,5 @@
 .ops-shell .pr-gusto-go label { display: flex; flex-direction: column; gap: 4px }
 .ops-shell .pr-gusto-acct { margin-top: 12px }
 .ops-shell .pr-gusto .pr-link { margin-left: 8px }
+.ops-shell .pr-admin-team { display: block; margin-top: 4px }
+.ops-shell .pr-admin-form { flex-basis: 100% }

@@ -1439,3 +1439,17 @@ Test: `scripts/ops-test/bank-feed.cjs`.
 - **Tests:** `MOCK_GUSTO_LIVE=1 bash scripts/ops-test/run.sh` then `bash scripts/ops-test/gusto.sh` (arithmetic in node,
   then Already paid, connect with the state check, matching, preview pays nothing, pay exactly what was checked, no
   second payment, cancel, token refresh, roles) against the mock Gusto in `mock.mjs` (`/gusto/*`, synthetic people).
+
+## Payroll admin, edited on the Payroll page (Dec 10 2026, branch `payroll-admin-inline`)
+
+- The payroll admin (who the finalized month is emailed to) is shown and edited beside **Send to the payroll admin**
+  (`Admin` in `app/ops/business/Payroll.js`; directors only; others see who it goes to). Pick someone from the staff
+  list or type a name and email. The old "Who the month is sent to" form in Payroll's settings is gone; that fold is
+  now just **Who can see payroll**.
+- Saving (`saveSettings` in `lib/ops/payroll.js`) also updates the **Team tab** (Settings › Team and roles): the staff
+  member matching the admin (same email, else same name; e.g. Irene's payroll email is her Gmail, her team email is
+  irene@) gets the **Payroll Admin** role and whoever had it loses it. Ticking "Also let them see and edit payroll"
+  adds the **Payroll** role too (never taken away here). Nobody is added to the team or switched on: someone not on
+  it just gets the emails. Every Team change goes through store.js (Change Log). "Payroll Admin" grants no access by
+  itself (`canPayroll` matches only the exact role "Payroll").
+- Tests: `bash scripts/ops-test/payroll-admin.sh` (fresh run.sh).
