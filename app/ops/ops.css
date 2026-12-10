@@ -1524,3 +1524,11 @@
 .ops-shell .lp-peek { border: 1px solid var(--line); background: #fff }
 .ops-shell .lp-peek .hint { padding: 8px 12px; margin: 0 }
 .ops-shell .lp-peek iframe { display: block; width: 100%; height: 720px; border: 0 }
+
+/* Business › Finance › Bank feed */
+.ops-shell .bank .bank-item { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line) }
+.ops-shell .bank .bank-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px }
+.ops-shell .bank .bank-head .chip { margin-left: auto }
+.ops-shell .bank .bank-check ul { list-style: none; padding: 0; display: grid; gap: 8px }
+.ops-shell .bank .bank-check li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between }
+.ops-shell .bank .bank-check select { max-width: 100% }
