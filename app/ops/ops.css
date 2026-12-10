@@ -1552,3 +1552,4 @@
 
 /* Ads › Live: a campaign's own daily budget buttons */
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
+.ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }

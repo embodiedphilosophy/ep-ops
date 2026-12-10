@@ -26,6 +26,9 @@ import { landingRows, pageUrl } from '@/lib/ops/landing';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
+import { loadInvites, signedEmails } from '@/lib/ops/faculty';
+import { teacherRows } from '@/lib/ops/teachers';
+import { statusFor, summarize, STATES } from '@/lib/ops/teacherstatus';
 const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
 
 // Everything EP runs (EP Ops 2, step 4): the old Programming list as one table, needs attention first, then month by month, with the
@@ -83,7 +86,12 @@ export default async function ProgramsIndex({ searchParams }) {
   const tracks = editor ? await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean)).catch(() => []) : [];
 
   // The rows, each with its launch, Circle state and group; campaigns come from the launches that no program claims
-  const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null }));
+  // Who is teaching each program (staff only; read only, light cached reads): invitations on file, the Teachers tab, and who has signed
+  const [invites, profiles, signed] = staff ? await Promise.all([loadInvites().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : [[], [], new Set()];
+  const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
+    teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
+  const in6m = new Date(Date.parse(today + 'T12:00:00Z') + 183 * 864e5).toISOString().slice(0, 10);
+  const teacherCounts = summarize(programs.filter(r => r.date <= in6m).map(r => r.teacher));
   const camps = staff ? campaignRows(launches, plan, programs, today) : [];
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
   const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
@@ -120,7 +128,7 @@ export default async function ProgramsIndex({ searchParams }) {
         key: r.key, title: r.title, label: r.label || '', date: r.date || '', when: dates(r), teachers: r.teachers || '',
         // a multi-day row standing for the whole program (Meditation Resolution) isn't counted as one of its sessions
         count: (r.program ? r.allSessions : r.events.length) - (r.events.length > 1 ? r.events.filter(e => e.end_date && e.end_date !== e.date).length : 0),
-        ready: readyOf(r), href: programHref(r.key), program: r.program || '', sessionId: !r.program && ev0 ? ev0.sched_id : '',
+        ready: readyOf(r), teacher: r.teacher, href: programHref(r.key), program: r.program || '', sessionId: !r.program && ev0 ? ev0.sched_id : '',
         shown: Object.fromEntries(r.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])), landing: landingOf(r, ev0),
         zoom: ev0 ? { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: !!ev0.series && r.events.length > 1,
           own: !!ev0.series && r.events.length > 1 && zoomMode(ev0.zoom) === 'one-off', missing: coming.filter(e => !zoomLinkOf(e)).length } : null,
@@ -133,6 +141,7 @@ export default async function ProgramsIndex({ searchParams }) {
       return { key: m.key, title: m.title, label: '', date: m.date, when: `${m.events.length} Monday${m.events.length === 1 ? '' : 's'}: ${m.events.map(e => Number(e.date.slice(8))).join(', ')}`,
         count: 0, teachers: names.join(', '), href: '', ids: m.events.map(e => e.sched_id),
         ready: !coming.length ? { word: 'Done', cls: 'ok', next: '' } : open ? { word: `${open} to name`, cls: 'soon', next: `Teacher to name on ${open} Monday${open === 1 ? '' : 's'}` } : { word: 'Teachers named', cls: 'ok', next: '' },
+        teacher: staff ? statusFor({ events: m.events }, { invites, profiles, signed, today }) : null,
         shown: Object.fromEntries(m.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])), zoom: null };
     };
     // All › by session: one session, edited on its own (a program's session through the program editor, so its module title stays its own)
@@ -144,6 +153,7 @@ export default async function ProgramsIndex({ searchParams }) {
         when: `${wd}${ev.time ? ` · ${ev.time}` : ''}`, count: 0, teachers: ev.teachers || '', href: programHref(r.key),
         ready: (ev.end_date || ev.date) < today ? { word: 'Done', cls: 'ok', next: '' } : String(ev.teachers || '').trim() ? { word: 'Teacher named', cls: 'ok', next: '' } : { word: 'Teacher to name', cls: 'soon', next: '' },
         ids: r.program ? [ev.sched_id] : null, sessionId: r.program ? '' : ev.sched_id,
+        teacher: staff ? statusFor({ events: [ev] }, { invites, profiles, signed, today }) : null,
         shown: { [evId(ev)]: { teachers: ev.teachers || '', host: ev.course_host || '' } },
         zoom: { id: ev.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev) : '', recipients: emailsOf(ev), series: false, own: false, missing: zoomLinkOf(ev) ? 0 : 1 } };
     };
@@ -155,6 +165,7 @@ export default async function ProgramsIndex({ searchParams }) {
       return { key: w.key, title: w.title, label: 'Sādhana School', date: w.date, when: w.events.map(e => new Date(`${e.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })).join(' & '),
         count: 0, teachers: names.join(', '), href: '', ids: w.events.map(e => e.sched_id),
         ready: done ? { word: 'Done', cls: 'ok', next: '' } : open ? { word: 'Teacher to name', cls: 'soon', next: '' } : { word: 'Teachers named', cls: 'ok', next: '' },
+        teacher: staff ? statusFor({ events: w.events }, { invites, profiles, signed, today }) : null,
         shown: Object.fromEntries(w.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])),
         zoom: { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: false, own: false, missing: zoomLinkOf(ev0) ? 0 : 1 } };
     };
@@ -188,7 +199,7 @@ export default async function ProgramsIndex({ searchParams }) {
       <tr key={r.key}>
         <td><a className="pg-name" href={target(r)}>{r.title}</a><span className="sub">{sub(r)}</span></td>
         <td className="pg-when">{dates(r)}</td>
-        <td className="pg-fac">{r.teachers || (r.campaign ? '—' : 'To confirm')}</td>
+        <td className="pg-fac">{r.teachers || (r.campaign ? '—' : 'To confirm')}{r.teacher && <><br /><span className={`ops-status ${r.teacher.cls}`}>{r.teacher.label}</span><span className="sub pg-next">{r.teacher.note}</span></>}</td>
         <td><span className={`ops-status ${rd.cls}`}>{rd.word}</span>{rd.next && <span className="sub pg-next">{rd.next}</span>}{r.late > 0 && <span className="sub pg-next late">{r.late} task{r.late === 1 ? '' : 's'} late</span>}</td>
         {staff && <td>{r.launch ? <a href={r.campaign ? r.href : `/ops/programs?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
         {staff && <td>{r.circle ? <span className={`pg-circle ${r.circle.state}`}>{r.circle.text}</span> : <span className="none">—</span>}</td>}
@@ -231,6 +242,9 @@ export default async function ProgramsIndex({ searchParams }) {
         <nav className="pg-chips" aria-label="Which programs">
           {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         </nav>)}
+      {staff && Object.values(teacherCounts).some(Boolean) && (
+        <p className="pg-teachers" aria-label="Teachers, next 6 months"><b>Teachers, next 6 months</b>
+          {Object.entries(STATES).map(([k, st]) => <span key={k} className={`ops-status ${st.cls}`}>{st.label} {teacherCounts[k]}</span>)}</p>)}
       {show}
       <IdeasStrip ideas={ideas} user={user} />
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}

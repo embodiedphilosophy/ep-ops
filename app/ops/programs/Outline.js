@@ -74,6 +74,7 @@ function Item({ it, today, faculty, editor, staff }) {
           <span className="ol-side">
             <span className={`ops-status ${it.ready.cls}`}>{it.ready.word}</span>
             {it.ready.next && <span className="sub ol-next">{it.ready.next}</span>}
+            {it.teacher && <><span className={`ops-status ${it.teacher.cls}`}>{it.teacher.label}</span><span className="sub ol-next">{it.teacher.note}</span></>}
           </span>
         </summary>
         {open && (
