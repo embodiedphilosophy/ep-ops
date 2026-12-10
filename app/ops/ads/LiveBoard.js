@@ -39,8 +39,14 @@ export default function LiveBoard() {
       : what === 'resume' ? `Start the ad set “${s.name}” again?` : `Change the daily budget of “${s.name}” from ${money(s.daily_cents)} to ${money(to)} a day?`;
     return act({ action: 'adset', id: s.id, what, dollars: what === 'set' ? String(cents / 100) : undefined, seen: s.seen }, q);
   };
-  const campaign = (c, what) => act({ action: 'campaign', id: c.id, what, seen: c.act.seen },
-    what === 'pause' ? `Pause the whole campaign “${c.name}”?\n\nMeta stops spending on all of its ad sets.` : `Start the campaign “${c.name}” again?`);
+  // The campaign's own daily budget (when the campaign holds it, not its ad sets): −20%, +20% and an exact amount
+  const holds = c => c.act?.budget?.mode === 'campaign' && !c.made_in_ops && !['ARCHIVED', 'DELETED'].includes(c.status) && c.status_word !== 'Ended';
+  const campaign = (c, what, cents) => {
+    const now = c.act?.budget?.units?.[0]?.cents || 0, to = what === 'raise' ? Math.round(now * 1.2) : what === 'lower' ? Math.round(now * 0.8) : cents;
+    return act({ action: 'campaign', id: c.id, what, dollars: what === 'set' ? String(cents / 100) : undefined, seen: c.act.seen },
+      what === 'pause' ? `Pause the whole campaign “${c.name}”?\n\nMeta stops spending on all of its ad sets.` : what === 'resume' ? `Start the campaign “${c.name}” again?`
+        : `Change the daily budget of “${c.name}” from ${money(now)} to ${money(to)} a day?\n\nIt is one budget shared by all its ad sets.`);
+  };
   const reverse = a => act({ action: 'reverse', action_id: a.id }, 'Reverse this change?\n\nThe earlier value is put back in Meta. If it has been changed again since, nothing is done.');
 
   const wrong = (safe?.board || []).filter(b => b.status === 'red' || b.status === 'amber');
@@ -104,7 +110,18 @@ export default function LiveBoard() {
                   <a className="acct-open" href={c.manager_url} target="_blank" rel="noopener noreferrer">Ads Manager</a>
                 </span>
               </header>
-              <p className="sub live-meta">{c.start ? `From ${day(c.start)}` : ''}{c.end ? ` to ${day(c.end)}` : c.no_end ? ' · no end date' : ''}{c.budget ? ` · ${money(c.budget.cents)} ${c.budget.kind === 'daily' ? 'a day' : 'in all'}${c.budget.on_ad_sets ? ' across its ad sets' : ''}` : ''}</p>
+              <p className="sub live-meta">{c.start ? `From ${day(c.start)}` : ''}{c.end ? ` to ${day(c.end)}` : c.no_end ? ' · no end date' : ''}{c.budget ? ` · ${money(c.budget.cents)} ${c.budget.kind === 'daily' ? 'a day' : 'in all'}${c.budget.on_ad_sets ? ' across its ad sets' : ''}` : ''}
+                {holds(c) && <span className="live-budget" role="group" aria-label={`Daily budget of ${c.name}`}>
+                  <button type="button" className="soc-btn small" disabled={working} onClick={() => campaign(c, 'lower')} aria-label={`Campaign ${c.name}: daily budget down 20%`}>−20%</button>
+                  <button type="button" className="soc-btn small" disabled={working} onClick={() => campaign(c, 'raise')} aria-label={`Campaign ${c.name}: daily budget up 20%`}>+20%</button>
+                  <button type="button" className="soc-btn small" disabled={working} aria-expanded={budgetFor === c.id} onClick={() => { setBudgetFor(budgetFor === c.id ? '' : c.id); setAmount(''); }}>Set daily budget</button>
+                </span>}
+                {c.budget?.on_ad_sets && !c.made_in_ops && <span> · change it on each ad set below</span>}</p>
+              {holds(c) && budgetFor === c.id && (
+                <form className="acct-amount" onSubmit={e => { e.preventDefault(); const cents = parseDollars(amount); if (cents == null) setErr('Enter the new daily budget in dollars, like 40 or 40.50.'); else campaign(c, 'set', cents); }}>
+                  <label>New daily budget for the whole campaign, in dollars <input type="text" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="40" autoComplete="off" /></label>
+                  <button type="submit" className="soc-btn small" disabled={working}>Review</button>
+                </form>)}
               {adding === c.id && <NewAdSet campaign={c} onCancel={() => setAdding('')} onDone={async m => { setAdding(''); setErr(''); setMsg(m); await load(); }} />}
               {isOpen && (c.adsets.length ? (
                 <div className="ads-scroll"><table className="acct-table live-sets" aria-label={`Ad sets of ${c.name}`}>

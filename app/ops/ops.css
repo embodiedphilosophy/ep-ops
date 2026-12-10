@@ -1549,3 +1549,6 @@
 .ops-shell .pr-gusto .pr-link { margin-left: 8px }
 .ops-shell .pr-admin-team { display: block; margin-top: 4px }
 .ops-shell .pr-admin-form { flex-basis: 100% }
+
+/* Ads › Live: a campaign's own daily budget buttons */
+.ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
