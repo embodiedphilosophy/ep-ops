@@ -60,11 +60,17 @@ export default async function FinanceView({ searchParams }) {
   const programs = m.programs.filter(p => (p.actual[month] || 0) || (p.plan[month] || 0));
   const scale = Math.max(1, ...programs.map(p => Math.max(p.actual[month] || 0, p.plan[month] || 0)));
   const trend = m.monthly.filter(x => x.month.startsWith(year) && x.month <= now);
+  // Bank data (Relay, imported by hand into the Expenses tab) and the cash balance (typed into Config) can fall behind: say so, with the month they stop at
+  const lastBank = [...m.monthly].reverse().find(x => x.opex > 0 && x.month <= now)?.month || '';
+  const bankBehind = month > lastBank && month <= now;
+  const cashDays = m.cashAsOf && !isNaN(Date.parse(m.cashAsOf)) ? Math.floor((Date.now() - Date.parse(m.cashAsOf)) / 864e5) : null;
+  const cashOld = cashDays != null && cashDays > 35;
 
   return (
     <Shell user={user} current="business" eyebrow="Business · directors" desc="Is EP healthy? Revenue, ad spend, what is owed and where the year stands against the plan." title="Finance"
       head={<nav className="ops-filters" aria-label="Month">{choices.map(c => <a key={c} href={`/ops/business?view=finance&m=${c}`} aria-current={c === month ? 'page' : undefined}>{short(c)}{c === now ? ' (now)' : ''}</a>)}</nav>}>
       <p className="ops-empty">{monthName(month)}{live ? ', so far this month' : ''}. From the Revenue & Metrics sheet: Stripe and PayPal sales, Meta ad spend and your Budget.</p>
+      {bankBehind && <p className="ops-note">The bank statement (Relay) has only been imported {lastBank ? `up to ${monthName(lastBank)}` : 'for no month yet'}, so operating profit {month === now ? 'and cash are' : 'is'} not known for {monthName(month)}. Import the statement into the Revenue & Metrics sheet’s Expenses tab{cashOld ? ', and update the cash balance in its Config tab' : ''}.</p>}
       {missing && <p className="ops-note">No sales or ad spend have been imported for {monthName(month)} yet, so its figures read $0. The plan for the month was {usd(cur.plan || 0)}.</p>}
 
       <ul className="ops-kpis">
@@ -74,8 +80,8 @@ export default async function FinanceView({ searchParams }) {
         <li><span className="l">Return on ad spend</span><span className="v">{cur.ads ? `${cur.roas.toFixed(2)}×` : '—'}</span>
           {cur.ads > 0 && <span className={`d status ${roasOk ? 'good' : 'critical'}`}><b aria-hidden="true">{roasOk ? '▲' : '▼'}</b> {roasOk ? 'At or above' : 'Below'} the {m.roasTarget}× target</span>}</li>
         <li><span className="l">Revenue after ads</span><span className="v">{usd(cur.afterAds || 0)}</span><span className="d">Net revenue minus Meta</span></li>
-        <li><span className="l">Operating profit</span><span className="v">{cur.opex ? usd(cur.profit) : '—'}</span><span className="d">{cur.opex ? `After ${usd(cur.opex)} of expenses` : 'No expenses recorded for this month yet (see Bank feed below)'}</span></li>
-        <li className={m.runway && m.runway < 2 ? 'is-bad' : ''}><span className="l">Cash</span><span className="v">{usd(m.cash)}</span><span className={`d${m.runway < 2 ? ' bad' : ''}`}>{m.runway ? `${m.runway} months of runway` : ''}{m.cashAsOf ? ` · as of ${m.cashAsOf}` : ''}</span></li>
+        <li><span className="l">Operating profit</span><span className="v">{cur.opex ? usd(cur.profit) : '—'}</span><span className="d">{cur.opex ? `After ${usd(cur.opex)} of expenses` : `${lastBank ? `No bank expenses since ${monthName(lastBank)}` : 'No bank expenses imported yet'} (see Bank feed below)`}</span></li>
+        <li className={(m.runway && m.runway < 2) || cashOld ? 'is-bad' : ''}><span className="l">Cash</span><span className="v">{usd(m.cash)}</span><span className={`d${m.runway < 2 || cashOld ? ' bad' : ''}`}>{m.runway ? `${m.runway} months of runway` : ''}{m.cashAsOf ? (cashOld ? `${m.runway ? ' · ' : ''}Out of date: last set ${m.cashAsOf}, ${cashDays} days ago` : ` · as of ${m.cashAsOf}`) : ''}</span></li>
       </ul>
 
       <section className="ops-ytd bz-panel">

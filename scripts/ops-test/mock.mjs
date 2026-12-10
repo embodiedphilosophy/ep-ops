@@ -418,13 +418,13 @@ if (process.env.MOCK_NOCATALOG) delete tabs.catalog;
     ['REVENUE'], row('Sādhana School', (n, past) => past ? usd(8000 + n * 500) : '-'), row('Wisdom School', (n, past) => past ? usd(3000 + n * 200) : '-'), row('Meditation Pass', (n, past) => past ? usd(900 + n * 40) : '-'),
     row('Gross revenue', (n, past) => past ? usd(11900 + n * 740) : '-'), row('Refunds', (n, past) => past ? `($${200 + n * 5})` : '-'), row('Processor fees', (n, past) => past ? `($${350 + n * 10})` : '-'),
     row('Net revenue', (n, past) => past ? usd(11000 + n * 700) : '-'), row('Meta ad spend', (n, past) => past ? usd(2500 + n * 60) : '-'), row('Net revenue after ads', (n, past) => past ? usd(8500 + n * 640) : '-'),
-    row('Total operating expenses', (n, past) => past ? usd(6000) : '-'), row('Net operating profit', (n, past) => past ? usd(2500 + n * 640) : '-'),
+    row('Total operating expenses', (n, past) => past && !(process.env.MOCK_BANK_STOPS && n > Number(process.env.MOCK_BANK_STOPS)) ? usd(6000) : '-'),   // MOCK_BANK_STOPS=9: no bank expenses after September row('Net operating profit', (n, past) => past ? usd(2500 + n * 640) : '-'),
     row('Budgeted revenue', n => usd(12000 + n * 600)), row('Budgeted ad spend', () => usd(2400))];
   tabs.Budget = [['EP Budget'], ['Line', 'Maps to', 'Type', ...ms],
     ['Sādhana School – Full Year', 'Sādhana School', 'Revenue', ...ms.map((m, i) => usd(7000 + i * 300))], ['Wisdom School – Annual', 'Wisdom School', 'Revenue', ...ms.map((m, i) => usd(3500 + i * 100))],
     ['Meta ads', '', 'Ad spend', ...ms.map(() => usd(2400))]];
   tabs.Config = [['Revenue-after-ads goal', '$1,000,000'], ['ROAS target', '1.5x'], ['Ad spend ceiling', '28%']];
-  tabs.Overview = [['Revenue after ads, all months', '$85,000'], ['Months to goal', '40'], ['Relay balance', '$52,000'], ['Balance as of', `${yr}-${String(cur).padStart(2, '0')}-01`], ['Runway', '5']];
+  tabs.Overview = [['Revenue after ads, all months', '$85,000'], ['Months to goal', '40'], ['Relay balance', '$52,000'], ['Balance as of', process.env.MOCK_BANK_STOPS ? `${yr}-${String(process.env.MOCK_BANK_STOPS).padStart(2, '0')}-28` : `${yr}-${String(cur).padStart(2, '0')}-01`], ['Runway', '5']];
   tabs['Ad Agent'] = [['Mode (AUTO or RECOMMEND ONLY)', 'AUTO'], ['Pause below ROAS', '1.5'], ['Scale at ROAS', '2'], ['Min spend before judging ($)', '40'], ['No-sale cutoff spend ($)', '75'], ['Min purchases before scaling', '3'], ['Days between budget raises', '2'], [],
     ['Ad Set ID', 'Ad set', 'Campaign', 'Product', 'Objective', 'Spend', 'Purchases', 'Value', 'ROAS', 'Leads', 'CPL', '', '', 'Tier', 'Action', 'Why', 'Status'],
     ['a1', 'Meditation · warm audience', 'Mondays', 'Meditation Pass', '', '420', '11', '660', '1.57', '', '', '', '', 'WINNER', 'Scale +20%', 'Above target for 3 days', 'ACTIVE'],
