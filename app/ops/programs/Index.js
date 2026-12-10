@@ -158,8 +158,27 @@ export default async function ProgramsIndex({ searchParams }) {
         shown: Object.fromEntries(w.events.map(e => [evId(e), { teachers: e.teachers || '', host: e.course_host || '' }])),
         zoom: { id: ev0.sched_id, link: circle ? '' : link, circle, circleLink: circle ? circleLinkFor(ev0) : '', recipients: emailsOf(ev0), series: false, own: false, missing: zoomLinkOf(ev0) ? 0 : 1 } };
     };
-    const o = outlineOf(chip, shown, { bySession });
-    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.weekend ? weekendItem(x) : x.ev ? sessionItem(x) : item(x)) })) })) };
+    // A season with its "Enrollment opens" session inside it (lib/ops/programoutline.js foldEnrollment)
+    const programItem = r => {
+      const it = item(r);
+      if (!r.enrollment?.length) return it;
+      return { ...it, when: `${it.when} · enrollment opens ${r.enrollment.map(e => day(e.date)).join(', ')}`,
+        children: r.enrollment.map(e => ({ ...item(e), label: 'Enrollment opens' })), childrenTitle: 'Also part of this season' };
+    };
+    // The Living Room Lectures, or the Wisdom School monthly lectures, as one card: each lecture unfolds inside it (lib/ops/programoutline.js collect)
+    const collectionItem = c => {
+      const on = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const kids = c.rows.map(r => ({ ...item(r), label: on(r.date) }));
+      const n = Math.max(0, c.rows.findIndex(r => (r.end_date || r.date) >= today)), ahead = c.rows.filter(r => (r.end_date || r.date) >= today).length;
+      const shared = kids.find(k => k.landing?.shared)?.landing || null; // the Living Room Lectures share one page: shown once, on the card
+      const nk = kids[n];
+      return { key: c.key, title: c.title, label: '', date: c.date, count: 0, teachers: '', href: '', zoom: null, collection: true,
+        when: ahead ? `Next ${day(c.rows[n].date, c.rows[n].date.slice(0, 4) !== today.slice(0, 4))} · ${ahead} lecture${ahead === 1 ? '' : 's'} to come` : `${kids.length} lectures`,
+        ready: ahead ? { ...nk.ready, next: nk.ready.next ? `Next lecture: ${nk.ready.next}` : '' } : { word: 'Done', cls: 'ok', next: '' },
+        landing: shared, children: shared ? kids.map(k => ({ ...k, landing: null })) : kids, childrenTitle: '' };
+    };
+    const o = outlineOf(chip, shown, { bySession, today });
+    outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.weekend ? weekendItem(x) : x.ev ? sessionItem(x) : x.collection ? collectionItem(x) : programItem(x)) })) })) };
     outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
   }
 
