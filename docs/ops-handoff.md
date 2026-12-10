@@ -1381,3 +1381,9 @@ saved as the Site Landing Pages row `living-room-lectures` (series = slug), alwa
 The website (ep-website `app/living-room-lectures`, `content.js`) reads that row over its own words; the lectures it lists are each
 lecture's own Schedule and Event Details, so editing a lecture in its card already changes the page (saves refresh the site).
 /lp/, the sitemap and the landing-page feed skip the row. Test: `scripts/ops-test/lrl-page.cjs`.
+Wisdom School works the same way (Jake, 10 Dec 2026): its monthly lectures and workshops (and other single sessions) share
+embodiedphilosophy.com/wisdom-school, edited with the `school` layout (top of page, live rhythm, pathways, two ways to join with
+both tier lists, faculty headings, plans, Meditation Pass, Sādhana School, search and sharing) as the row `wisdom-school`. Learning
+pathways (`wsKind` = pathway) keep their own Build and Connect. On the website (ep-website `app/wisdom-school/content.js`) prices
+and the library's hours stay live: `{wisdomYear}`, `{wisdomMonthly}`, `{wisdomPlusYear}`, `{wisdomPlusMonthly}`,
+`{meditationMonthly}`, `{meditationYearly}`, `{dropin}` and `{hours}` in the words become today's values. Test: `ws-page.cjs`.

@@ -104,7 +104,7 @@ export async function POST(req) {
       const sh = sharedBySeries(series);
       if (sh) {
         if (slug !== sh.slug) return fail('This page’s address can’t be changed here.');
-        const r = await saveLanding({ slug, series, content: { ...b.content, layout: b.content?.layout || 'lrl' }, before: b.before || '', status: 'live' }, user);
+        const r = await saveLanding({ slug, series, content: { ...b.content, layout: b.content?.layout || (sh.slug === 'wisdom-school' ? 'school' : 'lrl') }, before: b.before || '', status: 'live' }, user);
         refreshSite();
         return NextResponse.json({ ok: true, before: r.json, status: 'live', url: sh.url, message: `Saved. ${sh.url.replace(/^https?:\/\/(www\.)?/, '')} shows the change on its next visit.` });
       }
