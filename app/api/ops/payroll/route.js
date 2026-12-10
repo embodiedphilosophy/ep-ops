@@ -4,7 +4,7 @@ import { canPayroll } from '@/lib/ops/nav';
 import { ConflictError } from '@/lib/ops/store';
 import { teamRows } from '@/lib/ops/people';
 import { refreshSite } from '@/lib/ops/refresh';
-import { MONTH, monthView, payrollChanged, saveLine, finalize, reopen, sendToAdmin, settings, saveSettings, loadPeople, savePerson, removePerson, setAccess, monthNow } from '@/lib/ops/payroll';
+import { MONTH, adminMember, monthView, payrollChanged, saveLine, finalize, reopen, sendToAdmin, settings, saveSettings, loadPeople, savePerson, removePerson, setAccess, monthNow } from '@/lib/ops/payroll';
 
 // Payroll (lib/ops/payroll.js). Seen by directors and anyone with the Payroll role; only a director changes who
 // can see it and where it is sent.
@@ -27,14 +27,18 @@ export async function GET(req) {
     const [view, people, s, team] = await Promise.all([monthView(month), loadPeople(), settings(), user.director ? teamRows({ light: true }) : []]);
     const access = user.director ? team.filter(t => t.active && !['teacher'].includes(String(t.type).toLowerCase()))
       .map(t => ({ name: t.name, email: t.email, director: String(t.type).toLowerCase() === 'director', payroll: /(^|,)\s*payroll\s*(,|$)/i.test(t.roles || '') })) : null;
-    return NextResponse.json({ ...view, people, settings: s, access, director: !!user.director });
+    // The payroll admin's place on the Team tab (Settings › Team and roles), for directors
+    const m = user.director && s.admin_email ? adminMember(team, s) : null;
+    const admin_member = m ? { name: m.name, email: m.email, active: m.active, roles: m.roles || '' } : null;
+    const staff = user.director ? team.filter(t => String(t.type).toLowerCase() !== 'teacher').map(t => ({ name: t.name, email: t.email, active: t.active })) : null;
+    return NextResponse.json({ ...view, people, settings: { ...s, member: admin_member }, staff, access, director: !!user.director });
   } catch (e) { console.error('Payroll read failed', e.message); return fail(e.message.startsWith('Pick') ? e.message : 'Couldn’t read payroll just now', 502); }
 }
 
 // POST { action: 'line', month, key ('new' to add), fields: { hours, rate, amount, what, name, email, note, removed, kind, date } }
 //      { action: 'finalize' | 'reopen' | 'send', month }
 //      { action: 'person', person: { email, name, kind, rate, monthly, note } } | { action: 'unperson', email }
-//      { action: 'settings', admin_name, admin_email }   director     { action: 'access', email, on }   director
+//      { action: 'settings', admin_name, admin_email, access }   director (also updates the Team tab: lib/ops/payroll.js)     { action: 'access', email, on }   director
 export async function POST(req) {
   const [user, denied] = await who(); if (!user) return denied;
   const b = await req.json().catch(() => ({})), by = user.name || user.email;
@@ -60,6 +64,6 @@ export async function POST(req) {
     return fail(/^Sheets|^Google|^Email failed/.test(e.message) ? 'That didn’t go through. Try again shortly.' : e.message, 502);
   } finally {
     // Expire the cached payroll reads so the next view shows this change (the Team tab too when access changed)
-    payrollChanged(); if (b.action === 'access') refreshSite();
+    payrollChanged(); if (['access', 'settings'].includes(b.action)) refreshSite();
   }
 }

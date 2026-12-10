@@ -16,6 +16,7 @@ before merging.
 | `circle.cjs` | The program page → Circle tab: session status, "Set up course in Circle" (standalone course) and "Push to Circle". Needs Circle writes switched on in the mock: `source env.sh`, `export CIRCLE_EVENT_SYNC=live MOCK_CIRCLE_WRITES=1`, restart the mock and `next start`; Circle writes show in `out/mock.log` as `CIRCLE WRITE`. |
 | `images.cjs` | Content → Social Image Library split into Art and Promo Images (by `has_text`), and the post picker offering Art only. |
 | `gusto.sh` | Payroll: Already paid and Push to Gusto against the mock Gusto (start with `MOCK_GUSTO_LIVE=1 bash run.sh`). |
+| `payroll-admin.sh` | Payroll: the payroll admin edited on the Payroll page, and the Team tab's Payroll Admin role following it. Fresh run.sh. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop

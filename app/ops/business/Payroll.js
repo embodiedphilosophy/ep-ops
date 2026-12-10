@@ -80,11 +80,11 @@ export default function Payroll({ initialMonth }) {
           {status === 'open' && <button className="chip primary" disabled={!!busy || d.missing > 0 || !live.length} onClick={() => act('finalize', `Finalize ${label(month)}?\n\n${live.length} lines, ${usd(d.total)}. This saves every line as it stands and locks the month. You can reopen it if something needs changing.`)}>{busy === 'finalize' ? 'Finalizing…' : 'Finalize the month’s accounting'}</button>}
           {status !== 'open' && <button className="chip primary" disabled={!!busy || !d.settings?.admin_email} onClick={() => act('send', `Send ${label(month)} (${usd(d.total)}) to ${d.settings.admin_name || d.settings.admin_email} at ${d.settings.admin_email}?`)}>{busy === 'send' ? 'Sending…' : status === 'sent' ? 'Send to the payroll admin again' : 'Send to the payroll admin'}</button>}
           {status !== 'open' && <button className="chip" disabled={!!busy} onClick={() => act('reopen', 'Reopen this month to make changes? You’ll need to finalize it again.')}>Reopen</button>}
-          <span className="sub">{d.settings?.admin_email ? <>Goes to <b>{d.settings.admin_name || d.settings.admin_email}</b> ({d.settings.admin_email}): a total per person with names and emails, every line, and a spreadsheet file.</> : <>No payroll admin yet. {d.director ? 'Add one under Settings below.' : 'Ask Jacob to add one.'}</>}</span>
+          <Admin d={d} reload={load} setErr={setErr} setMsg={setMsg} />
         </section>
         <GustoPush month={month} locked={locked} director={d.director} total={d.total} />
         <People people={d.people || []} month={month} reload={load} setErr={setErr} />
-        {d.director && d.access && <Settings d={d} reload={load} setErr={setErr} setMsg={setMsg} />}
+        {d.director && d.access && <Settings d={d} reload={load} setErr={setErr} />}
       </>}
     </div>
   );
@@ -237,24 +237,51 @@ function PersonRow({ p, month, save, reload, setErr }) {
   );
 }
 
-// Director only: who gets the month, and who can see payroll
-function Settings({ d, reload, setErr, setMsg }) {
-  const [f, setF] = useState(d.settings); const [busy, setBusy] = useState(false);
-  const dirty = f.admin_name !== d.settings.admin_name || f.admin_email !== d.settings.admin_email;
-  const saveAdmin = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await post({ action: 'settings', ...f }); setMsg('Saved.'); await reload(); } catch (x) { setErr(x.message); } setBusy(false); };
+// Who the finalized month is emailed to, beside the Send button. A director changes it here: pick someone from the
+// staff list or type a name and email. Saving also updates Settings › Team and roles (the "Payroll Admin" role).
+function Admin({ d, reload, setErr, setMsg }) {
+  const s = d.settings || {}, m = s.member;
+  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ admin_name: s.admin_name || '', admin_email: s.admin_email || '', access: false });
+  useEffect(() => setF({ admin_name: s.admin_name || '', admin_email: s.admin_email || '', access: false }), [s.admin_name, s.admin_email]);
+  const pick = email => { const p = (d.staff || []).find(x => x.email === email); if (p) setF({ ...f, admin_name: p.name, admin_email: p.email }); };
+  const save = async e => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try {
+      const j = await post({ action: 'settings', ...f });
+      const who = j.settings?.member;
+      setMsg(!f.admin_email ? 'The payroll admin is cleared.' : who ? `Saved. ${who.name} is marked Payroll Admin in Settings › Team and roles.` : `Saved. ${f.admin_name || f.admin_email} isn’t on the team in Settings, so they just get the emails.`);
+      setOpen(false); await reload();
+    } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  if (!d.director) return <span className="sub">{s.admin_email ? <>Goes to <b>{s.admin_name || s.admin_email}</b> ({s.admin_email}).</> : 'No payroll admin yet. Ask Jacob to add one.'}</span>;
+  if (!open) return (
+    <span className="sub pr-admin">
+      {s.admin_email ? <>Payroll admin: <b>{s.admin_name || s.admin_email}</b> ({s.admin_email}). They get a total per person with names and emails, every line, and a spreadsheet file.</> : <>No payroll admin yet.</>}
+      {' '}<button className="pr-link" onClick={() => setOpen(true)}>{s.admin_email ? 'Change' : 'Add the payroll admin'}</button>
+      {m && <span className="pr-admin-team">On the team as {m.name} ({m.email}){m.active ? '' : ', switched off in Settings, so they can’t sign in'}{/(^|,)\s*payroll\s*(,|$)/i.test(m.roles) ? '; can see payroll' : ''}.</span>}
+    </span>);
+  return (
+    <form className="pr-add pr-admin-form" onSubmit={save} aria-label="Payroll admin">
+      <span className="cap wide">Payroll admin: who the month is sent to</span>
+      {!!d.staff?.length && <label><span className="cap">From the team</span><select value="" onChange={e => pick(e.target.value)}><option value="">Pick someone…</option>{d.staff.map(p => <option key={p.email} value={p.email}>{p.name}{p.active ? '' : ' (switched off)'}</option>)}</select></label>}
+      <label><span className="cap">Name</span><input value={f.admin_name} onChange={e => setF({ ...f, admin_name: e.target.value })} placeholder="e.g. the bookkeeper" /></label>
+      <label><span className="cap">Email the month goes to</span><input type="email" value={f.admin_email} onChange={e => setF({ ...f, admin_email: e.target.value })} /></label>
+      <label className="pr-check wide"><input type="checkbox" checked={f.access} onChange={e => setF({ ...f, access: e.target.checked })} /> Also let them see and edit payroll in Ops (if they’re on the team)</label>
+      <span className="sub wide">Saving marks them <b>Payroll Admin</b> in Settings › Team and roles (matched by email, else by name) and takes it off whoever had it.</span>
+      <span className="pr-acts"><button className="chip primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button></span>
+    </form>);
+}
+
+// Director only: who can see payroll
+function Settings({ d, reload, setErr }) {
   const toggle = async (email, on) => { setErr(''); try { await post({ action: 'access', email, on }); await reload(); } catch (x) { setErr(x.message); } };
   return (
-    <details className="pr-sec pr-settings" open={!d.settings.admin_email}>
-      <summary><h2>Settings</h2></summary>
-      <form className="pr-add" onSubmit={saveAdmin} aria-label="Payroll admin">
-        <span className="cap wide">Who the month is sent to</span>
-        <label><span className="cap">Name</span><input value={f.admin_name} onChange={e => setF({ ...f, admin_name: e.target.value })} placeholder="e.g. the bookkeeper" /></label>
-        <label><span className="cap">Email</span><input type="email" value={f.admin_email} onChange={e => setF({ ...f, admin_email: e.target.value })} /></label>
-        <span className="pr-acts"><button className="chip primary" disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button></span>
-      </form>
-      <span className="cap">Who can see payroll</span>
+    <details className="pr-sec pr-settings">
+      <summary><h2>Who can see payroll</h2></summary>
       <ul className="pr-access">{d.access.map(a => <li key={a.email}><label><input type="checkbox" checked={a.director || a.payroll} disabled={a.director} onChange={e => toggle(a.email, e.target.checked)} /> {a.name} <span className="sub">{a.director ? 'director: always' : a.email}</span></label></li>)}</ul>
-      <p className="sub">Ticking someone gives them the Payroll role on the Team tab: they can see and edit payroll, finalize and send. Only a director changes who can see it and where it is sent.</p>
+      <p className="sub">Ticking someone gives them the Payroll role on the Team tab: they can see and edit payroll, finalize and send. Only a director changes who can see it and who the payroll admin is.</p>
     </details>
   );
 }
