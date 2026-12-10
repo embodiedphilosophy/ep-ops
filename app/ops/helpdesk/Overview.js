@@ -28,7 +28,7 @@ export default async function Overview() {
   ]);
 
   return (
-    <Shell user={user} current="students" eyebrow="Students" title="Who needs looking after"
+    <Shell user={user} current="helpdesk" eyebrow="Helpdesk" title="Who needs looking after"
       desc="Support, the mentee year, study pods and CE credits, in one place. Each card opens the tab where the work is done.">
       <div className="st-grid">
         {support && <SupportCard s={support} />}
@@ -61,13 +61,13 @@ function SupportCard({ s }) {
       {s.off && <p className="ops-empty">Zendesk isn’t connected here yet, so tickets can’t show. The Answers list still works.</p>}
       {s.down && <p className="ops-empty">Zendesk didn’t answer just now. Reload in a minute, or work in Zendesk directly.</p>}
       {!s.off && !s.down && (<>
-        {s.topics.length > 0 && <div className="st-chips">{s.topics.map(x => <a key={x.key} className="ops-status" href={`/ops/students?view=support&tab=reply&topic=${x.key}`}>{x.label} {x.n}</a>)}</div>}
+        {s.topics.length > 0 && <div className="st-chips">{s.topics.map(x => <a key={x.key} className="ops-status" href={`/ops/helpdesk?view=support&tab=reply&topic=${x.key}`}>{x.label} {x.n}</a>)}</div>}
         {n === 0 ? <p className="ops-empty">Nothing waiting for a reply.</p> : (
           <ul className="st-rows">{s.people.slice(0, 4).map(t => (
-            <li key={t.id}><a href={`/ops/students?view=support&tab=reply&t=${t.id}`}><b>{t.requester?.name || t.requester?.email || 'Unknown'}</b><span className="st-sub">{short(t.subject, 70)}</span></a><span className="st-when">{ago(t.updated)}</span></li>
+            <li key={t.id}><a href={`/ops/helpdesk?view=support&tab=reply&t=${t.id}`}><b>{t.requester?.name || t.requester?.email || 'Unknown'}</b><span className="st-sub">{short(t.subject, 70)}</span></a><span className="st-when">{ago(t.updated)}</span></li>
           ))}</ul>)}
         <p className="st-foot">{s.gaps ? `${plural(s.gaps, 'question')} from Ether’s chat ${s.gaps === 1 ? 'has' : 'have'} no answer yet. They feed the Answers list.` : 'Ether’s unanswered questions feed the Answers list.'}</p>
-        <p className="st-links">{n > 4 && <a href="/ops/students?view=support">All {n} →</a>}<a href="/ops/students?view=support&tab=answers">Answers →</a></p>
+        <p className="st-links">{n > 4 && <a href="/ops/helpdesk?view=support">All {n} →</a>}<a href="/ops/helpdesk?view=support&tab=answers">Answers →</a></p>
       </>)}
     </section>
   );
@@ -101,10 +101,10 @@ function MenteeCard({ year, today, director, site }) {
           <li key={x.uuid}><span><b>{x.name || x.email}</b><span className="st-sub">{at(x.start)}</span></span><span className={`ops-status ${x.status.key === 'in' ? 'ok' : x.status.key}`}>{x.status.label}</span></li>
         ))}</ul></>)}
       <p className="st-links">
-        <a href="/ops/students?view=mentee">Open the Mentee year →</a>
-        {director && <a href="/ops/students?view=one-to-ones">One-to-ones →</a>}
-        {site && <a href="/ops/students?view=mentee&tab=partners">Articulation partners →</a>}
-        {site && <a href="/ops/students?view=mentee&tab=surveys">Surveys →</a>}
+        <a href="/ops/helpdesk?view=mentee">Open the Mentee year →</a>
+        {director && <a href="/ops/helpdesk?view=one-to-ones">One-to-ones →</a>}
+        {site && <a href="/ops/helpdesk?view=mentee&tab=partners">Articulation partners →</a>}
+        {site && <a href="/ops/helpdesk?view=mentee&tab=surveys">Surveys →</a>}
       </p>
     </section>
   );
@@ -127,7 +127,7 @@ function PodsCard({ p }) {
         {chats.length > 0 && (<><h3 className="st-h">Pod chats to update in Circle</h3><ul className="st-rows">{chats.slice(0, 4).map(c => (
           <li key={c.id}><span><b>{c.topic}</b><span className="st-sub">{[c.add && `${plural(c.add, 'person', 'people')} to add`, c.remove && `${plural(c.remove, 'person', 'people')} to take out`].filter(Boolean).join(' · ')}</span></span></li>))}</ul></>)}
         <p className="st-foot">Jacob or Floss can approve. Open the Pods tab to approve or decline, and to add a chat link.</p>
-        <p className="st-links"><a href="/ops/students?view=pods">{requests.length ? 'Approve or decline →' : 'Study pods →'}</a></p>
+        <p className="st-links"><a href="/ops/helpdesk?view=pods">{requests.length ? 'Approve or decline →' : 'Study pods →'}</a></p>
       </>)}
     </section>
   );
@@ -151,7 +151,7 @@ function CeCard({ c }) {
       {!c.off && !c.down && (<>
         <p className="ops-empty">{c.held ? `${plural(c.held, 'certificate')} held for a quick look before ${c.held === 1 ? 'it is' : 'they are'} issued.` : 'Nothing held for a look.'}</p>
         <ul className="st-stats"><li><i className="ok" /><span>{c.issuedMonth} issued this month</span></li><li><i className="none" /><span>{c.tracking} members tracking a pathway</span></li></ul>
-        <p className="st-links"><a href="/ops/students?view=ce&tab=held">{c.held ? 'Take a look →' : 'CE credits →'}</a></p>
+        <p className="st-links"><a href="/ops/helpdesk?view=ce&tab=held">{c.held ? 'Take a look →' : 'CE credits →'}</a></p>
       </>)}
     </section>
   );

@@ -7,7 +7,7 @@ import PodsAdmin from './PodsAdmin';
 export default async function PodsView() {
   const user = await opsUser(canEditSite);
   return (
-    <Shell user={user} current="students" eyebrow="Sādhana School" title="Study pods">
+    <Shell user={user} current="helpdesk" eyebrow="Sādhana School" title="Study pods">
       <PodsAdmin />
     </Shell>
   );

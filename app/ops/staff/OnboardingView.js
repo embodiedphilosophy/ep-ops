@@ -9,7 +9,7 @@ const first = v => (Array.isArray(v) ? v[0] : v) || '';
 export default async function OnboardingView({ searchParams }) {
   const user = await opsUser(canEditEvents), sp = (await searchParams) || {};
   return (
-    <Shell user={user} current="people" desc="See a teacher’s onboarding exactly as they will, adjust it, then send their invitation." eyebrow="Teacher onboarding" title="Onboarding">
+    <Shell user={user} current="staff" desc="See a teacher’s onboarding exactly as they will, adjust it, then send their invitation." eyebrow="Teacher onboarding" title="Onboarding">
       <OnboardingStudio initial={first(sp.email).toLowerCase()} />
     </Shell>);
 }

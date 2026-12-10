@@ -1,4 +1,4 @@
-import { HoursDecide } from '../people/HoursActions';
+import { HoursDecide } from '../staff/HoursActions';
 
 // "Waiting on your yes": one list for every area. Each line says what it is and who or when, and opens (or, for extra hours, decides through
 // the same buttons and the same API as People › Hours) the place where the work is done.

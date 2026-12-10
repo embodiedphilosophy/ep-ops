@@ -10,7 +10,7 @@ export default async function InvitationsView() {
   const [invites, templates, offs] = await Promise.all([loadInvites({ light: false }), loadTemplates(), offerings().catch(() => [])]);
   const list = newestFirst(invites), open = list.filter(i => i.status === 'sent');
   return (
-    <Shell user={user} current="people" desc="Invite faculty, and follow each invitation to a signed agreement." eyebrow="Invitations and agreements" title="Invitations">
+    <Shell user={user} current="staff" desc="Invite faculty, and follow each invitation to a signed agreement." eyebrow="Invitations and agreements" title="Invitations">
       <div className="ops-grid">
         <section className="ops-col">
           <h2>Invitations <span>{open.length} waiting</span></h2>

@@ -250,7 +250,7 @@ function Faculty({ all, staff, teacherView }) {
   const emails = [...new Set(all.flatMap(e => emailsOf(e)))];
   return (
     <section className="pg-card" aria-label="Faculty">
-      <div className="pg-card-head"><h2>Who teaches</h2>{staff && <a href="/ops/people">Open People</a>}</div>
+      <div className="pg-card-head"><h2>Who teaches</h2>{staff && <a href="/ops/teachers">Open Teachers</a>}</div>
       {by.size === 0 ? <p className="ops-empty">No teacher is named yet.</p> : (
         <table className="pg-table"><thead><tr><th>Teacher</th><th>Sessions</th></tr></thead>
           <tbody>{[...by.entries()].map(([n, es]) => <tr key={n}><td><b>{n}</b></td><td className="pg-fac">{es.length} of {all.length}: {es.map(e => short(e.date)).join(' · ')}</td></tr>)}</tbody></table>)}

@@ -19,7 +19,7 @@ import TaskList from './TaskList';
 import Note from './Note';
 import Meetings from './Meetings';
 import { flagOf } from './SocialGrid';
-import { TABS as SUPPORT_TABS, onePerPerson, ago } from './students/SupportView';
+import { TABS as SUPPORT_TABS, onePerPerson, ago } from './helpdesk/SupportView';
 import Cards from './today/Cards';
 import Waiting from './today/Waiting';
 import Overnight from './today/Overnight';
@@ -102,7 +102,7 @@ export default async function Home({ searchParams }) {
   const lateDays = oldest ? Math.round((Date.parse(todayET()) - Date.parse(oldest.due)) / 864e5) : 0;
   cards.push({ key: 'late', label: 'Late', n: b.pastDue.length, late: b.pastDue.length > 0, tone: b.pastDue.length ? 'late' : '', href: triageOn ? '/ops/tasks?show=late' : tasksHref,
     detail: triageOn && veryLate.length ? `${plural(veryLate.length, 'task')} a week or more late across the team` : oldest ? `Oldest: ${clip(plain(oldest.name), 28)}, ${plural(lateDays, 'day')}` : 'Nothing is late' });
-  if (support) cards.push({ key: 'students', label: 'Students to answer', n: support.n, href: '/ops/students?view=support&tab=reply',
+  if (support) cards.push({ key: 'helpdesk', label: 'Helpdesk to answer', n: support.n, href: '/ops/helpdesk?view=support&tab=reply',
     detail: support.off ? 'Zendesk isn’t connected here yet' : support.down ? 'Zendesk didn’t answer just now' : support.n ? `Oldest asked ${ago(support.oldest)}` : 'Nobody is waiting' });
   if (triageOn) {
     const risk = rows.filter(atRisk);
@@ -152,7 +152,7 @@ export default async function Home({ searchParams }) {
 
       <aside className="ops-col td-side">
         <div className="td-panel"><Meetings programming={programming} team={meetings} director={user.director} stacked /></div>
-        {isTeacher(user) && <p className="ops-more"><a href="/ops/people">Contacts and your teacher guide →</a></p>}
+        {isTeacher(user) && <p className="ops-more"><a href="/ops/staff">Contacts and your teacher guide →</a></p>}
       </aside>
       </div>
 

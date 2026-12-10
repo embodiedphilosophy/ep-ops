@@ -24,8 +24,8 @@ const get = (u, ck_) => fetch(U + u, { redirect: 'manual', headers: { Cookie: `e
     if (!yes) ck(`${n}: a draft address sends them away too`, (await get('/ops/ads/cmp_x', c)).status === 307);
   }
   const reb = cookie('rebecka@example.com');
-  ck('the sidebar puts Ads after Publish (the director’s nine places)', JSON.stringify(places(await (await get('/ops', DIRECTOR)).text())) === JSON.stringify(['/ops', '/ops/programs', '/ops/tasks', '/ops/people', '/ops/publish', '/ops/ads', '/ops/students', '/ops/business', '/ops/settings']));
-  ck('Rebecka sees Ads and the same places as before, but not Business or Settings', JSON.stringify(places(await (await get('/ops', reb)).text())) === JSON.stringify(['/ops', '/ops/programs', '/ops/tasks', '/ops/people', '/ops/publish', '/ops/ads', '/ops/students']));
+  ck('the sidebar puts Ads after Publish (the director’s nine places)', JSON.stringify(places(await (await get('/ops', DIRECTOR)).text())) === JSON.stringify(['/ops', '/ops/programs', '/ops/tasks', '/ops/staff', '/ops/publish', '/ops/ads', '/ops/helpdesk', '/ops/business', '/ops/settings']));
+  ck('Rebecka sees Ads and the same places as before, but not Business or Settings', JSON.stringify(places(await (await get('/ops', reb)).text())) === JSON.stringify(['/ops', '/ops/programs', '/ops/tasks', '/ops/staff', '/ops/publish', '/ops/ads', '/ops/helpdesk']));
   ck('Rebecka is sent away from Business, Finance and Payroll (and the old Business Audience address now sends her to the funnel in Ads, which she may see)', (await get('/ops/business', reb)).status === 307 && (await get('/ops/business?view=finance', reb)).status === 307 && (await get('/ops/business?view=payroll', reb)).status === 307 && (await get('/ops/business?view=audience', reb)).status === 307);
   ck('Rebecka can open Ads and its results (the list), but the finance API refuses her', (await (await fetch(`${U}/api/ops/ads`, { headers: { Cookie: `ep_ops=${reb}` } })).json()).campaigns !== undefined);
   const ads = await (await get('/ops/ads', DIRECTOR)).text();

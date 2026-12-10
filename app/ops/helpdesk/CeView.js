@@ -31,7 +31,7 @@ export default async function CeView({ searchParams }) {
   const list = tab === 'held' ? held : tab === 'withdrawn' ? withdrawn : issued;
 
   return (
-    <Shell user={user} current="students" eyebrow="Wisdom School Plus" title="CE credits"
+    <Shell user={user} current="helpdesk" eyebrow="Wisdom School Plus" title="CE credits"
       desc="Yoga Alliance continuing-education certificates. Members finish a pathway in Circle, write a short reflection on the CE page, and the certificate is issued and emailed on its own."
       head={data ? <div className="ops-actions"><a className="btn ghost" href="/api/ops/ce/export">Download all records (CSV)</a></div> : null}>
       {error && <p className="ops-note" role="alert">{error}</p>}
@@ -41,7 +41,7 @@ export default async function CeView({ searchParams }) {
             <div className={`ops-tile${l === 'Held for a look' ? ' lp-risk' : ''}`} role="listitem" key={l}><span className="n">{n}</span><span className="l">{l}</span></div>)}
         </div>
         <nav className="ops-tabs" aria-label="CE ledger">
-          {TABS.map(([k, name]) => <a key={k} href={`/ops/students?view=ce&tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
+          {TABS.map(([k, name]) => <a key={k} href={`/ops/helpdesk?view=ce&tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
         </nav>
 
         {tab === 'setup' ? (<section className="ops-col">

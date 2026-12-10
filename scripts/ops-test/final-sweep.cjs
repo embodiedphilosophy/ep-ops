@@ -19,11 +19,11 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; };
 
 // Kept on purpose: copies of the website's libraries (CLAUDE.md: "libraries shared with the site are copies"). The website's pages use them; here nothing does.
-const KEPT_FILES = ['lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
+const KEPT_FILES = ['app/forbidden.js', 'lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
 // The page list under /ops after the reorganisation. /ops/content shows Publish › Promo emails (app/ops/place.js asks it for that) and
 // sends its older ?tab= addresses on; /ops/admin sends ?t= to the right Settings section.
-const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/people', '/ops/people/:id', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/search', '/ops/settings', '/ops/students', '/ops/tasks'];
-const NEW_PLACES = /^\/ops(\/(programs|tasks|people|publish|ads|quiz|students|business|settings|search|login)(\/.*)?)?$/;
+const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/search', '/ops/settings', '/ops/helpdesk', '/ops/tasks'];
+const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|ads|quiz|helpdesk|business|settings|search|login)(\/.*)?)?$/;
 
 (async () => {
   const { REDIRECTS } = await import(path.join(R, 'lib/ops/redirects.mjs'));
@@ -65,7 +65,7 @@ const NEW_PLACES = /^\/ops(\/(programs|tasks|people|publish|ads|quiz|students|bu
   {
     const js = [...walk(path.join(R, 'app')), ...walk(path.join(R, 'lib')), ...walk(path.join(R, 'public'))].filter(f => /\.(js|mjs|html)$/.test(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n');
     const dead = [];
-    for (const css of ['app/ops/ops.css', 'app/ops/social/social.css', 'app/ops/email/email.css', 'app/ops/publish/publish.css', 'app/ops/students/support.css']) {
+    for (const css of ['app/ops/ops.css', 'app/ops/social/social.css', 'app/ops/email/email.css', 'app/ops/publish/publish.css', 'app/ops/helpdesk/support.css']) {
       const s = fs.readFileSync(path.join(R, css), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const k of new Set([...s.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)].map(m => m[1]))) {
         if (new RegExp('(?<![A-Za-z0-9_-])' + esc(k) + '(?![A-Za-z0-9_-])').test(js)) continue;

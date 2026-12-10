@@ -37,7 +37,7 @@ function RowBody({ r, ym, canEdit, counts, mentees }) {
         : r.link && <span className="ev"><a href={r.link} target="_blank" rel="noopener noreferrer">{r.link.replace(/^https:\/\//, '').slice(0, 60)}</a></span>}
       {r.hidden && <span className="ev">Taken off the mentee page</span>}
       {r.hint && <span className="ev">{r.hint}</span>}
-      {r.kind === 'buddy' && <span className="ev">Who is paired with whom: <a href="/ops/students?view=mentee&tab=partners">Articulation partners</a></span>}
+      {r.kind === 'buddy' && <span className="ev">Who is paired with whom: <a href="/ops/helpdesk?view=mentee&tab=partners">Articulation partners</a></span>}
       {r.kind === 'task' && mentees > 0 && <span className="ev">{counts[r.key] || 0} of {mentees} ticked</span>}
       {canEdit && (r.kind === 'task' ? <EditItem kind="task" item={r.task} /> : r.edit === 'settings' ? <a className="chip ops-my-editbtn" href="/ops/settings?view=website&s=massignments">Edit in Settings</a> : <RowEdit month={ym} row={r} />)}</span>
   </>);
@@ -94,11 +94,11 @@ export default async function MenteeView({ searchParams }) {
   const sp = await searchParams;
   const tabs = canEditSite(user) ? [...TABS, ...SITE_TABS] : TABS;
   const tab = tabs.some(t => t[0] === sp?.tab) ? sp.tab : 'now';
-  const tabNav = <nav className="ops-filters" aria-label="Mentee year">{tabs.map(([k, l]) => <a key={k} href={`/ops/students?view=mentee${k === 'now' ? '' : `&tab=${k}`}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}</nav>;
+  const tabNav = <nav className="ops-filters" aria-label="Mentee year">{tabs.map(([k, l]) => <a key={k} href={`/ops/helpdesk?view=mentee${k === 'now' ? '' : `&tab=${k}`}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}</nav>;
   // Surveys and Partners read nothing of the year (as their old Settings pages did), so they return before it is loaded
-  if (tab === 'surveys') return (<Shell user={user} current="students" eyebrow="Sahṛdaya Upāya" title="Mentee surveys" head={tabNav}><PollResults /></Shell>);
+  if (tab === 'surveys') return (<Shell user={user} current="helpdesk" eyebrow="Sahṛdaya Upāya" title="Mentee surveys" head={tabNav}><PollResults /></Shell>);
   if (tab === 'partners') return (
-    <Shell user={user} current="students" eyebrow="Sahṛdaya Upāya" title="Articulation partners" head={tabNav}>
+    <Shell user={user} current="helpdesk" eyebrow="Sahṛdaya Upāya" title="Articulation partners" head={tabNav}>
       {/* Since Nov 2026 the mentees choose their own articulation partner each month on their Mentorship Dashboard (Chosen shows them).
           The older editor below still keeps where each mentee lives (city and time zone); its assigned pairs are only used if the mentee record is down. */}
       <Chosen />
@@ -124,10 +124,10 @@ export default async function MenteeView({ searchParams }) {
     return (<><Tag className={cls}>{l.lines.filter(x => canEdit || !x.removed).map(x => <li key={x.path} className={x.removed ? 'ops-my-off' : ''}><Words v={x} list /></li>)}</Tag>{canEdit && <AddLine path={l.next} />}</>);
   };
   const pym = data.months.some(m => m.id === sp?.m) ? sp.m : (data.months.find(m => m.id === today.slice(0, 7)) || data.months[0]).id;
-  const href = (t, extra = '') => `/ops/students?view=mentee${t === 'now' && !extra ? '' : `&tab=${t}${extra}`}`;
+  const href = (t, extra = '') => `/ops/helpdesk?view=mentee${t === 'now' && !extra ? '' : `&tab=${t}${extra}`}`;
 
   return (
-    <Shell user={user} current="students" eyebrow="Sahṛdaya Upāya · 2026–27 cohort" title="The mentee year"
+    <Shell user={user} current="helpdesk" eyebrow="Sahṛdaya Upāya · 2026–27 cohort" title="The mentee year"
       head={tabNav}>
       <p className="ops-empty ops-my-lede"><Words v={T('lede')} long /></p>
       <p className="ops-more"><a href={`${SITE}/school/mentee-year`} target="_blank" rel="noopener">View the mentee version (what mentees see) →</a></p>
