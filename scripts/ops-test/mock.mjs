@@ -714,6 +714,36 @@ http.createServer(async (req, res) => {
       ] });
     }
     // What an editable page shows now (ep-website /api/landing-content): the page's own words, for the Ops form to open with
+    // Plaid (the bank feed, lib/ops/bankfeed.js): a Relay login with two checking accounts. The first /transactions/sync gives
+    // the payments below, every later one nothing new. Logs each call, never the secret or the access key.
+    if (p.startsWith('/plaid/')) {
+      const b = await body(req), path = p.slice(6); log('PLAID', path, b.secret === 'mock-plaid-secret' ? 'secret ok' : 'BAD SECRET');
+      if (b.secret !== 'mock-plaid-secret') return send(res, 400, { error_code: 'INVALID_API_KEYS', error_message: 'invalid client_id or secret provided' });
+      if (path === '/link/token/create') return send(res, 200, { link_token: 'link-sandbox-mock' });
+      if (path === '/item/public_token/exchange') return send(res, 200, { access_token: 'access-sandbox-mock-1', item_id: 'item-mock-1' });
+      if (path === '/item/remove') return send(res, 200, {});
+      if (b.access_token !== 'access-sandbox-mock-1') return send(res, 400, { error_code: 'INVALID_ACCESS_TOKEN', error_message: 'bad token' });
+      if (path === '/accounts/balance/get') return send(res, 200, { accounts: [
+        { account_id: 'acc-op', name: 'EP Operating', official_name: 'EP Operating', mask: '2718', type: 'depository', subtype: 'checking', balances: { current: 12345.67, available: 12300 } },
+        { account_id: 'acc-tax', name: 'EP Tax Reserve', mask: '3001', type: 'depository', subtype: 'checking', balances: { current: 4000, available: 4000 } }] });
+      if (path === '/transactions/sync') {
+        const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+        const t = (id, acc, date, amount, name, merchant, extra = {}) => ({ transaction_id: id, account_id: acc, date, authorized_date: date, amount, name, merchant_name: merchant, pending: false, ...extra });
+        const added = b.cursor ? [] : [
+          t('t-old', 'acc-op', '2026-09-15', 274.37, 'GOOGLE *GSUITE', 'Google'),
+          t('t-google', 'acc-op', d(5), 30, 'GOOGLE *WORKSPACE', 'Google'),
+          t('t-new', 'acc-op', d(4), 120, 'ACME PRINTING CO', 'Acme Printing'),
+          t('t-move-out', 'acc-op', d(3), 500, 'TRANSFER TO TAX RESERVE', null),
+          t('t-move-in', 'acc-tax', d(3), -500, 'TRANSFER FROM OPERATING', null),
+          t('t-pending', 'acc-op', d(1), 99, 'PENDING THING', 'Pending Thing', { pending: true }),
+          t('t-payout', 'acc-op', d(2), -2000, 'STRIPE TRANSFER', 'Stripe'),
+          t('t-dup', 'acc-op', d(6), 62.6, 'DIGITALOCEAN', 'DigitalOcean'),
+          t('t-meta', 'acc-op', d(2), 300, 'PAYPAL *FACEBOOK', 'PayPal'),
+        ];
+        return send(res, 200, { added, modified: [], removed: [], next_cursor: 'cursor-1', has_more: false });
+      }
+      return send(res, 404, { error_code: 'NOT_FOUND', error_message: path });
+    }
     if (p === '/site/api/landing-content') {
       if (req.headers['x-revalidate-secret'] !== 'mock-secret') return send(res, 401, { error: 'unauthorized' });
       const slug = url.searchParams.get('slug'); log('SITE LANDING-CONTENT GET', slug);

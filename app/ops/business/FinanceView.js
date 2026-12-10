@@ -7,6 +7,7 @@ import { todayET } from '@/lib/events';
 import Trend from './Trend';
 import AfterAdCosts from './AfterAdCosts';
 import Trials from './Trials';
+import BankFeed from './BankFeed';
 
 const usd = n => `${n < 0 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 const monthName = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -27,7 +28,7 @@ export default async function FinanceView({ searchParams }) {
     <h2 className="ops-sub">To pay</h2>
     <ToPay rows={await payablesView().catch(() => [])} />
   </section>);
-  if (error) return <Shell user={user} current="business" eyebrow="Business · directors" desc="Is EP healthy? Revenue, ad spend, what is owed and where the year stands against the plan." title="Finance"><p className="ops-note">{error}</p><AfterAdCosts /><Trials />{toPay}</Shell>;
+  if (error) return <Shell user={user} current="business" eyebrow="Business · directors" desc="Is EP healthy? Revenue, ad spend, what is owed and where the year stands against the plan." title="Finance"><p className="ops-note">{error}</p><AfterAdCosts /><Trials />{toPay}<BankFeed /></Shell>;
 
   const now = todayET().slice(0, 7);
   // Every month of this year so far (none in the future)
@@ -79,7 +80,7 @@ export default async function FinanceView({ searchParams }) {
         <li><span className="l">Return on ad spend</span><span className="v">{cur.ads ? `${cur.roas.toFixed(2)}×` : '—'}</span>
           {cur.ads > 0 && <span className={`d status ${roasOk ? 'good' : 'critical'}`}><b aria-hidden="true">{roasOk ? '▲' : '▼'}</b> {roasOk ? 'At or above' : 'Below'} the {m.roasTarget}× target</span>}</li>
         <li><span className="l">Revenue after ads</span><span className="v">{usd(cur.afterAds || 0)}</span><span className="d">Net revenue minus Meta</span></li>
-        <li><span className="l">Operating profit</span><span className="v">{cur.opex ? usd(cur.profit) : '—'}</span><span className="d">{cur.opex ? `After ${usd(cur.opex)} of expenses` : lastBank ? `No bank expenses since ${monthName(lastBank)}` : 'No bank expenses imported yet'}</span></li>
+        <li><span className="l">Operating profit</span><span className="v">{cur.opex ? usd(cur.profit) : '—'}</span><span className="d">{cur.opex ? `After ${usd(cur.opex)} of expenses` : `${lastBank ? `No bank expenses since ${monthName(lastBank)}` : 'No bank expenses imported yet'} (see Bank feed below)`}</span></li>
         <li className={(m.runway && m.runway < 2) || cashOld ? 'is-bad' : ''}><span className="l">Cash</span><span className="v">{usd(m.cash)}</span><span className={`d${m.runway < 2 || cashOld ? ' bad' : ''}`}>{m.runway ? `${m.runway} months of runway` : ''}{m.cashAsOf ? (cashOld ? `${m.runway ? ' · ' : ''}Out of date: last set ${m.cashAsOf}, ${cashDays} days ago` : ` · as of ${m.cashAsOf}`) : ''}</span></li>
       </ul>
 
@@ -109,6 +110,7 @@ export default async function FinanceView({ searchParams }) {
       <Trials />
 
       {toPay}
+      <BankFeed />
 
       <section className="ops-goal bz-panel">
         <h2 className="ops-sub">$1M after ads</h2>

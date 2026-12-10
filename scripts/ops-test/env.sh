@@ -9,6 +9,9 @@ export RESEND_BASE=$M/resend KIT_BASE=$M/kit/v4 KIT_API_KEY=mock ZOOM_API_BASE=$
 export SOCIAL_IMAGES_HOOK=$M/make-hook
 export ZENDESK_BASE=$M/zendesk ZENDESK_EMAIL=mock@example.com ZENDESK_API_TOKEN=mock KB_SHEET_ID=mock-kb
 export CALENDLY_API_BASE=$M/calendly CALENDLY_TOKEN=mock
+# The bank feed: Plaid at the mock, never the real one (no real key is ever set here)
+export PLAID_BASE=$M/plaid PLAID_CLIENT_ID=mock PLAID_SECRET=mock-plaid-secret
+unset PLAID_ENV PLAID_REDIRECT_URI BANK_TOKEN_KEY
 # Tasks and the time clock live in Neon when DATABASE_URL is set: unset it so tests never touch the real database
 # (tasks then come read-only from Motion through the mock; the time clock shows as unavailable).
 unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND

@@ -1387,3 +1387,22 @@ both tier lists, faculty headings, plans, Meditation Pass, Sādhana School, sear
 pathways (`wsKind` = pathway) keep their own Build and Connect. On the website (ep-website `app/wisdom-school/content.js`) prices
 and the library's hours stay live: `{wisdomYear}`, `{wisdomMonthly}`, `{wisdomPlusYear}`, `{wisdomPlusMonthly}`,
 `{meditationMonthly}`, `{meditationYearly}`, `{dropin}` and `{hours}` in the words become today's values. Test: `ws-page.cjs`.
+
+## Bank feed: cash and operating profit kept current (Jake, 10 Dec 2026)
+Relay has no public API, but it links through Plaid; Plaid's free Trial plan (up to 10 connected logins, real data, balances and
+transactions included) is enough. `lib/ops/plaid.js` (PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV default production; PLAID_BASE for
+tests) and `lib/ops/bankfeed.js`. A director connects Relay on Business › Finance › Bank feed (`BankFeed.js`) in Plaid's own window
+(loaded from cdn.plaid.com only then; Ops never sees the bank password). The login's access key is sealed (AES-256-GCM, BANK_TOKEN_KEY or
+derived from PLAID_SECRET) in Neon table `ops_bank`. Every hour (`/api/ops/bank-sync`, OPS_LIVE-gated; "Sync now" by hand) it writes to
+the Revenue & Metrics sheet, which needs the dashboard's Google account as an **Editor**:
+- Config "Relay cash balance ($)" = every connected checking/savings balance added up, "Cash balance as of" = the time (ET). Overview
+  and Finance read those as before.
+- Money out (posted, checking/savings only) → Expenses rows in the monthly import's shape, Bank reference `plaid:<id>`; Month and P&L
+  line are the sheet's formulas and are left empty. Category from how the same payee was filed before; a move between two connected
+  accounts → Transfer between accounts; LOAN_PAYMENTS → Loan & Credit Card Payments; else Other Expense, noted "check the category"
+  and listed under To check on the panel (a pick writes Category). Starts after the last row the monthly import brought in for that
+  account; never adds a row already there (same reference, or same account, date and amount). Money in is ignored (Stripe and PayPal
+  already bring sales in).
+- **The monthly close must stop importing the Relay CSV for months the feed covers** (or skip rows whose reference starts `plaid:`),
+  or expenses count twice.
+Test: `scripts/ops-test/bank-feed.cjs`.
