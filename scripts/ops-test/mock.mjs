@@ -439,6 +439,16 @@ const cgrid = {};
 const colsOf = t => (cgrid[t] ??= Math.max(26, ...(tabs[t] || []).map(r => r.length)));
 const readLog = [];
 const zoomState = { scopes: true, meetings: [] };
+// Gusto (lib/ops/gusto.js, GUSTO_API_BASE=$M/gusto): OAuth, contractors, contractor payment groups. Synthetic people only.
+// Every token use is checked; refresh tokens work once (as at Gusto). GUSTO CREATE / GUSTO CANCEL lines in the log are the only "payments".
+const gustoState = { access: new Set(), refresh: new Set(), groups: [], expireNext: false, contractors: [
+  { uuid: 'gc-steph', first_name: 'Stephanie', last_name: 'Corigliano', email: 'steph.mock@example.invalid', wage_type: 'Fixed', hourly_rate: '0.00', is_active: true, onboarded: true, payment_method: 'Direct Deposit', type: 'Individual' },
+  { uuid: 'gc-floss', first_name: 'Floss', last_name: 'Harry', email: 'floss@embodiedphilosophy.com', wage_type: 'Hourly', hourly_rate: '30.00', is_active: true, onboarded: true, payment_method: 'Direct Deposit', type: 'Individual' },
+  { uuid: 'gc-abha', first_name: 'Abha', last_name: 'Rajbhandari', email: 'abha.other@example.invalid', wage_type: 'Fixed', hourly_rate: '0.00', is_active: true, onboarded: true, payment_method: 'Check', type: 'Individual' },
+  { uuid: 'gc-mary', first_name: 'Mary', last_name: 'Reilly-Nichols', email: 'mary.other@example.invalid', wage_type: 'Hourly', hourly_rate: '50.00', is_active: true, onboarded: true, payment_method: 'Direct Deposit', type: 'Individual' },
+  { uuid: 'gc-jk', first_name: 'Jacob', last_name: 'Parkinson', email: 'jk.other@example.invalid', wage_type: 'Fixed', hourly_rate: '0.00', is_active: true, onboarded: true, payment_method: 'Direct Deposit', type: 'Individual' },
+  { uuid: 'gc-gone', first_name: 'Old', last_name: 'Contractor', email: 'old@example.invalid', wage_type: 'Fixed', hourly_rate: '0.00', is_active: false, onboarded: true, payment_method: 'Direct Deposit', type: 'Individual' },
+] };
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
 const gradientPng = (w = 1200, h = 800) => {
@@ -586,6 +596,57 @@ http.createServer(async (req, res) => {
     if (p === '/__why') { whyMode.mode = url.searchParams.get('mode') || 'good'; return send(res, 200, whyMode); }
     if (p === '/__anthropic-log') { const out = anthropicLog.slice(); if (url.searchParams.get('reset')) anthropicLog.length = 0; return send(res, 200, out); }
     if (p === '/__reads') { const out = { total: readLog.length, reads: readLog.slice() }; if (url.searchParams.get('reset')) readLog.length = 0; return send(res, 200, out); }
+    if (p.startsWith('/gusto/')) {
+      const G = gustoState, q = p.slice(6);
+      if (q === '/__state') { if (req.method === 'POST') { const b = await body(req); if (b.expireNext) G.expireNext = true; if (b.reset) { G.groups = []; } } return send(res, 200, { groups: G.groups, access: G.access.size }); }
+      if (q === '/oauth/authorize') { const back = new URL(url.searchParams.get('redirect_uri')); back.searchParams.set('code', 'mock-code'); back.searchParams.set('state', url.searchParams.get('state')); res.writeHead(302, { Location: back.toString() }); return res.end(); }
+      if (q === '/oauth/token') {
+        const b = await body(req);
+        if (b.client_secret !== 'mock-gusto-secret') return send(res, 401, { error: 'invalid_client' });
+        if (b.grant_type === 'authorization_code' && b.code !== 'mock-code') return send(res, 400, { error: 'invalid_grant' });
+        if (b.grant_type === 'refresh_token') { if (!G.refresh.has(b.refresh_token)) return send(res, 400, { error: 'invalid_grant' }); G.refresh.delete(b.refresh_token); log('GUSTO REFRESH'); }
+        const n = Math.random().toString(36).slice(2), access = 'ga-' + n, refresh = 'gr-' + n; G.access.add(access); G.refresh.add(refresh);
+        return send(res, 200, { access_token: access, refresh_token: refresh, expires_in: G.expireNext ? (G.expireNext = false, 1) : 7200 });
+      }
+      const tok = String(req.headers.authorization || '').replace('Bearer ', '');
+      if (!G.access.has(tok)) return send(res, 401, { message: 'unauthorized' });
+      if (q === '/v1/token_info') return send(res, 200, { resource: { type: 'Company', uuid: 'gco-mock' } });
+      if (q === '/v1/companies/gco-mock') return send(res, 200, { uuid: 'gco-mock', name: 'Embodied Philosophy LLC (mock)' });
+      if (q === '/v1/companies/gco-mock/contractors') { const pg = Number(url.searchParams.get('page') || 1); return send(res, 200, pg === 1 ? G.contractors : []); }
+      const check = b => {
+        const errs = [];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(b.check_date || '')) errs.push({ error_key: 'check_date', message: 'Check date is invalid.' });
+        else if (b.check_date < new Date().toISOString().slice(0, 10)) errs.push({ error_key: 'check_date', message: 'Check date must be in the future.' });
+        for (const cp of b.contractor_payments || []) {
+          const c = G.contractors.find(x => x.uuid === cp.contractor_uuid);
+          if (!c) errs.push({ error_key: 'contractor_uuid', message: 'Contractor not found.' });
+          else if (c.wage_type === 'Hourly' && cp.wage) errs.push({ error_key: 'wage', message: 'Hourly contractors cannot have a wage.' });
+          else if (c.wage_type === 'Fixed' && cp.hours) errs.push({ error_key: 'hours', message: 'Fixed contractors cannot have hours.' });
+        }
+        const amount = (b.contractor_payments || []).reduce((s, cp) => { const c = G.contractors.find(x => x.uuid === cp.contractor_uuid); return s + Number(cp.wage || 0) + Number(cp.hours || 0) * Number(c?.hourly_rate || 0) + Number(cp.bonus || 0); }, 0);
+        return { errs, totals: { amount: amount.toFixed(2), debit_amount: amount.toFixed(2) } };
+      };
+      if (q === '/v1/companies/gco-mock/contractor_payment_groups/preview' && req.method === 'POST') {
+        const b = await body(req), { errs, totals } = check(b); log('GUSTO PREVIEW', b.check_date, (b.contractor_payments || []).length, totals.amount);
+        return errs.length ? send(res, 422, { errors: errs }) : send(res, 200, { uuid: null, check_date: b.check_date, debit_date: b.check_date, totals, submission_blockers: [], contractor_payments: b.contractor_payments });
+      }
+      if (q === '/v1/companies/gco-mock/contractor_payment_groups' && req.method === 'POST') {
+        const b = await body(req), { errs, totals } = check(b);
+        if (errs.length) return send(res, 422, { errors: errs });
+        const had = G.groups.find(x => x.creation_token === b.creation_token);
+        if (had) return send(res, 422, { errors: [{ error_key: 'creation_token', message: 'duplicate creation token' }] });
+        const grp = { uuid: 'gpg-' + (G.groups.length + 1), status: 'Unfunded', check_date: b.check_date, debit_date: b.check_date, creation_token: b.creation_token, totals, contractor_payments: b.contractor_payments.map(x => ({ ...x, may_cancel: true, status: 'Unfunded' })) };
+        G.groups.push(grp); log('GUSTO CREATE', grp.uuid, b.check_date, totals.amount, b.contractor_payments.map(x => `${x.contractor_uuid}:${x.wage || `${x.hours}h+${x.bonus || 0}`}`).join(' '));
+        return send(res, 201, grp);
+      }
+      const one = q.match(/^\/v1\/contractor_payment_groups\/([^/]+)$/);
+      if (one) {
+        const grp = G.groups.find(x => x.uuid === one[1]); if (!grp) return send(res, 404, { message: 'not found' });
+        if (req.method === 'DELETE') { grp.status = 'Cancelled'; log('GUSTO CANCEL', grp.uuid); return send(res, 204, {}); }
+        return send(res, 200, grp);
+      }
+      return send(res, 404, { message: 'mock gusto: ' + q });
+    }
     // Zoom (lib/zoom.js, ZOOM_API_BASE=$M/zoom, ZOOM_OAUTH_BASE=$M/zoomauth): sign-in, the host's meetings, create / read / update.
     // POST /zoom/__scopes {ok:false} makes every call answer like a Zoom app missing its meeting scopes (code 4711).
     if (p.startsWith('/zoomauth/')) return send(res, 200, { access_token: 'mock-zoom', expires_in: 3600 });

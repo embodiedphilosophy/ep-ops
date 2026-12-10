@@ -9,6 +9,10 @@ export RESEND_BASE=$M/resend KIT_BASE=$M/kit/v4 KIT_API_KEY=mock ZOOM_API_BASE=$
 export SOCIAL_IMAGES_HOOK=$M/make-hook
 export ZENDESK_BASE=$M/zendesk ZENDESK_EMAIL=mock@example.com ZENDESK_API_TOKEN=mock KB_SHEET_ID=mock-kb
 export CALENDLY_API_BASE=$M/calendly CALENDLY_TOKEN=mock
+# Gusto (Payroll › Push to Gusto): the mock only. MOCK_GUSTO_LIVE=1 switches paying from Ops on (payments at the mock).
+unset GUSTO_ENV GUSTO_REDIRECT_URI GUSTO_PAYMENTS
+export GUSTO_API_BASE=$M/gusto GUSTO_CLIENT_ID=mock-gusto GUSTO_CLIENT_SECRET=mock-gusto-secret
+[ "$MOCK_GUSTO_LIVE" = 1 ] && export GUSTO_PAYMENTS=live
 # The bank feed: Plaid at the mock, never the real one (no real key is ever set here)
 export PLAID_BASE=$M/plaid PLAID_CLIENT_ID=mock PLAID_SECRET=mock-plaid-secret
 unset PLAID_ENV PLAID_REDIRECT_URI BANK_TOKEN_KEY
