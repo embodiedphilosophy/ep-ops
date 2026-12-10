@@ -4,6 +4,7 @@ import { canPayroll } from '@/lib/ops/nav';
 import { ConflictError } from '@/lib/ops/store';
 import { MONTH, monthView } from '@/lib/ops/payroll';
 import * as gusto from '@/lib/ops/gusto';
+import { peopleToPay } from '@/lib/ops/gustomath';
 
 // Payroll › Push to Gusto (lib/ops/gusto.js). Directors and the Payroll role; connecting / disconnecting Gusto is
 // directors only. Only a finalized month goes to Gusto, so what Gusto pays is the month's final accounting.
@@ -23,7 +24,12 @@ export async function GET(req) {
   const month = new URL(req.url).searchParams.get('month') || '';
   if (!MONTH.test(month)) return fail('Pick a month');
   const st = await gusto.status();
-  if (!st.connected) return NextResponse.json({ status: st, push: null, people: [], contractors: [] });
+  // Until Ops can reach EP's real Gusto account (Gusto only grants its API to companies building for many customers),
+  // the month goes to Gusto through Claude's Gusto connection: the page shows the list ready for it.
+  if (!st.connected || st.env === 'demo') {
+    try { const v = await monthView(month); return NextResponse.json({ status: st, push: null, people: [], contractors: [], locked: v.locked, ready: peopleToPay(v.lines) }); }
+    catch (e) { return NextResponse.json({ status: st, error: e.message, push: null, people: [], contractors: [], ready: [] }); }
+  }
   try {
     const v = await monthView(month);
     let push = await gusto.getPush(month);

@@ -36,6 +36,7 @@ export default function GustoPush({ month, locked, director, total }) {
 
   if (!g) return <section className="pr-sec pr-gusto" id="gusto"><h2>Gusto</h2><p className="ops-empty">Checking Gusto…</p></section>;
   const st = g.status || {}, push = g.push, people = g.people || [];
+  if (!st.connected || st.env === 'demo') return <HandOff g={g} month={month} locked={locked} err={err} msg={msg} director={director} act={act} />;
   const sum = people.reduce((s, p) => s + p.amount, 0);
   const stuck = people.filter(p => p.problem);
   return (
@@ -91,5 +92,30 @@ function GustoPerson({ p, pushed, contractors, reload, setErr, canPick }) {
       </span>
       <b className="mono">{usd(pushed?.amount ?? p.amount)}</b>
     </div>
+  );
+}
+
+// How the month reaches Gusto today: Gusto doesn't open its API to a single company yet, so Claude (which is connected to
+// EP's Gusto account) fills in Gusto's contractor payment draft from this list, and the payroll admin checks it and pays
+// in Gusto. The list is exactly what Push to Gusto would send: Pay manually lines, one payment per person.
+function HandOff({ g, month, locked, err, msg, director, act }) {
+  const ready = g.ready || [], total = ready.reduce((s, p) => s + p.amount, 0);
+  const st = g.status || {};
+  const label = new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return (
+    <section className="pr-sec pr-gusto" id="gusto" aria-label="Ready for Gusto">
+      <h2>Ready for Gusto</h2>
+      {err && <p className="hint err" role="alert">{err}</p>}
+      {msg && <p className="hint" role="status">{msg}</p>}
+      <p className="sub">What goes into Gusto’s contractor payments: everyone set to <b>Pay manually</b>, one payment each. Gusto-automatic pay runs in Gusto’s own payroll, and lines marked <b>Already paid</b> are left out.</p>
+      {!ready.length ? <p className="ops-empty">Nobody in {label} is set to Pay manually.</p> : <div className="pr-table">
+        {ready.map(p => <div key={p.key} className="pr-row gusto"><span><b>{p.name}</b> <span className="sub">{p.email || 'no email'}</span><br /><span className="sub">{p.lines.length} line{p.lines.length === 1 ? '' : 's'}: {[...new Set(p.lines.map(l => l.what).filter(Boolean))].join('; ')}</span></span><b className="mono">{usd(p.amount)}</b></div>)}
+        <div className="pr-row gusto-total"><span><b>Total</b></span><b className="mono">{usd(total)}</b></div>
+      </div>}
+      <p className="sub pr-gusto-how">{locked
+        ? <>To send it, ask Claude: <b>“Push {label} to Gusto.”</b> Claude fills in Gusto’s contractor payment draft with these people and amounts. The payroll admin then opens Gusto, checks the draft and presses pay. Nothing is paid until they do.</>
+        : <>Finalize the month’s accounting first. Then ask Claude: <b>“Push {label} to Gusto”</b>, and Claude fills in Gusto’s contractor payment draft for the payroll admin to check and pay.</>}</p>
+      {director && st.connected && <p className="sub pr-gusto-acct">Ops is connected to Gusto’s demo ({st.company_name}) for testing only. <button className="pr-link" onClick={() => act('disconnect', {}, 'Disconnect the Gusto demo from Ops?')}>Disconnect</button></p>}
+    </section>
   );
 }
