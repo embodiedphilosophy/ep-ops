@@ -85,7 +85,12 @@ function Item({ it, today, faculty, editor, staff }) {
             {editor && it.ids?.length ? <ProgramEditor ids={it.ids} reminders={staff} shown={it.shown} faculty={faculty} />
               : editor && it.program ? <ProgramEditor series={it.program} reminders={staff} shown={it.shown} faculty={faculty} />
               : editor && it.sessionId ? <SessionEditor id={it.sessionId} date={it.date} faculty={faculty} reminders={staff} title={it.title} />
-              : <p className="hint">{it.teachers || 'Teacher to be named'} · {it.when}</p>}
+              : !it.collection && <p className="hint">{it.teachers || 'Teacher to be named'} · {it.when}</p>}
+            {it.children?.length > 0 && (
+              <div className="ol-kids">
+                {it.childrenTitle && <h3>{it.childrenTitle}</h3>}
+                <ol className="ol-list">{it.children.map(k => <Item key={k.key} it={k} today={today} faculty={faculty} editor={editor} staff={staff} />)}</ol>
+              </div>)}
             {it.href && <p className="ol-more"><a href={it.href}>Full page: launch, Circle, recordings, tasks →</a></p>}
           </div>)}
       </details>
