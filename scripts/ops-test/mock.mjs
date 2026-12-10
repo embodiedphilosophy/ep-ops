@@ -739,6 +739,8 @@ http.createServer(async (req, res) => {
           t('t-payout', 'acc-op', d(2), -2000, 'STRIPE TRANSFER', 'Stripe'),
           t('t-dup', 'acc-op', d(6), 62.6, 'DIGITALOCEAN', 'DigitalOcean'),
           t('t-meta', 'acc-op', d(2), 300, 'PAYPAL *FACEBOOK', 'PayPal'),
+          t('t-aud1', 'acc-op', d(4), 10, 'AUDIBLE', 'Audible'), t('t-aud2', 'acc-op', d(3), 11, 'AUDIBLE', 'Audible'), t('t-aud3', 'acc-op', d(2), 12.5, 'AUDIBLE', 'Audible'),
+          t('t-vercel', 'acc-op', d(1), 20, 'VERCEL INC', 'Vercel'),
         ];
         return send(res, 200, { added, modified: [], removed: [], next_cursor: 'cursor-1', has_more: false });
       }

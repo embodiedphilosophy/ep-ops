@@ -1400,7 +1400,9 @@ the Revenue & Metrics sheet, which needs the dashboard's Google account as an **
 - Money out (posted, checking/savings only) → Expenses rows in the monthly import's shape, Bank reference `plaid:<id>`; Month and P&L
   line are the sheet's formulas and are left empty. Category from how the same payee was filed before; a move between two connected
   accounts → Transfer between accounts; LOAN_PAYMENTS → Loan & Credit Card Payments; else Other Expense, noted "check the category"
-  and listed under To check on the panel (a pick writes Category). Starts after the last row the monthly import brought in for that
+  and listed under To check on the panel. To check is one line per payee (how many, the total, the dates) with a suggested category
+  already picked (`suggest` in bankfeed.js: the payee's name, then Plaid's category); changing one files that payee's payments, and
+  "File them all as suggested" files the rest. Ten payees show, the rest behind "Show all". Starts after the last row the monthly import brought in for that
   account; never adds a row already there (same reference, or same account, date and amount). Money in is ignored (Stripe and PayPal
   already bring sales in).
 - **The monthly close must stop importing the Relay CSV for months the feed covers** (or skip rows whose reference starts `plaid:`),
