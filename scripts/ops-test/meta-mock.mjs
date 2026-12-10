@@ -317,11 +317,17 @@ http.createServer(async (req, res) => {
     }
     const W = worldCampaigns(worldName);
     if (W && second === 'campaigns') return page(res, url, W.map(asMeta));
-    if (W && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, setsOf(W).filter(x => /^act_/.test(first) || x.campaign_id === first));
-    if (W && second === 'ads') return page(res, url, worldName === 'trouble' ? WORLD_ISSUES : []);
-    if (W && !second) { const c = W.find(x => x.id === first), a = setsOf(W).find(x => x.id === first); if (c) return send(res, 200, { ...asMeta(c), account_id: 'MOCK1' }); if (a) return send(res, 200, a); }
+    // Ads › Live "Add an ad set": ad sets made through the app show in their world campaign; each world ad set has two ads (creatives cr_<ad set>_1/2) and full settings when read alone
+    const madeSets = W ? objects.adsets.filter(a => W.some(c => c.id === a.campaign_id)).map(a => ({ id: a.id, name: a.name, campaign_id: a.campaign_id, status: a.status, effective_status: a.status, ...(a.daily_budget ? { daily_budget: a.daily_budget } : {}) })) : [];
+    if (W && second === 'adsets') return mode.failAdsets ? fail(res, '(mock) ad sets are down', 2, 500) : page(res, url, [...setsOf(W), ...madeSets].filter(x => /^act_/.test(first) || x.campaign_id === first));
+    if (W && second === 'ads' && /^act_/.test(first)) return page(res, url, worldName === 'trouble' ? WORLD_ISSUES : []);
+    if (W && second === 'ads') { const ws = setsOf(W).find(x => x.id === first); const own = objects.ads.filter(a => a.adset_id === first).map(a => ({ id: a.id, name: a.name, status: a.status, effective_status: a.status, creative: { id: a.creative.creative_id } }));
+      return page(res, url, [...(ws && !mode.noAds ? [1, 2].map(n => ({ id: `ad_${first}_${n}`, name: `Ad ${n} of ${ws.name}`, status: 'ACTIVE', effective_status: 'ACTIVE', creative: { id: `cr_${first}_${n}` } })) : []), ...own]); }
+    if (W && !second) { const c = W.find(x => x.id === first), a = setsOf(W).find(x => x.id === first);
+      if (c) return send(res, 200, { ...asMeta(c), account_id: 'MOCK1' });
+      if (a) { const lead = /LEAD/.test(W.find(x => x.id === a.campaign_id)?.objective || ''); return send(res, 200, { ...a, targeting: { geo_locations: { countries: ['US', 'GB'] }, age_min: 28, age_max: 60, flexible_spec: [{ interests: [{ id: '6003000000001', name: 'Old interest' }] }], publisher_platforms: ['facebook', 'instagram'], instagram_positions: ['stream', 'story'] }, optimization_goal: 'OFFSITE_CONVERSIONS', billing_event: 'IMPRESSIONS', bid_strategy: 'LOWEST_COST_WITHOUT_CAP', promoted_object: { pixel_id: 'PIX1', custom_event_type: lead ? 'LEAD' : 'PURCHASE' } }); } }
     if (second === 'campaigns') return send(res, 200, { data: objects.campaigns.map(c => ({ effective_status: c.status, ...c })) });   // what was made through the app shows as running in the safety net's account read once it is ACTIVE
-    if (second === 'customaudiences') return send(res, 200, { data: objects.customaudiences });
+    if (second === 'customaudiences') return send(res, 200, { data: [...(W ? [{ id: 'ca_buyers1', name: 'Past buyers', subtype: 'CUSTOM', approximate_count_lower_bound: 4200 }, { id: 'ca_look1', name: 'Lookalike of past buyers (1%)', subtype: 'LOOKALIKE', approximate_count_lower_bound: 2300000 }] : []), ...objects.customaudiences] });
     if (second === 'insights') {
       if (mode.failInsights) return fail(res, '(mock) Too many calls to this ad-account. Please try again later.', 17, 400);
       const lvl = url.searchParams.get('level'), W2 = worldCampaigns(worldName);
@@ -343,7 +349,13 @@ http.createServer(async (req, res) => {
   const make = (list, kindName, extra = {}) => { const o = { id: `mock_${kindName}_${++counter}`, ...b, ...extra }; list.push(o); return send(res, 200, { id: o.id }); };
   if (/^act_/.test(first)) {
     if (second === 'campaigns') return b.status === 'PAUSED' ? make(objects.campaigns, 'campaign') : fail(res, 'A campaign must be created PAUSED (mock rule).');
-    if (second === 'adsets') return b.status === 'PAUSED' && b.campaign_id ? make(objects.adsets, 'adset') : fail(res, 'An ad set must be created PAUSED and belong to a campaign (mock rule).');
+    if (second === 'adsets') {
+      if (b.status !== 'PAUSED' || !b.campaign_id) return fail(res, 'An ad set must be created PAUSED and belong to a campaign (mock rule).');
+      if (!b.targeting?.geo_locations?.countries?.length) return fail(res, 'An ad set needs a place to show (mock rule: targeting.geo_locations).');
+      const Wc = worldCampaigns(worldName)?.find(x => x.id === b.campaign_id);
+      if (Wc && asMeta(Wc).daily_budget && (b.daily_budget || b.bid_strategy)) return fail(res, 'The campaign holds the budget, so the ad set can’t have its own budget or bid strategy (mock rule).');
+      return make(objects.adsets, 'adset');
+    }
     if (second === 'adcreatives') return make(objects.adcreatives, 'creative');
     if (second === 'ads') return b.status === 'PAUSED' && b.adset_id && b.creative?.creative_id ? make(objects.ads, 'ad') : fail(res, 'An ad must be created PAUSED with an ad set and a creative (mock rule).');
     if (second === 'adimages') { const o = { hash: `hash${++counter}`, name: b.name }; objects.adimages.push(o); return send(res, 200, { images: { [b.name || 'image']: { hash: o.hash } } }); }

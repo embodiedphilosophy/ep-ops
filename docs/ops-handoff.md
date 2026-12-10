@@ -1348,3 +1348,16 @@ One choice in place of the locks, steps and per-campaign adoption: **who applies
 - API `/api/ops/ads-rules-by`: GET for directors and the Ads role, POST (`by`, `alone`, `kill`) directors only. Page: `app/ops/ads/RulesView.js` (`RulesSettings` + the Make side-by-side panel); Settings now opens on it. Ads › Live's "who applies the rules" line links here.
 - Tests: `ads-rulesby.mjs` (node) and `ads-rules.cjs` (browser), both run by `ads-account.sh`. `ads-experiments` ("sent and started") and `floor` (ERR_TUNNEL_CONNECTION_FAILED in this sandbox) fail the same way on main; `ads-account` phase c's "Ad 1–5 don't have all the sizes yet" too.
 - **The handover (before 23 Dec):** set Make's Mode to RECOMMEND ONLY on the revenue sheet's Ad Agent tab and switch off its three Ad Agent scenarios, set META_ADS_LIVE=live, then choose Ops here.
+
+## Ads › Live: Add an ad set (Dec 2026, branch `ads-new-adset`): step three of five
+A new group of people for a running campaign made outside Ops, from its card on Live ("Add an ad set"; directors and the Ads role, like the other buttons). `lib/ops/adsnewset.js`.
+- **Who:** an audience from the library (best fit for the campaign's name first; Retired never), Meta interests searched by word (up to 10, any of them), or a saved audience in the Meta account (past buyers, lookalikes). New interests are added to the library as "Not tested".
+- **Where and ages:** US, UK, Canada, Australia, New Zealand, Ireland; 18–65. Defaults come from the ad set it copies.
+- **The ads:** copies of one of the campaign's own ad sets (same creatives, at most 6), and the new ad set is set up like it: goal, conversion event and pixel, bidding, placements. No new pictures or words are made here (that is step four, Build).
+- **Money:** its own daily budget ($1 to the $60 ceiling; starts at the middle running ad set's), or none when the campaign holds the budget.
+- Made in order through the write gate: the ad set PAUSED, its ads PAUSED then switched on, then the ad set started if ticked. If Meta refuses part-way, what was made stays paused and the message says exactly what is there. Recorded only while META_ADS_LIVE isn't `live`.
+- Refused: campaigns made in Ops (their own page), archived or past their end date, a page that is out of date (status or ad sets changed), an ad set from another campaign, a name already used, over the ceiling.
+- History: `ads_actions` kind `meta_adset_new`. When it was started, Reverse pauses it. It shows on Live at once (`noteChange` `added`); numbers arrive with the next hourly check.
+- Meta reads added: `getAdSetFull`, `listAdSetAds`; write: `createAdSetLike`. `getCampaignNow` now reads `stop_time` too.
+- Tests: `ads-newset.mjs` (node) and `ads-newset.cjs` (browser), run by `ads-account.sh`. The mock's account world now gives each ad set two ads and full settings, lists saved audiences, shows ad sets made through the app, and refuses an ad set with no place or with its own budget under a campaign budget.
+- The Live ad set table now fits the panel at desktop width (its own 820px minimum instead of the account table's 1080px).

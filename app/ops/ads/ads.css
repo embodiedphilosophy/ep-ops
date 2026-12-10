@@ -423,7 +423,10 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-livepage .ads-pill.good, .ops-shell .ads-livepage .ads-pill.bad { font-weight: 500 }
 .ops-shell .ads-livepage .live-sets td { vertical-align: middle }
 .ops-shell .ads-livepage .live-rule { min-width: 180px; max-width: 280px }
-.ops-shell .ads-livepage .live-sets td.live-acts { display: table-cell; min-width: 250px }
+.ops-shell .ads-livepage .live-sets td.live-acts { display: table-cell; min-width: 200px }
+.ops-shell .ads-livepage .acct-table.live-sets { min-width: 820px }
+.ops-shell .ads-livepage .live-sets td.c-name { max-width: 220px }
+.ops-shell .ads-livepage .live-sets td.live-rule { max-width: 190px }
 .ops-shell .ads-livepage .live-sets td.live-acts .soc-btn { margin: 2px 2px 2px 0 }
 .ops-shell .ads-livepage .live-sets .acct-amount { margin-top: 6px }
 @media (max-width: 760px) {
@@ -444,3 +447,27 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-rules .rules-camps .n { flex: 1 1 240px }
 @media (max-width: 560px) { .ops-shell .ads-rules .rules-camps li { padding: 8px 0 } .ops-shell .ads-rules .rules-camps .n { flex-basis: 100% } }
 .ops-shell .ads-rules .rules-alone { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; min-height: 44px }
+/* Ads › Live: Add an ad set (NewAdSet.js) */
+.ops-shell .ads-livepage .live-new { margin: 10px 0 14px; padding: 16px; border: 1px solid var(--line-in); border-radius: 12px; background: var(--panel, #fff); display: grid; gap: 14px }
+.ops-shell .ads-livepage .live-new h3 { margin: 0; font-size: 17px }
+.ops-shell .ads-livepage .live-new fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0 }
+.ops-shell .ads-livepage .live-new legend { font-weight: 600; margin-bottom: 6px; padding: 0 }
+.ops-shell .ads-livepage .new-pick { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border-top: 1px solid var(--line-in) }
+.ops-shell .ads-livepage .new-pick li { border-bottom: 1px solid var(--line-in) }
+.ops-shell .ads-livepage .new-pick label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; min-height: 44px; box-sizing: border-box; cursor: pointer }
+.ops-shell .ads-livepage .new-pick input { margin-top: 3px; flex: none }
+.ops-shell .ads-livepage .new-pick .d { display: block }
+.ops-shell .ads-livepage .new-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 }
+.ops-shell .ads-livepage .new-chips button { border: 0; cursor: pointer; min-height: 32px }
+.ops-shell .ads-livepage .new-countries, .ops-shell .ads-livepage .new-ages { display: flex; flex-wrap: wrap; gap: 6px 16px }
+.ops-shell .ads-livepage .new-countries label, .ops-shell .ads-livepage .new-start { display: inline-flex; gap: 6px; align-items: center; min-height: 44px }
+.ops-shell .ads-livepage .new-ages label, .ops-shell .ads-livepage .new-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 44px }
+.ops-shell .ads-livepage .new-ages input { width: 70px; min-height: 44px; box-sizing: border-box }
+.ops-shell .ads-livepage .new-row input[type=text], .ops-shell .ads-livepage .new-row select { min-height: 44px; box-sizing: border-box; max-width: 100% }
+.ops-shell .ads-livepage .new-row input[type=text]:not([inputmode]) { width: min(420px, 100%) }
+.ops-shell .ads-livepage .new-row input[inputmode] { width: 90px }
+.ops-shell .ads-livepage .new-acts { display: flex; gap: 10px; flex-wrap: wrap }
+.ops-shell .ads-livepage .live-new .ads-seg button { min-height: 44px }
+.ops-shell .ads-livepage .new-row:has(select) { display: grid; gap: 6px; width: 100% }
+.ops-shell .ads-livepage .new-row select { width: 100%; min-width: 0 }
+.ops-shell .ads-livepage .live-new { min-width: 0; max-width: 100%; box-sizing: border-box }
