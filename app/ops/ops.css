@@ -1618,3 +1618,64 @@
 }
 .ops-shell .sf-tile b, .ops-shell .sf h1 { font-variant-numeric: lining-nums }
 .ops-shell .sf-card h2 small { font-family: var(--sans); font-variant-numeric: lining-nums }
+
+/* ---------- Teachers › Directory ---------- */
+.ops-shell .td-crumb { margin: 0 0 2px; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-find { display: flex; gap: 8px; align-items: center }
+.ops-shell .td-find input { height: 40px; width: 250px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: inherit; font-size: 13.5px }
+.ops-shell .sf-chips { margin-top: 14px }
+.ops-shell .sf-chips a b { margin-left: 6px; font-weight: 600 }
+.ops-shell .td-grid { display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start }
+.ops-shell .td-list { list-style: none; margin: 0; padding: 0; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
+.ops-shell .td-list li { border-top: 1px solid var(--line-in) }
+.ops-shell .td-list li:first-child { border-top: 0 }
+.ops-shell .td-list li[aria-current=true] { background: #F0E6D3; box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .td-list a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--ink); text-decoration: none }
+.ops-shell .td-av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--pine); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 600 12.5px var(--sans) }
+.ops-shell .td-av.big { width: 54px; height: 54px; font-size: 17px }
+.ops-shell .td-who { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.ops-shell .td-who b { font-size: 14px }
+.ops-shell .td-who small { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-pill { flex: none; padding: 2px 10px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; white-space: nowrap; background: #EFEAE0; color: var(--ink-soft) }
+.ops-shell .td-pill.set { background: #E3EBDD; color: #2C5530 }
+.ops-shell .td-pill.follow { background: #F5D9D2; color: var(--accent-hover) }
+.ops-shell .td-pill.waiting { background: #F0E6D3; color: #6B4C14 }
+.ops-shell .td-pill.hand { background: #E3E8F4; color: #2E3F86 }
+.ops-shell .td-rec { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.ops-shell .td-card { background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 20px }
+.ops-shell .td-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+.ops-shell .td-top h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.1; border: 0; padding: 0 }
+.ops-shell .td-top p { margin: 2px 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .td-top code { font: 12px var(--mono); color: var(--accent) }
+.ops-shell .td-acts { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap }
+.ops-shell .td-card h3 { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .td-card h3 span { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 12px; color: #2C5530 }
+.ops-shell .td-rows { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-rows li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-in) }
+.ops-shell .td-rows b { display: block; font-size: 14px }
+.ops-shell .td-rows small, .ops-shell .td-inv small, .ops-shell .td-check small { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-rows a, .ops-shell .td-note a { color: var(--accent); font-weight: 600; font-size: 12.5px }
+.ops-shell .td-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.ops-shell .td-check, .ops-shell .td-inv { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-check li { display: flex; align-items: center; gap: 12px; padding: 9px 0 }
+.ops-shell .td-check li span { flex: 1; font-size: 14px }
+.ops-shell .td-check i { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none }
+.ops-shell .td-check i.on { background: var(--pine); border-color: var(--pine); position: relative }
+.ops-shell .td-check i.on::after { content: ''; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+.ops-shell .td-inv li { padding: 10px 0; border-top: 1px solid var(--line-in) }
+.ops-shell .td-inv li:first-child { border-top: 0 }
+.ops-shell .td-inv b { display: block; font-size: 14px }
+.ops-shell .td-none { margin: 4px 0; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .td-note { background: #F0E6D3; border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 20px }
+.ops-shell .td-note h3 { margin: 0 0 6px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .td-note p { margin: 0; font-size: 13.5px }
+@media (max-width: 860px) {
+  .ops-shell .td-grid, .ops-shell .td-two { grid-template-columns: 1fr }
+  .ops-shell .td-find { width: 100% } .ops-shell .td-find input { flex: 1; width: auto }
+  .ops-shell .td-rows li { grid-template-columns: 1fr auto; row-gap: 4px } .ops-shell .td-rows li a { grid-column: 1 / -1 }
+  .ops-shell .td-acts { margin-left: 0 }
+}
+.ops-shell .td .sf-head { flex-wrap: nowrap; align-items: flex-end }
+.ops-shell .td-find { margin-left: auto; flex: none }
+@media (max-width: 860px) { .ops-shell .td .sf-head { flex-wrap: wrap } }
+@media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }

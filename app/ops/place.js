@@ -13,7 +13,7 @@ const LOADERS = {
     index: () => import('./programs/Index'), launches: () => import('./programs/LaunchesView'),
     library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
   },
-  teachers: { sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
+  teachers: { directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
     calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),
