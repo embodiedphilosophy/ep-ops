@@ -1,0 +1,14 @@
+// Sessions to fill: the grouping and counts, as pure functions. node scripts/ops-test/sessionsfill.mjs
+import { sessionsToFill } from '../../lib/ops/sessionsfill.js';
+let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
+const today = '2026-12-10', ev = (id, date, o = {}) => ({ sched_id: id, date, status: 'Confirmed', series: 'S1', track: 'EVENT', program_name: 'Symposium', title: 'Symposium — ' + id, teachers: '', teacher_host_emails: '', ...o });
+const cal = [ev('E1', '2027-01-02'), ev('E2', '2027-01-03', { teachers: 'Mary', teacher_host_emails: 'mary@x.org' }), ev('E3', '2027-03-20'), ev('E4', '2027-06-01'), ev('E5', '2026-01-01'),
+  ev('E6', '2027-01-04', { status: 'Cancelled' }), ev('E7', '2027-01-05', { series: '', track: 'MM', program_name: '', title: 'Meditation Mondays: Jan' }), ev('E8', '2027-01-06', { series: '', track: 'EVENT', program_name: '', title: 'Open Session 2' }), ev('E9', '2027-01-07', { series: '', track: 'EVENT', program_name: '', title: 'Open Session 3' })];
+const r = sessionsToFill(cal, { today, signed: new Set(['mary@x.org']), profiles: [{ email: 'mary@x.org', bio: 'b', photo_url: 'p' }], invites: [{ status: 'sent', offering: 'event:E7', name: 'Onika Mays' }] });
+t('only the next 90 days, not cancelled, not past', r.groups.flatMap(g => g.rows).map(x => x.id).join() === 'E1,E2,E7,E8,E9' || r.groups.flatMap(g => g.rows).map(x => x.id).sort().join() === 'E1,E2,E7,E8,E9', r.groups.map(g => g.rows.map(x => x.id)));
+t('grouped by program, soonest first', r.groups.map(g => g.name).join() === 'Symposium,Meditation Mondays,Open Session' && r.groups[2].rows.length === 2);
+t('tiles count each state', r.tiles.confirmed === 1 && r.tiles.waiting === 1 && r.tiles.open === 3, r.tiles);
+t('an open session within 30 days is flagged', r.groups[0].rows[0].soon === true && r.tiles.soon === 3);
+t('a waiting session names who was asked', /Onika Mays/.test(r.groups[1].rows[0].note));
+t('"filled" counts confirmed only', r.groups[0].filled === 1 && r.groups[0].total === 2);
+console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

@@ -30,7 +30,7 @@ for (const [old, want] of [['/ops/students', '/ops/helpdesk'], ['/ops/students?v
   ['/ops/people?view=invitations', '/ops/teachers?view=invitations'], ['/ops/people?view=review', '/ops/teachers?view=review'], ['/ops/people?tab=onboarding', '/ops/teachers'], ['/ops/people/a@b.co', '/ops/staff/a@b.co']]) {
   const r = await get(old), loc = r.headers.get('location') || ''; t(`${old} → ${want}`, r.status === 307 && loc.startsWith(want), `${r.status} ${loc}`);
 }
-for (const u of ['/ops/helpdesk', '/ops/teachers', '/ops/teachers?view=invitations', '/ops/teachers?view=onboarding', '/ops/teachers?view=review', '/ops/staff?view=hours', '/ops/staff?needs=profile']) t(`${u} loads`, (await get(u)).status === 200);
+for (const u of ['/ops/helpdesk', '/ops/teachers', '/ops/teachers?view=sessions', '/ops/teachers?view=sessions&open=1', '/ops/teachers?view=invitations', '/ops/teachers?view=onboarding', '/ops/teachers?view=review', '/ops/staff?view=hours', '/ops/staff?needs=profile']) t(`${u} loads`, (await get(u)).status === 200);
 const tb = await (await get('/ops/teachers')).text();
 t('Teachers tabs: Invitations, Onboarding, Review; no Invitations under Programs', /Invitations/.test(tb) && /Review/.test(tb) && !/Invitations/.test(await (await get('/ops/programs')).text().then(x => x.replace(/<nav class="ops-nav[\s\S]*?<\/nav>/g, ''))));
 const st = await get('/ops/staff?view=invitations'); t('/ops/staff?view=invitations is sent to Teachers', st.status === 307 && st.headers.get('location').includes('/ops/teachers'));

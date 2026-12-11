@@ -1562,3 +1562,4 @@
 .ops-shell .pg-sugg { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pine) }
 .ops-shell .pg-who-opt input { width: auto; flex: none; margin: 4px 0 0 }
 .ops-shell .pg-who-opt > span { flex: 1; text-align: left; display: block }
+.ops-shell .sf-group { margin-top: 22px }
