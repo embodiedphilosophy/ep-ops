@@ -2,14 +2,15 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { loadInvites, inviteToken, accept, decline } from '@/lib/ops/faculty';
-import { addMessage, sendReply } from '@/lib/ops/inbox';
+import { gmailCheck } from '@/lib/ops/gmail';
+import { addMessage, sendReply, loadMessages, syncInbound } from '@/lib/ops/inbox';
 import { refreshSite } from '@/lib/ops/refresh';
 
 export const dynamic = 'force-dynamic';
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
 // POST { action, thread: 'inv:<id>', body?, to? }
-//   reply (send it, and keep it on the thread) · draft · note (private, only the team sees it) · logreply (keep a reply they sent by email)
+//   sync (look in the team mailbox for new answers) · reply (send it, and keep it on the thread) · draft · note (private, only the team sees it) · logreply (keep a reply they sent by email)
 //   assign { to } · archive · unarchive · confirm (they said yes by email) · decline (a polite no)
 export async function POST(req) {
   const res = await run(req); if (res.status === 200) refreshSite(); return res;
@@ -21,12 +22,13 @@ async function run(req) {
   const editor = canEditEvents(user), base = process.env.OPS_ORIGIN || new URL(req.url).origin;
   try {
     const inv = (await loadInvites({ light: false })).find(i => i.id === id);
-    if (!inv) return fail('That conversation isn’t there any more', 404);
     const thread = `inv:${id}`;
+    if (b.action === 'sync') { if (!editor) return fail('Only Jacob, Irene and Floss can check the team mailbox', 403); const address = b.check ? await gmailCheck() : ''; const r = await syncInbound(await loadInvites({ light: false }), who); return NextResponse.json({ ok: true, address, ...r }); }
+    if (!inv) return fail('That conversation isn’t there any more', 404);
     if (b.action === 'note') { if (!body) return fail('Write the note first'); await addMessage({ thread, dir: 'note', author: who, body }, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'assign') { await addMessage({ thread, dir: 'state', author: who, body: `assign:${String(b.to || '').slice(0, 40)}` }, who); return NextResponse.json({ ok: true }); }
     if (!editor) return fail('Only Jacob, Irene and Floss can reply to teachers', 403);
-    if (b.action === 'reply') { if (!body) return fail('Write your reply first'); const m = await sendReply(inv, body, who); return NextResponse.json({ ok: true, via: m.via }); }
+    if (b.action === 'reply') { if (!body) return fail('Write your reply first'); const m = await sendReply(inv, body, who, (await loadMessages({ light: false })).filter(x => x.thread === thread)); return NextResponse.json({ ok: true, via: m.via }); }
     if (b.action === 'draft') { await addMessage({ thread, dir: 'draft', author: who, body }, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'logreply') { if (!body) return fail('Paste what they wrote'); await addMessage({ thread, dir: 'in', author: inv.name, to: 'team', body, via: 'added by the team' }, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'archive' || b.action === 'unarchive') { await addMessage({ thread, dir: 'state', author: who, body: `archive:${b.action === 'archive' ? 'on' : 'off'}` }, who); return NextResponse.json({ ok: true }); }

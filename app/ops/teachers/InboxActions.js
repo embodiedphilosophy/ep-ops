@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 // The reply box and the buttons beside a conversation. Replies go from the team address; a private team note is only ever seen by the team.
@@ -56,4 +56,19 @@ export function Rail({ thread, canEdit, status, assigned, team, archived, nextDa
       <button className="ib-big" disabled={!!busy} onClick={() => go(archived ? 'unarchive' : 'archive')}>{archived ? 'Move back to the inbox' : 'Archive'}</button>
       {msg && <p className="ib-msg" role="alert">{msg}</p>}
     </div>);
+}
+
+// Looks in the team mailbox for teachers' answers when the page opens, and again on request
+export function SyncMailbox() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const run = async quiet => {
+    setBusy(true); if (!quiet) setMsg('');
+    const r = await fetch('/api/ops/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sync', check: !quiet }) });
+    const j = await r.json().catch(() => ({})); setBusy(false);
+    if (!r.ok) return setMsg(j.error || 'Couldn’t check the team mailbox just now.');
+    setMsg(j.added ? `${j.added} new repl${j.added === 1 ? 'y' : 'ies'}.` : quiet ? '' : `Connected to ${j.address}. No new replies.`); if (j.added) router.refresh();
+  };
+  useEffect(() => { run(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="ib-sync"><button type="button" className="sf-btn" disabled={busy} onClick={() => run(false)}>{busy ? 'Checking…' : 'Check for replies'}</button>{msg && <small role="status">{msg}</small>}</span>;
 }

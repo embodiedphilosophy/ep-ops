@@ -27,6 +27,21 @@ const rep = await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'T
 t('a reply is saved on the thread', rep.ok, rep);
 const sent = await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`);
 t('the reply shows, and the thread is waiting on them again', /Our standard rate applies/.test(sent.text) && /Waiting on them|Invited/.test(sent.text));
+// the team mailbox (the mock's Gmail): replies go out as team@ to the TEST address only; teachers' answers are picked up once each
+const M = 'http://localhost:4555', gl = async () => (await fetch(M + '/gmail/__log')).json();
+const g = await gl();
+t('the reply went out through the team mailbox, to the test address only', g.sent.length === 1 && g.sent[0].to === 'test-teacher@example.com' && !JSON.stringify(g.sent).includes('onika.inbox'), g);
+t('and says so on the thread', /sent to the test address, from team@/.test((await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`)).text));
+const inj = body => fetch(M + '/gmail/__inject', { method: 'POST', body: JSON.stringify(body) });
+await inj({ from: 'onika.inbox@example.com', name: 'Onika Test', subject: 'Re: Living Room Lecture', text: 'Wonderful, I will do it.\n\nOn Fri, 11 Dec 2026 at 10:00, EP wrote:\n> Thank you! Our standard rate applies.' });
+await inj({ from: 'stranger@example.com', subject: 'Hello', text: 'Not a teacher we invited.' });
+const s1 = await post('/api/ops/inbox', { action: 'sync' });
+t('checking the mailbox picks up the invited teacher’s answer (and not a stranger)', s1.ok && s1.added === 1, s1);
+t('checking again adds nothing', (await post('/api/ops/inbox', { action: 'sync' })).added === 0);
+const got = (await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`)).text;
+t('their answer is on the thread without the quoted history', /Wonderful, I will do it/.test(got) && !/standard rate applies\.<\/p>[^]*On Fri/.test(got.replace(/.*Wonderful/s, 'Wonderful')) && /Needs reply/.test(got.replace(/<[^>]+>/g, '')) , got.length);
+t('replying to it keeps the Gmail conversation (In-Reply-To)', (await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'Great, see you then.' })).ok && (await gl()).sent[1].inReplyTo.includes('@mock'));
+t('only editors can check the mailbox', (await post('/api/ops/inbox', { action: 'sync' }, 'ichha@example.com')).status === 403);
 t('someone who can’t edit programs can add a note but not reply', (await post('/api/ops/inbox', { action: 'note', thread: th, body: 'fyi' }, 'ichha@example.com')).ok && (await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'x' }, 'ichha@example.com')).status === 403);
 t('an assignment is kept', (await post('/api/ops/inbox', { action: 'assign', thread: th, to: 'Floss' })).ok && /Floss · 1/.test((await page('/ops/teachers?view=invitations')).text.replace(/<[^>]+>/g, '')));
 t('archive moves it out of the inbox', (await post('/api/ops/inbox', { action: 'archive', thread: th })).ok && !/Onika Test/.test((await page('/ops/teachers?view=invitations')).text.replace(/.*ib-list/s, '').replace(/ib-thread.*/s, '')));

@@ -482,6 +482,8 @@ const stripeSubs = () => {
   ];
 };
 const resendSent = [];
+// The team mailbox (Gmail API): what has arrived, and what the app sent as team@. /gmail/__inject adds a teacher's email.
+const gmailIn = [], gmailSent = [];
 const busy429 = { n: 0 };
 let quizMode = 'ok';
 http.createServer(async (req, res) => {
@@ -1072,6 +1074,25 @@ http.createServer(async (req, res) => {
       res.writeHead(r.status, { 'Content-Type': 'application/json' }); return res.end(text);
     }
     // Resend stand-in: records each email (to, subject, text) so a test can count what was sent and to whom; nothing is delivered anywhere
+    if (p === '/gmail/__reset') { gmailIn.length = 0; gmailSent.length = 0; return send(res, 200, {}); }
+    if (p === '/gmail/__log') return send(res, 200, { sent: gmailSent, inbox: gmailIn.length });
+    if (p === '/gmail/__inject' && req.method === 'POST') {
+      const b = await body(req).catch(() => ({})), n = gmailIn.length + 1;
+      gmailIn.push({ id: 'g' + n, threadId: 't' + n, internalDate: String(Date.now()), payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `${b.name || 'Teacher'} <${b.from}>` }, { name: 'Subject', value: b.subject || 'Re: invitation' }, { name: 'Message-ID', value: `<in${n}@mock>` }], body: { data: Buffer.from(b.text || '').toString('base64url') } } });
+      return send(res, 200, { id: 'g' + n });
+    }
+    if (p.startsWith('/gmail/gmail/v1/users/me/')) {
+      const rest = p.slice('/gmail/gmail/v1/users/me/'.length);
+      if (rest === 'profile') return send(res, 200, { emailAddress: 'team@example.com' });
+      if (rest === 'messages' && req.method === 'GET') { log('GMAIL list'); return send(res, 200, { messages: gmailIn.map(m => ({ id: m.id, threadId: m.threadId })) }); }
+      if (rest === 'messages/send' && req.method === 'POST') {
+        const b = await body(req).catch(() => ({})), raw = Buffer.from(b.raw || '', 'base64url').toString('utf8'), head = raw.split(/\r?\n\r?\n/)[0];
+        gmailSent.push({ to: (head.match(/^To: (.*)$/m) || [])[1], subject: (head.match(/^Subject: (.*)$/m) || [])[1], inReplyTo: (head.match(/^In-Reply-To: (.*)$/m) || [])[1] || '', threadId: b.threadId || '' });
+        log('GMAIL sent to', (head.match(/^To: (.*)$/m) || [])[1]); return send(res, 200, { id: 'sent' + gmailSent.length, threadId: b.threadId || 'newthread' + gmailSent.length });
+      }
+      const m = gmailIn.find(x => rest === 'messages/' + x.id); if (m) return send(res, 200, m);
+      return send(res, 404, {});
+    }
     if (p === '/resend/__reset') { resendSent.length = 0; return send(res, 200, {}); }
     if (p === '/resend/__log') return send(res, 200, { total: resendSent.length, sent: resendSent });
     if (p === '/resend/emails' && req.method === 'POST') { const b = await body(req).catch(() => ({})); resendSent.push({ to: b.to, subject: b.subject, html: b.html }); log('EMAIL SENT', Array.isArray(b.to) ? b.to.length : 1, 'recipient(s)'); return send(res, 200, { id: 'mock-email-' + resendSent.length }); }

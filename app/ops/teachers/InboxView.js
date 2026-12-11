@@ -4,7 +4,8 @@ import { loadMessages } from '@/lib/ops/inbox';
 import { loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { buildThreads, folderCounts, inFolder, FOLDERS } from '@/lib/ops/inboxthreads';
-import { Composer, Rail } from './InboxActions';
+import { Composer, Rail, SyncMailbox } from './InboxActions';
+import { gmailConfigured } from '@/lib/ops/gmail';
 import Shell, { opsUser } from '../Shell';
 
 // Teachers › Invitations (I1): the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
@@ -32,6 +33,7 @@ export default async function InboxView({ searchParams } = {}) {
       <div className="ib">
         <div className="ib-bar">
           <span className="ib-sum">{counts.needs} need our reply · {counts.waiting} waiting on them</span>
+          {editor && gmailConfigured() && <SyncMailbox />}
           {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations&new=1">+ New invitation</a>}
         </div>
         <div className="ib-grid">
