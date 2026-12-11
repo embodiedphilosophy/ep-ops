@@ -1,0 +1,36 @@
+// Teachers phase 4: the invitation inbox (conversations, replies, private notes, folders), against the mock. Nothing real is touched; mail goes to the mock recorder only
+// when the app runs with MOCK_RESEND=1. Needs a fresh run.sh. node scripts/ops-test/inbox.mjs
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+const B = 'http://localhost:3100', secret = fs.readFileSync(new URL('./out/ops_secret', import.meta.url), 'utf8').trim();
+const ck = email => { const b = Buffer.from(JSON.stringify({ email, exp: Date.now() + 864e5 })).toString('base64url'); return `${b}.${crypto.createHmac('sha256', secret).update(b).digest('base64url')}`; };
+const J = 'jacob@embodiedphilosophy.com', FLOSS = 'floss@example.com', CAROLYN = 'carolyn@example.com';
+const post = async (u, body, who = J) => { const r = await fetch(B + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `ep_ops=${ck(who)}` }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
+const page = async (u, who = J) => { const r = await fetch(B + u, { redirect: 'manual', headers: { Cookie: `ep_ops=${ck(who)}` } }); return { status: r.status, text: await r.text() }; };
+let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
+const offs = (await page('/ops/teachers?view=invitations&new=1')).text;
+const keys = [...offs.matchAll(/value="((?:series|event):[^"]+)"/g)].map(m => m[1]);
+t('the invitation form lists programs to invite to', keys.length >= 3, keys);
+const mk = (name, i, extra = {}) => post('/api/ops/faculty', { action: 'create', name, email: `${name.split(' ')[0].toLowerCase()}.inbox@example.com`, kind: 'Lecture', offering: keys[i], fee: '250', fee_unit: 'session', template: '', message: `Dear ${name.split(' ')[0]}, we would love you to teach with us.`, ...extra });
+const a = await mk('Onika Test', 0), b = await mk('Abba Test', 1), c = await mk('Nataraj Test', 2);
+t('three invitations made', a.ok && b.ok && c.ok, [a, b, c]);
+const ida = a.id || a.invite?.id;
+const home = await page('/ops/teachers?view=invitations');
+t('the inbox opens with the three conversations', home.status === 200 && /Onika Test/.test(home.text) && /Abba Test/.test(home.text) && /Nataraj Test/.test(home.text));
+t('each is "waiting on them" at first', /0 need our reply · 3 waiting on them/.test(home.text.replace(/<[^>]+>/g, '')), home.text.match(/\d need our reply[^<]*/)?.[0]);
+const th = `inv:${ida}`;
+t('logging their reply makes it need ours', (await post('/api/ops/inbox', { action: 'logreply', thread: th, body: 'Yes in principle! What is the honorarium?' })).ok);
+const after = await page('/ops/teachers?view=invitations&folder=needs');
+t('the Needs our reply folder shows it', /Onika Test/.test(after.text) && !/Abba Test/.test(after.text.replace(/.*ib-list/s, '')) , after.status);
+t('a private note is kept and marked team only', (await post('/api/ops/inbox', { action: 'note', thread: th, body: '@Jake offer our standard rate' }, FLOSS)).ok && /team note/.test((await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`)).text));
+const rep = await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'Thank you! Our standard rate applies.' });
+t('a reply is saved on the thread', rep.ok, rep);
+const sent = await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`);
+t('the reply shows, and the thread is waiting on them again', /Our standard rate applies/.test(sent.text) && /Waiting on them|Invited/.test(sent.text));
+t('someone who can’t edit programs can add a note but not reply', (await post('/api/ops/inbox', { action: 'note', thread: th, body: 'fyi' }, 'ichha@example.com')).ok && (await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'x' }, 'ichha@example.com')).status === 403);
+t('an assignment is kept', (await post('/api/ops/inbox', { action: 'assign', thread: th, to: 'Floss' })).ok && /Floss · 1/.test((await page('/ops/teachers?view=invitations')).text.replace(/<[^>]+>/g, '')));
+t('archive moves it out of the inbox', (await post('/api/ops/inbox', { action: 'archive', thread: th })).ok && !/Onika Test/.test((await page('/ops/teachers?view=invitations')).text.replace(/.*ib-list/s, '').replace(/ib-thread.*/s, '')));
+t('and into Archived', /Onika Test/.test((await page('/ops/teachers?view=invitations&folder=archived')).text));
+t('an unknown conversation is a 404', (await post('/api/ops/inbox', { action: 'note', thread: 'inv:nope', body: 'x' })).status === 404);
+t('/ops/teachers?view=invitations&new=1 still opens the form', /Invite a teacher/.test((await page('/ops/teachers?view=invitations&new=1')).text));
+console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,59 @@
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+// The reply box and the buttons beside a conversation. Replies go from the team address; a private team note is only ever seen by the team.
+export function Composer({ thread, name, draft, canSend, snippet }) {
+  const router = useRouter();
+  const [mode, setMode] = useState('reply'), [text, setText] = useState(draft || ''), [busy, setBusy] = useState(''), [msg, setMsg] = useState('');
+  const post = async (action, body, extra = {}) => {
+    setBusy(action); setMsg('');
+    const r = await fetch('/api/ops/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, thread, body, ...extra }) });
+    const j = await r.json().catch(() => ({})); setBusy('');
+    if (!r.ok) return setMsg(j.error || 'That didn’t work. Try again shortly.');
+    setText(''); setMsg(j.via ? `Saved to the conversation (${j.via}).` : 'Saved.'); router.refresh();
+  };
+  const note = mode === 'note';
+  return (
+    <form className="ib-compose" onSubmit={e => { e.preventDefault(); post(note ? 'note' : 'reply', text); }}>
+      <div className="ib-modes">
+        <button type="button" className={!note ? 'on' : ''} onClick={() => setMode('reply')}>Reply to {name}</button>
+        <button type="button" className={note ? 'on' : ''} onClick={() => setMode('note')}>Team note (private)</button>
+      </div>
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={4} aria-label={note ? 'Team note' : 'Reply'}
+        placeholder={note ? 'Only the team sees this. @name to ask someone.' : 'Write your reply from team@embodiedphilosophy.com…'} />
+      <div className="ib-compose-foot">
+        <span>{snippet.map(([label, t]) => <button type="button" key={label} className="ib-ins" onClick={() => setText(x => (x ? x + '\n\n' : '') + t)}>Insert: {label}</button>)}</span>
+        <span>
+          {!note && canSend && <button type="button" className="sf-btn" disabled={!!busy || !text.trim()} onClick={() => post('draft', text)}>Save draft</button>}
+          <button className="ib-send" disabled={!!busy || !text.trim() || (!note && !canSend)}>{note ? 'Add note' : busy ? 'Sending…' : 'Send from team@'}</button>
+        </span>
+      </div>
+      {msg && <p className="ib-msg" role="status">{msg}</p>}
+    </form>);
+}
+
+export function Rail({ thread, canEdit, status, assigned, team, archived, nextDate }) {
+  const router = useRouter();
+  const [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
+  const go = async (action, extra = {}, ask) => {
+    if (ask && !window.confirm(ask)) return;
+    setBusy(action); setMsg('');
+    const r = await fetch('/api/ops/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, thread, ...extra }) });
+    const j = await r.json().catch(() => ({})); setBusy('');
+    if (!r.ok) return setMsg(j.error || 'That didn’t work. Try again shortly.');
+    router.refresh();
+  };
+  return (
+    <div>
+      <label className="ib-lab" htmlFor="ib-assign">Assigned to</label>
+      <select id="ib-assign" defaultValue={assigned} onChange={e => go('assign', { to: e.target.value })}>
+        {[...new Set([assigned, ...team])].map(n => <option key={n}>{n}</option>)}
+      </select>
+      {canEdit && status === 'sent' && <>
+        <button className="ib-big primary" disabled={!!busy} onClick={() => go('confirm', {}, 'Mark this teacher as confirmed? They are added to the sessions and sent their onboarding link.')}>Mark as confirmed</button>
+        <button className="ib-big" disabled={!!busy} onClick={() => go('decline', {}, 'Record this as declined? Nothing is sent to them.')}>Decline politely</button></>}
+      <button className="ib-big" disabled={!!busy} onClick={() => go(archived ? 'unarchive' : 'archive')}>{archived ? 'Move back to the inbox' : 'Archive'}</button>
+      {msg && <p className="ib-msg" role="alert">{msg}</p>}
+    </div>);
+}

@@ -1679,3 +1679,55 @@
 .ops-shell .td-find { margin-left: auto; flex: none }
 @media (max-width: 860px) { .ops-shell .td .sf-head { flex-wrap: wrap } }
 @media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }
+
+/* ---------- Teachers › Invitations inbox ---------- */
+.ops-shell .ib-bar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin: 8px 0 14px }
+.ops-shell .ib-sum { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-grid { display: grid; grid-template-columns: 188px 300px minmax(0, 1fr) 230px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
+.ops-shell .ib-side { padding: 12px 10px; background: #FBF6EC; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line) }
+.ops-shell .ib-side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-decoration: none }
+.ops-shell .ib-side a b { margin-left: auto; font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .ib-side a[aria-current=page] { background: #F0E6D3; font-weight: 600 }
+.ops-shell .ib-side a i { width: 9px; height: 9px; border-radius: 2px; flex: none }
+.ops-shell .ib-side h4 { margin: 14px 10px 4px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ib-list { border-right: 1px solid var(--line) }
+.ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
+.ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft) }
+.ops-shell .ib-list ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .ib-list li { border-bottom: 1px solid var(--line-in) }
+.ops-shell .ib-list li[aria-current=true] { background: #F0E6D3; box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .ib-list li a { display: block; padding: 12px 16px; color: var(--ink); text-decoration: none }
+.ops-shell .ib-l1 { display: flex; justify-content: space-between; font-size: 13.5px }
+.ops-shell .ib-l1 time { font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .ib-l2 { display: block; font-size: 13px }
+.ops-shell .ib-l3 { display: block; font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ops-shell .ib-l4 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px }
+.ops-shell .ib-l4 em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #6B4C14 } .ops-shell .ib-l4 em.hot { color: var(--accent) }
+.ops-shell .ib-code { padding: 1px 6px; border-radius: 4px; background: var(--pine); color: #fff; font: 700 10px var(--sans) }
+.ops-shell .ib-pill { padding: 1px 8px; border: 1px solid var(--dashed); border-radius: var(--r-pill); font-size: 10.5px; font-weight: 600 }
+.ops-shell .ib-pill.hot { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-pill.ok { background: var(--pine); border-color: var(--pine); color: #fff }
+.ops-shell .ib-thread { padding: 20px 22px; min-width: 0 }
+.ops-shell .ib-thread h2 { margin: 0; border: 0; padding: 0; font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1.1 }
+.ops-shell .ib-with { margin: 4px 0 14px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-msg, .ops-shell .ib-msg-note { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff }
+.ops-shell .ib-msg-note { background: #FBF1DC; border-style: dashed; border-color: var(--ochre) }
+.ops-shell .ib-msg-note small { display: block; font-size: 11.5px; color: var(--ink-soft) } .ops-shell .ib-msg-note p, .ops-shell .ib-msg p { margin: 8px 0 0; white-space: pre-wrap; font-size: 13.5px }
+.ops-shell .ib-mh { display: flex; align-items: center; gap: 10px } .ops-shell .ib-mh span:nth-child(2) { flex: 1; display: flex; flex-direction: column } .ops-shell .ib-mh small { font-size: 11.5px; color: var(--ink-soft) } .ops-shell .ib-mh time { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-av.ochre { background: var(--ochre) }
+.ops-shell .ib-inv { margin-top: 12px; padding: 12px 14px; background: #FBF6EC; border: 1px solid var(--line); border-radius: 10px } .ops-shell .ib-inv h4 { margin: 0 0 6px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase }
+.ops-shell .ib-inv dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0; font-size: 13px } .ops-shell .ib-inv dt { color: var(--ink-soft) } .ops-shell .ib-inv dd { margin: 0 }
+.ops-shell .ib-compose { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff }
+.ops-shell .ib-modes { display: flex; gap: 8px; margin-bottom: 8px } .ops-shell .ib-modes button { height: 30px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; font: 600 12.5px var(--sans); cursor: pointer } .ops-shell .ib-modes button.on { background: var(--pine); border-color: var(--pine); color: #fff }
+.ops-shell .ib-compose textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13.5px; resize: vertical }
+.ops-shell .ib-compose-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px } .ops-shell .ib-compose-foot > span { display: flex; gap: 8px; flex-wrap: wrap }
+.ops-shell .ib-ins { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: 12px var(--sans); cursor: pointer }
+.ops-shell .ib-send { height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--pine); color: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-send:disabled { opacity: .5 }
+.ops-shell .ib-msg { }
+.ops-shell p.ib-msg { margin: 8px 0 0; padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-rail { padding: 18px 16px; border-left: 1px solid var(--line); background: #FFFEFA } .ops-shell .ib-rail h4, .ops-shell .ib-lab { margin: 0 0 8px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) } .ops-shell .ib-lab { display: block; margin-top: 18px }
+.ops-shell .ib-rail select { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 0 10px; background: #fff; font: inherit }
+.ops-shell .ib-steps { list-style: none; margin: 0; padding: 0 } .ops-shell .ib-steps li { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; color: var(--ink-soft) } .ops-shell .ib-steps small { display: block; font-size: 11px }
+.ops-shell .ib-steps i { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none } .ops-shell .ib-steps li.done { color: var(--ink); font-weight: 600 } .ops-shell .ib-steps li.done i { background: var(--pine); border-color: var(--pine) } .ops-shell .ib-steps li.next { color: var(--accent); font-weight: 600 } .ops-shell .ib-steps li.next i { border-color: var(--accent) }
+.ops-shell .ib-big { display: block; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-big.primary { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-big:disabled { opacity: .5 }
+@media (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
+@media (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }

@@ -6,7 +6,9 @@ import Shell, { opsUser } from '../Shell';
 
 // People › Invitations (the old Faculty → Invitations): invite a teacher to an offering; follow each invitation to a signed agreement
 export default async function InvitationsView({ searchParams } = {}) {
-  const forOff = String(((await searchParams) || {}).for || '');
+  const sp = (await searchParams) || {}, forOff = String(sp.for || '');
+  // the inbox is the Invitations page; the invitation form (new=1, or a program chosen from Sessions to fill) is one step away
+  if (!forOff && !sp.new) { const { default: Inbox } = await import('../teachers/InboxView'); return Inbox({ searchParams }); }
   const user = await opsUser(canEditEvents);
   const [invites, templates, offs] = await Promise.all([loadInvites({ light: false }), loadTemplates(), offerings().catch(() => [])]);
   const list = newestFirst(invites), open = list.filter(i => i.status === 'sent');
