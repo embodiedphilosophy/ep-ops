@@ -1562,4 +1562,59 @@
 .ops-shell .pg-sugg { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pine) }
 .ops-shell .pg-who-opt input { width: auto; flex: none; margin: 4px 0 0 }
 .ops-shell .pg-who-opt > span { flex: 1; text-align: left; display: block }
-.ops-shell .sf-group { margin-top: 22px }
+
+/* ---------- Teachers › Sessions to fill (matches the Teachers design) ---------- */
+.ops-shell .sf { max-width: 1240px }
+.ops-shell .sf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-top: 6px }
+.ops-shell .sf-eyebrow { margin: 0 0 4px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent) }
+.ops-shell .sf h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1.1; letter-spacing: 0 }
+.ops-shell .sf-desc { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .sf-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; color: var(--pine); font: 600 13px var(--sans); text-decoration: none; white-space: nowrap }
+.ops-shell .sf-btn:hover { border-color: var(--accent) }
+.ops-shell .sf-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff }
+.ops-shell .sf-btn.primary:hover { background: var(--accent-hover) }
+.ops-shell .sf-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 14px }
+.ops-shell .sf-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
+.ops-shell .sf-tile b { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1 }
+.ops-shell .sf-tile span { font-size: 13px; font-weight: 600 }
+.ops-shell .sf-tile i { font-style: normal; font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .sf-tile.hot { border: 1.5px solid var(--accent) }
+.ops-shell .sf-tile.hot i { color: var(--accent); font-weight: 600 }
+.ops-shell .sf-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.ops-shell .sf-chips a { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; color: var(--ink); font-size: 12.5px; text-decoration: none }
+.ops-shell .sf-chips a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600 }
+.ops-shell .sf-only { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 12px 0 14px; font-size: 12.5px }
+.ops-shell .sf-only a { color: var(--ink); text-decoration: none }
+.ops-shell .sf-card { margin: 0 0 14px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; box-shadow: var(--shadow) }
+.ops-shell .sf-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; background: #F0E6D3; border: 0; font-size: 14px }
+.ops-shell .sf-card h2 em { flex: 1; font-family: var(--serif); font-style: normal; font-weight: 600; font-size: 20px; line-height: 1.1 }
+.ops-shell .sf-card h2 small { font-size: 11.5px; font-weight: 400; color: var(--ink-soft) }
+.ops-shell .sf-code { padding: 2px 7px; border-radius: 4px; color: #fff; font: 700 10px var(--sans); letter-spacing: .03em }
+.ops-shell .sf-bar { width: 76px; height: 6px; border-radius: 3px; background: #fff; border: 1px solid var(--line); overflow: hidden }
+.ops-shell .sf-bar i { display: block; height: 100%; background: var(--pine) }
+.ops-shell .sf-card ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .sf-card li { display: grid; grid-template-columns: 86px minmax(0, 1.1fr) minmax(0, 1.2fr) 150px; align-items: center; gap: 12px; padding: 8px 16px; min-height: 44px; border-top: 1px solid var(--line-in) }
+.ops-shell .sf-date { font: 12px var(--mono); color: var(--ink-soft) }
+.ops-shell .sf-title { font-size: 13.5px }
+.ops-shell .sf-title small { font-size: 11px; font-weight: 600; color: var(--accent) }
+.ops-shell .sf-state { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap }
+.ops-shell .sf-act { display: flex; justify-content: flex-end }
+.ops-shell .sf-act .sf-btn { height: 32px; min-width: 124px }
+.ops-shell .sf-pill { padding: 2px 9px; border: 1px solid var(--pine); border-radius: var(--r-pill); font-size: 10.5px; font-weight: 600; white-space: nowrap }
+.ops-shell .sf-pill.needs_teacher { border-color: var(--accent); color: var(--accent) }
+.ops-shell .sf-pill.invited_waiting { background: #F0E6D3; border-color: #F0E6D3; color: #6B4C14 }
+.ops-shell .sf-pill.added_by_hand { border-color: #2E3F86; color: #2E3F86 }
+.ops-shell .sf-pill.confirmed { background: var(--pine); color: #fff }
+.ops-shell .sf-note { color: var(--ink) }
+.ops-shell .sf-foot { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line-in); font-size: 11.5px; color: var(--accent) }
+@media (max-width: 760px) {
+  .ops-shell .sf h1 { font-size: 28px }
+  .ops-shell .sf-tiles { grid-template-columns: repeat(2, 1fr) }
+  .ops-shell .sf-card li { grid-template-columns: 1fr auto; row-gap: 4px }
+  .ops-shell .sf-title, .ops-shell .sf-state { grid-column: 1 / -1 }
+  .ops-shell .sf-card li .sf-date { grid-column: 1 }
+  .ops-shell .sf-act { grid-column: 2; grid-row: 1 }
+  .ops-shell .sf-card h2 { flex-wrap: wrap }
+}
+.ops-shell .sf-tile b, .ops-shell .sf h1 { font-variant-numeric: lining-nums }
+.ops-shell .sf-card h2 small { font-family: var(--sans); font-variant-numeric: lining-nums }
