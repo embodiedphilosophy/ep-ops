@@ -14,6 +14,7 @@ const team = [
   ['name', 'email', 'type', 'roles', 'active', 'welcomed_on', 'notes'],
   ['Jacob Kyle', 'jacob@embodiedphilosophy.com', 'director', 'Director, Marketing, Media, Social, Ads', 'TRUE', '', ''],
   ['Irene Barber', ex('Irene'), 'manager', 'General Manager', 'TRUE', '', ''],
+  ['Matt Bramble', ex('Matt'), 'manager', 'Interim Operations Lead, Ads', 'TRUE', '', ''],
   ['Floss Harry', ex('Floss'), 'projects', 'Project Manager, Course Host', 'TRUE', '', ''],
   ['Ichha Nihalani', ex('Ichha'), '', 'Customer Happiness Manager', 'TRUE', '', ''],
   ['Rebecka Oberg', ex('Rebecka'), 'marketing', 'Marketing Assistant, Marketing, Media, Social, Ads', 'TRUE', '', ''],
