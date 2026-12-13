@@ -59,7 +59,7 @@ function Editor({ date }) {
   const i = d.issue, dis = !d.canEdit || !d.editable || !!busy;
   const keys = ['subject', 'preview_text', 'events_intro', 'reflection_headline', 'reflection_body', 'reflection_url', 'ps', 'featured_offer_title', 'featured_offer_text', 'featured_offer_url', 'featured_offer_button',
     'pilgrimage_title', 'pilgrimage_body', 'pilgrimage_url', 'pilgrimage_button', 'video_title', 'video_meta', 'video_caption', 'video_url', 'video_thumbnail',
-    'tarka_issue', 'tarka_title', 'tarka_author', 'tarka_teaser', 'tarka_url'];
+    'tarka_issue', 'tarka_title', 'tarka_author', 'tarka_teaser', 'tarka_url', 'sanskrit_devanagari', 'sanskrit_iast', 'sanskrit_translation', 'sanskrit_source'];
   const changed = Object.fromEntries(keys.filter(k => (f[k] || '') !== (i.values[k] || '')).map(k => [k, f[k] || '']));
   const save = () => run('save', async () => { await post({ action: 'save', date, changes: changed }); await load(); }, 'Saved.');
   const field = (k, label, extra = {}) => <label className="em-f"><span className="cap">{label}</span>{extra.area ? <textarea rows={extra.rows || 5} value={f[k] || ''} disabled={dis} onChange={e => setF({ ...f, [k]: e.target.value })} /> : <input value={f[k] || ''} disabled={dis} onChange={e => setF({ ...f, [k]: e.target.value })} />}</label>;
@@ -86,10 +86,13 @@ function Editor({ date }) {
           <div className="em-two">{field('pilgrimage_url', 'Button link')}{field('pilgrimage_button', 'Button text (default: Continue the journey →)')}</div>
         </section>
         <section className="soc-panel" aria-label="Verse">
-          <div className="ph"><h2>Sanskrit verse</h2><span className="sub">Chosen from the verified Quote Library. The diacritics are copied, never typed.</span></div>
-          {hasVerse && <blockquote className="em-verse"><div lang="sa">{f.sanskrit_devanagari}</div><div><i>{f.sanskrit_iast}</i></div><div>{f.sanskrit_translation}</div><div className="sub">{f.sanskrit_source}</div></blockquote>}
-          <select aria-label="Choose a verse" value="" disabled={dis} onChange={e => e.target.value && run('verse', async () => { await post({ action: 'save', date, changes: { quote_id: e.target.value } }); await load(); }, 'Verse added.')}>
-            <option value="">{hasVerse ? 'Change the verse…' : 'Choose a verse…'}</option>{d.verses.map(v => <option key={v.quote_id} value={v.quote_id}>{v.iast.slice(0, 70)} · {v.source}</option>)}</select>
+          <div className="ph"><h2>Sanskrit verse</h2><span className="sub">Paste the verse and your translation here. Paste the diacritics from your source rather than retyping them.</span></div>
+          {field('sanskrit_devanagari', 'Devanāgarī (optional)', { area: true, rows: 3 })}
+          {field('sanskrit_iast', 'Transliteration (IAST)', { area: true, rows: 3 })}
+          {field('sanskrit_translation', 'Translation', { area: true, rows: 4 })}
+          {field('sanskrit_source', 'Source (e.g. Utpaladeva, Īśvarapratyabhijñākārikā 1.1.1)')}
+          {d.verses.length > 0 && <select aria-label="Or copy a verse from the Quote Library" value="" disabled={dis || !!Object.keys(changed).length} onChange={e => e.target.value && run('verse', async () => { await post({ action: 'save', date, changes: { quote_id: e.target.value } }); await load(); }, 'Verse copied in.')}>
+            <option value="">Or copy one from the Quote Library…</option>{d.verses.map(v => <option key={v.quote_id} value={v.quote_id}>{v.iast.slice(0, 70)} · {v.source}</option>)}</select>}
           {hasVerse && !dis && <button className="soc-btn small" onClick={() => run('clear', async () => { await post({ action: 'save', date, changes: { clear_verse: true } }); await load(); }, 'Verse removed.')}>Remove the verse</button>}
         </section>
         <section className="soc-panel" aria-label="This week at EP">
