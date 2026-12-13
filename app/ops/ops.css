@@ -1796,3 +1796,6 @@
 .ll-done { color: var(--ink-soft); font-size: 13px }
 .ll-form { margin-top: 12px } .ll-brief ul { margin: 0 0 14px; padding-left: 20px } .ll-brief li { margin: 4px 0 } .ll-brief h3 { font-size: 15px; margin: 12px 0 4px } .ll-brief small { color: var(--ink-soft) }
 @media (max-width: 800px) { .ll-list li { flex-direction: column } }
+.ops-shell .wk-sale { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .wk-sale a { color: var(--ink); text-underline-offset: 3px }
+.ops-shell .wk-sale.none { color: var(--soon-text) }
