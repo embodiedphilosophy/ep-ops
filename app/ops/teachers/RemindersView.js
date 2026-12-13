@@ -10,7 +10,7 @@ import '../email/email.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Teacher reminders — Embodied Philosophy', robots: { index: false, follow: false } };
 
-// Teachers › Reminders (Dec 2026): every session from a week ago to three weeks ahead, who its reminders go to, and for each of the three
+// Teachers › Reminders (Dec 2026): sessions from today to three weeks ahead (the "Past week" tab shows the week gone), who its reminders go to, and for each of the three
 // reminders (a week before, the day before, the day of) whether it went, failed, or when it is due. Reads the Master Schedule rows the daily
 // job reads, the Team tab, and the reminder log (lib/ops/reminderlog.js) the daily job and "Send teachers the link" write to. Sends nothing.
 const add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -32,7 +32,7 @@ function stateOf({ due, today, recs, logged }) {
 
 export default async function RemindersView({ searchParams } = {}) {
   const user = await opsUser(isStaff), today = todayET(), sp = (await searchParams) || {};
-  const from = add(today, -7), to = add(today, 21), onlyProblems = first(sp.problems) === '1';
+  const from = add(today, -7), to = add(today, 21), onlyProblems = first(sp.problems) === '1', past = first(sp.when) === 'past';
   const [cal, team, log] = await Promise.all([
     reminderRows().catch(() => null), loadTeam().catch(() => []), reminderLogAvailable() ? remindersBetween(from, to).catch(() => null) : null]);
   const byEmail = Object.fromEntries(team.filter(t => t.email).map(t => [t.email.trim(), t]));
@@ -50,13 +50,15 @@ export default async function RemindersView({ searchParams } = {}) {
       const problem = !people.length || rows.some(r => r.stages.some(s => s.cls === 'bad'));
       return { ev, id, rows, problem };
     });
-  const shown = onlyProblems ? sessions.filter(s => s.problem) : sessions;
-  const upcoming = sessions.filter(s => s.ev.date >= today);
+  const upcoming = sessions.filter(s => s.ev.date >= today), gone = sessions.filter(s => s.ev.date < today).reverse();
+  const inTab = past ? gone : upcoming;
+  const shown = onlyProblems ? inTab.filter(s => s.problem) : inTab;
+  const link = (when, problems) => `/ops/teachers?view=reminders${when ? `&when=${when}` : ''}${problems ? '&problems=1' : ''}`;
   const tiles = [
     [upcoming.length, 'Sessions coming up', 'next three weeks'],
     [upcoming.filter(s => !s.rows.length).length, 'With no teacher email', 'nobody gets a reminder'],
-    [recs.filter(r => r.ok && r.stage !== 'link').length, 'Reminders sent', 'in this window'],
-    [sessions.filter(s => s.rows.some(r => r.stages.some(x => x.cls === 'bad'))).length, 'Didn’t send', 'failed or missed'],
+    [recs.filter(r => r.ok && r.stage !== 'link').length, 'Reminders sent', 'past week and coming up'],
+    [sessions.filter(s => s.rows.some(r => r.stages.some(x => x.cls === 'bad'))).length, 'Didn’t send', 'failed or missed, past week too'],
   ];
   const editor = canEditEvents(user);
   return (
@@ -68,8 +70,12 @@ export default async function RemindersView({ searchParams } = {}) {
         </div>
         {!cal && <p className="ops-err" role="alert">Couldn’t read the Master Schedule. Try again shortly.</p>}
         {!logged && <p className="ops-note">The reminder record isn’t available right now (the database didn’t answer), so this page can show what is due but not what was sent.</p>}
-        <p><a className="soc-btn small" href={`/ops/teachers?view=reminders${onlyProblems ? '' : '&problems=1'}`}>{onlyProblems ? 'Show every session' : 'Only sessions with a problem'}</a></p>
-        {!shown.length && <p className="ops-empty">{onlyProblems ? 'No problems: every session has someone to remind, and nothing failed.' : 'No sessions in this window.'}</p>}
+        <nav className="ops-filters" aria-label="Which sessions">
+          <a href={link('', onlyProblems)} aria-current={!past ? 'page' : undefined}>Coming up · {upcoming.length}</a>
+          <a href={link('past', onlyProblems)} aria-current={past ? 'page' : undefined}>Past week · {gone.length}</a>
+        </nav>
+        <p><a className="soc-btn small" href={link(past ? 'past' : '', !onlyProblems)}>{onlyProblems ? 'Show every session' : 'Only sessions with a problem'}</a></p>
+        {!shown.length && <p className="ops-empty">{onlyProblems ? 'No problems here: every session has someone to remind, and nothing failed.' : past ? 'No sessions in the past week.' : 'No sessions in the next three weeks.'}</p>}
         {shown.map(({ ev, id, rows }) => (
           <section key={id + ev.date} className="soc-panel" aria-label={ev.title}>
             <div className="ph"><h2><span className="mono meta">{day(ev.date)}{ev.time ? ` · ${ev.time}` : ''}</span> {ev.title}</h2>
