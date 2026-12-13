@@ -127,7 +127,7 @@ export function Cut({ c: initial, series, privacy, checks }) {
   const locked = c.status !== 'review';
   async function act(action, extra, done) {
     setBusy(action); setErr(''); setMsg('');
-    try { const { cut } = await call({ action, id: c.id, ...extra }); setC(cut); setF(formOf(cut)); setMsg(done); }
+    try { const { cut } = await call({ action, id: c.id, ...extra }); setC(x => ({ ...cut, player: x.player, cut_link: cut.cut_link || x.cut_link })); setF(formOf(cut)); setMsg(done); }
     catch (e) { setErr(e.message); }
     setBusy('');
   }
@@ -150,8 +150,8 @@ export function Cut({ c: initial, series, privacy, checks }) {
       <div className="pub-cols">
       <div className="ops-yt-media">
         <div className="vid">
-          <div className="frame">{c.cut_vimeo_id ? <iframe src={`https://player.vimeo.com/video/${c.cut_vimeo_id}`} title={`Cut of ${c.source_title || c.yt_title}`} allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" /> : <span>The cut hasn’t arrived yet.</span>}</div>
-          <p className="mono io">In {hms(c.start_sec)} · Out {hms(c.end_sec)} · {hms(len)} long{lengthNote(len) ? <b className="warn">, {lengthNote(len)}</b> : null}{c.cut_vimeo_id && <> · <a href={`https://vimeo.com/${c.cut_vimeo_id}`} target="_blank" rel="noreferrer">Watch the cut on Vimeo</a></>}{c.source_link && <> · <a href={c.source_link} target="_blank" rel="noreferrer">Full talk on Vimeo</a></>}</p>
+          <div className="frame">{c.cut_vimeo_id ? <iframe src={c.player || `https://player.vimeo.com/video/${c.cut_vimeo_id}`} title={`Cut of ${c.source_title || c.yt_title}`} allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" /> : <span>The cut hasn’t arrived yet.</span>}</div>
+          <p className="mono io">In {hms(c.start_sec)} · Out {hms(c.end_sec)} · {hms(len)} long{lengthNote(len) ? <b className="warn">, {lengthNote(len)}</b> : null}{c.cut_vimeo_id && <> · <a href={c.cut_link || `https://vimeo.com/${c.cut_vimeo_id}`} target="_blank" rel="noreferrer">Watch the cut on Vimeo</a></>}{c.source_link && <> · <a href={c.source_link} target="_blank" rel="noreferrer">Full talk on Vimeo</a></>}</p>
           {c.why && <p><b>Why this stretch.</b> {c.why}</p>}
           {c.opening_lines && <p className="quote">“{c.opening_lines}”</p>}
           {!showIo ? <button className="btn ghost" disabled={c.status === 'publishing'} onClick={() => setShowIo(true)}>Change the stretch (in and out)</button> : (
