@@ -2,6 +2,7 @@ import { loadTeam } from '@/lib/calendar';
 import { reminderRows, todayET } from '@/lib/events';
 import { isStaff, canEditEvents } from '@/lib/ops/nav';
 import { recipientsFor } from '@/lib/ops/teacherreminder';
+import { emailBook } from '@/lib/ops/teacheremails';
 import { remindersBetween, reminderLogAvailable, LOG_START } from '@/lib/ops/reminderlog';
 import Shell, { opsUser } from '../Shell';
 import '../social/social.css';
@@ -33,14 +34,14 @@ function stateOf({ due, today, recs, logged }) {
 export default async function RemindersView({ searchParams } = {}) {
   const user = await opsUser(isStaff), today = todayET(), sp = (await searchParams) || {};
   const from = add(today, -7), to = add(today, 21), onlyProblems = first(sp.problems) === '1', past = first(sp.when) === 'past';
-  const [cal, team, log] = await Promise.all([
-    reminderRows().catch(() => null), loadTeam().catch(() => []), reminderLogAvailable() ? remindersBetween(from, to).catch(() => null) : null]);
+  const [cal, team, log, find] = await Promise.all([
+    reminderRows().catch(() => null), loadTeam().catch(() => []), reminderLogAvailable() ? remindersBetween(from, to).catch(() => null) : null, emailBook().catch(() => null)]);
   const byEmail = Object.fromEntries(team.filter(t => t.email).map(t => [t.email.trim(), t]));
   const logged = Array.isArray(log), recs = log || [];
   const sessions = (cal || []).filter(ev => ev.date >= from && ev.date <= to && !/cancel/i.test(String(ev.status || '')))
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))
     .map(ev => {
-      const id = ev.id || ev.sched_id, people = [...recipientsFor(ev, byEmail)];
+      const id = ev.id || ev.sched_id, people = [...recipientsFor(ev, byEmail, find)];
       const mine = recs.filter(r => r.event_id === id && r.session_date === ev.date);
       const rows = people.map(([email, p]) => ({
         email, name: p.name, role: p.role,

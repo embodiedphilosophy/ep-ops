@@ -33,7 +33,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
   const slug = seriesSlug(f.series || (f.name && f.start ? `${f.name}-${f.start.slice(0, 7)}` : ''));
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    if (mode === 'hand' && !(f.teachers.trim() && f.emails.trim())) { setBusy(false); return setErr('Add the teacher’s name and email, so reminders and onboarding know who they are'); }
+    if (mode === 'hand' && !f.teachers.trim()) { setBusy(false); return setErr('Add the teacher’s name, so reminders and onboarding know who they are'); }
     if (mode === 'invite') {
       const j = await post({ action: 'pencil', name: f.name, parent: f.parent, track: f.track, start: f.start, count: n, every: f.every, time: f.time });
       setBusy(false);
@@ -78,7 +78,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
             <span><b>{title}</b>{k === suggested && <em className="pg-sugg"> suggested for this kind</em>}<span className="hint">{text}</span></span></label>))}
       </fieldset>
       {mode === 'hand' && <><div className="row"><label htmlFor="pg-teachers">Teachers</label><input id="pg-teachers" value={f.teachers} onChange={set('teachers')} placeholder="Names, comma-separated (or leave for later)" /></div>
-      <div className="row"><label htmlFor="pg-emails">Reminder emails</label><input id="pg-emails" value={f.emails} onChange={set('emails')} placeholder="Only these addresses get session reminders" /></div> </>}
+      <div className="row"><label htmlFor="pg-emails">New teacher’s email</label><input id="pg-emails" value={f.emails} onChange={set('emails')} placeholder="Only needed for a teacher new to EP" /></div> </>}
       {mode !== 'invite' && <>
       <div className="row"><label htmlFor="pg-host">Course host</label><input id="pg-host" value={f.course_host} onChange={set('course_host')} /></div>
       <div className="row"><label htmlFor="pg-web">Website</label><label className="check"><input id="pg-web" type="checkbox" checked={f.website} onChange={set('website')} /> Show on the website’s events list</label></div>
@@ -98,7 +98,6 @@ const SHARED_FIELDS = [
   ['Parent Program', 'Part of', 'The school or program it falls under: Wisdom School, Sādhana School, Sahṛdaya Upāya, Meditation Mondays, Living Room Lectures or Special Events. To rename the program, click its title at the top.'],
   ['Host Label', 'Website label', 'What the website lists these sessions under. It follows “Part of” unless you type something else here.'],
   ['Teachers & Hosts', 'Teachers', 'For every session. Change one session’s teacher on that session above.'],
-  ['Teacher/Host Emails', 'Reminder emails', 'Only these addresses get session reminders.'],
   ['Course Host', 'Course host', 'For every session. Change one session’s host on that session above.'],
   ['Time', 'Time', 'e.g. 9am ET. Blank uses the track default.'],
   ['Registration URL', 'Registration link', ''],

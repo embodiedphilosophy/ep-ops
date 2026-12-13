@@ -13,6 +13,7 @@ import { sendEmail, layout, button, esc } from '@/lib/ops/email';
 import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
 import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
 import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
+import { emailBook } from '@/lib/ops/teacheremails';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
@@ -21,7 +22,7 @@ import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
 
 // Daily (vercel.json cron): fill Motion from the calendar and send teaching reminders.
-// Emails it sends: one nudge to a task's owners when it is 3 days overdue, reminders to the addresses in each session’s Teacher/Host Emails column, a slides request
+// Emails it sends: one nudge to a task's owners when it is 3 days overdue, reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
 // to that session’s teachers the day after, and a one-time
 // "your course page is live" note to a course page’s teachers when its status becomes published.
 // Run by hand: /api/ops/daily?key=CRON_SECRET  (add &only=sync to just fill Motion)
@@ -80,18 +81,19 @@ export async function GET(req) {
     const [cal, team] = await Promise.all([reminderRows(), loadTeam({ fresh: true })]);
     const byEmail = Object.fromEntries(team.filter(t => t.email).map(t => [t.email.trim(), t]));
     const seriesLinks = seriesLinksOf(cal);
-    return { cal, team, byEmail, seriesLinks };
+    const find = await emailBook(); // every teacher and host named on a session gets its reminders
+    return { cal, team, byEmail, seriesLinks, find };
   };
 
   // ---- Preview: nothing is sent or changed ----
   if (preview) {
-    const { cal, byEmail, seriesLinks } = await load();
+    const { cal, byEmail, seriesLinks, find } = await load();
     const today = todayET(); const days = [];
     for (let i = 0; i < Math.min(preview, 60); i++) {
       const day = addDays(today, i); const items = [];
       for (const ev of cal) {
         const when = whenFor(ev, day); if (!when) continue;
-        const people = recipientsFor(ev, byEmail); if (!people.size) continue;
+        const people = recipientsFor(ev, byEmail, find); if (!people.size) continue;
         items.push({ event: ev.title, event_id: ev.id, session_date: ev.date, when, to: [...people].map(([e, p]) => `${e} (${p.role})`), zoom_link: (await joinUrl(ev, seriesLinks, day)) || 'NONE: email will say the link will follow' });
       }
       const slides = slidesDue(cal, await loadTemplates(), byEmail, day).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
@@ -102,12 +104,12 @@ export async function GET(req) {
 
   // ---- Test: one reminder, to one address, nobody else ----
   if (testTo) {
-    const { cal, team, byEmail, seriesLinks } = await load();
+    const { cal, team, byEmail, seriesLinks, find } = await load();
     if (!team.some(t => t.director && t.email.trim() === testTo)) return NextResponse.json({ error: 'test_to must be a director on the Team tab' }, { status: 403 });
     const ev = cal.find(e => e.id === url.searchParams.get('event'));
     if (!ev) return NextResponse.json({ error: 'event not found; use an event_id from the preview', ids: cal.filter(e => e.date >= todayET()).slice(0, 30).map(e => `${e.id}: ${e.title}`) }, { status: 404 });
     const when = url.searchParams.get('when') || 'tomorrow';
-    const real = recipientsFor(ev, byEmail);
+    const real = recipientsFor(ev, byEmail, find);
     const p = real.get(testTo) || { name: byEmail[testTo]?.name || '', role: 'teaching' };
     const link = await joinUrl(ev, seriesLinks);
     let tasks = []; try { tasks = await listTasks({ fresh: true }); } catch {}
@@ -143,7 +145,7 @@ export async function GET(req) {
     } catch (e) { out.errors.push('Zoom: ' + e.message); }
   }
 
-  const { cal, byEmail, seriesLinks } = await load();
+  const { cal, byEmail, seriesLinks, find } = await load();
   const today = todayET();
 
   // 2) Reminders
@@ -151,7 +153,7 @@ export async function GET(req) {
   try { tasks = await listTasks({ fresh: true }); } catch {}
   for (const ev of cal) {
     const when = whenFor(ev, today); if (!when) continue;
-    const people = recipientsFor(ev, byEmail); if (!people.size) continue;
+    const people = recipientsFor(ev, byEmail, find); if (!people.size) continue;
     const link = await joinUrl(ev, seriesLinks, today);
     const rec = { event_id: ev.id || ev.sched_id, session_date: ev.date, stage: STAGE_OF[when] || when, send_day: today, sent_by: 'daily job' };
     for (const [email, p] of people) {
