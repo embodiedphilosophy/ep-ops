@@ -82,7 +82,7 @@ export default async function Home({ searchParams }) {
     teamMeetingsFor(asUser, 7).catch(e => ({ meetings: [], error: e.message })),
     getNote(),
     socialP,
-    decides ? waitingOnYou(user, { social: socialP }).catch(() => []) : [],
+    decides ? waitingOnYou(user, { social: socialP, leave: !away.on }).catch(() => []) : [],
     triageOn ? readinessRows(user, all).catch(() => []) : [],
     own && isStaff(user) && canSupport(user) ? supportCount() : null,
     triageOn ? overnightLog({ people: allTeam, me: user, titleOf: id => cal.find(e => e.sched_id === id)?.title || '' }) : null,
