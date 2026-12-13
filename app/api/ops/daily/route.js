@@ -12,6 +12,7 @@ import { refreshSite } from '@/lib/ops/refresh';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
 import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
 import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
+import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
@@ -152,12 +153,14 @@ export async function GET(req) {
     const when = whenFor(ev, today); if (!when) continue;
     const people = recipientsFor(ev, byEmail); if (!people.size) continue;
     const link = await joinUrl(ev, seriesLinks, today);
+    const rec = { event_id: ev.id || ev.sched_id, session_date: ev.date, stage: STAGE_OF[when] || when, send_day: today, sent_by: 'daily job' };
     for (const [email, p] of people) {
       try {
         const msg = reminderEmail({ ev, when, p, link, tasks, base });
         await sendEmail({ to: email, ...msg });
         out.reminders.push(`${email}: ${ev.title} (${when}${link ? '' : ', no Zoom link'})`);
-      } catch (e) { out.errors.push(`Reminder ${email}: ${e.message}`); }
+        await logReminder({ ...rec, email, error: link ? '' : 'Sent without a Zoom link' });
+      } catch (e) { out.errors.push(`Reminder ${email}: ${e.message}`); await logReminder({ ...rec, email, ok: false, error: e.message }); }
     }
   }
   // 3) Slides requests, the day after each session

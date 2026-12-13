@@ -75,7 +75,7 @@ function About() {
       <p>A launch is the plan for <b>getting people to sign up</b> for this program. The other tabs are about running it: <b>Sessions</b> is what’s taught and when, <b>Faculty</b> is who teaches, <b>Circle</b> is where students take it. <b>Launch</b> is how people hear about it.</p>
       <p>A launch works back from the program’s key dates (when enrolment opens and closes, when it starts) and sets up:</p>
       <ul className="em-about">
-        <li><b>Emails</b>: each promo email planned on the email calendar, and made as a draft in Kit for you to write. Find them in <a href="/ops/publish">Publish</a>. Nothing is scheduled or sent.</li>
+        <li><b>Emails</b>: each promo email planned on the email calendar, and made as a draft in Kit for you to write. Find them in <a href="/ops/programs?view=emails">Launch emails</a>. Nothing is scheduled or sent.</li>
         <li><b>Social posts, landing page and tasks</b>: dated milestones on the launch’s timeline, so everyone can see what’s due when.</li>
         <li><b>Meta ads</b>, if you want them: a draft campaign with copy, pictures and audiences, waiting in <a href="/ops/ads">Ads</a> for someone to review. Nothing goes to Meta until someone presses Send.</li>
       </ul>

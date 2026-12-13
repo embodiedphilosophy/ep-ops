@@ -7,6 +7,7 @@ import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
 import { reminderRows, todayET } from '@/lib/events';
 import { recipientsFor, whenFor, reminderEmail, linkDraft, customEmail } from '@/lib/ops/teacherreminder';
 import { sendEmail } from '@/lib/ops/email';
+import { logReminder } from '@/lib/ops/reminderlog';
 import { logSettingChange } from '@/lib/ops/store';
 
 // The program page's "Send teachers the link" button: emails one session's join link to that session's teachers now,
@@ -53,8 +54,9 @@ export async function POST(req) {
     const base = process.env.OPS_URL || new URL(req.url).origin, sent = [], failed = [];
     for (const [email, person] of p.people) {
       const msg = edited ? customEmail({ subject, message, p: person, base, title: p.ev.title }) : reminderEmail({ ev: p.ev, when: p.when, p: person, link: p.link, tasks, base, linkOnly: true });
-      try { await sendEmail({ to: email, ...msg }); sent.push(email); }
-      catch (e) { console.error('Teacher link email failed', email, e.message); failed.push(email); }
+      const rec = { event_id: p.ev.id || p.ev.sched_id, session_date: p.ev.date, stage: 'link', send_day: todayET(), email, sent_by: user.name || user.email };
+      try { await sendEmail({ to: email, ...msg }); sent.push(email); await logReminder(rec); }
+      catch (e) { console.error('Teacher link email failed', email, e.message); failed.push(email); await logReminder({ ...rec, ok: false, error: e.message }); }
     }
     await logSettingChange(user.name || user.email, 'Teacher reminders', id, 'link sent by hand', '', sent.join(', ')).catch(() => {});
     return NextResponse.json({ ok: !failed.length, sent, failed });

@@ -62,7 +62,7 @@ function Proposal({ p: initial, series }) {
         <span className="acts">
           {p.status === 'proposed' && !open && <><button className="btn primary" onClick={() => setOpen(true)}>Approve</button><button className="btn ghost" disabled={busy} onClick={() => act('skip')}>Skip</button></>}
           {p.status === 'producing' && ago(p.fired_at) > 45 && <button className="btn ghost" disabled={busy} onClick={() => act('retry')}>Still waiting? Start again</button>}
-          {p.status === 'ready' && <a className="btn ghost" href={`/ops/publish?view=video&tab=review#${p.cut_id}`}>Review the cut</a>}
+          {p.status === 'ready' && <a className="btn ghost" href={`/ops/youtube?tab=review#${p.cut_id}`}>Review the cut</a>}
           {p.status === 'skipped' && <button className="btn ghost" disabled={busy} onClick={() => act('unskip')}>Bring back</button>}
         </span>
       </span>
@@ -115,7 +115,7 @@ export function Cut({ c: initial, series, privacy, checks }) {
     <article className="ops-panel ops-yt-cut" id={c.id}>
       <header className="head">
         <span><span className="ops-eyebrow">{c.series || 'Embodied Philosophy'}{c.teacher ? ` · ${c.teacher}` : ''}</span><h2>{c.source_title || c.yt_title}</h2></span>
-        <span className="acts"><Status k={c.status} map={CSTATUS} />{!checks && <a className="btn ghost" href={`/ops/publish?view=compose&kind=video&id=${encodeURIComponent(c.id)}`}>Open in Compose</a>}</span>
+        <span className="acts"><Status k={c.status} map={CSTATUS} />{!checks && <a className="btn ghost" href={`/ops/youtube?view=cut&id=${encodeURIComponent(c.id)}`}>Open in Compose</a>}</span>
       </header>
       {locked && <p className="ops-note">{c.status === 'publishing' ? `Sent to YouTube ${when(c.fired_at)}. The link appears on Published when the upload finishes.` : c.status === 'recutting' ? `Re-cutting ${hms(c.asked_start)}–${hms(c.asked_end)} (asked ${when(c.fired_at)}). You can keep editing the text below.` : `Making a new thumbnail (asked ${when(c.fired_at)}).`}</p>}
       {c.error && <p className="ops-err" role="alert">{c.error}</p>}
@@ -187,11 +187,36 @@ export function Published({ cuts }) {
             <span className="meta"><span>{c.teacher}</span>{c.series && <span>{c.series}</span>}<span className="mono">{hms(c.end_sec - c.start_sec)}</span><span className="mono">{c.publish_at ? `Goes public ${when(c.publish_at)}` : c.privacy}</span></span>
             <span className="mono">Published {when(c.published_at)}{c.pushed_by ? ` by ${c.pushed_by}` : ''}</span>
           </span>
-          <span className="acts"><a className="btn ghost" href={c.youtube_url} target="_blank" rel="noreferrer">Open on YouTube</a></span>
+          <span className="acts"><a className="btn ghost" href={c.youtube_url} target="_blank" rel="noreferrer">Open on YouTube</a><UseInScaffolding c={c} /></span>
         </li>
       ))}
     </ul>
   );
+}
+
+// Make a published cut the free video in the coming Sunday's Scaffolding: starts that issue if it isn't started, then fills its video title,
+// link and small line (the newsletter's own API, so the same edit rules apply: a scheduled or sent issue can't be changed)
+const ymd = d => d.toISOString().slice(0, 10);
+function comingSunday() {
+  const t = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T12:00:00Z');
+  t.setUTCDate(t.getUTCDate() + ((7 - t.getUTCDay()) % 7 || 7)); return ymd(t);
+}
+function UseInScaffolding({ c }) {
+  const [state, setState] = useState(''), [err, setErr] = useState('');
+  const sunday = comingSunday();
+  const day = new Date(sunday + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const send = async body => { const r = await fetch('/api/ops/email/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Couldn’t change the Scaffolding'); return j; };
+  const use = async () => {
+    if (!confirm(`Make “${c.yt_title}” the free video in the Scaffolding for Sunday ${day}?\n\nIt replaces any video already chosen for that issue.`)) return;
+    setState('busy'); setErr('');
+    try {
+      await send({ action: 'create', date: sunday });
+      await send({ action: 'save', date: sunday, changes: { video_title: c.yt_title || '', video_url: c.youtube_url || '', video_meta: [c.teacher, c.series].filter(Boolean).join(' · ') } });
+      setState('done');
+    } catch (e) { setErr(e.message); setState(''); }
+  };
+  if (state === 'done') return <a className="btn ghost" href={`/ops/scaffolding?date=${sunday}`}>In the {day} Scaffolding ✓</a>;
+  return <>{err && <span className="ops-err" role="alert">{err}</span>}<button type="button" className="btn ghost" disabled={state === 'busy'} onClick={use}>{state === 'busy' ? 'Adding…' : `Use in ${day} Scaffolding`}</button></>;
 }
 
 export function Skipped({ rows, series }) {

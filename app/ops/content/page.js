@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { todayET } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import Shell, { opsUser } from '../Shell';
-import SiteEditor from './SiteEditor';
 import { settingsHref } from '@/lib/ops/settingsgroups';
 import { EmailViews } from '../email/EmailKit';
 import { draftUrl } from '@/lib/kit';
@@ -14,7 +13,7 @@ import PromoEmails from './PromoEmails';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Content — Embodied Philosophy', robots: { index: false, follow: false } };
 
-// Publish › Promo emails (app/ops/place.js asks for it with ?tab=email). The older /ops/content?tab=... addresses go to their new homes.
+// Programs › Launch emails (Dec 2026, was Publish › Promo emails; app/ops/place.js asks for it with ?tab=email). The older /ops/content?tab=... addresses go to their new homes.
 export default async function Content({ searchParams }) {
   const user = await opsUser(isStaff);
   const sp = await searchParams;
@@ -32,10 +31,9 @@ export default async function Content({ searchParams }) {
   if (sp?.tab === 'review') redirect('/ops/teachers?view=review');
   if (sp?.tab !== 'email') redirect('/ops/publish');
   return (
-    <Shell user={user} current="email-emails" desc="The promo emails planned for each event: written and adjusted here, checked against Kit." eyebrow="Teachers · Email · Launches" title="Promo emails"
+    <Shell user={user} current="programs" desc="Every launch’s promo emails, written and scheduled in Kit before the launch opens. A launch isn’t ready until each of its emails is scheduled." eyebrow="Programs · Launch emails" title="Launch emails"
       head={<EmailViews on="promo" />}>
       <Email canEdit={canEditSite(user)} />
-      <SiteEditor scope="email" initial="scaffolding" base="/ops/publish?view=promo&" />
     </Shell>
   );
 }
@@ -75,7 +73,6 @@ async function Email({ canEdit }) {
         <p className="ops-empty">Add the event ID to the subject or internal description in Kit if these promote an event.</p>
         <ul className="ops-promo-un">{untagged.map(b => <li key={b.id}><a href={draftUrl(b.id)} target="_blank" rel="noopener">{b.subject || 'Untitled'}</a> <span>{short(b.at)}</span></li>)}</ul>
       </>)}
-      <h2 className="ops-sub" style={{ marginTop: 28 }}>The Weekly Scaffolding</h2>
     </section>
   );
 }
