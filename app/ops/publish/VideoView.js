@@ -9,8 +9,8 @@ export const metadata = { title: 'YouTube — Embodied Philosophy', robots: { in
 const TABS = [['week', 'This week'], ['review', 'Review queue'], ['published', 'Published'], ['skipped', 'Skipped']];
 const TITLES = { week: 'This week’s proposals', review: 'Review queue', published: 'Published', skipped: 'Skipped' };
 const DESCS = {
-  week: 'Five talks from the Studio-Produced Vimeo archive, picked each Monday. Approve the ones worth a 15–20 minute YouTube cut.',
-  review: 'Finished cuts. Watch the stretch, tidy the title and thumbnail, then push to YouTube.',
+  week: 'Five talks from the Studio-Produced Vimeo archive, picked each Monday. Approve the ones worth a 15–20 minute YouTube cut. Once a cut is made, everything about it is editable in the Review queue: the stretch, the thumbnail and all the text.',
+  review: 'Finished cuts. Everything here is editable: change the stretch (in and out), the thumbnail’s words, and all the text (title, description, tags, hashtags, teacher, series). Save, then push to YouTube when it’s right. Nothing goes public before that.',
   published: 'Everything sent to YouTube from here. None of these is proposed again.',
   skipped: 'Proposals you passed on. They won’t be proposed again unless you bring them back.',
 };
