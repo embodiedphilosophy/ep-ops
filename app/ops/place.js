@@ -12,15 +12,19 @@ const LOADERS = {
   programs: {
     index: () => import('./programs/Index'), launches: () => import('./programs/LaunchesView'),
     library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
+    // Dec 2026, from Publish: promo emails by launch (the Content page's email tab), the email calendar, the email editor, student reminders,
+    // and (by address only) the Kit list and This week's emails
+    emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'), 'compose-email': () => import('./programs/EmailComposeView'),
+    reminders: () => import('./publish/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
   },
-  teachers: { directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
+  teachers: { directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), reminders: () => import('./teachers/RemindersView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
     calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),
-    library: () => import('./publish/LibraryView'), published: () => import('./publish/LibraryView'), email: () => import('./publish/EmailsView'),
-    week: () => import('./publish/WeekView'), 'this-week': () => import('./publish/ThisWeekView'), newsletter: () => import('./publish/NewsletterView'),
-    promo: () => import('./content/page'), reminders: () => import('./publish/RemindersView'), video: () => import('./publish/VideoView'),
+    library: () => import('./publish/LibraryView'), published: () => import('./publish/LibraryView'), 'this-week': () => import('./publish/ThisWeekView'),
   },
+  youtube: { studio: () => import('./publish/VideoView'), cut: () => import('./youtube/CutView') },
+  scaffolding: { issues: () => import('./publish/NewsletterView') },
   helpdesk: {
     overview: () => import('./helpdesk/Overview'), support: () => import('./helpdesk/SupportView'), mentee: () => import('./helpdesk/MenteeView'),
     pods: () => import('./helpdesk/PodsView'), 'one-to-ones': () => import('./helpdesk/OneToOnesView'), ce: () => import('./helpdesk/CeView'),
@@ -41,12 +45,6 @@ function wanted(place, sp) {
   const v = first(sp.view);
   // Teachers: the older Faculty and Teacher profiles addresses (?tab=invitations, ?tab=onboarding, ?needs=profile&tab=review)
   if (place === 'teachers' && !v) { const t = first(sp.tab); if (t === 'invitations' || t === 'onboarding') return { view: t, sp }; if (t === 'review' && first(sp.needs) === 'profile') return { view: 'review', sp }; }
-  if (place === 'publish') {
-    if (!v && first(sp.tab) === 'email') return { view: 'promo', sp };
-    // the older Email calendar and Email editor addresses: the calendar's Email kind, and Compose as an email
-    if (v === 'email-calendar') return { view: 'calendar', sp: { ...sp, view: 'calendar', show: 'email' } };
-    if (v === 'compose-email') return { view: 'compose', sp: { ...sp, view: 'compose', kind: 'email' } };
-  }
   // Settings: the older ?t=<table> and ?view=tables | team | social-rules | reminders addresses open the right group and section
   if (place === 'settings') { const o = oldSettingsAddress(sp); if (o) return { view: o.view || '', sp: { ...sp, ...o } }; }
   // Ads: the older tabs (?view=safety, ?view=learned…) open their part of the new tab, so links in alerts and emails keep working
@@ -58,8 +56,8 @@ function wanted(place, sp) {
 }
 // Which view an address with no ?view= opens: the first the role may see, except that someone whose work here is only Support (Ichha) opens on Support
 // (Settings: a director opens on Templates, as the old All settings did; others on Website copy if they edit the site, else their first group)
-const defaultView = (place, user, views) => (place === 'helpdesk' && canSupport(user) && !canEditSite(user) && views.find(v => v.key === 'support'))
-  || (place === 'settings' && (user.director ? views.find(v => v.key === 'templates') : views.find(v => v.key === 'website'))) || views[0];
+const defaultView = (place, user, views) => views.length && ((place === 'helpdesk' && canSupport(user) && !canEditSite(user) && views.find(v => v.key === 'support'))
+  || (place === 'settings' && (user.director ? views.find(v => v.key === 'templates') : views.find(v => v.key === 'website'))) || views.find(v => !v.hidden) || views[0]);
 // What the old page needs as its `params` (the social sections were one page with a section name)
 const paramsFor = (place, view, sp, extra) => (place === 'publish' && (view === 'library' || view === 'published')) ? { section: view }
   : extra || {};
@@ -76,12 +74,14 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   const mod = await LOADERS[place][view.key]();
   const props = { searchParams: Promise.resolve(sp), params: Promise.resolve(paramsFor(place, view.key, sp, await params)) };
   // the old pages that read ?tab= for their own tabs keep working: the Promo emails view is the Content page's email tab
-  if (place === 'publish' && view.key === 'promo') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
+  if (place === 'programs' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
   const el = await mod.default(props);
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
-  const tabs = views.length > 1 && (
+  // hidden views open by address only; a hidden view that is open lights its nearest visible tab (none if there is none)
+  const shown = views.filter(v => !v.hidden);
+  const tabs = shown.length > 1 && (
     <nav className="ops-filters" aria-label={`${place} views`}>
-      {views.map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === view.key ? 'page' : undefined}>{v.label}</a>)}
+      {shown.map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === view.key ? 'page' : undefined}>{v.label}</a>)}
     </nav>);
   // Unwrap: the old page returned <Shell ...>content</Shell>. Keep its content, title and own header actions; the place's tabs go in the
   // header's fixed tab row, so they sit in the same spot on every view
