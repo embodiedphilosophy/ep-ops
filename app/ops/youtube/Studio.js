@@ -82,6 +82,7 @@ function Proposal({ p: initial, series }) {
                 <a className="ops-help" href={p.link || `https://vimeo.com/${p.vimeo_id}`} target="_blank" rel="noreferrer">Watch the talk to find the stretch ↗</a>
               </span>}
             </fieldset>
+            <span className="ops-help">After the cut is made (20–40 minutes) it waits in the Review queue, where the stretch, the thumbnail and all the text can still be changed before anything goes to YouTube.</span>
             <span className="acts"><button className="btn primary" disabled={busy || !teacher.trim()} onClick={approve}>{busy ? 'Starting…' : 'Make the cut'}</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></span>
           </span>
         )}
@@ -172,6 +173,7 @@ export function Cut({ c: initial, series, privacy, checks }) {
         </div>
       </div>
       <div className="ops-yt-meta">
+        <p className="ops-help">All of this text is editable. Change anything, then press Save below.</p>
         <label>YouTube title <span className={`mono cnt${f.yt_title.length > 100 ? ' over' : ''}`}>{f.yt_title.length}/100</span><input value={f.yt_title} onChange={set('yt_title')} /></label>
         <label>Description <span className={`mono cnt${f.yt_description.length > 5000 ? ' over' : ''}`}>{f.yt_description.length}/5000</span><textarea rows={9} value={f.yt_description} onChange={set('yt_description')} /></label>
         <div className="ops-grid2">
