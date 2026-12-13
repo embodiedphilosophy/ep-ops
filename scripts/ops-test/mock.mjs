@@ -489,6 +489,7 @@ const gmailIn = [], gmailSent = [];
 const busy429 = { n: 0 };
 let quizMode = 'ok';
 const quizKeys = { leads: [], fingerprint: undefined };
+const stripeQuiz = { subs: [], noCustomers: false };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const p = url.pathname;
@@ -504,12 +505,13 @@ http.createServer(async (req, res) => {
     }
     // The quiz's leads as match keys (Return on quiz ads, lib/ops/quizreturn.js): POST /__quizkeys { leads: [{ addr, at, source, campaign, content }], fingerprint? } sets them; the mock turns each
     // synthetic address into its match key with the same derivation as the quiz site. GET /quiz/api/admin/lead-keys answers like the real site (404 without the key).
+    if (p === '/__stripequiz' && req.method === 'POST') { const b = await body(req); stripeQuiz.subs = b.subs || []; stripeQuiz.noCustomers = !!b.noCustomers; return send(res, 200, { subs: stripeQuiz.subs.length }); }
     if (p === '/__quizkeys' && req.method === 'POST') { const b = await body(req); quizKeys.leads = b.leads || []; quizKeys.fingerprint = b.fingerprint; return send(res, 200, { leads: quizKeys.leads.length }); }
     if (p === '/quiz/api/admin/lead-keys') {
       if (req.headers['x-ep-key'] !== 'mock-quiz-key-not-real') { res.writeHead(404); return res.end('Not found'); }
       if (quizMode === 'down') return send(res, 500, { error: 'down' });
       const sk = crypto.createHash('sha256').update('ep-quiz-match-v1:mock-quiz-key-not-real').digest(), mac = t => crypto.createHmac('sha256', sk).update(t).digest('hex');
-      return send(res, 200, { days: 400, fingerprint: quizKeys.fingerprint ?? mac('fingerprint').slice(0, 12), leads: quizKeys.leads.map(l => ({ k: mac(`person|${String(l.addr).trim().toLowerCase()}`), at: l.at, source: l.source || '', campaign: l.campaign || '', content: l.content || '' })) });
+      return send(res, 200, { days: 400, fingerprint: quizKeys.fingerprint ?? mac('fingerprint').slice(0, 12), leads: quizKeys.leads.map(l => ({ k: mac(`person|${String(l.addr).trim().toLowerCase()}`), at: l.at, source: l.source || '', medium: l.medium || '', campaign: l.campaign || '', content: l.content || '' })) });
     }
     if (p === '/token' && req.method === 'POST') return send(res, 200, { access_token: 'mock', expires_in: 3600 });
     // Sheet-read counter for the tests (EP Ops 2 step 9): GET /__reads lists every sheet read since the last GET /__reads?reset=1
@@ -576,6 +578,12 @@ http.createServer(async (req, res) => {
       if (req.method !== 'GET') { log('BLOCKED stripe', req.method, p); return send(res, 405, { error: { message: 'read only' } }); }
       if (req.headers.authorization !== 'Bearer mock-stripe-key') return send(res, 401, { error: { message: 'bad key' } });
       if (stripeMock.status) return send(res, stripeMock.status, { error: { message: 'mock refusal' } });
+      // Quiz revenue (lib/ops/quizreturn.js) asks with expand[]=data.customer: then only the trials set by POST /__stripequiz { subs: [{ addr, created, status, trial_start, trial_end, product }], noCustomers }
+      // are listed, each with its customer's synthetic address; noCustomers: true answers 403, as a key without Read on Customers does.
+      if (p === '/stripe/v1/subscriptions' && url.searchParams.getAll('expand[]').includes('data.customer')) {
+        if (stripeQuiz.noCustomers) return send(res, 403, { error: { message: 'mock: no customers permission' } });
+        return send(res, 200, { object: 'list', data: stripeQuiz.subs.map((s, i) => ({ id: `sub_q${i}`, status: s.status, created: s.created, trial_start: s.trial_start, trial_end: s.trial_end, ended_at: s.ended_at || null, canceled_at: s.canceled_at || null, cancel_at_period_end: false, customer: { id: `cus_q${i}`, email: s.addr }, plan: { product: { id: 'prod_MP', name: s.product || 'Meditation Pass' } } })), has_more: false });
+      }
       if (p === '/stripe/v1/subscriptions') {
         const all = stripeSubs(), after = url.searchParams.get('starting_after'), at = after ? all.findIndex(x => x.id === after) + 1 : 0, page = all.slice(at, at + 5);   // small pages so paging is exercised
         return send(res, 200, { object: 'list', data: page, has_more: at + 5 < all.length });
