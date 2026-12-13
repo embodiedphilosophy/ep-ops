@@ -14,6 +14,13 @@ const dow = d => new Date(`${d}T12:00:00Z`).getUTCDay();
 const weekendOf = d => (dow(d) === 0 ? prevDay(d) : d); // a Sunday belongs to the Saturday before it
 const pick = s => ({ module: s.values['Module Title'] || '', summary: s.values.Summary || '', teachers: s.values['Teachers & Hosts'] || '' });
 
+// A Saturday Open Session sells on its own: show its one-off price and the library page that carries the checkout
+function OneOff({ values }) {
+  const page = values['Registration URL'] || '', price = values['Price Label'] || '';
+  if (!/^https?:\/\//.test(page)) return <p className="wk-sale none">No one-off ticket yet: put the workshop's library page in its Registration URL.</p>;
+  return <p className="wk-sale">One-off ticket{/^\$/.test(price) ? ` ${price}` : ''} · <a href={page} target="_blank" rel="noreferrer">Library page ↗</a></p>;
+}
+
 export default function Weekends({ series, today, faculty = [] }) {
   const router = useRouter();
   const [data, setData] = useState(null); // { [series]: GET answer }
@@ -86,6 +93,7 @@ export default function Weekends({ series, today, faculty = [] }) {
                   <input aria-label={`${long(x.date)} title`} placeholder="Title of this session" value={edit[x.id]?.module ?? ''} maxLength={120} disabled={!!busy} onChange={e => set(x.id, 'module', e.target.value)} />
                   <textarea aria-label={`${long(x.date)} description`} placeholder="Two or three sentences for the website and Circle" rows={2} value={edit[x.id]?.summary ?? ''} disabled={!!busy} onChange={e => set(x.id, 'summary', e.target.value)} />
                   <FacultyPicker label={`${long(x.date)} faculty`} value={edit[x.id]?.teachers ?? ''} names={faculty} disabled={!!busy} onChange={v => set(x.id, 'teachers', v)} />
+                  {dow(x.date) === 6 && <OneOff values={x.values} />}
                 </div>))}
               </div>
               <div className="bar">
