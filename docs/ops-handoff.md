@@ -179,6 +179,8 @@ parks the cut on Vimeo; staff review and push to YouTube. Ops only stores, shows
   `used_vimeo_ids` = everything approved, skipped, cut or published (untouched proposals may come back).
   `upcoming_programs` = one row per program starting on the Master Schedule in the next 10 weeks.
 - A re-cut posts `/cuts` again with the same `proposal_id`: the same cut is updated; any field staff edited (`edited[]`) keeps the staff value.
+- **Claude for the pipeline** (Dec 2026): `POST /api/youtube/claude` (pipeline secret) relays the pipeline's Claude calls on ep-ops's own `ANTHROPIC_API_KEY`, so ep-youtube-pipeline needs no key of its own (its GitHub copy had stopped working, and the Monday proposals failed from 30 Nov).
+- **Cut player**: cuts are unlisted on Vimeo, so the player needs the private hash from `cut_link` (`playerUrl`); older cuts get their link from Vimeo once (`VIMEO_TOKEN`) when the YouTube page opens.
 - Ops fires `repository_dispatch` (`produce`, `thumb`, `publish`) with `GITHUB_PIPELINE_TOKEN`. Re-cut start/end are sent as
   strings because the workflow drops a numeric 0. `thumb` sends the **source** Vimeo ID (the worker grabs frames from it).
 - Scheduled release: date + time in New York → `publish_at` in UTC (YouTube keeps it private until then).
