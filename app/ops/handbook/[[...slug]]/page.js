@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import Shell, { opsUser } from '../../Shell';
-import { isStaff, canEditHandbook } from '@/lib/ops/nav';
+import { Suspense } from 'react';
+import { isStaff, canEditHandbook, isDirectorOrGM } from '@/lib/ops/nav';
+import Health from '../../today/Health';
 import { loadPages } from '@/lib/ops/handbook';
 import { searchPages } from '@/lib/ops/handbookmath';
 import { plainText, outline } from '@/lib/ops/mdlite';
@@ -21,21 +23,25 @@ export default async function Handbook({ params, searchParams }) {
   const pages = await loadPages(user);
   if (parts.length > 1) notFound();
   if (slug === 'new' && !canEdit) notFound();
-  const page = slug && slug !== 'new' ? pages.find(p => p.slug === slug) : !slug && !q ? pages[0] : null;
-  if (slug && slug !== 'new' && !page) notFound();
+  const lead = isDirectorOrGM(user);
+  if (slug === 'health' && !lead) notFound();
+  const page = slug && slug !== 'new' && slug !== 'health' ? pages.find(p => p.slug === slug) : !slug && !q ? pages[0] : null;
+  if (slug && slug !== 'new' && slug !== 'health' && !page) notFound();
   const results = q ? searchPages(pages, q, p => plainText(p.body_md)) : null;
   const editing = canEdit && (slug === 'new' || (page && sp?.edit));
 
   const list = (
     <nav className="hb-list" aria-label="Handbook pages">
       <form action="/ops/handbook" className="hb-search" role="search"><input name="q" defaultValue={q} placeholder="Search the Handbook" aria-label="Search the Handbook" /></form>
-      <ol>{pages.map(p => <li key={p.slug}><a href={`/ops/handbook/${p.slug}`} aria-current={page?.slug === p.slug && !q ? 'page' : undefined}>{p.title}</a></li>)}</ol>
+      <ol>{pages.map(p => <li key={p.slug}><a href={`/ops/handbook/${p.slug}`} aria-current={page?.slug === p.slug && !q ? 'page' : undefined}>{p.title}</a></li>)}
+        {lead && <li><a href="/ops/handbook/health" aria-current={slug === 'health' && !q ? 'page' : undefined}>Health this week</a></li>}</ol>
       <a href="/ops/handbook/log" className="hb-more">Leave log</a>
       {canEdit && <a href="/ops/handbook/new" className="hb-more">+ New page</a>}
     </nav>);
 
   let body;
-  if (editing) body = <Editor page={page || { order: 50 }} isNew={!page} />;
+  if (slug === 'health' && lead && !q) body = <div><h1 className="hb-title">Health this week</h1><p>The same checks as on Today. Amber and red lines say where to go and what to do.</p><Suspense fallback={<p className="ops-meta">Checking…</p>}><Health full /></Suspense></div>;
+  else if (editing) body = <Editor page={page || { order: 50 }} isNew={!page} />;
   else if (results) body = (
     <div><h2 className="hb-h">{results.length ? `${results.length} ${results.length === 1 ? 'page mentions' : 'pages mention'} “${q}”` : `Nothing in the Handbook mentions “${q}”`}</h2>
       {results.map(r => <a key={r.page.slug} className="hb-hit" href={`/ops/handbook/${r.page.slug}`}><b>{r.page.title}</b><span>{r.snippet}</span></a>)}</div>);

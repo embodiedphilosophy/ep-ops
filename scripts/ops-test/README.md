@@ -153,6 +153,7 @@ When you add a sheet tab or column the dashboard reads, add it to the synthetic 
 | `handbook.mjs` | Interim lead, piece 2: the Handbook (the safe markdown reader, who may read and edit a page, search, the seed script, the Change Log). Needs a fresh run.sh. |
 | `away.mjs` | Interim lead, piece 1: the "Jake is away" setting, the banner on Today, the standing duties card for the person covering, and who may edit them. Pure rules first, then the pages. Needs a fresh run.sh. |
 | `leavelog.mjs` | Interim lead, piece 3: the leave log and Jake's return briefing (rules, who may add/edit/close, costs only for leads, the briefing text) and "Waiting for Jake" on Today only after the away setting is over. Needs a fresh run.sh. |
+| `health.mjs` | Interim lead, piece 4: the weekly health check. Every check graded green, amber, red and grey on made-up facts; the card on Today (Matt, directors) and the Handbook page; a second Today load makes none of the checks' reads. Needs a fresh run.sh. |
 | `inbox.mjs` | Teachers phase 4: the invitation inbox (a conversation per invitation, logged replies, replies, private notes, assign, archive, folders). Needs a fresh run.sh. |
 | `teacherdir.mjs` | Teachers phase 5: the Directory's teacher cards (sessions, state, invitations, set-up) as pure functions. No server needed. |
 | `sessionsfill.mjs` | Teachers phase 4 (part): the Sessions to fill list (next 90 days, grouped by program, tiles, soon flag), as pure functions. No server needed. |

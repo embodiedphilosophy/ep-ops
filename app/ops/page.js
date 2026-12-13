@@ -14,6 +14,8 @@ import { getNote } from '@/lib/ops/note';
 import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM } from '@/lib/ops/nav';
 import { getAway, thisWeeksDuties } from '@/lib/ops/away';
 import { AwayBanner, Duties } from './today/Away';
+import Health from './today/Health';
+import { Suspense } from 'react';
 import { zendeskConfigured, listQueue } from '@/lib/ops/support';
 import { readinessRows, atRisk } from '@/lib/ops/readiness';
 import Shell, { opsUser } from './Shell';
@@ -139,6 +141,7 @@ export default async function Home({ searchParams }) {
 
       <Cards cards={cards} />
       {lead && <Duties duties={duties} away={away} user={user} />}
+      {own && isDirectorOrGM(user) && <Suspense fallback={<section className="td-panel td-health" id="health"><h2>Health this week</h2><p className="ops-meta">Checking…</p></section>}><Health /></Suspense>}
 
       <div className="ops-grid td-grid">
       <section className="ops-col">

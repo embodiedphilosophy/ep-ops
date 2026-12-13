@@ -1796,3 +1796,13 @@
 .ll-done { color: var(--ink-soft); font-size: 13px }
 .ll-form { margin-top: 12px } .ll-brief ul { margin: 0 0 14px; padding-left: 20px } .ll-brief li { margin: 4px 0 } .ll-brief h3 { font-size: 15px; margin: 12px 0 4px } .ll-brief small { color: var(--ink-soft) }
 @media (max-width: 800px) { .ll-list li { flex-direction: column } }
+
+/* ---- Health this week ---- */
+.td-health ul { list-style: none; margin: 8px 0 0; padding: 0 }
+.td-health li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-in) } .td-health li:first-child { border-top: 0 }
+.td-health .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #A9A296 }
+.td-health li.ok .dot { background: #4F7A52 } .td-health li.warn .dot { background: #D39A2C } .td-health li.bad .dot { background: #B4452B } .td-health li.unknown .dot { background: #A9A296 }
+.td-health .t { flex: 1; min-width: 0 } .td-health .t b { display: block } .td-health .t small { display: block; color: var(--ink-soft); font-size: 13.5px }
+.td-health .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+.td-health h2 .hl { font-size: 13px; font-weight: 500; margin-left: 8px; padding: 2px 10px; border-radius: 99px; background: var(--sand) } .td-health h2 .hl.bad { background: #F3D9CF } .td-health h2 .hl.warn { background: #F6E7C3 }
+@media (max-width: 800px) { .td-health li { flex-wrap: wrap } .td-health .acts { width: 100%; justify-content: flex-start; padding-left: 24px } }
