@@ -34,25 +34,35 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('a teacher can open a program page', (await get('/ops/programs/P-sadhana-fall-2026', cookie('abha@example.com'))).status === 200);
   t('a teacher is not offered the Launch tab', !/tab=launch/.test(await (await get('/ops/programs/P-sadhana-fall-2026', cookie('abha@example.com'))).text()));
   console.log('-- people: one directory, one record per person (EP Ops 2, step 5)');
-  for (const [u, to, q] of [['/ops/email/teachers?email=nataraj%40example.com', '/ops/staff/nataraj@example.com', 'tab=profile'], ['/ops/team?tab=onboarding&email=abha%40example.com', '/ops/teachers', 'view=onboarding'], ['/ops/team?tab=invitations', '/ops/staff', 'tab=invitations'],
-    ['/ops/email/teachers', '/ops/staff', 'needs=profile'], ['/ops/hours?m=2026-11', '/ops/staff', 'view=hours'], ['/ops/content?tab=review', '/ops/teachers', 'view=review']]) {
+  for (const [u, to, q] of [['/ops/email/teachers?email=nataraj%40example.com', '/ops/staff/nataraj@example.com', 'tab=profile'], ['/ops/team?tab=onboarding&email=abha%40example.com', '/ops/staff', 'view=onboarding'], ['/ops/team?tab=invitations', '/ops/staff', 'tab=invitations'],
+    ['/ops/email/teachers', '/ops/staff', 'needs=profile'], ['/ops/hours?m=2026-11', '/ops/staff', 'view=hours'], ['/ops/content?tab=review', '/ops/staff', 'view=review']]) {
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to ${to}`, res.status === 307 && g && decodeURIComponent(g.pathname) === to && loc.includes(q), `${res.status} ${loc}`);
     if (g) { const fin = await get(g.pathname + g.search); t(`${u} lands on a page that loads`, fin.status === 200, `${fin.status} ${fin.headers.get('location')}`); }
   }
-  { const res = await get('/ops/staff?email=mary%40example.com'), loc = res.headers.get('location') || ''; t('/ops/staff?email= opens the person’s record (one redirect)', res.status === 307 && /\/ops\/staff\/mary/.test(decodeURIComponent(loc)), loc); }
+  { const res = await get('/ops/staff?email=mary%40example.com'), loc = res.headers.get('location') || ''; t('/ops/staff?email= opens the person’s record (one redirect)', res.status === 307 && /\/ops\/people\/mary/.test(decodeURIComponent(loc)), loc); }
   for (const tab of ['', '?tab=profile', '?tab=invitations', '?tab=hours', '?tab=access']) { const r = await get('/ops/staff/floss%40example.com' + tab); t(`person record ${tab || '(overview)'} loads`, r.status === 200, String(r.status)); }
-  for (const v of ['', '?view=hours', '?show=needs', '?q=floss']) { const r = await get('/ops/staff' + v); t(`/ops/staff${v} loads`, r.status === 200, String(r.status)); }
+  for (const v of ['', '?view=invitations', '?view=onboarding', '?view=review', '?view=hours', '?show=needs', '?q=floss']) { const r = await get('/ops/staff' + v); t(`/ops/staff${v} loads`, r.status === 200, String(r.status)); }
   t('a teacher is not shown a person record', (await get('/ops/staff/abha%40example.com', cookie('abha@example.com'))).status === 307);
-  console.log('-- publish: one calendar, Compose, Review, Library, Published (EP Ops 2, step 6)');
-  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/publish', 'show=email'], ['/ops/email/edit?id=EM001&event=E002', '/ops/publish', 'kind=email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
-    ['/ops/email/emails?show=draft', '/ops/publish', 'view=email'], ['/ops/youtube?tab=review', '/ops/publish', 'view=video'], ['/ops/social/sources', '/ops/publish', 's=quotes']]) {
+  console.log('-- social, YouTube, The Scaffolding; launch emails and student reminders in Programs; teacher reminders in Teachers (Dec 2026)');
+  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/programs', 'view=email-calendar'], ['/ops/email/edit?id=EM001&event=E002', '/ops/programs', 'view=compose-email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
+    ['/ops/email/emails?show=draft', '/ops/programs', 'view=kit'], ['/ops/social/sources', '/ops/publish', 's=quotes'], ['/ops/email/newsletter', '/ops/scaffolding', ''],
+    ['/ops/publish?view=newsletter&date=2026-12-20', '/ops/scaffolding', 'date=2026-12-20'], ['/ops/publish?view=video&tab=review', '/ops/youtube', 'tab=review'], ['/ops/publish?view=compose&kind=video&id=c1', '/ops/youtube', 'view=cut'],
+    ['/ops/publish?view=compose&kind=email&id=EM001', '/ops/programs', 'view=compose-email'], ['/ops/publish?view=compose-email', '/ops/programs', 'view=compose-email'], ['/ops/publish?view=email-calendar', '/ops/programs', 'view=email-calendar'],
+    ['/ops/publish?show=email', '/ops/programs', 'view=email-calendar'], ['/ops/publish?view=promo', '/ops/programs', 'view=emails'], ['/ops/publish?view=reminders', '/ops/programs', 'view=reminders'],
+    ['/ops/publish?view=email&show=tidy', '/ops/programs', 'view=kit'], ['/ops/publish?view=week', '/ops/programs', 'view=email-week'], ['/ops/content?tab=email', '/ops/programs', 'view=emails']]) {
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to ${to}`, res.status === 307 && g && g.pathname === to && loc.includes(q), `${res.status} ${loc}`);
-    if (g) { for (const [k, v] of new URLSearchParams(u.split('?')[1] || '')) t(`${u} keeps ?${k}=`, g.searchParams.get(k) === v, loc); }
+    if (g) { const fin = await get(g.pathname + g.search); t(`${u} lands on a page that loads`, fin.status === 200, `${fin.status} ${fin.headers.get('location')}`); }
   }
-  for (const v of ['', '?show=email', '?show=social', '?show=auto', '?show=video', '?layout=week', '?view=compose', '?view=compose&kind=email', '?view=compose&kind=post', '?view=compose&kind=video', '?view=compose-email', '?view=email-calendar', '?view=review', '?view=library', '?view=library&s=sources', '?view=published',
-    '?view=email', '?view=week', '?view=this-week', '?view=newsletter', '?view=promo', '?view=reminders', '?view=video']) { const r = await get('/ops/publish' + v); t(`/ops/publish${v} loads`, r.status === 200, String(r.status)); }
+  for (const v of ['', '?view=compose', '?view=compose&row=3', '?view=review', '?view=this-week', '?view=library', '?view=library&s=sources', '?view=published']) { const r = await get('/ops/publish' + v); t(`/ops/publish${v} loads`, r.status === 200, String(r.status)); }
+  for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/programs?view=emails', '/ops/programs?view=email-calendar', '/ops/programs?view=compose-email',
+    '/ops/programs?view=reminders', '/ops/programs?view=kit', '/ops/programs?view=email-week', '/ops/teachers?view=reminders', '/ops/teachers?view=reminders&problems=1']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
+  { const h = await (await get('/ops/publish')).text(), tabs = [...(h.match(/aria-label="publish views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
+    t('Social shows only its six views', tabs.join('|') === 'Calendar|Review and approve|Compose|This Week at EP|Library|Published', tabs.join('|')); }
+  { const h = await (await get('/ops/programs')).text(), tabs = [...(h.match(/aria-label="programs views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
+    t('Programs gains Launch emails and Student reminders, and no hidden view shows as a tab', tabs.includes('Launch emails') && tabs.includes('Student reminders') && !tabs.some(x => /Kit|calendar|This week|^Email$/.test(x)), tabs.join('|')); }
+  t('Floss (no YouTube role) is not shown YouTube', (await get('/ops/youtube', cookie('floss@example.com'))).status === 307);
   { const r = await get('/ops/settings?view=social-rules'); t('/ops/settings?view=social-rules loads (Rules, for a director)', r.status === 200, String(r.status)); }
   t('a teacher is not shown Publish', (await get('/ops/publish?view=compose', cookie('abha@example.com'))).status === 307);
   console.log('-- students: one place (EP Ops 2, step 7)');
@@ -94,24 +104,23 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   { const h = await (await get('/ops/business', cookie('stephanie@example.com'))).text();
     t('the Payroll role opens Business on Payroll with no Finance or Audience tab', /<h1>Payroll<\/h1>/.test(h) && !/aria-label="business views"/.test(h)); }
   t('the Payroll role asking for the old Audience address is not given the funnel (Ads is not hers) and does not land on Business', (await get('/ops/business?view=audience', cookie('stephanie@example.com'))).headers.get('location')?.includes('/ops/ads?view=insights') && (await get('/ops/ads?view=insights', cookie('stephanie@example.com'))).status !== 200);
-  t('Business is not reachable for a teacher', [307, 403].includes((await get('/ops/business', cookie('abha@example.com'))).status));
+  t('Business is not reachable for a teacher', (await get('/ops/business', cookie('abha@example.com'))).status === 307);
   t('Settings is not reachable for a teacher', (await get('/ops/settings', cookie('abha@example.com'))).status === 307);
   for (const v of ['', '?view=campaigns']) { const r = await get('/ops/ads' + v); t(`/ops/ads${v} loads`, r.status === 200, String(r.status)); }
   console.log('-- the older stubs');
-  for (const [u, to] of [['/ops/content?tab=email', '/ops/publish'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops/tasks'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
+  for (const [u, to] of [['/ops/content?tab=email', '/ops/programs'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/staff'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops/tasks'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
     let res = await get(u); const loc = res.headers.get('location'); t(`${u} → ${to}`, res.status === 307 && loc && new URL(loc, B).pathname === to, `${res.status} ${loc}`);
   }
   console.log('-- the sidebar for each role');
   const places = h => [...h.matchAll(/class="ops-nav[^"]*"[^>]*>([\s\S]*?)<\/nav>/g)].flatMap(m => [...m[1].matchAll(/href="(\/ops[^"]*)"/g)].map(x => x[1]));
-  const T = '/ops/teachers', all9 = ['/ops', '/ops/programs', T, '/ops/tasks', '/ops/publish'];
-  const roles = [['director', DIRECTOR, [...all9, '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/business', '/ops/settings']],
-    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), [...all9, '/ops/ads', '/ops/quiz', '/ops/helpdesk']],
-    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), [...all9, '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
-    ['events staff (Irene)', cookie('irene@example.com'), [...all9, '/ops/helpdesk', '/ops/staff', '/ops/settings']],
-    ['events staff (Floss)', cookie('floss@example.com'), [...all9, '/ops/helpdesk', '/ops/settings']],
-    ['support (Ichha)', cookie('ichha@example.com'), [...all9, '/ops/helpdesk']],
-    ['social role (Carolyn)', cookie('carolyn@example.com'), [...all9, '/ops/helpdesk']],
-    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), [...all9, '/ops/helpdesk', '/ops/business']],
+  const roles = [['director', DIRECTOR, ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/business', '/ops/settings']],
+    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk']],
+    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Irene)', cookie('irene@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Floss)', cookie('floss@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/settings']],
+    ['support (Ichha)', cookie('ichha@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['social role (Carolyn)', cookie('carolyn@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/business']],
     ['teacher (a teacher still to onboard is sent to /teach from Today, so look from Programs)', cookie('abha@example.com'), ['/ops', '/ops/programs'], '/ops/programs']];
   for (const [name, ck, want, from] of roles) {
     const res = await get(from || '/ops', ck), html = await res.text(), got = places(html);
@@ -122,7 +131,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('a view the role may not see falls back to the first allowed one', pub.status === 200 && !/CE credits/.test((html.match(/aria-label="students views"[\s\S]*?<\/nav>/) || [''])[0]));
   t('a teacher is sent away from Publish', (await get('/ops/publish', cookie('abha@example.com'))).status === 307);
   t('Ads is not reachable for Floss, Irene, Ichha, Carolyn, Stephanie or a teacher', (await Promise.all(['floss', 'irene', 'ichha', 'carolyn', 'stephanie', 'abha'].map(n => get('/ops/ads', cookie(n + '@example.com'))))).every(r => r.status === 307));
-  t('Business is not reachable for Floss', [307, 403].includes((await get('/ops/business', cookie('floss@example.com'))).status));
+  t('Business is not reachable for Floss', (await get('/ops/business', cookie('floss@example.com'))).status === 307);
   { // the interim lead (Matt): what he can and can't reach (piece 1 of the leave handoff)
     const m = cookie('matt@example.com'), st = async u => (await get(u, m)).status;
     const reach = ['/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/staff', '/ops/publish', '/ops/publish?view=email', '/ops/helpdesk?view=support', '/ops/ads?view=live', '/ops/ads?view=settings&part=safety', '/ops/settings?view=team&s=duties'];

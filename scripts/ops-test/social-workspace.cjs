@@ -17,7 +17,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   let p = await mk('jacob@embodiedphilosophy.com', 1440, 1700);
   await go(p, 'publish?show=social');
   const navText = await p.locator('.ops-side').innerText();
-  t('sidebar is the eight places', ['Today', 'Programs', 'Tasks', 'People', 'Publish', 'Students', 'Business', 'Settings'].every(x => navText.includes(x)) && !/Composer|Site copy review/.test(navText), navText.replace(/\n/g, ' '));
+  t('sidebar is the places', ['Today', 'Programs', 'Teachers', 'Tasks', 'Social', 'YouTube', 'Scaffolding', 'Helpdesk', 'Staff', 'Business', 'Settings'].every(x => navText.includes(x)) && !/Composer|Site copy review/.test(navText), navText.replace(/\n/g, ' '));
   const tabsText = await p.locator('nav[aria-label="publish views"]').innerText();
   t('Publish has Calendar, Compose, Review and approve, Library and Published as tabs', ['Calendar', 'Compose', 'Review and approve', 'Library', 'Published'].every(x => tabsText.includes(x)), tabsText.replace(/\n/g, ' '));
   t('headline reads "Week of … at a glance"', /^Week of \d+ \w+ at a glance/.test((await p.locator('.soc-head h1').innerText()).trim()));
