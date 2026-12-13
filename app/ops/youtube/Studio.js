@@ -20,6 +20,8 @@ const toSec = t => {
   if (!parts.length || parts.some(n => Number.isNaN(n))) return null;
   return parts.reduce((a, n) => a * 60 + n, 0);
 };
+// The cut should run 15–20 minutes; outside 10–25 the screen says so and asks before going ahead
+const lengthNote = sec => sec === null || sec <= 0 ? '' : sec < 10 * 60 ? 'shorter than the 15–20 minutes we aim for' : sec > 25 * 60 ? 'longer than the 15–20 minutes we aim for' : '';
 const when = iso => iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const ago = iso => iso ? (Date.now() - Date.parse(iso)) / 60e3 : 0;
 
@@ -35,6 +37,17 @@ export function Proposals({ rows, series, hasWeek }) {
 function Proposal({ p: initial, series }) {
   const [p, setP] = useState(initial), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const [teacher, setTeacher] = useState(initial.teacher || ''), [ser, setSer] = useState(initial.series || guessSeries(initial, series));
+  // The stretch: let the pipeline pick the best 15–20 minutes, or set the in and out here
+  const [pick, setPick] = useState('auto'), [io, setIo] = useState({ start: '', end: '' });
+  const inS = toSec(io.start), outS = toSec(io.end), chosen = inS !== null && outS !== null && outS > inS ? outS - inS : null;
+  function approve() {
+    if (pick === 'auto') return act('approve', { teacher, series: ser });
+    if (io.start.trim() === '' || io.end.trim() === '' || inS === null || outS === null) return setErr('Write the in and out times like 12:30 or 1:02:15.');
+    if (outS <= inS) return setErr('The out time has to come after the in time.');
+    const note = lengthNote(chosen);
+    if (note && !confirm(`That stretch is ${hms(chosen)}, ${note}. Make the cut anyway?`)) return;
+    act('approve', { teacher, series: ser, start_sec: inS, end_sec: outS });
+  }
   async function act(action, extra = {}) {
     setBusy(true); setErr('');
     try { const { proposal } = await call({ action, id: p.id, ...extra }); setP(proposal); setOpen(false); }
@@ -43,20 +56,33 @@ function Proposal({ p: initial, series }) {
   }
   return (
     <li className="ops-yt-card">
-      <span className="pic">{p.picture ? <img src={p.picture} alt="" loading="lazy" /> : <small>No preview</small>}{p.duration_sec ? <span className="len mono">{hms(p.duration_sec)}</span> : null}</span>
+      <span className="pic">{p.picture ? <img src={p.picture} alt="" loading="lazy" /> : <small>No preview</small>}{p.duration_sec ? <span className="len mono" title="The full talk">{hms(p.duration_sec)}</span> : null}</span>
       <span className="body">
         <span className="top"><Status k={p.status} />{p.plays !== null && p.plays !== undefined && <span className="mono">{Number(p.plays).toLocaleString('en-US')} plays</span>}</span>
         <a className="ttl" href={p.link || `https://vimeo.com/${p.vimeo_id}`} target="_blank" rel="noreferrer">{p.title}</a>
         <span className="who">{p.teacher || 'Teacher not named'}{p.series ? ` · ${p.series}` : ''}</span>
         {p.angle && <span className="angle">{p.angle}</span>}
         {p.reason && <span className="reason">{p.reason}</span>}
+        {p.duration_sec ? <span className="ops-help">Full talk {hms(p.duration_sec)}. The YouTube cut is one stretch of about 15–20 minutes{p.status === 'proposed' ? ': choose it yourself when you approve, or let the pipeline pick it.' : '.'}</span> : null}
+        {p.status === 'producing' && p.asked_end ? <span className="ops-help mono">Cutting {hms(p.asked_start)}–{hms(p.asked_end)} ({hms(p.asked_end - p.asked_start)})</span> : null}
         {p.status === 'producing' && <span className="ops-help">Approved by {p.approved_by} {when(p.approved_at)}. The cut usually takes 20–40 minutes.</span>}
         {err && <span className="ops-err" role="alert">{err}</span>}
         {open && (
           <span className="ops-yt-approve">
             <label>Teacher<input value={teacher} onChange={e => setTeacher(e.target.value)} placeholder="Name as it should appear on YouTube" /></label>
             <label>Series<select value={ser} onChange={e => setSer(e.target.value)}>{series.map(s => <option key={s}>{s}</option>)}</select></label>
-            <span className="acts"><button className="btn primary" disabled={busy || !teacher.trim()} onClick={() => act('approve', { teacher, series: ser })}>{busy ? 'Starting…' : 'Make the cut'}</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></span>
+            <fieldset className="ops-yt-pick">
+              <legend>Which stretch?</legend>
+              <label className="row"><input type="radio" name={`pick-${p.id}`} checked={pick === 'auto'} onChange={() => setPick('auto')} /> Pick the best 15–20 minutes for me</label>
+              <label className="row"><input type="radio" name={`pick-${p.id}`} checked={pick === 'mine'} onChange={() => setPick('mine')} /> I’ll set the in and out</label>
+              {pick === 'mine' && <span className="ops-yt-io">
+                <label>In<input className="mono" value={io.start} onChange={e => setIo(x => ({ ...x, start: e.target.value }))} placeholder="12:30" /></label>
+                <label>Out<input className="mono" value={io.end} onChange={e => setIo(x => ({ ...x, end: e.target.value }))} placeholder="31:05" /></label>
+                <span className={`mono ops-help${lengthNote(chosen) ? ' warn' : ''}`}>{chosen ? `${hms(chosen)} long${lengthNote(chosen) ? `, ${lengthNote(chosen)}` : ''}` : 'Aim for 15–20 minutes'}</span>
+                <a className="ops-help" href={p.link || `https://vimeo.com/${p.vimeo_id}`} target="_blank" rel="noreferrer">Watch the talk to find the stretch ↗</a>
+              </span>}
+            </fieldset>
+            <span className="acts"><button className="btn primary" disabled={busy || !teacher.trim()} onClick={approve}>{busy ? 'Starting…' : 'Make the cut'}</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></span>
           </span>
         )}
         <span className="acts">
@@ -94,7 +120,7 @@ const forSave = f => ({ ...f, hashtags: f.hashtags.split(/[\s,]+/).filter(Boolea
 
 export function Cut({ c: initial, series, privacy, checks }) {
   const [c, setC] = useState(initial), [f, setF] = useState(() => formOf(initial));
-  const [io, setIo] = useState({ start: hms(initial.start_sec), end: hms(initial.end_sec) }), [showIo, setShowIo] = useState(false);
+  const [io, setIo] = useState({ start: hms(initial.start_sec), end: hms(initial.end_sec) }), [showIo, setShowIo] = useState(!!lengthNote(initial.end_sec - initial.start_sec));
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [msg, setMsg] = useState('');
   const set = k => e => { setMsg(''); setF(x => ({ ...x, [k]: e.target.value })); };
   const dirty = JSON.stringify(f) !== JSON.stringify(formOf(c));
@@ -108,6 +134,8 @@ export function Cut({ c: initial, series, privacy, checks }) {
   function recut() {
     const s = toSec(io.start), e = toSec(io.end);
     if (s === null || e === null) return setErr('Write the in and out times like 12:30 or 1:02:15.');
+    const note = e > s ? lengthNote(e - s) : '';
+    if (note && !confirm(`That stretch is ${hms(e - s)}, ${note}. Re-cut anyway?`)) return;
     act('recut', { start_sec: s, end_sec: e }, 'Re-cut started. The new cut replaces this one in 20–40 minutes; your edits stay.');
   }
   const len = c.end_sec - c.start_sec;
@@ -115,7 +143,7 @@ export function Cut({ c: initial, series, privacy, checks }) {
     <article className="ops-panel ops-yt-cut" id={c.id}>
       <header className="head">
         <span><span className="ops-eyebrow">{c.series || 'Embodied Philosophy'}{c.teacher ? ` · ${c.teacher}` : ''}</span><h2>{c.source_title || c.yt_title}</h2></span>
-        <span className="acts"><Status k={c.status} map={CSTATUS} />{!checks && <a className="btn ghost" href={`/ops/youtube?view=cut&id=${encodeURIComponent(c.id)}`}>Open in Compose</a>}</span>
+        <span className="acts"><Status k={c.status} map={CSTATUS} />{!checks && <a className="btn ghost" href={`/ops/youtube?view=cut&id=${encodeURIComponent(c.id)}`}>Open on its own page</a>}</span>
       </header>
       {locked && <p className="ops-note">{c.status === 'publishing' ? `Sent to YouTube ${when(c.fired_at)}. The link appears on Published when the upload finishes.` : c.status === 'recutting' ? `Re-cutting ${hms(c.asked_start)}–${hms(c.asked_end)} (asked ${when(c.fired_at)}). You can keep editing the text below.` : `Making a new thumbnail (asked ${when(c.fired_at)}).`}</p>}
       {c.error && <p className="ops-err" role="alert">{c.error}</p>}
@@ -123,14 +151,14 @@ export function Cut({ c: initial, series, privacy, checks }) {
       <div className="ops-yt-media">
         <div className="vid">
           <div className="frame">{c.cut_vimeo_id ? <iframe src={`https://player.vimeo.com/video/${c.cut_vimeo_id}`} title={`Cut of ${c.source_title || c.yt_title}`} allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" /> : <span>The cut hasn’t arrived yet.</span>}</div>
-          <p className="mono io">In {hms(c.start_sec)} · Out {hms(c.end_sec)} · {hms(len)} long{c.source_link && <> · <a href={c.source_link} target="_blank" rel="noreferrer">Full talk on Vimeo</a></>}</p>
+          <p className="mono io">In {hms(c.start_sec)} · Out {hms(c.end_sec)} · {hms(len)} long{lengthNote(len) ? <b className="warn">, {lengthNote(len)}</b> : null}{c.cut_vimeo_id && <> · <a href={`https://vimeo.com/${c.cut_vimeo_id}`} target="_blank" rel="noreferrer">Watch the cut on Vimeo</a></>}{c.source_link && <> · <a href={c.source_link} target="_blank" rel="noreferrer">Full talk on Vimeo</a></>}</p>
           {c.why && <p><b>Why this stretch.</b> {c.why}</p>}
           {c.opening_lines && <p className="quote">“{c.opening_lines}”</p>}
-          {!showIo ? <button className="btn ghost" disabled={c.status === 'publishing'} onClick={() => setShowIo(true)}>Adjust in/out</button> : (
+          {!showIo ? <button className="btn ghost" disabled={c.status === 'publishing'} onClick={() => setShowIo(true)}>Change the stretch (in and out)</button> : (
             <div className="ops-yt-io">
               <label>In<input className="mono" value={io.start} onChange={e => setIo(x => ({ ...x, start: e.target.value }))} placeholder="12:30" /></label>
               <label>Out<input className="mono" value={io.end} onChange={e => setIo(x => ({ ...x, end: e.target.value }))} placeholder="31:05" /></label>
-              <span className="mono ops-help">{toSec(io.end) > toSec(io.start) ? `${hms(toSec(io.end) - toSec(io.start))} long` : ''}</span>
+              <span className={`mono ops-help${toSec(io.end) > toSec(io.start) && lengthNote(toSec(io.end) - toSec(io.start)) ? ' warn' : ''}`}>{toSec(io.end) > toSec(io.start) ? `${hms(toSec(io.end) - toSec(io.start))} long${lengthNote(toSec(io.end) - toSec(io.start)) ? `, ${lengthNote(toSec(io.end) - toSec(io.start))}` : ''}` : 'Aim for 15–20 minutes'}</span>
               <button className="btn primary" disabled={!!busy || locked} onClick={recut}>{busy === 'recut' ? 'Starting…' : 'Re-cut'}</button>
               <button className="btn ghost" onClick={() => setShowIo(false)}>Cancel</button>
             </div>

@@ -840,6 +840,10 @@
 .ops-shell .ops-yt-media .quote { font-family: var(--serif); font-size: 17px; font-style: italic; border-left: 2px solid var(--line); padding-left: 12px; color: var(--ink) }
 .ops-shell .ops-yt-io { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px }
 .ops-shell .ops-yt-io label { margin: 0 !important; width: 110px }
+.ops-shell .ops-yt-pick { grid-column: 1 / -1; border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ops-yt-pick legend { font-size: 12.5px; font-weight: 600; margin-bottom: 4px }
+.ops-shell .ops-yt-pick .row { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 400 }
+.ops-shell .ops-yt-cut .warn, .ops-shell .ops-yt-card .warn { color: var(--accent-hover) }
 .ops-shell .yt-thumb { aspect-ratio: 16 / 9; background: var(--sand); color: var(--ink-soft); display: flex; align-items: center; justify-content: center; font-size: 13px; overflow: hidden; border: 1px solid var(--line-in) }
 .ops-shell .yt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
 .ops-shell .ops-yt-media .thumbcol .btn { margin-top: 10px; width: 100% }
