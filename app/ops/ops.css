@@ -1126,6 +1126,12 @@
 .ops-shell .pg-ready .sub, .ops-shell .pg-gap { font-size: 12.5px; color: var(--ink-soft) }
 .ops-shell .pg-dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; margin: 10px 0 0; font-size: 13px }
 .ops-shell .pg-dl dt { color: var(--ink-soft) } .ops-shell .pg-dl dd { margin: 0; overflow-wrap: anywhere }
+/* Change email (staff/ChangeEmail.js): once open, the box takes the card's full width under the Email label */
+.ops-shell .pg-dl dd:has(.ce-box) { grid-column: 1 / -1 }
+.ops-shell .ce-box { margin-top: 4px }
+.ops-shell .ce-box .ce-title { font: 600 14px/1.4 var(--sans); margin: 0 0 6px; overflow-wrap: anywhere }
+.ops-shell .ce-box input[type=email] { width: 100%; box-sizing: border-box }
+.ops-shell .ce-box .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
 /* Program page › Links: the Zoom link box and "Send teachers the link" (app/ops/programs/ZoomLink.js) */
 .ops-shell .pg-zoom { display: flex; flex-direction: column; gap: 6px }
 .ops-shell .pg-zoom-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }

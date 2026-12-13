@@ -11,6 +11,7 @@ import { peopleRows, personHref } from '@/lib/ops/peopledir';
 import { InviteForm, PersonActions } from '../Invitations';
 import InviteList, { newestFirst } from '../InviteList';
 import OnboardingStudio from '../OnboardingStudio';
+import ChangeEmail from '../ChangeEmail';
 import { Profile, StartProfile } from '../ProfileEditor';
 import { MyHours, PersonHours, noClock, monthOf, monthName } from '../Hours';
 import Shell, { opsUser } from '../../Shell';
@@ -23,7 +24,7 @@ export const metadata = { title: 'Person — Embodied Philosophy', robots: { ind
 // One person (EP Ops 2, step 5): the old Faculty, Teacher profiles and Hours pages as one record. Overview, Profile and headshot (the
 // profile editor, review and headshot crops), Invitations and onboarding (their invitations, the invitation form, their onboarding as
 // they will see it), Hours (their own, or for a director the person's hours and requests), Access (who they are on the Team tab).
-// The id is the person's email, as everywhere else. Each tab keeps the role check its old page had.
+// The id is the person's email, as everywhere else (directors and the GM change it with ChangeEmail, which moves everything filed under it). Each tab keeps the role check its old page had.
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const TABS = [['overview', 'Overview'], ['profile', 'Profile and headshot'], ['invitations', 'Invitations and onboarding'], ['hours', 'Hours'], ['access', 'Access']];
@@ -33,7 +34,7 @@ export default async function PersonPage({ params, searchParams }) {
   const user = await opsUser(isStaff);
   // Staff is for the Director and GM; anyone else may open only their own record (their hours)
   if (!isDirectorOrGM(user) && email !== String(user.email).toLowerCase()) forbidden();
-  const manage = canEditEvents(user), editEmail = canEditEmail(user), me = String(user.email).toLowerCase(), self = email === me;
+  const manage = canEditEvents(user), rename = isDirectorOrGM(user), editEmail = canEditEmail(user), me = String(user.email).toLowerCase(), self = email === me;
   const [team, tdir, invites, everyone] = await Promise.all([
     loadTeam().catch(() => []), directory({ fresh: false }).catch(() => []),
     manage ? loadInvites().catch(() => []) : [], manage ? teamRows().catch(() => []) : [],
@@ -64,7 +65,7 @@ export default async function PersonPage({ params, searchParams }) {
   const desc = [row.roles, email].filter(Boolean).join(' · ');
 
   let body = null;
-  if (tab === 'overview') body = await Overview({ row, email, t, m, off, mine, manage, base, typeLabel, faculty, self });
+  if (tab === 'overview') body = await Overview({ row, email, t, m, off, mine, manage, rename, base, typeLabel, faculty, self });
   else if (tab === 'profile') body = (
     <div className="ops-wsp" id="profile">
       {t?.has_profile ? <Profile email={email} embedded />
@@ -81,7 +82,7 @@ export default async function PersonPage({ params, searchParams }) {
         <dl className="pg-dl">
           <dt>They are</dt><dd>{typeLabel}</dd>
           <dt>Roles in Ops</dt><dd>{row.roles || '—'}</dd>
-          <dt>Email</dt><dd><a href={`mailto:${email}`}>{email}</a></dd>
+          <dt>Email</dt><dd>{rename ? <ChangeEmail email={email} name={row.name} /> : <a href={`mailto:${email}`}>{email}</a>}</dd>
           {(m?.time_zone || m?.timezone || m?.tz) && <><dt>Time zone</dt><dd>{m.time_zone || m.timezone || m.tz}</dd></>}
         </dl>
         <p className="ops-meta">Who can sign in, and as what, comes from the Team tab. Taking someone off means they can no longer sign in; nothing is deleted and they can be brought back.</p>
@@ -95,7 +96,7 @@ export default async function PersonPage({ params, searchParams }) {
     </Shell>);
 }
 
-async function Overview({ row, email, t, m, off, mine, manage, base, typeLabel, faculty, self }) {
+async function Overview({ row, email, t, m, off, mine, manage, rename, base, typeLabel, faculty, self }) {
   const today = todayET(), cal = faculty || t?.upcoming || t?.taught ? await loadCalendar().catch(() => []) : [];
   const sess = sessionsFor(cal, email, row.name), coming = sess.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const open = mine.filter(i => i.status === 'sent').length;
@@ -121,7 +122,7 @@ async function Overview({ row, email, t, m, off, mine, manage, base, typeLabel, 
             <dt>Kind</dt><dd>{faculty ? 'Faculty' : 'Staff'}{row.detail ? ` · ${row.detail}` : ''}</dd>
             {(m || off) && <><dt>On the team as</dt><dd>{typeLabel}</dd></>}
             <dt>Roles in Ops</dt><dd>{row.roles || '—'}</dd>
-            <dt>Email</dt><dd><a href={`mailto:${email}`}>{email}</a></dd>
+            <dt>Email</dt><dd>{rename ? <ChangeEmail email={email} name={row.name} /> : <a href={`mailto:${email}`}>{email}</a>}</dd>
             {t?.has_profile && <><dt>Profile</dt><dd>{t.state}{t.status ? ` · ${t.status}` : ''}</dd></>}
             {faculty && manage && <><dt>Onboarding</dt><dd>{t?.onboarded ? 'Finished' : m && !m.welcomed_on ? 'Not opened yet' : 'Not finished'}</dd></>}
           </dl>
