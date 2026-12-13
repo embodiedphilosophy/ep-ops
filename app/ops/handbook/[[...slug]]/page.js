@@ -30,6 +30,7 @@ export default async function Handbook({ params, searchParams }) {
     <nav className="hb-list" aria-label="Handbook pages">
       <form action="/ops/handbook" className="hb-search" role="search"><input name="q" defaultValue={q} placeholder="Search the Handbook" aria-label="Search the Handbook" /></form>
       <ol>{pages.map(p => <li key={p.slug}><a href={`/ops/handbook/${p.slug}`} aria-current={page?.slug === p.slug && !q ? 'page' : undefined}>{p.title}</a></li>)}</ol>
+      <a href="/ops/handbook/log" className="hb-more">Leave log</a>
       {canEdit && <a href="/ops/handbook/new" className="hb-more">+ New page</a>}
     </nav>);
 

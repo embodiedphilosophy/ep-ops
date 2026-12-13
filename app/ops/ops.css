@@ -1776,3 +1776,23 @@
 .hb-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px } .hb-split textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, monospace; font-size: 13px }
 .hb-preview { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px; background: var(--panel); max-height: 620px; overflow: auto } .hb-lab { font-size: 13px; color: var(--ink-soft) }
 @media (max-width: 800px) { .hb-list ol { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px } .hb-list ol a { white-space: nowrap; border: 1px solid var(--line); padding: 8px 12px } .hb { grid-template-columns: 1fr; gap: 16px } .hb-list { position: static } .hb-split { grid-template-columns: 1fr } .hb-title { font-size: 25px } }
+/* ---------- Today while someone is away ---------- */
+.ops-shell .td-away { margin: 0 0 14px; padding: 12px 16px; background: #F0E6D3; border: 1px solid var(--line); border-left: 4px solid var(--ochre); border-radius: var(--r-ctl) }
+.ops-shell .td-away p { margin: 0; font-size: 14px } .ops-shell .td-away details { margin-top: 6px; font-size: 13px } .ops-shell .td-away summary { cursor: pointer; color: var(--ink-soft) } .ops-shell .td-away details p { margin-top: 6px; white-space: pre-wrap }
+.ops-shell .td-duties { margin: 0 0 16px } .ops-shell .td-duties ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-duties li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 90px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line-in); font-size: 13.5px }
+.ops-shell .td-duties .when { font: 12px var(--mono); color: var(--ink-soft) } .ops-shell .td-duties li.today .when { color: var(--accent); font-weight: 700 } .ops-shell .td-duties .who { text-align: right; color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .td-duties a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--dashed) }
+@media (max-width: 640px) { .ops-shell .td-duties li { grid-template-columns: 1fr auto } .ops-shell .td-duties .when { grid-column: 1 / -1 } }
+
+/* ---- Leave log ---- */
+.ll-tabs, .ll-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px } .ll-filters .sep { width: 12px }
+.ll-tabs .chip.on, .ll-filters .chip.on { background: var(--sand); color: var(--ink); font-weight: 600 }
+.ll-list { list-style: none; margin: 16px 0 0; padding: 0 }
+.ll-list li { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 12px 14px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px }
+.ll-list li.done { opacity: .65 } .ll-list li .t { min-width: 0 } .ll-list li p { margin: 4px 0; color: var(--ink-soft) } .ll-list li small { display: block; margin-top: 2px; color: var(--ink-soft) }
+.ll-list li .acts { display: flex; gap: 6px; flex-shrink: 0 } .ll-list li > form { width: 100% }
+.ll-kind { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--sand); margin-right: 4px } .ll-kind.wait { background: #F3D9CF }
+.ll-done { color: var(--ink-soft); font-size: 13px }
+.ll-form { margin-top: 12px } .ll-brief ul { margin: 0 0 14px; padding-left: 20px } .ll-brief li { margin: 4px 0 } .ll-brief h3 { font-size: 15px; margin: 12px 0 4px } .ll-brief small { color: var(--ink-soft) }
+@media (max-width: 800px) { .ll-list li { flex-direction: column } }

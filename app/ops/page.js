@@ -11,7 +11,9 @@ import { onboardingState } from '@/lib/teach';
 import { upcomingSocial } from '@/lib/social';
 import { teamMeetingsFor } from '@/lib/ops/teamcal';
 import { getNote } from '@/lib/ops/note';
-import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport } from '@/lib/ops/nav';
+import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM } from '@/lib/ops/nav';
+import { getAway, thisWeeksDuties } from '@/lib/ops/away';
+import { AwayBanner, Duties } from './today/Away';
 import { zendeskConfigured, listQueue } from '@/lib/ops/support';
 import { readinessRows, atRisk } from '@/lib/ops/readiness';
 import Shell, { opsUser } from './Shell';
@@ -73,12 +75,14 @@ export default async function Home({ searchParams }) {
   // The Social Engine's upcoming posts are read once and shared by the "Waiting on your yes" list and the posts line
   const socialP = isStaff(asUser) ? upcomingSocial(60).catch(() => null) : Promise.resolve(null);
   const decides = own && isStaff(user) && (canEditSite(user) || canApproveSocial(user));
+  const away = await getAway(todayET());
+  const lead = own && isDirectorOrGM(user) && away.on, duties = lead ? await thisWeeksDuties(todayET()) : null;
   const [programming, meetings, note, social, waiting, rows, support, log] = await Promise.all([
     meetingsFor(asUser, 6, { all: isStaff(asUser) }).catch(() => []),
     teamMeetingsFor(asUser, 7).catch(e => ({ meetings: [], error: e.message })),
     getNote(),
     socialP,
-    decides ? waitingOnYou(user, { social: socialP }).catch(() => []) : [],
+    decides ? waitingOnYou(user, { social: socialP, leave: !away.on }).catch(() => []) : [],
     triageOn ? readinessRows(user, all).catch(() => []) : [],
     own && isStaff(user) && canSupport(user) ? supportCount() : null,
     triageOn ? overnightLog({ people: allTeam, me: user, titleOf: id => cal.find(e => e.sched_id === id)?.title || '' }) : null,
@@ -129,10 +133,12 @@ export default async function Home({ searchParams }) {
   return (
     <Shell user={user} current="home" desc={own ? (things ? `${plural(things, 'thing')} ${things === 1 ? 'needs' : 'need'} you this week.` : 'Nothing needs you this week.') : 'What needs them this week.'}
       eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={head}>
+      <AwayBanner away={away} />
       <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
 
       <Cards cards={cards} />
+      {lead && <Duties duties={duties} away={away} user={user} />}
 
       <div className="ops-grid td-grid">
       <section className="ops-col">
