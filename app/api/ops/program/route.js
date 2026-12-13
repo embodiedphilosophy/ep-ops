@@ -183,6 +183,14 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   const old = from.length ? sharedOf(from) : {};
   for (const [k, f] of [['Time', 'Time'], ['Teachers & Hosts', 'Teachers & Hosts'], ['Teacher/Host Emails', 'Teacher/Host Emails'], ['Course Host', 'Course Host']]) if (!values[k] && old[f]) values[k] = old[f];
   const mod = i => from[i]?.values || {};
+  // Reminder emails follow the teachers and host: their addresses from People, plus any typed for someone new
+  const missing = new Set();
+  if (values['Teachers & Hosts'] || values['Course Host']) {
+    const r = emailsFor(await emailBook(), values['Teachers & Hosts'], values['Course Host']);
+    r.missing.forEach(x => missing.add(x));
+    const all = [...new Set([...r.emails.split(/,\s*/), ...String(values['Teacher/Host Emails'] || '').split(/[\s,;]+/)].map(x => x.trim().toLowerCase()).filter(Boolean))];
+    values['Teacher/Host Emails'] = all.join(', ');
+  }
 
   await ensureProgramCols();
   const dates = sessionDates(start, n, every);
@@ -197,7 +205,7 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
   ];
-  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}` });
+  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}` });
 }
 
 async function saveModules({ series, ids: idList, name = '', modules = [], before = {} }, who, teacher = null) {
