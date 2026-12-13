@@ -1681,7 +1681,7 @@
 @media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }
 
 /* ---------- Teachers › Invitations inbox ---------- */
-.ops-shell .ib-bar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin: 8px 0 14px }
+.ops-shell .ib-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 16px; margin: 8px 0 14px }
 .ops-shell .ib-sum { font-size: 12.5px; color: var(--ink-soft) }
 .ops-shell .ib-grid { display: grid; grid-template-columns: 188px 300px minmax(0, 1fr) 230px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
 .ops-shell .ib-side { padding: 12px 10px; background: #FBF6EC; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line) }
@@ -1717,10 +1717,10 @@
 .ops-shell .ib-inv { margin-top: 12px; padding: 12px 14px; background: #FBF6EC; border: 1px solid var(--line); border-radius: 10px } .ops-shell .ib-inv h4 { margin: 0 0 6px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase }
 .ops-shell .ib-inv dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0; font-size: 13px } .ops-shell .ib-inv dt { color: var(--ink-soft) } .ops-shell .ib-inv dd { margin: 0 }
 .ops-shell .ib-compose { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff }
-.ops-shell .ib-modes { display: flex; gap: 8px; margin-bottom: 8px } .ops-shell .ib-modes button { height: 30px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; font: 600 12.5px var(--sans); cursor: pointer } .ops-shell .ib-modes button.on { background: var(--pine); border-color: var(--pine); color: #fff }
+.ops-shell .ib-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px } .ops-shell .ib-modes button { min-height: 30px; white-space: nowrap; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; font: 600 12.5px var(--sans); cursor: pointer } .ops-shell .ib-modes button.on { background: var(--pine); border-color: var(--pine); color: #fff }
 .ops-shell .ib-compose textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13.5px; resize: vertical }
 .ops-shell .ib-compose-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px } .ops-shell .ib-compose-foot > span { display: flex; gap: 8px; flex-wrap: wrap }
-.ops-shell .ib-ins { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: 12px var(--sans); cursor: pointer }
+.ops-shell .ib-ins { min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: 12px var(--sans); cursor: pointer }
 .ops-shell .ib-send { height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--pine); color: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-send:disabled { opacity: .5 }
 .ops-shell .ib-msg { }
 .ops-shell p.ib-msg { margin: 8px 0 0; padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--ink-soft) }
@@ -1729,6 +1729,8 @@
 .ops-shell .ib-steps { list-style: none; margin: 0; padding: 0 } .ops-shell .ib-steps li { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; color: var(--ink-soft) } .ops-shell .ib-steps small { display: block; font-size: 11px }
 .ops-shell .ib-steps i { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none } .ops-shell .ib-steps li.done { color: var(--ink); font-weight: 600 } .ops-shell .ib-steps li.done i { background: var(--pine); border-color: var(--pine) } .ops-shell .ib-steps li.next { color: var(--accent); font-weight: 600 } .ops-shell .ib-steps li.next i { border-color: var(--accent) }
 .ops-shell .ib-big { display: block; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-big.primary { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-big:disabled { opacity: .5 }
-@media (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
-@media (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
+/* the inbox sizes itself by the room it has (the sidebar takes ~235px), not the window: four columns only once the conversation gets 360px+ */
+.ops-shell .ib { container-type: inline-size }
+@container (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
+@container (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
 .ops-shell .ib-sync { display: inline-flex; align-items: center; gap: 8px } .ops-shell .ib-sync small { font-size: 12px; color: var(--ink-soft) }
