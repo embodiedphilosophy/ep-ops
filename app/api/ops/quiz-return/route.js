@@ -7,7 +7,7 @@ import { loadQuizReturn } from '@/lib/ops/quizreturn';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-// Quiz › Return on quiz ads (lib/ops/quizreturn.js). Directors and the Ads role, like the rest of the Quiz page. Read only; totals only, never a person.
+// Quiz › Quiz revenue (lib/ops/quizreturn.js). Directors and the Ads role, like the rest of the Quiz page. Read only; totals only, never a person.
 // GET ?days=7|30|90|365 (default 30)
 export async function GET(req) {
   const user = await currentUser();

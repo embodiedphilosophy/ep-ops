@@ -36,3 +36,4 @@
 .ops-shell .qr-tag { display: block; font-size: 11px; color: var(--soft) }
 .ops-shell .qr-soft { color: var(--soft) }
 .ops-shell .qr-notes { margin: 0 0 28px; padding-left: 18px; color: var(--soft); font-size: 13px; line-height: 1.55; max-width: 760px }
+.ops-shell .qa-table .qr-total td { font-weight: 700; background: var(--ground) }

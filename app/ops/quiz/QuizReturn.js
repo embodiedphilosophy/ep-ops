@@ -1,40 +1,53 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Quiz › Return on quiz ads: what the ads that send people to the quiz cost, against what those people have paid since (lib/ops/quizreturn.js, via /api/ops/quiz-return).
-// Loads after the page so the rest of the Quiz page never waits for the revenue sheet. Totals only.
+// Quiz › Quiz revenue: what everyone who took the quiz has paid since, by how they first arrived, and what the ads that send people to it cost
+// (lib/ops/quizreturn.js, via /api/ops/quiz-return). Loads after the page so the rest of the Quiz page never waits for the revenue sheet. Totals only.
 const usd = c => `$${((c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const x = v => (v == null ? '–' : `${v.toFixed(2)}×`);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const range = (from, to) => { const f = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); return `${f(from)} to ${f(to)}`; };
+const ROUTES = [['ads', 'Meta ads'], ['email', 'Kit emails'], ['site', 'EP website'], ['other', 'Other']];
+const ROUTE = Object.fromEntries(ROUTES);
 
 export default function QuizReturn({ days }) {
   const [d, setD] = useState(null);
   useEffect(() => {
     let live = true;
     setD(null);
-    fetch(`/api/ops/quiz-return?days=${days}`).then(r => r.json()).catch(() => ({ ok: false, note: 'The return on quiz ads couldn’t be loaded just now. Reload the page in a moment.' })).then(j => { if (live) setD(j); });
+    fetch(`/api/ops/quiz-return?days=${days}`).then(r => r.json()).catch(() => ({ ok: false, note: 'The quiz revenue couldn’t be loaded just now. Reload the page in a moment.' })).then(j => { if (live) setD(j); });
     return () => { live = false; };
   }, [days]);
 
   const head = <>
-    <h2 className="ops-sub">Return on quiz ads</h2>
-    <p className="qa-lede">What the ads that send people to the quiz cost, against what the people they brought have paid since: every purchase in the revenue sheet from the email they gave the quiz, on or after the day they took it. Totals only.</p>
+    <h2 className="ops-sub">Quiz revenue</h2>
+    <p className="qa-lede">Everything the people who took the quiz have paid since, from the email they gave it: the quiz’s own offers, the Kit emails that follow it, and anything they bought later. Each person counts under the way they first arrived. Totals only.</p>
   </>;
   if (!d) return <section aria-busy="true">{head}<p className="qa-note" role="status">Matching quiz takers to sales…</p></section>;
   if (!d.ok) return <section>{head}<p className="qa-note" role="status">{d.todo || d.note}</p></section>;
 
-  const good = d.roas != null && d.roas >= 1.5, even = d.roas != null && d.roas >= 1;
+  const A = d.all, ads = d.routes.ads, good = d.ads_roas != null && d.ads_roas >= 1.5, even = d.ads_roas != null && d.ads_roas >= 1;
+  const shown = ROUTES.filter(([k]) => d.routes[k].people > 0);
   return (
     <section>
       {head}
       <div className="qa-kpis">
-        <div><span>Ad spend</span><b>{usd(d.spend_cents)}</b><small>{range(d.from, d.to)}</small></div>
-        <div><span>Brought in</span><b>{usd(d.revenue_cents)}</b><small>{plural(d.sales, 'sale', 'sales')} from {plural(d.buyers, 'person', 'people')}</small></div>
-        <div className={good ? 'qr-good' : even ? '' : 'qr-low'}><span>Return</span><b>{x(d.roas)}</b><small>{d.roas == null ? 'nothing spent in this period' : `back for every $1 spent${good ? ' (at or above the $1.50 aim)' : ''}`}</small></div>
-        <div><span>From new customers</span><b>{usd(d.new_revenue_cents)}</b><small>{d.already_buyers ? `${x(d.new_roas)} return, leaving out ${plural(d.already_buyers, 'buyer', 'buyers')} who had bought from EP before (${usd(d.already_revenue_cents)})` : 'none of them had bought from EP before'}</small></div>
-        <div><span>Ad leads</span><b>{d.leads}</b><small>{d.leads ? `${Math.round((d.buyers / d.leads) * 100)}% have bought · ${usd(d.leads ? Math.round(d.spend_cents / d.leads) : 0)} a lead` : 'no quiz takers from the ads yet'}</small></div>
+        <div><span>Brought in</span><b>{usd(A.cents)}</b><small>{plural(A.sales, 'sale', 'sales')} from {plural(A.buyers, 'person', 'people')} · {range(d.from, d.to)}</small></div>
+        <div><span>Quiz takers</span><b>{A.people}</b><small>{A.people ? `${Math.round((A.buyers / A.people) * 100)}% have bought` : 'none in this period'}</small></div>
+        <div><span>Free trials</span><b>{d.trials_ok ? A.trial_now : '–'}</b><small>{d.trials_ok ? `in their free week now · ${A.trial_paid} went on to pay, ${A.trial_dropped} cancelled` : 'not connected yet (see below)'}</small></div>
+        <div><span>Ad spend</span><b>{usd(d.spend_cents)}</b><small>{ads.people ? `${usd(Math.round(d.spend_cents / ads.people))} a quiz taker from the ads` : 'no quiz takers from the ads yet'}</small></div>
+        <div className={good ? 'qr-good' : even ? '' : 'qr-low'}><span>Return on ads</span><b>{x(d.ads_roas)}</b><small>{d.ads_roas == null ? 'nothing spent in this period' : `${usd(ads.cents)} from ad quiz takers for every $1 spent${good ? ' (at or above the $1.50 aim)' : ''}`}</small></div>
       </div>
+
+      <div className="qa-scroll"><table className="qa-table">
+        <thead><tr><th>How they first arrived</th><th className="n">Quiz takers</th><th className="n">Bought</th><th className="n">Brought in</th><th className="n">Already customers</th><th className="n">In free week</th><th className="n">Trials that paid</th></tr></thead>
+        <tbody>
+          {shown.map(([k, label]) => { const R = d.routes[k]; return (
+            <tr key={k}><td>{label}</td><td className="n">{R.people}</td><td className="n">{R.buyers || ''}</td><td className="n">{R.cents ? usd(R.cents) : ''}</td>
+              <td className="n">{R.already_buyers ? `${R.already_buyers} (${usd(R.already_cents)})` : ''}</td><td className="n">{d.trials_ok ? R.trial_now || '' : '–'}</td><td className="n">{d.trials_ok ? R.trial_paid || '' : '–'}</td></tr>); })}
+          <tr className="qr-total"><td>All quiz takers</td><td className="n">{A.people}</td><td className="n">{A.buyers}</td><td className="n">{usd(A.cents)}</td><td className="n">{A.already_buyers ? `${A.already_buyers} (${usd(A.already_cents)})` : ''}</td><td className="n">{d.trials_ok ? A.trial_now : '–'}</td><td className="n">{d.trials_ok ? A.trial_paid : '–'}</td></tr>
+        </tbody>
+      </table></div>
 
       <div className="qa-grid">
         <section className="qa-card">
@@ -48,16 +61,17 @@ export default function QuizReturn({ days }) {
             <div className="qa-li qa-li3" key={k}><span>{l}</span><span className="qa-n">{plural(d.timing[k].count, 'sale', 'sales')}</span><span className="qa-n">{usd(d.timing[k].cents)}</span></div>))}
         </section>
         <section className="qa-card">
-          <h3>Campaigns counted</h3>
-          {d.campaigns.map(c => (
+          <h3>Ad campaigns counted</h3>
+          {d.campaigns.length === 0 ? <p className="ops-empty">No tagged campaign yet.</p> : d.campaigns.map(c => (
             <div className="qa-li qa-li3" key={c.tag}><span>{c.name}<small className="qr-tag">{c.tag}</small></span><span className="qa-n" /><span className="qa-n">{usd(c.spend_cents)}</span></div>))}
         </section>
       </div>
 
-      {d.ads.length > 0 && <div className="qa-scroll"><table className="qa-table">
-        <thead><tr><th>Campaign</th><th>Ad</th><th className="n">Ad leads</th><th className="n">Bought</th><th className="n">Brought in</th></tr></thead>
-        <tbody>{d.ads.map(a => (
-          <tr key={`${a.campaign}|${a.content}`}><td>{a.campaign}</td><td>{a.content || <span className="qr-soft">no ad tag</span>}</td><td className="n">{a.leads}</td><td className="n">{a.buyers || ''}</td><td className="n">{a.cents ? usd(a.cents) : ''}</td></tr>))}</tbody>
+      {d.links.length > 0 && <div className="qa-scroll"><table className="qa-table">
+        <thead><tr><th>Route</th><th>Source</th><th>Campaign</th><th>Ad or email</th><th className="n">Quiz takers</th><th className="n">Bought</th><th className="n">Brought in</th></tr></thead>
+        <tbody>{d.links.map(a => (
+          <tr key={`${a.route}|${a.source}|${a.campaign}|${a.content}`}><td>{ROUTE[a.route]}</td><td>{a.source || <span className="qr-soft">none</span>}</td><td>{a.campaign || <span className="qr-soft">no tag</span>}</td><td>{a.content || ''}</td>
+            <td className="n">{a.people}</td><td className="n">{a.buyers || ''}</td><td className="n">{a.cents ? usd(a.cents) : ''}</td></tr>))}</tbody>
       </table></div>}
 
       <ul className="qr-notes">{d.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
