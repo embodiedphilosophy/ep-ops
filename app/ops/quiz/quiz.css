@@ -30,3 +30,9 @@
 .ops-shell .qa-n { text-align: right; font-variant-numeric: tabular-nums }
 .ops-shell .qa-n small { display: block; font-size: 11px; color: var(--soft) }
 @media (max-width: 700px) { .ops-shell .qa-grid { grid-template-columns: 1fr } .ops-shell .qa-li { grid-template-columns: 1fr 70px 56px } }
+/* Return on quiz ads (QuizReturn.js) */
+.ops-shell .qa-kpis > .qr-good b { color: var(--pine) }
+.ops-shell .qa-kpis > .qr-low b { color: var(--accent) }
+.ops-shell .qr-tag { display: block; font-size: 11px; color: var(--soft) }
+.ops-shell .qr-soft { color: var(--soft) }
+.ops-shell .qr-notes { margin: 0 0 28px; padding-left: 18px; color: var(--soft); font-size: 13px; line-height: 1.55; max-width: 760px }

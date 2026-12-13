@@ -1,6 +1,7 @@
 import Shell, { opsUser } from '../Shell';
 import { canAds } from '@/lib/ops/nav';
 import { loadQuiz, quizFilter, QUIZ_DAYS } from '@/lib/ops/quizadmin';
+import QuizReturn from './QuizReturn';
 import './quiz.css';
 
 export const dynamic = 'force-dynamic';
@@ -71,6 +72,8 @@ export default async function Page({ searchParams }) {
       <div><span>Saw an offer</span><b>{d.offerSeen ?? at('pay')}</b>{d.leads != null && <small>{rate(d.offerSeen, d.leads)} of leads</small>}</div>
       <div><span>Checkouts</span><b>{d.checkouts ?? d.offer.filter(o => o.name === 'Checkout Started').reduce((s, o) => s + o.sessions, 0)}</b>{d.offerSeen != null && <small>{rate(d.checkouts, d.offerSeen)} of those who saw an offer</small>}</div>
     </div>
+
+    <QuizReturn days={f.days} />
 
     <h2 className="ops-sub">Where people stop</h2>
     <p className="qa-lede">Each screen in order. Highlighted rows are the three biggest drops before the email screen: the first places to rewrite. A long median time or many back taps usually means a question is confusing.</p>
