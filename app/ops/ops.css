@@ -1734,3 +1734,12 @@
 @container (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
 @container (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
 .ops-shell .ib-sync { display: inline-flex; align-items: center; gap: 8px } .ops-shell .ib-sync small { font-size: 12px; color: var(--ink-soft) }
+
+/* ---------- Today while someone is away ---------- */
+.ops-shell .td-away { margin: 0 0 14px; padding: 12px 16px; background: #F0E6D3; border: 1px solid var(--line); border-left: 4px solid var(--ochre); border-radius: var(--r-ctl) }
+.ops-shell .td-away p { margin: 0; font-size: 14px } .ops-shell .td-away details { margin-top: 6px; font-size: 13px } .ops-shell .td-away summary { cursor: pointer; color: var(--ink-soft) } .ops-shell .td-away details p { margin-top: 6px; white-space: pre-wrap }
+.ops-shell .td-duties { margin: 0 0 16px } .ops-shell .td-duties ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-duties li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 90px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line-in); font-size: 13.5px }
+.ops-shell .td-duties .when { font: 12px var(--mono); color: var(--ink-soft) } .ops-shell .td-duties li.today .when { color: var(--accent); font-weight: 700 } .ops-shell .td-duties .who { text-align: right; color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .td-duties a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--dashed) }
+@media (max-width: 640px) { .ops-shell .td-duties li { grid-template-columns: 1fr auto } .ops-shell .td-duties .when { grid-column: 1 / -1 } }

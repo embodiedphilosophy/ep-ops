@@ -10,7 +10,7 @@ const ex = n => `${n.toLowerCase()}@example.com`;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jacob = fs.readFileSync(path.join(here, 'out/cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
 const seeded = process.argv.includes('--seed') ? await (await import('./today-seed.mjs')).seed() : null;
-const people = [['jacob', null], ['floss', ex('Floss')], ['irene', ex('Irene')], ['ichha', ex('Ichha')], ['carolyn', ex('Carolyn')], ['stephanie', ex('Stephanie')], ['abha (teacher)', ex('Abha')]];
+const people = [['jacob', null], ['floss', ex('Floss')], ['irene', ex('Irene')], ['matt', ex('Matt')], ['ichha', ex('Ichha')], ['carolyn', ex('Carolyn')], ['stephanie', ex('Stephanie')], ['abha (teacher)', ex('Abha')]];
 const cookie = email => { if (email === null) return jacob; const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 86400e3 })).toString('base64url'); return `${body}.${crypto.createHmac('sha256', process.env.OPS_SECRET).update(body).digest('base64url')}`; };
 const reads = async reset => (await fetch(`${M}/__reads${reset ? '?reset=1' : ''}`)).json();
 await reads(true);

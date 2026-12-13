@@ -6,6 +6,8 @@ import SignOffs from './SignOffs';
 import Connections from './Connections';
 import AdsThresholds from './AdsThresholds';
 import EmailTags from './EmailTags';
+import AwaySettings from './AwaySettings';
+import { readAwayRow } from '@/lib/ops/away';
 import SafetySettings from '../ads/SafetySettings';
 import { GROUPS, sectionsFor, defaultSection } from '@/lib/ops/settingsgroups';
 import '../social/social.css';
@@ -25,6 +27,7 @@ export default async function SettingsGroup({ group, searchParams }) {
   const href = k => `/ops/settings?view=${group}&s=${k}`;
   let body;
   if (sec.table) body = <SiteEditor key={sec.key} only={[sec.table]} initial={sec.table} base={`${href(sec.key)}&`} />;
+  else if (sec.key === 'away') body = <AwaySettings initial={await readAwayRow()} />;
   else if (sec.key === 'signoffs') body = await SignOffs();
   else if (sec.key === 'reminders') body = <Reminders />;
   else if (sec.key === 'email-tags') body = <EmailTags />;
