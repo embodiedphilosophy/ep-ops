@@ -34,7 +34,7 @@ const reads = async reset => (await fetch(`${M}/__reads${reset ? '?reset=1' : ''
   const badge = Number((await p.locator('.ops-nav a[aria-current=page] .ops-badge').innerText()).trim());
   ck('Your tasks this week plus Late is the number on the sidebar badge', (await num(p, 'Your tasks this week')) + (await num(p, 'Late')) === badge);
   ck('card links: Late → Tasks (late), Students → Support’s reply list, Programs → Programs, owners → Tasks (unowned)',
-    (await card(p, 'Late').getAttribute('href')) === '/ops/tasks?show=late' && (await card(p, 'Students to answer').getAttribute('href')) === '/ops/students?view=support&tab=reply'
+    (await card(p, 'Late').getAttribute('href')) === '/ops/tasks?show=late' && (await card(p, 'Students to answer').getAttribute('href')) === '/ops/helpdesk?view=support&tab=reply'
     && (await card(p, 'Programs at risk').getAttribute('href')) === '/ops/programs' && (await card(p, 'Tasks need an owner').getAttribute('href')) === '/ops/tasks?show=unowned' && (await card(p, 'Your tasks this week').getAttribute('href')) === '/ops/tasks');
   ck('Students to answer counts people with a reply waiting (the Support tab’s own list: 2 in the mock)', (await num(p, 'Students to answer')) === 2);
 
@@ -46,7 +46,7 @@ const reads = async reset => (await fetch(`${M}/__reads${reset ? '?reset=1' : ''
   ck('the posts waiting are one line (“10 posts…”), with the networks and the dates', /\d+ posts for the next week/.test(wtext) && /Instagram and Facebook/.test(wtext));
   const href = async t => W.filter({ hasText: t }).locator('a.chip').first().getAttribute('href');
   ck('each line opens where its work is done (Review, the email in Compose, Bios to review, the held CE list)',
-    (await href('posts for the next week')) === '/ops/publish?view=review' && /^\/ops\/publish\?view=compose&kind=email&id=EM001$/.test(await href('Road to Resolution')) && (await href('Abha Rajbhandari')) === '/ops/people?view=review' && (await href('held for a look')) === '/ops/students?view=ce&tab=held');
+    (await href('posts for the next week')) === '/ops/publish?view=review' && /^\/ops\/publish\?view=compose&kind=email&id=EM001$/.test(await href('Road to Resolution')) && (await href('Abha Rajbhandari')) === '/ops/teachers?view=review' && (await href('held for a look')) === '/ops/helpdesk?view=ce&tab=held');
   const total = (await W.locator('b').count());
   ck('the Waiting card counts what the list holds (posts counted one by one)', (await num(p, 'Waiting on your yes')) === Number((await p.locator('.td-wait h2 span').innerText()).trim()) && (await num(p, 'Waiting on your yes')) >= total);
   ck('the Waiting card says what is in it, in words', /\d+ posts?/.test(await card(p, 'Waiting on your yes').innerText()) && /1 email/.test(await card(p, 'Waiting on your yes').innerText()) && /2 bios/.test(await card(p, 'Waiting on your yes').innerText()));
@@ -125,7 +125,7 @@ const reads = async reset => (await fetch(`${M}/__reads${reset ? '?reset=1' : ''
   ck('a teacher: their tasks and late only; no Waiting, no overnight, no Students card', (await labels(te)).join('|') === 'Your tasks this week|Late' && await te.locator('.td-wait, .td-night').count() === 0);
   ck('a teacher’s cards link within their own Today (they cannot open Tasks)', (await te.locator('a.td-card').evaluateAll(a => a.map(x => x.getAttribute('href')))).every(h => h === '#needs-you'));
   ck('a teacher sees only Today and Programs in the sidebar', (await te.locator('.ops-nav a').allInnerTexts()).map(s => s.replace(/\d+/g, '').trim()).join('|') === 'Today|Programs');
-  ck('“Contacts and your teacher guide →” is still on a teacher’s Today (unchanged: it points at People)', await te.locator('a[href="/ops/people"]', { hasText: 'Contacts and your teacher guide' }).count() === 1);
+  ck('“Contacts and your teacher guide →” is still on a teacher’s Today (unchanged: it points at People)', await te.locator('a[href="/ops/staff"]', { hasText: 'Contacts and your teacher guide' }).count() === 1);
   ck('a teacher’s This week is theirs', /Programming this week/.test(await main(te)));
   const mary = await as(cookie('mary@example.com')); await mary.goto(U + '/ops'); await mary.waitForLoadState();
   ck('a teacher who still has onboarding to do is sent to /teach', /\/teach/.test(mary.url()));

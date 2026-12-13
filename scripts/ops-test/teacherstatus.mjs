@@ -1,0 +1,25 @@
+// Teacher status per program and name matching: the pure rules (no server needed). node scripts/ops-test/teacherstatus.mjs
+import { statusFor, summarize, matchNames } from '../../lib/ops/teacherstatus.js';
+let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
+const today = '2026-12-10', ev = (id, o = {}) => ({ sched_id: id, date: '2027-01-0' + id.slice(-1), status: 'Confirmed', series: 'S1', track: 'SS', teachers: '', teacher_host_emails: '', ...o });
+const profiles = [{ email: 'mary@x.org', name: 'Mary Reilly Nichols', bio: 'b', photo_url: 'p' }, { email: 'tova@x.org', name: 'Tova Olsson', bio: '', photo_url: '' }, { email: 'nat@x.org', name: 'Nataraj Chaitanya', bio: 'b', photo_url: 'p' }];
+const ctx = (o = {}) => ({ invites: [], profiles, signed: new Set(), today, ...o });
+t('no upcoming sessions → no status', statusFor({ events: [ev('E1', { date: '2026-01-01' })] }, ctx()) === null);
+t('cancelled sessions are ignored', statusFor({ events: [ev('E1', { status: 'Cancelled' })] }, ctx()) === null);
+t('no teacher, no invitation → needs a teacher', statusFor({ events: [ev('E1')] }, ctx()).state === 'needs_teacher');
+const inv = (o = {}) => ({ id: 'F1', name: 'Onika Mays', email: 'o@x.org', offering: 'series:S1', status: 'sent', ...o });
+t('an open invitation → invited, waiting', statusFor({ events: [ev('E1'), ev('E2')] }, ctx({ invites: [inv()] })).state === 'invited_waiting');
+t('a declined invitation is said so', /declined/.test(statusFor({ events: [ev('E1')] }, ctx({ invites: [inv({ status: 'declined' })] })).note));
+t('a named teacher with no invitation → added by hand', statusFor({ events: [ev('E1', { teachers: 'Mary Reilly Nichols', teacher_host_emails: 'mary@x.org' })] }, ctx()).state === 'added_by_hand');
+t('added by hand, signed and with a profile → confirmed', statusFor({ events: [ev('E1', { teachers: 'Mary', teacher_host_emails: 'mary@x.org' })] }, ctx({ signed: new Set(['mary@x.org']) })).state === 'confirmed');
+t('added by hand but no bio → still follow-up due', statusFor({ events: [ev('E1', { teachers: 'Tova', teacher_host_emails: 'tova@x.org' })] }, ctx({ signed: new Set(['tova@x.org']) })).followUp[0] === 'tova@x.org');
+t('a yes on the invitation → confirmed', statusFor({ events: [ev('E1', { teachers: 'Onika', teacher_host_emails: 'o@x.org' })] }, ctx({ invites: [inv({ status: 'accepted' })] })).state === 'confirmed');
+t('mixed: one open and one named → needs a teacher wins, with the count', (s => s.state === 'needs_teacher' && /1 of 2/.test(s.note))(statusFor({ events: [ev('E1', { teachers: 'Mary', teacher_host_emails: 'mary@x.org' }), ev('E2')] }, ctx({ signed: new Set(['mary@x.org']) }))));
+t('a single-session event is matched by event id', statusFor({ events: [ev('E5', { series: '' })] }, ctx({ invites: [inv({ offering: 'event:E5' })] })).state === 'invited_waiting');
+t('summary counts each state', JSON.stringify(summarize([{ state: 'confirmed' }, { state: 'confirmed' }, null, { state: 'needs_teacher' }])) === JSON.stringify({ needs_teacher: 1, invited_waiting: 0, added_by_hand: 0, confirmed: 2 }));
+const m = matchNames([ev('E1', { teachers: 'Mary Reilly Nichols' }), ev('E2', { teachers: 'Nataraj Chaitanya', teacher_host_emails: 'nat@x.org' }), ev('E3', { teachers: 'Tova Olsen' }), ev('E4', { teachers: 'Zed Nobody' }), ev('E6', { teachers: 'mary reilly nichols' })], profiles, today);
+t('an exact name (any case, accents) links automatically', m.find(x => x.name.startsWith('Mary')).matched?.email === 'mary@x.org' && m.find(x => /mary/i.test(x.name)).sessions.length === 2);
+t('a name that already has an email is left alone', !m.some(x => x.name === 'Nataraj Chaitanya'));
+t('a near miss is offered, never linked', (x => !x.matched && x.candidates[0]?.email === 'tova@x.org')(m.find(x => x.name === 'Tova Olsen')));
+t('a stranger has no candidates and no link', (x => !x.matched && x.candidates.length === 0)(m.find(x => x.name === 'Zed Nobody')));
+console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

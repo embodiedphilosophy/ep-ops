@@ -1,7 +1,8 @@
 import { loadTeam } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
-import { isStaff, canEditEvents, canEditEmail } from '@/lib/ops/nav';
+import { forbidden } from 'next/navigation';
+import { isStaff, isDirectorOrGM, canEditEvents, canEditEmail } from '@/lib/ops/nav';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { directory, sessionsFor } from '@/lib/ops/teachers';
 import { teamRows, TYPES } from '@/lib/ops/people';
@@ -30,6 +31,8 @@ const TABS = [['overview', 'Overview'], ['profile', 'Profile and headshot'], ['i
 export default async function PersonPage({ params, searchParams }) {
   const email = decodeURIComponent((await params).id).trim().toLowerCase(), sp = (await searchParams) || {};
   const user = await opsUser(isStaff);
+  // Staff is for the Director and GM; anyone else may open only their own record (their hours)
+  if (!isDirectorOrGM(user) && email !== String(user.email).toLowerCase()) forbidden();
   const manage = canEditEvents(user), editEmail = canEditEmail(user), me = String(user.email).toLowerCase(), self = email === me;
   const [team, tdir, invites, everyone] = await Promise.all([
     loadTeam().catch(() => []), directory({ fresh: false }).catch(() => []),
@@ -37,8 +40,8 @@ export default async function PersonPage({ params, searchParams }) {
   ]);
   const m = team.find(x => x.email === email), off = !m && everyone.find(x => x.email === email && !x.active), t = tdir.find(x => x.email === email);
   if (!m && !t && !off) return (
-    <Shell user={user} current="people" title="We can’t find that person">
-      <p className="ops-empty">They may not be on the team or on any session yet. <a href="/ops/people">Back to everyone</a>.</p>
+    <Shell user={user} current="staff" title="We can’t find that person">
+      <p className="ops-empty">They may not be on the team or on any session yet. <a href="/ops/staff">Back to everyone</a>.</p>
     </Shell>);
 
   const requests = user.director && clockAvailable() ? await pendingRequests().catch(() => []) : [];
@@ -53,7 +56,7 @@ export default async function PersonPage({ params, searchParams }) {
   const base = personHref(email);
   const typeLabel = (TYPES.find(x => x.value === String(m?.type || off?.type).toLowerCase()) || {}).label || (m?.director ? 'Director' : 'Staff');
 
-  const crumb = <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/people">People</a><span aria-hidden="true">/</span><span>{faculty ? 'Faculty' : 'Staff'}</span></nav>;
+  const crumb = <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/staff">Staff</a><span aria-hidden="true">/</span><span>{faculty ? 'Faculty' : 'Staff'}</span></nav>;
   const head = tabs.length > 1 && (
     <nav className="ops-filters" aria-label="Person tabs">
       {tabs.map(([k, label]) => <a key={k} href={k === 'overview' ? base : `${base}?tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{label}{k === 'overview' && row.needs.length > 0 ? <span className="n">{row.needs.length}</span> : null}</a>)}
@@ -87,7 +90,7 @@ export default async function PersonPage({ params, searchParams }) {
     </div>);
 
   return (
-    <Shell user={user} current="people" eyebrow={crumb} titleEl={<h1 className="ops-name">{name}</h1>} desc={desc} head={head}>
+    <Shell user={user} current="staff" eyebrow={crumb} titleEl={<h1 className="ops-name">{name}</h1>} desc={desc} head={head}>
       {body}
     </Shell>);
 }
@@ -139,7 +142,7 @@ async function Invitations({ email, name, mine }) {
     <div className="ops-wsp">
       <div className="pg-two">
         <section className="pg-card" aria-label="Their invitations">
-          <div className="pg-card-head"><h2>Invitations</h2><a href="/ops/people?view=invitations">Everyone’s invitations</a></div>
+          <div className="pg-card-head"><h2>Invitations</h2><a href="/ops/teachers?view=invitations">Everyone’s invitations</a></div>
           <InviteList list={newestFirst(mine)} empty={`${name} hasn’t been invited to anything yet.`} />
         </section>
         <section className="pg-card" aria-label="Invite them">
@@ -163,5 +166,5 @@ async function Hours({ user, m, self, month, name, email }) {
     return <div className="ops-wsp"><p className="ops-meta">{monthName(month)}</p><MyHours st={st} month={month} /></div>;
   }
   const [rows, reqs] = await Promise.all([teamHours(await loadTeam().catch(() => []), month), pendingRequests()]);
-  return <div className="ops-wsp"><p className="ops-meta">{monthName(month)} · <a href="/ops/people?view=hours">Everyone’s hours</a></p><PersonHours row={rows.find(r => r.email === email)} req={reqs.find(r => r.email === email)} name={name} /></div>;
+  return <div className="ops-wsp"><p className="ops-meta">{monthName(month)} · <a href="/ops/staff?view=hours">Everyone’s hours</a></p><PersonHours row={rows.find(r => r.email === email)} req={reqs.find(r => r.email === email)} name={name} /></div>;
 }

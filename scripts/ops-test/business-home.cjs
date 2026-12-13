@@ -36,7 +36,7 @@ const writes = () => (fs.readFileSync(path.join(__dirname, 'out/mock.log'), 'utf
   ck('Payroll: totals by kind and how it is paid', await p.locator('.pr-sum').count() >= 2 && /Total/.test(await p.locator('.pr-sum').first().innerText()));
   ck('Payroll: finalize and send controls are there', await p.locator('.pr-actions').count() === 1);
   const names = p.locator('a.pr-person'); const nn = await names.count();
-  if (nn) ck('Payroll: each named person opens their record in People', (await names.first().getAttribute('href')).startsWith('/ops/people/'));
+  if (nn) ck('Payroll: each named person opens their record in People', (await names.first().getAttribute('href')).startsWith('/ops/staff/'));
   else console.log('note  no lines with an email for this month in the mock, so the person links were not exercised');
   await p.goto(U + '/ops/business?view=payroll&month=2026-10'); await p.waitForSelector('.pr-month b'); ck('Payroll ?month= opens that month', /October 2026/.test(await p.locator('.pr-month b').innerText()));
 

@@ -9,7 +9,7 @@ import '../email/email.css';
 export default async function ReviewView() {
   const user = await opsUser(isStaff);
   return (
-    <Shell user={user} current="people" desc="Teachers send their own bio and headshot through onboarding. Look them over here before they go on the website." eyebrow="Waiting for a look" title="Bios to review">
+    <Shell user={user} current="staff" desc="Teachers send their own bio and headshot through onboarding. Look them over here before they go on the website." eyebrow="Waiting for a look" title="Bios to review">
       <BiosReview />
     </Shell>);
 }

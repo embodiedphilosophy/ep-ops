@@ -38,31 +38,31 @@ export default async function Directory({ searchParams }) {
     : k === 'invited' ? visible.filter(r => r.invited).length : k === 'needs' ? visible.filter(r => r.needs.length).length : visible.length;
   const tests = visible.filter(r => r.test && r.email).map(r => r.email);
   const gone = everyone.filter(p => !p.active);
-  const href = (extra = {}) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ q, ...extra })) if (v) p.set(k, v); const s = p.toString(); return s ? `/ops/people?${s}` : '/ops/people'; };
+  const href = (extra = {}) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ q, ...extra })) if (v) p.set(k, v); const s = p.toString(); return s ? `/ops/staff?${s}` : '/ops/staff'; };
   const links = resources || [], groups = [...new Set(links.map(r => r.group))];
   const me = String(user.email).toLowerCase();
 
   const head = (
     <div className="pp-actions">
-      {manage && <a className="chip" href="/ops/people?add=1#add">Add someone</a>}
-      {manage && <a className="chip primary" href="/ops/people?view=invitations">Invite a teacher</a>}
-      <a className="chip" href={user.director ? '/ops/people?view=hours' : personHref(me, 'hours')}>{user.director ? 'Team hours' : 'My hours'}</a>
+      {manage && <a className="chip" href="/ops/staff?add=1#add">Add someone</a>}
+      {manage && <a className="chip primary" href="/ops/teachers?view=invitations">Invite a teacher</a>}
+      <a className="chip" href={user.director ? '/ops/staff?view=hours' : personHref(me, 'hours')}>{user.director ? 'Team hours' : 'My hours'}</a>
     </div>);
 
   return (
-    <Shell user={user} current="people" desc="Staff and faculty in one list, with what each person needs. A name opens their record." eyebrow="People" title="Everyone who makes EP run" head={head}>
+    <Shell user={user} current="staff" desc="Staff and faculty in one list, with what each person needs. A name opens their record." eyebrow="People" title="Everyone who makes EP run" head={head}>
       <nav className="pg-chips" aria-label="Who to show">
         {SHOWS.filter(([k]) => k !== 'invited' || manage).map(([k, label]) => <a key={k} href={href({ show: k === 'all' ? '' : k })} aria-current={show === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         {editEmail && hidden.length > 0 && <a href={href({ show: 'hidden' })} aria-current={show === 'hidden' ? 'page' : undefined}>Hidden<span className="n">{hidden.length}</span></a>}
       </nav>
-      <form className="pp-find" action="/ops/people" role="search" aria-label="Search people">
+      <form className="pp-find" action="/ops/staff" role="search" aria-label="Search people">
         {show !== 'all' && !profileOnly && <input type="hidden" name="show" value={show} />}
         {profileOnly && <input type="hidden" name="needs" value="profile" />}
         <input name="q" defaultValue={q} placeholder="Search by name, email or role" aria-label="Search by name, email or role" />
         <button className="chip">Search</button>
         {q && <a href={href({ q: '', show: show === 'all' ? '' : show })}>Clear</a>}
       </form>
-      {profileOnly && <p className="ops-note pp-note">Showing the people whose profile or bio needs a look. <a href="/ops/people">Show everyone</a></p>}
+      {profileOnly && <p className="ops-note pp-note">Showing the people whose profile or bio needs a look. <a href="/ops/staff">Show everyone</a></p>}
       {editEmail && tests.length > 0 && show !== 'hidden' && <p className="pp-note">Some entries look like tests. <ClearTests emails={tests} /></p>}
 
       {shown.length === 0 ? <p className="ops-empty pg-empty">{q ? `Nobody matches “${q}”.` : show === 'needs' ? 'Nobody needs anything right now.' : 'No one here.'}</p> : (
@@ -86,7 +86,7 @@ export default async function Directory({ searchParams }) {
           <div className="pp-add-body">
             <h2 className="ops-sub">Add to the team</h2>
             <AddPerson types={TYPES} director={!!user.director} />
-            <p className="ops-meta">To ask a teacher to teach something (with a fee and, if you like, an agreement), use <a href="/ops/people?view=invitations">Invitations</a>: saying yes puts them on the sessions.</p>
+            <p className="ops-meta">To ask a teacher to teach something (with a fee and, if you like, an agreement), use <a href="/ops/teachers?view=invitations">Invitations</a>: saying yes puts them on the sessions.</p>
             {editEmail && <AddTeacher />}
           </div>
         </details>)}

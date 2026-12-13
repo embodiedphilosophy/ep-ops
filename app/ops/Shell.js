@@ -25,9 +25,17 @@ const roleOf = u => u.director ? 'Director' : isTeacher(u) ? 'Teacher' : (String
 // Sidebar and page header shared by every ops page. A terra count shows only when something needs action.
 // eyebrow: the small line over the page title (a date, a range, what the page covers).
 // tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views.
+// Invitations that need a reply (the badge on Teachers); light cached reads, and never a reason for a page not to load
+async function inboxCount() {
+  try {
+    const [{ loadInvites }, { loadMessages }, { buildThreads, folderCounts }, { todayET }] = await Promise.all([import('@/lib/ops/faculty'), import('@/lib/ops/inbox'), import('@/lib/ops/inboxthreads'), import('@/lib/events')]);
+    const [inv, msgs] = await Promise.all([loadInvites(), loadMessages()]);
+    return folderCounts(buildThreads(inv, msgs, { today: todayET() })).needs;
+  } catch { return 0; }
+}
 export default async function Shell({ user, current, title, titleEl, eyebrow, desc, head, tabs, children }) {
   const items = navFor(user);
-  const badges = isStaff(user) ? { home: await needsYouCount(user) } : {};
+  const badges = isStaff(user) ? { home: await needsYouCount(user), teachers: await inboxCount() } : {};
   const link = i => (
     <a key={i.key} href={i.href} aria-current={i.key === placeOf(current) ? 'page' : undefined}>
       {i.label}

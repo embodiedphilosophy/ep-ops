@@ -1552,3 +1552,183 @@
 
 /* Ads › Live: a campaign's own daily budget buttons */
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
+.ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }
+.ops-shell .pg-held { margin: 0 0 16px }
+.ops-shell .pg-who { display: block; border: 0; padding: 0; margin: 14px 0; min-width: 0 }
+.ops-shell .pg-who legend { font-weight: 600; margin-bottom: 8px }
+.ops-shell .pg-who-opt { display: flex !important; width: auto; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px }
+.ops-shell .pg-who-opt.on { border-color: var(--accent) }
+.ops-shell .pg-who-opt .hint { display: block }
+.ops-shell .pg-sugg { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pine) }
+.ops-shell .pg-who-opt input { width: auto; flex: none; margin: 4px 0 0 }
+.ops-shell .pg-who-opt > span { flex: 1; text-align: left; display: block }
+
+/* ---------- Teachers › Sessions to fill (matches the Teachers design) ---------- */
+.ops-shell .sf { max-width: 1240px }
+.ops-shell .sf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-top: 6px }
+.ops-shell .sf-eyebrow { margin: 0 0 4px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent) }
+.ops-shell .sf h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1.1; letter-spacing: 0 }
+.ops-shell .sf-desc { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .sf-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; color: var(--pine); font: 600 13px var(--sans); text-decoration: none; white-space: nowrap }
+.ops-shell .sf-btn:hover { border-color: var(--accent) }
+.ops-shell .sf-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff }
+.ops-shell .sf-btn.primary:hover { background: var(--accent-hover) }
+.ops-shell .sf-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 14px }
+.ops-shell .sf-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
+.ops-shell .sf-tile b { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1 }
+.ops-shell .sf-tile span { font-size: 13px; font-weight: 600 }
+.ops-shell .sf-tile i { font-style: normal; font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .sf-tile.hot { border: 1.5px solid var(--accent) }
+.ops-shell .sf-tile.hot i { color: var(--accent); font-weight: 600 }
+.ops-shell .sf-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.ops-shell .sf-chips a { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; color: var(--ink); font-size: 12.5px; text-decoration: none }
+.ops-shell .sf-chips a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600 }
+.ops-shell .sf-only { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 12px 0 14px; font-size: 12.5px }
+.ops-shell .sf-only a { color: var(--ink); text-decoration: none }
+.ops-shell .sf-card { margin: 0 0 14px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; box-shadow: var(--shadow) }
+.ops-shell .sf-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; background: #F0E6D3; border: 0; font-size: 14px }
+.ops-shell .sf-card h2 em { flex: 1; font-family: var(--serif); font-style: normal; font-weight: 600; font-size: 20px; line-height: 1.1 }
+.ops-shell .sf-card h2 small { font-size: 11.5px; font-weight: 400; color: var(--ink-soft) }
+.ops-shell .sf-code { padding: 2px 7px; border-radius: 4px; color: #fff; font: 700 10px var(--sans); letter-spacing: .03em }
+.ops-shell .sf-bar { width: 76px; height: 6px; border-radius: 3px; background: #fff; border: 1px solid var(--line); overflow: hidden }
+.ops-shell .sf-bar i { display: block; height: 100%; background: var(--pine) }
+.ops-shell .sf-card ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .sf-card li { display: grid; grid-template-columns: 86px minmax(0, 1.1fr) minmax(0, 1.2fr) 150px; align-items: center; gap: 12px; padding: 8px 16px; min-height: 44px; border-top: 1px solid var(--line-in) }
+.ops-shell .sf-date { font: 12px var(--mono); color: var(--ink-soft) }
+.ops-shell .sf-title { font-size: 13.5px }
+.ops-shell .sf-title small { font-size: 11px; font-weight: 600; color: var(--accent) }
+.ops-shell .sf-state { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap }
+.ops-shell .sf-act { display: flex; justify-content: flex-end }
+.ops-shell .sf-act .sf-btn { height: 32px; min-width: 124px }
+.ops-shell .sf-pill { padding: 2px 9px; border: 1px solid var(--pine); border-radius: var(--r-pill); font-size: 10.5px; font-weight: 600; white-space: nowrap }
+.ops-shell .sf-pill.needs_teacher { border-color: var(--accent); color: var(--accent) }
+.ops-shell .sf-pill.invited_waiting { background: #F0E6D3; border-color: #F0E6D3; color: #6B4C14 }
+.ops-shell .sf-pill.added_by_hand { border-color: #2E3F86; color: #2E3F86 }
+.ops-shell .sf-pill.confirmed { background: var(--pine); color: #fff }
+.ops-shell .sf-note { color: var(--ink) }
+.ops-shell .sf-foot { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line-in); font-size: 11.5px; color: var(--accent) }
+@media (max-width: 760px) {
+  .ops-shell .sf h1 { font-size: 28px }
+  .ops-shell .sf-tiles { grid-template-columns: repeat(2, 1fr) }
+  .ops-shell .sf-card li { grid-template-columns: 1fr auto; row-gap: 4px }
+  .ops-shell .sf-title, .ops-shell .sf-state { grid-column: 1 / -1 }
+  .ops-shell .sf-card li .sf-date { grid-column: 1 }
+  .ops-shell .sf-act { grid-column: 2; grid-row: 1 }
+  .ops-shell .sf-card h2 { flex-wrap: wrap }
+}
+.ops-shell .sf-tile b, .ops-shell .sf h1 { font-variant-numeric: lining-nums }
+.ops-shell .sf-card h2 small { font-family: var(--sans); font-variant-numeric: lining-nums }
+
+/* ---------- Teachers › Directory ---------- */
+.ops-shell .td-crumb { margin: 0 0 2px; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-find { display: flex; gap: 8px; align-items: center }
+.ops-shell .td-find input { height: 40px; width: 250px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: inherit; font-size: 13.5px }
+.ops-shell .sf-chips { margin-top: 14px }
+.ops-shell .sf-chips a b { margin-left: 6px; font-weight: 600 }
+.ops-shell .td-grid { display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start }
+.ops-shell .td-list { list-style: none; margin: 0; padding: 0; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
+.ops-shell .td-list li { border-top: 1px solid var(--line-in) }
+.ops-shell .td-list li:first-child { border-top: 0 }
+.ops-shell .td-list li[aria-current=true] { background: #F0E6D3; box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .td-list a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--ink); text-decoration: none }
+.ops-shell .td-av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--pine); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 600 12.5px var(--sans) }
+.ops-shell .td-av.big { width: 54px; height: 54px; font-size: 17px }
+.ops-shell .td-who { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.ops-shell .td-who b { font-size: 14px }
+.ops-shell .td-who small { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-pill { flex: none; padding: 2px 10px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; white-space: nowrap; background: #EFEAE0; color: var(--ink-soft) }
+.ops-shell .td-pill.set { background: #E3EBDD; color: #2C5530 }
+.ops-shell .td-pill.follow { background: #F5D9D2; color: var(--accent-hover) }
+.ops-shell .td-pill.waiting { background: #F0E6D3; color: #6B4C14 }
+.ops-shell .td-pill.hand { background: #E3E8F4; color: #2E3F86 }
+.ops-shell .td-rec { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.ops-shell .td-card { background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 20px }
+.ops-shell .td-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+.ops-shell .td-top h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.1; border: 0; padding: 0 }
+.ops-shell .td-top p { margin: 2px 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .td-top code { font: 12px var(--mono); color: var(--accent) }
+.ops-shell .td-acts { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap }
+.ops-shell .td-card h3 { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .td-card h3 span { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 12px; color: #2C5530 }
+.ops-shell .td-rows { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-rows li { display: grid; grid-template-columns: 90px 1fr auto auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-in) }
+.ops-shell .td-rows b { display: block; font-size: 14px }
+.ops-shell .td-rows small, .ops-shell .td-inv small, .ops-shell .td-check small { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-rows a, .ops-shell .td-note a { color: var(--accent); font-weight: 600; font-size: 12.5px }
+.ops-shell .td-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.ops-shell .td-check, .ops-shell .td-inv { list-style: none; margin: 0; padding: 0 }
+.ops-shell .td-check li { display: flex; align-items: center; gap: 12px; padding: 9px 0 }
+.ops-shell .td-check li span { flex: 1; font-size: 14px }
+.ops-shell .td-check i { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none }
+.ops-shell .td-check i.on { background: var(--pine); border-color: var(--pine); position: relative }
+.ops-shell .td-check i.on::after { content: ''; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) }
+.ops-shell .td-inv li { padding: 10px 0; border-top: 1px solid var(--line-in) }
+.ops-shell .td-inv li:first-child { border-top: 0 }
+.ops-shell .td-inv b { display: block; font-size: 14px }
+.ops-shell .td-none { margin: 4px 0; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .td-note { background: #F0E6D3; border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 20px }
+.ops-shell .td-note h3 { margin: 0 0 6px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .td-note p { margin: 0; font-size: 13.5px }
+@media (max-width: 860px) {
+  .ops-shell .td-grid, .ops-shell .td-two { grid-template-columns: 1fr }
+  .ops-shell .td-find { width: 100% } .ops-shell .td-find input { flex: 1; width: auto }
+  .ops-shell .td-rows li { grid-template-columns: 1fr auto; row-gap: 4px } .ops-shell .td-rows li a { grid-column: 1 / -1 }
+  .ops-shell .td-acts { margin-left: 0 }
+}
+.ops-shell .td .sf-head { flex-wrap: nowrap; align-items: flex-end }
+.ops-shell .td-find { margin-left: auto; flex: none }
+@media (max-width: 860px) { .ops-shell .td .sf-head { flex-wrap: wrap } }
+@media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }
+
+/* ---------- Teachers › Invitations inbox ---------- */
+.ops-shell .ib-bar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin: 8px 0 14px }
+.ops-shell .ib-sum { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-grid { display: grid; grid-template-columns: 188px 300px minmax(0, 1fr) 230px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
+.ops-shell .ib-side { padding: 12px 10px; background: #FBF6EC; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line) }
+.ops-shell .ib-side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-decoration: none }
+.ops-shell .ib-side a b { margin-left: auto; font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .ib-side a[aria-current=page] { background: #F0E6D3; font-weight: 600 }
+.ops-shell .ib-side a i { width: 9px; height: 9px; border-radius: 2px; flex: none }
+.ops-shell .ib-side h4 { margin: 14px 10px 4px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ib-list { border-right: 1px solid var(--line) }
+.ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
+.ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft) }
+.ops-shell .ib-list ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .ib-list li { border-bottom: 1px solid var(--line-in) }
+.ops-shell .ib-list li[aria-current=true] { background: #F0E6D3; box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .ib-list li a { display: block; padding: 12px 16px; color: var(--ink); text-decoration: none }
+.ops-shell .ib-l1 { display: flex; justify-content: space-between; font-size: 13.5px }
+.ops-shell .ib-l1 time { font-size: 11.5px; color: var(--ink-soft) }
+.ops-shell .ib-l2 { display: block; font-size: 13px }
+.ops-shell .ib-l3 { display: block; font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ops-shell .ib-l4 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px }
+.ops-shell .ib-l4 em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #6B4C14 } .ops-shell .ib-l4 em.hot { color: var(--accent) }
+.ops-shell .ib-code { padding: 1px 6px; border-radius: 4px; background: var(--pine); color: #fff; font: 700 10px var(--sans) }
+.ops-shell .ib-pill { padding: 1px 8px; border: 1px solid var(--dashed); border-radius: var(--r-pill); font-size: 10.5px; font-weight: 600 }
+.ops-shell .ib-pill.hot { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-pill.ok { background: var(--pine); border-color: var(--pine); color: #fff }
+.ops-shell .ib-thread { padding: 20px 22px; min-width: 0 }
+.ops-shell .ib-thread h2 { margin: 0; border: 0; padding: 0; font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1.1 }
+.ops-shell .ib-with { margin: 4px 0 14px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-msg, .ops-shell .ib-msg-note { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff }
+.ops-shell .ib-msg-note { background: #FBF1DC; border-style: dashed; border-color: var(--ochre) }
+.ops-shell .ib-msg-note small { display: block; font-size: 11.5px; color: var(--ink-soft) } .ops-shell .ib-msg-note p, .ops-shell .ib-msg p { margin: 8px 0 0; white-space: pre-wrap; font-size: 13.5px }
+.ops-shell .ib-mh { display: flex; align-items: center; gap: 10px } .ops-shell .ib-mh span:nth-child(2) { flex: 1; display: flex; flex-direction: column } .ops-shell .ib-mh small { font-size: 11.5px; color: var(--ink-soft) } .ops-shell .ib-mh time { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .td-av.ochre { background: var(--ochre) }
+.ops-shell .ib-inv { margin-top: 12px; padding: 12px 14px; background: #FBF6EC; border: 1px solid var(--line); border-radius: 10px } .ops-shell .ib-inv h4 { margin: 0 0 6px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase }
+.ops-shell .ib-inv dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0; font-size: 13px } .ops-shell .ib-inv dt { color: var(--ink-soft) } .ops-shell .ib-inv dd { margin: 0 }
+.ops-shell .ib-compose { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff }
+.ops-shell .ib-modes { display: flex; gap: 8px; margin-bottom: 8px } .ops-shell .ib-modes button { height: 30px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; font: 600 12.5px var(--sans); cursor: pointer } .ops-shell .ib-modes button.on { background: var(--pine); border-color: var(--pine); color: #fff }
+.ops-shell .ib-compose textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13.5px; resize: vertical }
+.ops-shell .ib-compose-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px } .ops-shell .ib-compose-foot > span { display: flex; gap: 8px; flex-wrap: wrap }
+.ops-shell .ib-ins { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: 12px var(--sans); cursor: pointer }
+.ops-shell .ib-send { height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--pine); color: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-send:disabled { opacity: .5 }
+.ops-shell .ib-msg { }
+.ops-shell p.ib-msg { margin: 8px 0 0; padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-rail { padding: 18px 16px; border-left: 1px solid var(--line); background: #FFFEFA } .ops-shell .ib-rail h4, .ops-shell .ib-lab { margin: 0 0 8px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) } .ops-shell .ib-lab { display: block; margin-top: 18px }
+.ops-shell .ib-rail select { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 0 10px; background: #fff; font: inherit }
+.ops-shell .ib-steps { list-style: none; margin: 0; padding: 0 } .ops-shell .ib-steps li { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; color: var(--ink-soft) } .ops-shell .ib-steps small { display: block; font-size: 11px }
+.ops-shell .ib-steps i { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none } .ops-shell .ib-steps li.done { color: var(--ink); font-weight: 600 } .ops-shell .ib-steps li.done i { background: var(--pine); border-color: var(--pine) } .ops-shell .ib-steps li.next { color: var(--accent); font-weight: 600 } .ops-shell .ib-steps li.next i { border-color: var(--accent) }
+.ops-shell .ib-big { display: block; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-big.primary { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-big:disabled { opacity: .5 }
+@media (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
+@media (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
+.ops-shell .ib-sync { display: inline-flex; align-items: center; gap: 8px } .ops-shell .ib-sync small { font-size: 12px; color: var(--ink-soft) }

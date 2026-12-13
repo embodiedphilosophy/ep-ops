@@ -7,6 +7,8 @@ export M=http://localhost:4555
 export GOOGLE_TOKEN_URL=$M/token SHEETS_BASE=$M CALENDAR_API_BASE=$M MOTION_BASE=$M/motion
 export RESEND_BASE=$M/resend KIT_BASE=$M/kit/v4 KIT_API_KEY=mock ZOOM_API_BASE=$M/zoom ZOOM_OAUTH_BASE=$M/zoomauth ZOOM_ACCOUNT_ID=mock ZOOM_CLIENT_ID=mock ZOOM_CLIENT_SECRET=mock ZOOM_HOST_EMAIL=support@example.com
 export SOCIAL_IMAGES_HOOK=$M/make-hook
+# the team mailbox (Gmail API) is the mock's, and every reply goes to the test address
+export GMAIL_API_BASE=$M/gmail TEAM_MAILBOX=team@example.com INBOX_TEST_TO=test-teacher@example.com
 export ZENDESK_BASE=$M/zendesk ZENDESK_EMAIL=mock@example.com ZENDESK_API_TOKEN=mock KB_SHEET_ID=mock-kb
 export CALENDLY_API_BASE=$M/calendly CALENDLY_TOKEN=mock
 # Gusto (Payroll › Push to Gusto): the mock only. MOCK_GUSTO_LIVE=1 switches paying from Ops on (payments at the mock).

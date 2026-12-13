@@ -19,7 +19,7 @@ const usd = n => n == null || n === '' ? '' : `$${Number(n).toLocaleString('en-U
 const day = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
 const when = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 // A line's person opens their record in People (the id is their email)
-const Who = ({ name, email }) => email ? <a className="pr-person" href={`/ops/people/${encodeURIComponent(email)}`}><b>{name}</b></a> : <b>{name}</b>;
+const Who = ({ name, email }) => email ? <a className="pr-person" href={`/ops/staff/${encodeURIComponent(email)}`}><b>{name}</b></a> : <b>{name}</b>;
 const post = async body => {
   const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   const j = await res?.json().catch(() => ({})) || {};

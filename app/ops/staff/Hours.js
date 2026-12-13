@@ -86,12 +86,12 @@ export default async function HoursView({ searchParams }) {
   const user = await opsUser(isStaff);
   const sp = (await searchParams) || {};
   const month = monthOf(sp);
-  if (!user.director) redirect(`/ops/people/${encodeURIComponent(String(user.email).toLowerCase())}?tab=hours${sp.m ? `&m=${month}` : ''}`);
-  if (!clockAvailable()) return <Shell user={user} current="people" desc="Time worked this month, against each person’s cap." title="Team hours">{noClock()}</Shell>;
+  if (!user.director) redirect(`/ops/staff/${encodeURIComponent(String(user.email).toLowerCase())}?tab=hours${sp.m ? `&m=${month}` : ''}`);
+  if (!clockAvailable()) return <Shell user={user} current="staff" desc="Time worked this month, against each person’s cap." title="Team hours">{noClock()}</Shell>;
   const team = await loadTeam().catch(() => []);
   const [rows, reqs] = await Promise.all([teamHours(team, month), pendingRequests()]);
   return (
-    <Shell user={user} current="people" desc="Time worked this month, against each person’s cap." eyebrow={monthName(month)} title="Team hours">
+    <Shell user={user} current="staff" desc="Time worked this month, against each person’s cap." eyebrow={monthName(month)} title="Team hours">
       <TeamHours rows={rows} reqs={reqs} />
     </Shell>);
 }

@@ -5,7 +5,7 @@ const fs = require('fs');
 const [,, outDir, label] = process.argv;
 fs.mkdirSync(outDir, { recursive: true });
 const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim().replace(/^ep_ops=/, '');
-const PAGES = [['today', '/ops'], ['programs', '/ops/programs'], ['programs-cal', '/ops/programs?layout=calendar'], ['program', '/ops/programs/P-sadhana-fall-2026'], ['people', '/ops/people'], ['publish', '/ops/publish'], ['publish-social', '/ops/publish?show=social'], ['publish-review', '/ops/publish?view=review'], ['publish-library', '/ops/publish?view=library'], ['publish-compose', '/ops/publish?view=compose'], ['students', '/ops/students'], ['business', '/ops/business'], ['settings', '/ops/settings'], ['tasks', '/ops/tasks']];
+const PAGES = [['today', '/ops'], ['programs', '/ops/programs'], ['programs-cal', '/ops/programs?layout=calendar'], ['program', '/ops/programs/P-sadhana-fall-2026'], ['people', '/ops/staff'], ['publish', '/ops/publish'], ['publish-social', '/ops/publish?show=social'], ['publish-review', '/ops/publish?view=review'], ['publish-library', '/ops/publish?view=library'], ['publish-compose', '/ops/publish?view=compose'], ['students', '/ops/helpdesk'], ['business', '/ops/business'], ['settings', '/ops/settings'], ['tasks', '/ops/tasks']];
 (async () => {
   const b = await chromium.launch();
   for (const [vw, w, h] of [['1360', 1360, 900], ['390', 390, 844]]) {
