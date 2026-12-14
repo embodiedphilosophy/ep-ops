@@ -1,3 +1,4 @@
+import { Suspense, cache } from 'react';
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/ops/auth';
 import { listTasks } from '@/lib/ops/taskstore';
@@ -15,31 +16,38 @@ export async function opsUser(allow = () => true) {
 }
 
 // Today's count: exactly the "Needs you" list on Today (late or due this week, or waiting on you)
-async function needsYouCount(user) {
+const needsYouCount = cache(async function needsYouCount(user) {
   try { return needsYouFor(user, dedupe(await listTasks())).list.length; } catch { return 0; }
-}
+});
 
 const initials = name => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const roleOf = u => u.director ? 'Director' : isTeacher(u) ? 'Teacher' : (String(u.type || '').replace(/^./, c => c.toUpperCase()) || 'Team');
 
-// Sidebar and page header shared by every ops page. A terra count shows only when something needs action.
-// eyebrow: the small line over the page title (a date, a range, what the page covers).
-// tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views.
 // Invitations that need a reply (the badge on Teachers); light cached reads, and never a reason for a page not to load
-async function inboxCount() {
+const inboxCount = cache(async function inboxCount() {
   try {
     const [{ loadInvites }, { loadMessages }, { buildThreads, folderCounts }, { todayET }] = await Promise.all([import('@/lib/ops/faculty'), import('@/lib/ops/inbox'), import('@/lib/ops/inboxthreads'), import('@/lib/events')]);
     const [inv, msgs] = await Promise.all([loadInvites(), loadMessages()]);
     return folderCounts(buildThreads(inv, msgs, { today: todayET() })).needs;
   } catch { return 0; }
+});
+// A sidebar count, drawn after the page itself: the page never waits for it (Dec 2026: the two counts read the task list and the
+// invitation inbox before every page, one after the other, so a slow sheet read held up the whole dashboard)
+const BADGES = { home: needsYouCount, teachers: () => inboxCount() };
+async function Badge({ which, user }) {
+  const n = await BADGES[which](user);
+  return n ? <span className="ops-badge" aria-label={`${n} need action`}>{n}</span> : null;
 }
+// Sidebar and page header shared by every ops page. A terra count shows only when something needs action.
+// eyebrow: the small line over the page title (a date, a range, what the page covers).
+// tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views.
 export default async function Shell({ user, current, title, titleEl, eyebrow, desc, head, tabs, children }) {
   const items = navFor(user);
-  const badges = isStaff(user) ? { home: await needsYouCount(user), teachers: await inboxCount() } : {};
+  const staff = isStaff(user);
   const link = i => (
     <a key={i.key} href={i.href} aria-current={i.key === placeOf(current) ? 'page' : undefined}>
       {i.label}
-      {badges[i.key] ? <span className="ops-badge" aria-label={`${badges[i.key]} need action`}>{badges[i.key]}</span> : null}
+      {staff && BADGES[i.key] ? <Suspense fallback={null}><Badge which={i.key} user={user} /></Suspense> : null}
     </a>
   );
   const main = items.filter(i => i.group !== 'more'), more = items.filter(i => i.group === 'more');
