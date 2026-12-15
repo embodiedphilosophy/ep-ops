@@ -26,6 +26,8 @@ before merging.
 | `ads-failearly.mjs` | The day-8 fail-early rule (`lib/ops/adsfail.js`, `adsproposals.js`) on the sheet mock with fake Meta answers: the rules, the plan (later slots a week earlier, windows follow), the morning check and a proposal, a Meta refusal half-way and the retry, approve, dismiss. `source env.sh`, fresh `run.sh`, then `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-failearly.mjs` |
 | `ads-failearly.cjs` | Ads › Calendar "Waiting for your yes" as the Ads role (desktop and phone), "Let it run", the API refused for no role. Fresh `run.sh` (MOCK_META=ready), cookies minted with env.sh sourced; the card can take a minute to show (cached tab read). |
 | `ads-wisdom.mjs` | Wisdom School drafts (`lib/ops/adsdrafts.js`) on the sheet mock and PGlite with a fake Meta copy: settings and their refusals, the plan (14 days before, 7 days of retargeting after, skip list, no repeats), the run, a refused copy, switched off. `source env.sh`, `run.sh`, then `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-wisdom.mjs` |
+| `ads-pass.mjs` | Meditation Pass judging (cost per drop-in or trial), the weekly Monday ad, their settings and morning jobs, and approving (a pause, a paused template copy) on the sheet mock and PGlite with fake Meta answers. `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-pass.mjs` |
+| `ads-pass.cjs` | Ads › Settings › Meditation Pass and the Monday-ad card on Ads › Calendar as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
