@@ -97,7 +97,7 @@ http.createServer(async (req, res) => {
     return send(res, 200, { id: 'msg_mock_tk', type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'spanda essay' } }, { type: 'web_search_tool_result', tool_use_id: 's1', content: found }, { type: 'text', text: JSON.stringify(items) }] });
   }
   // ---- Substack
-  if (p === '/api/v1/drafts' && req.method === 'GET') { if (!signedIn(req)) { log('SUBSTACK refused (sign-in)'); return send(res, 401, { error: 'Not authorized' }); } return send(res, 200, [...drafts.values()].slice(0, 1)); }
+  if (p === '/api/v1/drafts' && req.method === 'GET') { if (!signedIn(req)) { log('SUBSTACK refused (sign-in)'); return send(res, 401, { error: 'Not authorized' }); } if (u.searchParams.get('filter') !== 'draft') return send(res, 400, { errors: [{ location: 'query', param: 'filter', msg: 'Invalid value' }] }); return send(res, 200, { posts: [...drafts.values()].slice(0, 1), hasMore: false, nextCursor: null }); }
   if (p === '/api/v1/drafts' && req.method === 'POST') {
     if (!signedIn(req)) { log('SUBSTACK refused (sign-in)'); return send(res, 403, { error: 'Not authorized' }); }
     const b = JSON.parse(await readBody(req) || '{}');
@@ -114,7 +114,15 @@ http.createServer(async (req, res) => {
     log('SUBSTACK IMAGE', /^data:image\/png;base64,/.test(b.image || '') ? 'png' : 'other');
     return send(res, 200, { url: `https://substackcdn.example/image/${++images}.png` });
   }
-  if (p === '/api/v1/archive') { const off = +(u.searchParams.get('offset') || 0), lim = +(u.searchParams.get('limit') || 50); return send(res, 200, published.slice(off, off + lim)); }
+  // Substack's archive now: no offset, limit at most 25, cursor paging, { posts, nextCursor }
+  if (p === '/api/v1/archive') {
+    const lim = +(u.searchParams.get('limit') || 12), errors = [];
+    if (u.searchParams.has('offset')) errors.push({ location: 'query', param: 'offset', msg: 'Invalid value' });
+    if (lim > 25) errors.push({ location: 'query', param: 'limit', msg: 'Invalid value' });
+    if (errors.length) return send(res, 400, { errors });
+    const off = +(u.searchParams.get('cursor') || 0), page = published.slice(off, off + lim);
+    return send(res, 200, { posts: page, nextCursor: off + lim < published.length ? String(off + lim) : null });
+  }
   if (p === '/__publish' && req.method === 'POST') {
     const d = drafts.get(u.searchParams.get('id') || '');
     const title = u.searchParams.get('title');
