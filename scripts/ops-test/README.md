@@ -28,6 +28,8 @@ before merging.
 | `ads-wisdom.mjs` | Wisdom School drafts (`lib/ops/adsdrafts.js`) on the sheet mock and PGlite with a fake Meta copy: settings and their refusals, the plan (14 days before, 7 days of retargeting after, skip list, no repeats), the run, a refused copy, switched off. `source env.sh`, `run.sh`, then `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-wisdom.mjs` |
 | `ads-pass.mjs` | Meditation Pass judging (cost per drop-in or trial), the weekly Monday ad, their settings and morning jobs, and approving (a pause, a paused template copy) on the sheet mock and PGlite with fake Meta answers. `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-pass.mjs` |
 | `ads-pass.cjs` | Ads › Settings › Meditation Pass and the Monday-ad card on Ads › Calendar as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
+| `ads-exclusions.mjs` | Members excluded from every ad set Ops builds (pure rules, the setting, a real build against the Meta mock with writes on, the sent bodies read back from `/__log`) and spend by kind on the safety net's Spending card (made-up snapshot). `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-exclusions.mjs` |
+| `ads-members.cjs` | Ads › Settings › Members as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
