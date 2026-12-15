@@ -2,7 +2,7 @@
 //   the old site's archive in the old theme's shape (cards in <main> linking to www.embodiedphilosophy.com, no <article>; article pages with
 //   sidebar widgets and related posts inside the body, #Tags, JSON-LD, footnotes, an embed,
 //   a lazy image, a "-2" repost, a podcast post, an article in two categories, one without an image),
-//   Tarka's Substack (/api/v1/drafts, /api/v1/image, /api/v1/archive; the sign-in cookie must be the mock one),
+//   Tarka's Substack (/api/v1/drafts, /api/v1/image, /api/v1/archive with four posts from before Ops; the sign-in cookie must be the mock one),
 //   two outside essays, and the research model for Discover's scan (TARKA_SCAN_BASE), which "finds" them.
 // Test hooks: POST /__publish?id=<draft id> publishes a draft; GET /__drafts lists what was made; GET /__log the log lines.
 import http from 'node:http';
@@ -62,7 +62,12 @@ function listing(cat, page) {
 }
 const essay = (title, by) => `<!doctype html><html><head><title>${title}</title></head><body><header>Site</header><article><h1>${title}</h1><p class="byline">${by}</p>${para(40)}<div class="subscribe">Subscribe!</div></article></body></html>`;
 
-const drafts = new Map(); let nextId = 9001; const published = []; let images = 0;
+const drafts = new Map(); let nextId = 9001; let images = 0;
+// Posts Tarka published before Ops: one with an archive article's exact title (written with "&"), one with a longer title, one that only
+// looks like an archive title (the test turns it down), and one with nothing to match
+const old = (id, title, subtitle, date) => ({ id, title, subtitle, slug: `old-${id}`, canonical_url: `${B}/p/old-${id}`, post_date: date });
+const published = [old(503, 'Nyāya and the Shape of Doubt', 'A different essay', '2025-06-01T12:00:00Z'), old(502, 'Notes from the editor', '', '2025-05-01T12:00:00Z'),
+  old(501, 'Breath and Attention: A Practice Note', '', '2025-04-01T12:00:00Z'), old(500, 'Tantra & the Body', 'From the archive', '2025-03-01T12:00:00Z')];
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const readBody = req => new Promise(r => { let x = ''; req.on('data', c => (x += c)); req.on('end', () => r(x)); });
 const signedIn = req => (req.headers.cookie || '').includes(`substack.sid=${SID}`);
@@ -109,7 +114,7 @@ http.createServer(async (req, res) => {
     log('SUBSTACK IMAGE', /^data:image\/png;base64,/.test(b.image || '') ? 'png' : 'other');
     return send(res, 200, { url: `https://substackcdn.example/image/${++images}.png` });
   }
-  if (p === '/api/v1/archive') return send(res, 200, published);
+  if (p === '/api/v1/archive') { const off = +(u.searchParams.get('offset') || 0), lim = +(u.searchParams.get('limit') || 50); return send(res, 200, published.slice(off, off + lim)); }
   if (p === '/__publish' && req.method === 'POST') {
     const d = drafts.get(u.searchParams.get('id') || '');
     const title = u.searchParams.get('title');
