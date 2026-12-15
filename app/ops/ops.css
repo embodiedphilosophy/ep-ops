@@ -2008,3 +2008,10 @@
 
 /* Today's two tabs (This week, All tasks) sit before the page's own controls */
 .ops-shell .ops-today-tabs { margin-right: 8px }
+/* Website › Course Library › Member Library (app/ops/programs/LibraryAdmin.js) */
+.ops-shell .ops-lib-order ol { margin: 0 0 10px; padding-left: 22px }
+.ops-shell .ops-lib-order li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--edge) }
+.ops-shell .ops-lib-order li .bar { display: flex; gap: 4px }
+.ops-shell .ops-lib-order .inline { display: flex; gap: 8px; margin-bottom: 8px }
+.ops-shell .ops-lib-topic { margin-bottom: 14px }
+.ops-shell .ops-lib-move { border: 1px solid var(--edge); border-radius: var(--r-panel); padding: 14px 16px; background: var(--panel) }
