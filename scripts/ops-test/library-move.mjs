@@ -54,6 +54,9 @@ t('a published listing nobody listed but the topics tab files gets that topic, k
 t('a topic entry with show = FALSE keeps a published listing out of the Library', by('Old Workshop')?.action === 'hide' && by('Old Workshop').changes.library === 'hide');
 t('a published listing nobody filed is left as it is (its programme stays its heading)', !by('Untouched Course'));
 t('topic order: the topics tab first, then the staff headings, then other headings', order.slice(0, 3).join('|') === 'Mantra & Sound|Seasons|Goddess' && order.includes('Tantra') && order.indexOf('Tantra') > 2 && !order.includes('Anything'), order.join('|'));
+const lost = planMove({ items: [], topics: [{ circle_space_id: '999', title: 'Gone Space', topic: 'Somewhere', show: '' }], offerings: [], spaces: [] });
+t('a topics row whose space and title match nothing is reported as unmatched', lost.unmatched.join('|') === 'Gone Space' && !lost.actions.length);
+t('a matched topics row is not reported', !planMove({ items, topics, offerings, spaces }).unmatched.includes('Sādhana School Fall'));
 t('new entries get ids that don’t clash', new Set(actions.map(a => a.id)).size === actions.length);
 
 const made = applyMove(null, tp);

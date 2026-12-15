@@ -75,7 +75,7 @@ export function MoveOldLibrary() {
   return (
     <section className="ops-col ops-lib-move" aria-label="Move the old Library sheets">
       <h2>Move the old Library sheets onto the Course Library</h2>
-      <p className="ops-more">The Library in Circle still reads the old “Library Items” and “Library Topics” sheets. This copies what they say onto Course Library entries (topic, level, badge, who sees it), keeps everyone’s stars, and makes a Library-only entry for anything that isn’t a course on the website. Look first; nothing changes until you press Move them.</p>
+      <p className="ops-more">The Library in Circle still reads the old “Library Items” and “Library Topics” sheets, with Circle’s courses. This copies what they say onto Course Library entries (topic, level, badge, who sees it), keeps everyone’s stars, and makes a Library-only entry for anything that isn’t a course on the website. Look first; nothing changes until you press Move them.</p>
       <div className="bar">
         <button type="button" className="chip" disabled={!!busy} onClick={() => run(false)}>{busy === 'look' ? 'Looking…' : plan ? 'Look again' : 'Show what would move'}</button>
         {plan && !msg && <button type="button" className="chip primary" disabled={!!busy || !plan.actions.length} onClick={() => run(true)}>{busy === 'move' ? 'Moving…' : `Move them (${plan.actions.length})`}</button>}
@@ -83,6 +83,7 @@ export function MoveOldLibrary() {
       {msg && <p className="ops-note" role="status">{msg}</p>}
       {plan && <>
         <p className="hint">Read {plan.from.items} rows of Library Items, {plan.from.topics} of Library Topics, {plan.from.spaces} Circle spaces and {plan.from.listings} Course Library entries. Topics in order: {plan.topics.join(' · ') || 'none'}.</p>
+        {plan.unmatched?.length > 0 && <p className="ops-note">{plan.unmatched.length} Library Topics row{plan.unmatched.length === 1 ? '' : 's'} found nothing to file, so {plan.unmatched.length === 1 ? 'it' : 'they'} won’t move: {plan.unmatched.join(' · ')}. Their Circle space may be gone or renamed; add them afterwards as items only for the Library if they’re still wanted.</p>}
         <ul className="ops-my-grid">{plan.actions.map(a => <li key={a.id + a.action}><span>{a.title} <span className="sub">from {a.source}</span></span><b>{WHAT[a.action]}{a.topic ? ` · ${a.topic}` : ''}</b></li>)}</ul>
       </>}
     </section>
