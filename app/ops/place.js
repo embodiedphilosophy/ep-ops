@@ -31,6 +31,7 @@ const LOADERS = {
   },
   // Ads: five tabs. Next steps, What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
   ads: { calendar: () => import('./ads/CalendarView'), live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
+  tarka: { archive: () => import('./tarka/ArchiveView'), discover: () => import('./tarka/DiscoverView'), queue: () => import('./tarka/QueueView'), substack: () => import('./tarka/SubstackView'), republished: () => import('./tarka/RepublishedView'), setup: () => import('./tarka/SetupView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
