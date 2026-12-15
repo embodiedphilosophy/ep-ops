@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ensureEntry } from '@/lib/ops/programentry';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
@@ -149,8 +150,14 @@ async function addEvent({ date, track, name, time = '', teachers = '', past = fa
     { who, create: true, dates: ['Date'] });
   if (Object.keys(extra).length) await updateRow('details', id, extra, { who, create: true });
   refreshSite();
+  // A standalone event (a workshop on its own) is a program: it gets its Course Library entry now, tied to its session ID
+  let entryNote = '';
+  if (T === 'EVENT' && !past) {
+    const e = await ensureEntry({ series: id, title, track: T, teachers: check(FIELDS.find(f => f.key === 'Teachers & Hosts'), teachers).value, start: date }, who).catch(err => { console.error('Course Library entry failed', err.message); return null; });
+    if (e?.made) entryNote = ' Its Course Library entry is made: fill it in from its page.';
+  }
   const vnote = extra['Vimeo Video ID'] ? (await embedNote(extra['Vimeo Video ID'])).trim() : '';
-  return NextResponse.json({ ok: true, id, key: keyOf(date, T), ...(vnote ? { message: vnote } : {}) });
+  return NextResponse.json({ ok: true, id, key: keyOf(date, T), ...(vnote || entryNote ? { message: `${vnote}${entryNote}`.trim() } : {}) });
 }
 
 async function moveEvent({ id, date }, who) {
