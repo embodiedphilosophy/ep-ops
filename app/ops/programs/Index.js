@@ -16,7 +16,6 @@ import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
-import CalendarEvent from './CalendarEvent';
 import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
@@ -31,7 +30,9 @@ import { evId } from '@/lib/ops/emailkit';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
 import { statusFor } from '@/lib/ops/teacherstatus';
-import { sessionsToFill } from '@/lib/ops/sessionsfill';
+import { teamMeetingsFor, teamCalendarId } from '@/lib/ops/teamcal';
+import ScheduleCalendar from './ScheduleCalendar';
+import AddToCalendar from './AddToCalendar';
 import { pencilledRows, pencilledHref } from '@/lib/ops/pencilled';
 const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
 
@@ -75,6 +76,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const pWho = staff ? Promise.all([loadInvites().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : null;
   const pHeld = staff ? pencilledRows().catch(() => []) : null;
   const pIdeas = staff && canAds(user) ? sentIdeas().catch(() => []) : null;
+  // Master Schedule calendar: team meetings (Google Calendar, only the ones this person is a guest on), from a month back
+  const pMeet = !design && layout === 'calendar' ? teamMeetingsFor(user, 380, { back: 35 }).catch(e => ({ meetings: [], error: e.message })) : null;
   let pFaculty = null; const faculty$ = () => (pFaculty ||= facultyNames().catch(() => []));
   pTasks.catch(() => {}); // its failure is reported below, where it's awaited
   let tasks = [], error = '';
@@ -89,7 +92,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const view = design || (tab === 'programs' && first(sp.layout) === 'list') ? 'list' : tab === 'calendar' ? 'calendar' : tab === 'sessions' ? 'sessions' : '';   // ?layout=list: the plain table with launches and Circle
   const useOutline = !design && (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && view !== 'calendar' && view !== 'list';
   const bySession = view === 'sessions';
-  const long = useOutline || design; // the outline and "Needs filling in" look a year ahead
+  const long = useOutline || design || view === 'calendar'; // the outline and "Needs filling in" look a year ahead
   const weeks = long ? Math.max(weeks0, 56) : weeks0, rangeLabel = long ? '12 months' : rangeLabel0;
   const pLp = useOutline && editor ? readLandingPages().catch(() => ({ pages: [] })) : null, pLpRows = useOutline && editor ? landingRows().catch(() => []) : null;
   if (useOutline && editor) faculty$();
@@ -119,8 +122,6 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
   // Programs held as Pencilled (waiting on one teacher's yes): not on the Master Schedule, so listed here
   const held = staff ? (await pHeld).filter(r => r.status === 'pencilled') : [];
-  // The teacher line: the same session counts as Teachers › Gaps (sessionsToFill, next 90 days), each a link there, so the two never disagree
-  const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await pCal, { invites, profiles, signed, today }).tiles : null;
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
   const inChip = chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
   // Needs filling in: a program that hasn't ended and is still missing something (its next check), the "Is it ready?" rule
@@ -238,9 +239,49 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const ideas = staff && canAds(user) ? await pIdeas : [];
   const pick = ideas.find(i => i.id === first(sp.idea));
   const cols = staff ? 6 : 4;
-  const head = (<>
-    {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
-  </>);
+  // Master Schedule: one Add event (a session, a meeting or anything else). Programs are added in Program Design.
+  const head = design
+    ? (editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>)
+    : (staff || editor) && <div className="pg-add"><AddToCalendar tracks={tracks} canSession={editor} calendarId={teamCalendarId()} today={today} /></div>;
+
+  // The calendar's items (Master Schedule › calendar): sessions, the team meetings this person is invited to, their own open
+  // tasks, and (staff) launch dates and promo emails. Each layer can be hidden on the page (ScheduleCalendar.js).
+  let calItems = [], calLayers = [], meetError = '';
+  if (calendar) {
+    const tone = { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' };
+    for (const r of shown) for (const e of r.events) {
+      if (!e.date) continue;
+      calItems.push({ id: `s-${e.sched_id || r.key}-${e.date}`, layer: 'sessions', date: e.date, endDate: e.end_date || '', time: e.time || '',
+        title: r.program ? r.title : e.title, sub: [r.program && e.module_title, e.teachers].filter(Boolean).join(' · '), href: target(r), cls: tone[r.status] || '',
+        edit: editor && e.sched_id ? { id: e.sched_id, date: e.date, track: e.track } : null });
+    }
+    const meet = await pMeet;
+    meetError = meet?.error || '';
+    for (const m of meet?.meetings || []) calItems.push({ id: `m-${m.id}`, layer: 'meetings', date: m.date, start: m.start, end: m.end, title: m.title, sub: m.who ? `With ${m.who}` : '', href: m.link || '', external: true });
+    for (const t of visibleTo({ ...user, director: false }, tasks)) {
+      const due = String(t.due || '').slice(0, 10);
+      if (t.completed || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
+      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: due < today ? 'Late' : 'Due', href: staff ? '/ops?view=tasks' : '/ops', cls: due < today ? 'risk' : '' });
+    }
+    if (staff) {
+      const nameOf = id => launches.find(l => l.id === id)?.name || '';
+      for (const l of launches) {
+        if (/cancel/i.test(l.status || '')) continue;
+        for (const [k, d] of Object.entries(l.dates || {})) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d))) continue;
+          const what = { open: 'enrollment opens', close: 'enrollment closes', event: '', term: 'term starts', launch: 'launch' }[k] ?? k.replace(/_/g, ' ');
+          calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}` });
+        }
+      }
+      for (const p of plan) {
+        const d = String(p.planned_date || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
+        calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, time: p.planned_time_et || '', title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
+          href: p.launch_id ? `/ops/campaigns?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/campaigns?view=launches', done: p.status === 'Sent' });
+      }
+    }
+    calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches'] : [])];
+  }
   const issues = editor ? sheetChecks(fullCal) : [];
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
@@ -249,26 +290,19 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   return (
     <Shell user={user} current={design ? 'programs' : 'schedule'} head={head}
       title={design ? 'Needs filling in' : 'Master Schedule'}
-      eyebrow={design ? `Program Design · the next ${rangeLabel}` : `Programming · next ${rangeLabel}${teacherView ? ', your events' : ''}`}
+      eyebrow={design ? `Program Design · the next ${rangeLabel}` : calendar ? `Programming${teacherView ? ' · your events' : ''}` : `Programming · next ${rangeLabel}${teacherView ? ', your events' : ''}`}
       desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Master Schedule.'
-        : calendar ? 'Month by month. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
+        : calendar ? 'Sessions, meetings, your tasks and launches. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
           <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
-      {staff && (
+      {staff && !calendar && (
         <nav className="pg-chips" aria-label="Which programs">
           {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         </nav>)}
-      {gaps && (gaps.open + gaps.waiting + gaps.byHand + gaps.confirmed) > 0 && (
-        <p className="pg-teachers" aria-label="Teachers, next 90 days"><b>Teachers, next 90 days</b>
-          <a className="ops-status risk" href="/ops/teachers?view=sessions&open=1">{gaps.open} session{gaps.open === 1 ? '' : 's'} open</a>
-          <a className="ops-status soon" href="/ops/teachers?view=invitations&folder=waiting">{gaps.waiting} waiting on a reply</a>
-          <a className="ops-status soon" href="/ops/teachers?view=sessions">{gaps.byHand} added by hand</a>
-          <a className="ops-status ok" href="/ops/teachers?view=sessions">{gaps.confirmed} confirmed</a>
-          <a className="pg-teachers-go" href="/ops/teachers?view=sessions">See the gaps →</a></p>)}
       {held.length > 0 && (
         <section className="pg-held" aria-label="Pencilled programs">
           <h2>Pencilled <span>{held.length}</span></h2>
@@ -282,7 +316,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
         : shown.length === 0 ? <p className="ops-empty pg-empty">{design ? `Nothing is missing anything in the next ${rangeLabel}.` : chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
-        : calendar ? <MonthGrid items={shown} today={today} target={target} editor={editor} /> : (
+        : calendar ? <>{meetError && <p className="ops-note">Team meetings couldn’t load: {meetError}</p>}<ScheduleCalendar items={calItems} layers={calLayers} today={today} initialMode={first(sp.cal)} initialDate={first(sp.d)} /></> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
             {attention.length > 0 && <tbody><tr className="pg-group"><th colSpan={cols} scope="colgroup">Needs attention</th></tr>{attention.map(row)}</tbody>}
@@ -291,7 +325,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       <nav className="pg-more" aria-label="Range and older sessions">
         {!long && <><span>Show the next</span>
         {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
-        {long && <span>The coming 12 months</span>}
+        {long && !calendar && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
@@ -300,35 +334,4 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       </nav>
     </Shell>
   );
-}
-
-// Calendar: one month grid per month. Each session is a small link to its program, or, for the people who edit
-// events, a chip that opens a pop-up to change that session's details right here (CalendarEvent.js).
-function MonthGrid({ items, today, target, editor }) {
-  const byDay = {};
-  for (const r of items) {
-    for (const e of r.events) (byDay[e.date] ||= []).push({ r, e, title: r.program ? r.title : e.title });
-  }
-  const months = [...new Set(Object.keys(byDay).map(d => d.slice(0, 7)))].sort();
-  if (!months.length) return <p className="ops-empty pg-empty">Nothing dated in this stretch.</p>;
-  return months.map(m => {
-    const first = new Date(`${m}-01T12:00:00Z`), lead = (first.getUTCDay() + 6) % 7, n = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-    const cells = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`)];
-    return (
-      <section key={m} className="pg-month" aria-label={monthName(m)}>
-        <h2 className="ops-sub">{monthName(m)}</h2>
-        <div className="pg-cal-scroll"><div className="pg-cal" role="grid">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => <b key={w} className="wd" role="columnheader">{w}</b>)}
-          {cells.map((d, i) => d ? (
-            <div key={d} role="gridcell" className={`cell${d === today ? ' today' : ''}`}><span className="num">{Number(d.slice(8))}</span>
-              {(byDay[d] || []).map((x, j) => {
-                const cls = { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[x.r.status];
-                return editor && x.e?.sched_id
-                  ? <CalendarEvent key={x.e.sched_id} id={x.e.sched_id} date={x.e.date} track={x.e.track} title={x.title} cls={cls} href={target(x.r)} />
-                  : <a key={j} href={target(x.r)} className={`ev ${cls}`} title={x.title}>{x.title}</a>;
-              })}
-            </div>) : <div key={`b${i}`} className="cell blank" aria-hidden="true" />)}
-        </div></div>
-      </section>);
-  });
 }

@@ -9,9 +9,10 @@ const post = async body => {
 };
 
 // Events page: add an event to the schedule (it shows up everywhere once saved)
-export function AddEvent({ tracks }) {
+// startOpen/onCancel: shown already open inside the Master Schedule's Add event pop-up (AddToCalendar.js)
+export function AddEvent({ tracks, startOpen = false, onCancel }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [f, setF] = useState({ date: '', track: '', name: '', time: '', teachers: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -35,7 +36,7 @@ export function AddEvent({ tracks }) {
       <div className="row"><label htmlFor="a-teachers">Teachers</label><input id="a-teachers" value={f.teachers} onChange={set('teachers')} placeholder="Names, comma-separated" /></div>
       <div className="bar">
         <button className="chip primary" disabled={busy}>{busy ? 'Adding…' : 'Add to the schedule'}</button>
-        <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="chip" onClick={() => { setOpen(startOpen); onCancel?.(); }}>Cancel</button>
         {err && <span className="hint">{err}</span>}
       </div>
     </form>
