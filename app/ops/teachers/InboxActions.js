@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 // The reply box and the buttons beside a conversation. Replies go from the team address; a private team note is only ever seen by the team.
@@ -71,4 +71,20 @@ export function SyncMailbox() {
   };
   useEffect(() => { run(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="ib-sync"><button type="button" className="sf-btn" disabled={busy} onClick={() => run(false)}>{busy ? 'Checking…' : 'Check for replies'}</button>{msg && <small role="status">{msg}</small>}</span>;
+}
+
+// "Invite a teacher" as a pop-up over the inbox. The page still opens it from the address (?new=1 or ?for=…), so links from Gaps
+// and Programs keep working; closing it (×, Esc, or a click on the dimmed background) goes back to the inbox address.
+export function InvitePop({ closeHref, children }) {
+  const router = useRouter(), dlg = useRef(null);
+  useEffect(() => { const d = dlg.current; if (d && !d.open) { d.showModal(); d.querySelector('.ops-invite-form input, .ops-invite-form select')?.focus(); } }, []);
+  const close = () => router.push(closeHref, { scroll: false });
+  return (
+    <dialog ref={dlg} className="ib-pop" aria-label="Invite a teacher" onCancel={e => { e.preventDefault(); close(); }}
+      onClick={e => { if (e.target === dlg.current) close(); }}>
+      <div className="ib-pop-in">
+        <button type="button" className="close" aria-label="Close" onClick={close}>×</button>
+        {children}
+      </div>
+    </dialog>);
 }
