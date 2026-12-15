@@ -125,7 +125,7 @@ a{color:#A5432A}a:hover{color:#83341F}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["A","B","C"],"default":"B","section":"Which page"},"state":{"editor":"enum","options":["Offer open","Offer expired"],"default":"Offer open","section":"Which page"},"hoursSincePurchase":{"editor":"range","min":0,"max":80,"step":1,"default":5,"section":"Which page"},"$preview":{"width":1440,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["Śiva Sūtras → 30-Day Chakra Sādhanā", "Anatomy courses → 2025 TT workshops", "Mind courses → Buddhist Psychology"],"default":"Anatomy courses → 2025 TT workshops","section":"Which page"},"state":{"editor":"enum","options":["Offer open","Offer expired"],"default":"Offer open","section":"Which page"},"hoursSincePurchase":{"editor":"range","min":0,"max":80,"step":1,"default":5,"section":"Which page"},"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -137,10 +137,10 @@ class Component extends DCLogic {
     const PATHS = {
       A: {
         coursePre: 'the', course: 'Śiva Sūtras', courseImg: '/_blob/161c51e549c47198950b3baaf991a29a', courseGround: 'grain-slate',
-        offerTitle: 'Matsyendrasaṃhitā:', offerTurn: 'thirty days of practice', offerShort: 'the Matsyendrasaṃhitā', offerShortCap: 'The Matsyendrasaṃhitā',
+        offerTitle: '30-Day Chakra Sādhanā:', offerTurn: 'thirty days of practice', offerShort: 'the 30-Day Chakra Sādhanā', offerShortCap: 'The 30-Day Chakra Sādhanā',
         offerImg: '/_blob/f212c53f9712ea4b29a69b0759f68fb9', offerGround: 'grain-navy',
-        why: 'The Śiva Sūtras gives you the view. The Matsyendrasaṃhitā gives you thirty days to practise it, so what you have just studied becomes something you return to each day.',
-        included: ['A 30-day sādhana, one short practice a day', 'Readings from the Matsyendrasaṃhitā', '[Live or recorded guidance]', 'Yours to keep in Circle'],
+        why: 'The Śiva Sūtras give you the view. A sādhana is how the view becomes yours: for thirty days Jacob Kyle guides a daily practice from the Matsyendrasaṃhitā, an early haṭha yoga text in which the chakras are places where the goddess is met.',
+        included: ['30 daily practice and study sessions with Jacob Kyle', 'The seven yoginīs, their chakras and their mantras', 'Visualization, mantra, breath and posture practices from the text', 'Lifetime access, at your own pace'],
         price: '$79', usual: '', hasUsual: false, standardLine: ' of [standard price]'
       },
       B: {
@@ -160,7 +160,8 @@ class Component extends DCLogic {
         price: '[price]', usual: '$297', hasUsual: true, standardLine: ' of $297'
       }
     };
-    const p = PATHS[this.props.path ?? 'B'] || PATHS.A;
+    const KEY = { 'Śiva Sūtras → 30-Day Chakra Sādhanā': 'A', 'Anatomy courses → 2025 TT workshops': 'B', 'Mind courses → Buddhist Psychology': 'C' };
+    const p = PATHS[KEY[this.props.path] || this.props.path || 'B'] || PATHS.A;
     const st = this.props.state ?? 'Offer open';
     const hours = this.props.hoursSincePurchase ?? 5;
     // The deadline is fixed by the purchase time: purchase + 72 hours. It never restarts.

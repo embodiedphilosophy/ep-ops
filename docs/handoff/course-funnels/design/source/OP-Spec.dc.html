@@ -39,32 +39,39 @@ ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 
 <section style="display: flex; flex-direction: column; gap: 12px">
 <h2>The one new object: an offer path</h2>
-<p>One row per path on a new <strong>Offer Paths</strong> tab of EP-Programming-Calendar, written only through <code>lib/ops/store.js</code> (header names, conflict check, Change Log, <code>refreshSite()</code>), like Site Landing Pages.</p>
+<p>One row per path on a new <strong>Site Offer Paths</strong> tab of EP-Programming-Calendar, written only through <code>lib/ops/store.js</code> (header names, conflict check, Change Log, <code>refreshSite()</code>), like Site Landing Pages.</p>
 <div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 18px 20px; font-size: 13.5px; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 16px">
 <code>id</code><span>OP001, OP002…</span>
 <code>name</code><span>Shown in Ops only</span>
 <code>status</code><span>draft · live · paused · ended (rows are never deleted)</span>
 <code>entry</code><span>Library offering ids it follows. A course can be in only one live path.</span>
 <code>lp_version</code><span>free · free_pwyc · pwyc: which landing page the ads send people to (chosen in step 1)</span>
-<code>offer_id</code><span>The Library offering offered next</span>
+<code>template</code><span>evergreen_sadhana · next_course · certificate: decides what the offer picker shows (see below)</span>
+<code>offer_type · offer_id</code><span>season · course · pathway · bundle · certificate, and the Library id (for a bundle, the bundle’s id)</span>
 <code>offer_price · usual_price</code><span>New-student price; usual price shown crossed out (optional)</span>
 <code>window_hours</code><span>Default 72, counted from each buyer’s purchase</span>
 <code>bump_id · bump_price</code><span>The add-on at checkout (optional)</span>
 <code>content</code><span>JSON: heading, italic turn, why line, included lines, pictures, button words, bump line and why. Empty fields fall back to the Library listing.</span>
-<code>checkout</code><span>What Go live made: coupon codes, checkout links (filled by Ops, not typed)</span>
+<code>stripe</code><span>What Go live made: the Stripe product and price ids for the offer (new-student and usual) and the add-on. Filled by Ops, never typed.</span>
 <code>kit_tags</code><span>“Took offer · OP001”, “Took add-on · OP001” (made at Go live)</span>
-<code>template · approved_by · approved_at · updated_by · updated_at</code><span>History</span>
+<code>approved_by · approved_at · updated_by · updated_at</code><span>History</span>
 </div>
-<p>Templates (the shape only, never products or prices) are a second small tab, <strong>Offer Path Templates</strong>, edited in Settings › Templates, as playbooks are.</p>
+<p>Templates are a second small tab, <strong>Offer Path Templates</strong>, edited in Settings › Templates, as playbooks are. There are three, and each one changes only what the “next offer” step lets you pick:</p>
+<ul>
+<li><strong>Course → Evergreen Sādhana:</strong> a list of every past Sādhana School season in the Library (kind Season, ended). The season is sold as an evergreen sādhana, e.g. the 30-Day Chakra Sādhanā.</li>
+<li><strong>Course → 2nd Course, Learning Pathway or Workshop Bundle:</strong> pick one Library course or Learning Pathway, or build a Workshop Bundle: tick workshops from the Library, name it, price it. A bundle is saved as its own Library item (kind Bundle, on a new <strong>Library Bundles</strong> tab: id, title, item ids, price, picture) so it can be reused by later paths and shows in the Library.</li>
+<li><strong>Course → Certificate Program:</strong> one of the four certificates: Yoga Philosophy, Buddhist Psychology, Awakened Body, Embodied Yoga Therapy.</li>
+</ul>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 12px">
 <h2>What the website does (ep-website)</h2>
 <ol>
-<li><strong>Publishing.</strong> Go live copies a path’s public fields to an <code>offer_paths</code> tab of the EP Website sheet, the same way Library publish writes the <code>catalog</code> tab. The site never reads Ops’ own tabs.</li>
-<li><strong>The purchase time.</strong> The Kit purchase handler already on the site (<code>/api/members/kit-purchase</code>) issues a signed token: path id, a hash of the buyer’s email, purchase time. It goes on the redirect to the thank-you page and on the link in the welcome email.</li>
+<li><strong>Reading.</strong> The site reads live rows of the <code>Site Offer Paths</code> tab directly, as it reads <code>Site Landing Pages</code> today; drafts only with a preview token. No funnel lives in website code.</li>
+<li><strong>The purchase time.</strong> Whichever handler records the course purchase (the Stripe webhook for courses sold through our checkout, or <code>/api/members/kit-purchase</code> for any still sold on Kit) issues a signed token: path id, a hash of the buyer’s email, purchase time. It goes on the redirect to the thank-you page and on the link in the welcome email.</li>
 <li><strong><code>/thank-you/[course]</code></strong> draws the approved design from the published row. With a valid token inside the window: the offer, the deadline and the countdown. After it: “This new-student price has ended”. With no token (a shared link): the welcome and the course only, no countdown.</li>
-<li><strong><code>/offer/[path]?t=</code></strong> checks the token on the server, then sends the buyer to the checkout with the path’s coupon, or without it once the window has passed. The price is held by the checkout, not by the page.</li>
+<li><strong><code>/offer/[path]?t=</code></strong> is our own checkout page. It checks the token on the server and creates a Stripe Checkout Session (Stripe’s payment fields inside our page: <code>ui_mode: custom</code>, Payment Element) with the new-student price inside the window, the usual price after it. The price is set on the server, so no coupons. Ticking the add-on adds its price to the same session before payment; one payment, one receipt.</li>
+<li><strong>After payment.</strong> Stripe’s <code>checkout.session.completed</code> webhook (new, signed with <code>STRIPE_WEBHOOK_SECRET</code>) opens access in Circle the way paid courses are opened today, and tags the buyer in Kit.</li>
 <li><strong>Tags.</strong> The offer and add-on purchases tag the buyer in Kit with the path’s tags, so Launch results and Ads see them as real sales with no new matching.</li>
 </ol>
 </section>
@@ -91,7 +98,7 @@ ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 
 <section style="display: flex; flex-direction: column; gap: 12px">
 <h2>Checks before Go live</h2>
-<p>Course published and PWYC · offer and add-on published in the Library · every price set (no <code>[price]</code>) · checkout answers and the coupon can be made · pictures chosen · the why line written by a person (a drafted one must be edited or confirmed) · follow-up emails exist in Kit as drafts · the phone preview has been opened. The button says how many are left, as the Ads checks do.</p>
+<p>Course published and PWYC · offer and add-on published in the Library · every price set (no <code>[price]</code>) · the Stripe prices can be made · pictures chosen · the why line written by a person (a drafted one must be edited or confirmed) · follow-up emails exist in Kit as drafts · the phone preview has been opened. The button says how many are left, as the Ads checks do.</p>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 12px">
@@ -99,7 +106,7 @@ ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <ol>
 <li><strong>Website, by Fri Dec 18:</strong> the approved thank-you, offer and expired designs, drawn from three rows (OP001–OP003) seeded into <code>offer_paths</code> by hand, plus the token and <code>/offer</code> redirect. The pages built for this campaign are already the template; nothing gets rebuilt later.</li>
 <li><strong>Ops:</strong> Programs › Offer paths, read only (the list, the numbers from Kit tags).</li>
-<li><strong>Ops:</strong> the editor, live preview (the real page through a preview token, as landing pages do), checks, Go live (coupon, Kit tags, publish).</li>
+<li><strong>Ops:</strong> the editor, live preview (the real page through a preview token, as landing pages do), checks, Go live (Stripe prices, Kit tags, publish).</li>
 <li><strong>Ops:</strong> the four touchpoints: Library “After purchase”, the PWYC ad-run playbook, Ads › What works › Offer paths, Settings › Templates.</li>
 </ol>
 </section>
@@ -107,7 +114,7 @@ ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 <section style="display: flex; flex-direction: column; gap: 12px; background: #F2E8D6; border: 1px solid #D8C9AE; border-radius: 8px; padding: 22px 24px">
 <h2>Decisions for Jake</h2>
 <ol>
-<li><strong>Where the offer is paid for.</strong> The add-on needs a checkout that supports one. SamCart has order bumps built in. I’m not certain Circle paywalls do; if they don’t, offers with an add-on go on SamCart (buyers still pushed into Circle) or we build a small checkout of our own. Worth checking before PR 1.</li>
+<li><strong>Where the offer is paid for: decided.</strong> Stripe, through our own checkout page (above). No SamCart. Kit stays for email and tags, Circle for access. Memberships already sold on Circle paywalls (Meditation Pass, Wisdom School) stay there.</li>
 <li><strong>One live path per course</strong> (my default), or allow testing two paths on the same course by splitting buyers.</li>
 <li><strong>Who presses Go live:</strong> directors and the GM (my default), or anyone who can build one.</li>
 </ol>

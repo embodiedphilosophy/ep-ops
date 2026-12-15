@@ -34,14 +34,16 @@ a{color:#A5432A}a:hover{color:#83341F}
 <div class="stack" style="max-width: 1120px; margin: 0 auto; padding: 48px 32px 72px; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; align-items: start">
 
 <!-- Left: what the checkout platform draws -->
-<section aria-label="Payment details (drawn by the platform)" style="border: 1.5px dashed #B98A3E; border-radius: 4px; padding: 32px; display: flex; flex-direction: column; gap: 18px; position: relative">
-<span style="position: absolute; top: -12px; left: 20px; background: #20302A; color: #FAF5EB; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px">Drawn by the checkout platform</span>
+<section aria-label="Payment details (Stripe)" style="border: 1.5px dashed #B98A3E; border-radius: 4px; padding: 32px; display: flex; flex-direction: column; gap: 18px; position: relative">
+<span style="position: absolute; top: -12px; left: 20px; background: #20302A; color: #FAF5EB; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px">Stripe’s payment fields</span>
 <h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px">Complete your order</h1>
-<p style="margin: 0; font-size: 14px; color: #5A5346">Your email and card from your course purchase are filled in where the platform allows.</p>
+<p style="margin: 0; font-size: 14px; color: #5A5346">Your email is filled in from your course purchase.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><div style="height: 46px; border-radius: 4px; background: #1E1A14; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Apple Pay</div><div style="height: 46px; border-radius: 4px; background: #FFFFFF; border: 1px solid #D8C9AE; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Google Pay</div></div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #8A8273"><span style="flex: 1; height: 1px; background: #D8C9AE"></span>or pay by card<span style="flex: 1; height: 1px; background: #D8C9AE"></span></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Email</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px; display: flex; align-items: center; padding: 0 14px; color: #5A5346; font-size: 15px">[email]</div></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Name</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px"></div></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Card</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px; display: flex; align-items: center; padding: 0 14px; color: #8A8273; font-size: 15px">Card number · MM/YY · CVC</div></div>
-<p style="margin: 0; font-size: 13px; color: #5A5346">On SamCart or Circle, the form, the card fields and sometimes the pay button are theirs. We style what they let us: colours, fonts, the summary and the bump.</p>
+<p style="margin: 0; font-size: 13px; color: #5A5346">Card, Apple Pay, Google Pay and Link are Stripe’s own fields, drawn inside our page. The order, the add-on and the Pay button on the right are ours, so they look like the rest of the site.</p>
 </section>
 
 <!-- Right: what we design -->
@@ -92,7 +94,7 @@ a{color:#A5432A}a:hover{color:#83341F}
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["A","B","C"],"default":"A","section":"Which page"},"bumpTicked":{"editor":"boolean","default":false,"section":"Which page"},"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["Śiva Sūtras → 30-Day Chakra Sādhanā", "Anatomy courses → 2025 TT workshops", "Mind courses → Buddhist Psychology"],"default":"Śiva Sūtras → 30-Day Chakra Sādhanā","section":"Which page"},"bumpTicked":{"editor":"boolean","default":false,"section":"Which page"},"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -101,7 +103,7 @@ class Component extends DCLogic {
   renderVals() {
     const PATHS = {
       A: {
-        offerName: 'Matsyendrasaṃhitā: a 30-day sādhana', offerShortIncl: 'One short practice a day for thirty days, with readings from the text.',
+        offerName: '30-Day Chakra Sādhanā', offerShortIncl: '30 daily practice and study sessions with Jacob Kyle, from the Matsyendrasaṃhitā.',
         offerImg: '/_blob/f212c53f9712ea4b29a69b0759f68fb9', offerGround: 'grain-navy', price: '$79', usual: '', hasUsual: false, priceNum: 79,
         bumpLine: 'Yes, add a season of Sādhana School for $[price].', bumpName: 'Sādhana School · one season', bumpPrice: '$[price]',
         bumpWhy: 'Practise with a cohort for a full season of our year-long programme in the non-dual Śākta-Śaiva tradition, with live weekly sessions.',
@@ -122,7 +124,8 @@ class Component extends DCLogic {
         bumpImg: '', bumpGround: '', hasBumpImg: false
       }
     };
-    const p = PATHS[this.props.path ?? 'A'] || PATHS.A;
+    const KEY = { 'Śiva Sūtras → 30-Day Chakra Sādhanā': 'A', 'Anatomy courses → 2025 TT workshops': 'B', 'Mind courses → Buddhist Psychology': 'C' };
+    const p = PATHS[KEY[this.props.path] || this.props.path || 'A'] || PATHS.A;
     const ticked = this.state.ticked ?? (this.props.bumpTicked ?? false);
     const deadlineMs = Date.now() + 67 * 3600000;
     const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meditation Pass thank-you</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A5432A}a:hover{color:#83341F}
+.grain-slate{background-color:#3F6F70;background-image:radial-gradient(rgba(0,20,20,.4) .8px,transparent 1.3px),radial-gradient(rgba(220,255,250,.12) .7px,transparent 1.2px);background-size:5px 5px,8px 8px;background-position:0 0,3px 2px}
+.grain-navy{background-color:#1F4A73;background-image:radial-gradient(rgba(0,0,0,.45) .8px,transparent 1.3px),radial-gradient(rgba(255,225,255,.13) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.grain-vermilion{background-color:#C9441E;background-image:radial-gradient(rgba(40,10,0,.42) .8px,transparent 1.3px),radial-gradient(rgba(255,230,200,.16) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.cut{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(100% + 24px);width:auto;max-width:92%;object-fit:contain;object-position:bottom center;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.28))}
+.btn{display:inline-block;text-decoration:none;font-weight:600;border-radius:999px;text-align:center}
+@media (max-width: 760px){
+  .stack{grid-template-columns:1fr !important}
+  .hide-sm{display:none !important}
+  .h1{font-size:42px !important}
+  .h2{font-size:34px !important}
+  .pad{padding:26px 20px !important}
+  .wrap{padding-left:20px !important;padding-right:20px !important}
+  .confirm{padding-top:32px !important;padding-bottom:36px !important}
+  .btn{display:block}
+}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; background: #FAF5EB; color: #1E1A14; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+
+<header style="border-bottom: 1px solid #D8C9AE">
+<div class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600">Embodied Philosophy</span>
+<a href="#" style="font-size: 14px; color: #5A5346; text-decoration: none; padding: 10px 0">Sign in</a>
+</div>
+</header>
+
+<!-- ============ BEFORE A CHOICE ============ -->
+<sc-if value="{{choosing}}" hint-placeholder-val="{{ true }}">
+
+<!-- 1. Confirmation, first and plain -->
+<section class="confirm wrap stack" style="max-width: 1120px; margin: 0 auto; padding: 64px 32px 52px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">You're in</div>
+<h1 class="h1" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 62px; line-height: 1.02">Welcome to the <em style="color: #A5432A">Meditation Pass</em></h1>
+<p style="margin: 0; font-size: 18px; color: #5A5346; max-width: 580px">Your first live sit is <strong style="color: #1E1A14; font-weight: 600">{{monday}} at 12pm ET</strong>: {{stream}} with {{teacher}}. The Zoom link is in Circle and in your email at [email].</p>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; margin-top: 6px">
+<a href="#" class="btn" style="background: #A5432A; color: #FFFFFF; font-size: 17px; padding: 16px 30px">Go to the Meditation Pass</a>
+<a href="#" style="font-size: 15px; font-weight: 600; padding: 8px 0">Add Mondays to my calendar</a>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5A5346">{{planLine}}</p>
+</div>
+<div class="hide-sm grain-slate" style="position: relative; height: 300px; border-radius: 2px">
+<img class="cut" src="/_blob/c028c837ef81b36147bb430dfc342707" alt="">
+</div>
+</section>
+
+<div class="wrap" aria-hidden="true" style="max-width: 1120px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 18px">
+<span style="flex: 1; height: 1px; background: #D8C9AE"></span>
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #B98A3E"></span>
+<span style="flex: 1; height: 1px; background: #D8C9AE"></span>
+</div>
+
+<!-- 2. The Pass is part of Wisdom School -->
+<section class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 56px 32px 24px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">Included in Wisdom School</div>
+<h2 class="h2" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 48px; line-height: 1.05; max-width: 820px">Every Monday, and <em style="color: #A5432A">a whole year of study</em> around it</h2>
+<p style="margin: 0; font-size: 17px; color: #5A5346; max-width: 680px">The Meditation Pass comes with every Wisdom School membership. If you'd like the lectures and seminars too, switch now. Your Meditation Pass is cancelled and replaced on the spot, so you never pay for both.</p>
+</section>
+
+<!-- 3. Two memberships -->
+<section class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 24px 32px 20px">
+<div class="stack" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: stretch">
+
+<div style="background: #FFFFFF; border: 1px solid #D8C9AE; border-radius: 2px; display: flex; flex-direction: column">
+<div class="grain-navy hide-sm" style="position: relative; height: 150px"><img class="cut" src="/_blob/c8a57a602f6183b8c60b12503926a0f8" alt="" style="height: 108%"></div>
+<div class="pad" style="padding: 30px 32px; display: flex; flex-direction: column; gap: 16px; flex: 1">
+<div style="font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 600; line-height: 1.05">Wisdom School</div>
+<div style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 36px; font-weight: 600">{{ws.price}}</span><span style="color: #5A5346">{{per}}</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #A5432A">✓</span><span><strong style="font-weight: 600">The Meditation Pass, every Monday</strong> (what you just joined)</span></li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #A5432A">✓</span>12 monthly lectures, live and recorded</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #A5432A">✓</span>4 quarterly weekend seminars</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #A5432A">✓</span>The Meditation for Real Life pathway</li>
+</ul>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<a href="#" class="btn" style="background: #A5432A; color: #FFFFFF; font-size: 16px; padding: 15px 24px">Switch to Wisdom School · {{ws.today}} today</a>
+<span style="font-size: 13px; color: #5A5346; text-align: center">{{ws.after}}</span>
+</div>
+</div>
+</div>
+
+<div style="background: #20302A; color: #FAF5EB; border-radius: 2px; display: flex; flex-direction: column">
+<div class="grain-vermilion hide-sm" style="position: relative; height: 150px"><img class="cut" src="/_blob/09a2f6433b30ab82fcfb62bc5edced7a" alt="" style="height: 108%"></div>
+<div class="pad" style="padding: 30px 32px; display: flex; flex-direction: column; gap: 16px; flex: 1">
+<span style="align-self: flex-start; background: #B98A3E; color: #1E1A14; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: -6px">The whole library</span>
+<div style="font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 600; line-height: 1.05">Wisdom School <em style="color: #D4A95C">Plus</em></div>
+<div style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 36px; font-weight: 600">{{plus.price}}</span><span style="color: #B8C4BC">{{per}}</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #D4A95C">✓</span><span><strong style="font-weight: 600">Everything in Wisdom School</strong>, the Meditation Pass included</span></li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #D4A95C">✓</span>All learning pathways, 650+ hours</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #D4A95C">✓</span>Every course in the library</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #D4A95C">✓</span>Certificate programmes, with Yoga Alliance CE certificates</li>
+</ul>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<a href="#" class="btn" style="background: #FAF5EB; color: #20302A; font-size: 16px; padding: 15px 24px">Switch to Plus · {{plus.today}} today</a>
+<span style="font-size: 13px; color: #B8C4BC; text-align: center">{{plus.after}}</span>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- 4. What switching does, said plainly -->
+<section class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 16px 32px 20px">
+<div class="stack pad" style="background: #F2E8D6; border: 1px solid #D8C9AE; border-radius: 2px; padding: 26px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #A5432A">1 · Today</span><span style="font-size: 15px">Your Meditation Pass is cancelled the moment you switch. {{cancelLine}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #A5432A">2 · One membership</span><span style="font-size: 15px">Wisdom School starts at once, with your Mondays inside it. Same login, same card, nothing to fill in.</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #A5432A">3 · Your choice stays yours</span><span style="font-size: 15px">Cancel or change plan any time from your account. Keep the Pass alone and nothing changes.</span></div>
+</div>
+</section>
+
+<p class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 18px 32px 64px; text-align: center"><a href="#" style="font-size: 15px; color: #5A5346">No thanks, I'll keep the Meditation Pass</a></p>
+</sc-if>
+
+<!-- ============ AFTER SWITCHING ============ -->
+<sc-if value="{{switched}}" hint-placeholder-val="{{ false }}">
+<section class="confirm wrap stack" style="max-width: 1120px; margin: 0 auto; padding: 64px 32px 56px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">You've switched</div>
+<h1 class="h1" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 62px; line-height: 1.02">Welcome to <em style="color: #A5432A">{{chosen.name}}</em></h1>
+<p style="margin: 0; font-size: 18px; color: #5A5346; max-width: 560px">Your Mondays are now part of it. Your first live sit is still <strong style="color: #1E1A14; font-weight: 600">{{monday}} at 12pm ET</strong>, and the next lecture is [next lecture title], [date].</p>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; margin-top: 6px">
+<a href="#" class="btn" style="background: #A5432A; color: #FFFFFF; font-size: 17px; padding: 16px 30px">Go to Wisdom School</a>
+<a href="#" style="font-size: 15px; font-weight: 600; padding: 8px 0">See the year's lectures</a>
+</div>
+</div>
+<aside style="background: #FFFFFF; border: 1px solid #D8C9AE; border-radius: 2px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">What changed</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: #5A5346"><span><span style="text-decoration: line-through">Meditation Pass, {{mpLabel}}</span><br><span style="font-size: 13px">Cancelled today</span></span><span>{{mpCredit}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>{{chosen.name}}, {{cycleWord}}<br><span style="font-size: 13px; color: #5A5346">Meditation Pass included</span></span><span>{{chosen.price}}</span></div>
+<div style="border-top: 1px solid #D8C9AE; padding-top: 12px; display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 18px"><span>Charged today</span><span>{{chosen.today}}</span></div>
+<p style="margin: 0; font-size: 13px; color: #5A5346">{{chosen.after}} A receipt is on its way to [email].</p>
+</aside>
+</section>
+<div style="height: 24px"></div>
+</sc-if>
+
+<footer style="background: #20302A; color: #E6DCC8; font-size: 14px">
+<div class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between">
+<span>Questions? <a href="#" style="color: #D4A95C">hello@embodiedphilosophy.com</a></span>
+<span>© 2026 Embodied Philosophy · Images: Kalighat paintings</span>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"plan":{"editor":"enum","options":["Free week, then monthly","Yearly"],"default":"Free week, then monthly","section":"Which page"},"state":{"editor":"enum","options":["Choosing","Switched"],"default":"Choosing","section":"Which page"},"switchedTo":{"editor":"enum","options":["Wisdom School","Wisdom School Plus"],"default":"Wisdom School","section":"Which page"},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const yearly = (this.props.plan ?? 'Free week, then monthly') === 'Yearly';
+    const switched = (this.props.state ?? 'Choosing') === 'Switched';
+    // Prices as on the live site (lib/site.js). Circle swaps the plan and charges only the difference.
+    const MP = yearly ? 99 : 0;                 // a free week has charged nothing yet
+    const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+    const fmt = d => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: yearly ? 'numeric' : undefined }).format(d);
+    const now = new Date();
+    const renew = new Date(now); yearly ? renew.setFullYear(renew.getFullYear() + 1) : renew.setMonth(renew.getMonth() + 1);
+    const plan = (name, mo, yr) => {
+      const full = yearly ? yr : mo;
+      return { name, price: money(full), today: money(full - MP), after: `Then ${money(full)} ${yearly ? 'a year' : 'a month'} from ${fmt(renew)}.` };
+    };
+    const ws = plan('Wisdom School', 27, 297), plus = plan('Wisdom School Plus', 49, 497);
+    // next Monday, for the first sit
+    const d = new Date(now); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+    const monday = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(d);
+    const trialEnds = new Date(now); trialEnds.setDate(trialEnds.getDate() + 7);
+    return {
+      choosing: !switched, switched, ws, plus,
+      chosen: (this.props.switchedTo ?? 'Wisdom School') === 'Wisdom School Plus' ? plus : ws,
+      per: yearly ? '/year' : '/month', cycleWord: yearly ? 'yearly' : 'monthly',
+      monday, stream: '[This week’s stream]', teacher: '[teacher]',
+      planLine: yearly ? 'You paid $99 for the year. Manage it any time from your account.' : `Your free week runs until ${fmt(trialEnds)}. Then $9.99 a month, cancel any time from your account.`,
+      cancelLine: yearly ? 'The $99 you paid today counts toward Wisdom School: you pay only the difference.' : 'Your free week hasn’t been charged, so there is nothing to refund.',
+      mpLabel: yearly ? 'yearly' : 'free week', mpCredit: yearly ? '−$99' : '$0'
+    };
+  }
+}
+</script>
+</body>
+</html>
