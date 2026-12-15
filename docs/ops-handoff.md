@@ -1602,3 +1602,22 @@ invitations**, and every count shown elsewhere is a link to the one page that wo
 - **Not done yet (the Programs half of the audit):** Programs' tabs from 8 to 5 (Schedule; Launches with their emails inside; Delivery checks =
   student and teacher reminders, Zoom links and stuck replays; Library & pages; Retreats as a program type), one compact teacher chip per program
   card, and the Launch emails bug that lists each Meditation Resolution session as its own launch.
+
+## Programs: four tabs (Dec 15 2026, branch `claude/programs-five-tabs`, on top of the Teachers branch)
+The Programs half of the same audit. Programs had eight tabs, several of them about delivery or the website rather than programs.
+- **Four tabs** (`VIEWS.programs`): **Programs** (the schedule), **Launches**, **Delivery checks** (`?view=reminders`), **Library & pages**
+  (`?view=library`). The old view keys all still open. A view marked `part` (with `under`) is shown as a chip at the top of its tab, with
+  the tab's own page first under its `partLabel` (`app/ops/place.js`): Launches › Launches, Promo emails, Email calendar; Delivery checks ›
+  Student reminders, Teacher reminders (`?view=teacher-reminders`, the Teachers page shown here, its own links staying in Programs), Replays
+  (was Recordings); Library & pages › Course Library, Landing pages. A part whose tab the role can't see is shown as a tab of its own (someone who
+  sees Landing pages but not the Library keeps it). Retreat bookings (`?view=retreats`) opens from the links under the Programs list.
+- The Launch emails page lost its own "By launch / Email calendar" switch (the chips do that now) and is titled **Promo emails**; Student
+  reminders uses the page header like every other view.
+- **One teacher chip per program** (`programs/TeacherChip.js`, list and outline): Needs a teacher / Invited, waiting / Teacher not onboarded,
+  each opening its page in Teachers, with the old sentence as the tooltip. A program whose teachers are all set up shows none.
+- **Promo emails no longer lists a program's sessions as launches** (`sessionOf` in `lib/ops/promo.js`): a session titled "<program title>:
+  …" on the same track, inside the program (same series, or within its dates / ten days of its start) gets no planned promo emails of its own,
+  only extras someone added for it. Meditation Resolution 2027 showed its ten sessions as ten launches with four emails each.
+- Tests updated: `links.cjs` (the four tabs), `publish-regroup.cjs`, `email-phase2.cjs`, `email-media.cjs`, `programs-index.cjs`. Failing as
+  on the base branch and unchanged: the `links.cjs` role checks, four `programs-index.cjs` data checks, one in `promo.cjs`.
+- Not done: the task generator and readiness checks may still expect promo tasks per session for such programs; check after merging.

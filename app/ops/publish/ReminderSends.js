@@ -12,7 +12,7 @@ export default function ReminderSends() {
   useEffect(() => { fetch('/api/ops/email/reminders').then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Couldn’t read the reminders'); setD(j); }).catch(e => setErr(e.message)); }, []);
   const rows = (d?.upcoming || []).filter(u => u.send_at).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
   return (
-    <Layout eyebrow="Programs · Student reminders" title={<>Student <em>reminders</em></>} intro="The reminder emails to students that are due in the next two weeks, from every rule, in date order. A rule that is off, or has no audience, sends nothing: those show in red. Teacher reminders are on Teachers › Reminders." panel={panel} setPanel={setPanel} d={side}>
+    <Layout bare panel={panel} setPanel={setPanel} d={side}>
       {err && <p className="hint err" role="alert">{err}</p>}
       {d?.kitError && <p className="em-banner bad" role="status">{d.kitError}</p>}
       {!d && !err ? <p className="ops-empty">Reading the rules…</p> : d && (

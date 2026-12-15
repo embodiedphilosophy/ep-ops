@@ -42,7 +42,7 @@ export default async function LandingPages({ searchParams }) {
   const broken = count('attention');
 
   return (
-    <Shell user={user} current="landing" eyebrow="Website" title="Landing Pages"
+    <Shell user={user} current="landing" eyebrow="Programs · Library & pages" title="Landing pages"
       desc="Every /lp/ page on the website, read straight from the site. New pages appear here on their own within five minutes."
       head={<div className="ops-actions"><span className="mono ops-last">Links checked {new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET</span><a className="btn ghost" href={`/ops/programs?view=landing&tab=${tab}&check=1`}>Check links now</a></div>}>
       {error && <p className="ops-note" role="alert">{error}</p>}

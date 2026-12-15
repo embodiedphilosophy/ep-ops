@@ -9,7 +9,7 @@ const U = 'http://localhost:3100'; let bad = 0; const ck = (n, c) => { if (!c) {
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
     await p.goto(U + '/ops/content?tab=media'); ck(`${name}: the old Content → Media link lands on the new page`, p.url().includes('view=recordings'));
     await p.waitForSelector('[aria-label="Replay problems"] li');
-    ck(`${name}: Recordings is a tab under Programs`, (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Recordings'));
+    ck(`${name}: Replays is a part of Programs › Delivery checks`, (await p.locator('nav.ops-parts').innerText()).includes('Replays'));
     ck(`${name}: Tarka has its placeholder`, await p.locator('[aria-label="Tarka"]').count() === 1);
     const li = p.locator('[aria-label="Replay problems"] li').first(), title = await li.locator('b').innerText();
     await li.locator('input').fill('not a link'); await li.getByRole('button', { name: 'Save link' }).click(); await p.waitForSelector('text=Paste the Circle link');

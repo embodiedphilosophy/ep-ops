@@ -19,6 +19,7 @@ import CalendarEvent from './CalendarEvent';
 import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
+import TeacherChip from './TeacherChip';
 import { sharedPageOf } from '@/lib/ops/sharedpages';
 import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
@@ -203,7 +204,7 @@ export default async function ProgramsIndex({ searchParams }) {
       <tr key={r.key}>
         <td><a className="pg-name" href={target(r)}>{r.title}</a><span className="sub">{sub(r)}</span></td>
         <td className="pg-when">{dates(r)}</td>
-        <td className="pg-fac">{r.teachers || (r.campaign ? '—' : 'To confirm')}{r.teacher && <><br /><span className={`ops-status ${r.teacher.cls}`}>{r.teacher.label}</span><span className="sub pg-next">{r.teacher.note}</span></>}</td>
+        <td className="pg-fac">{r.teachers || (r.campaign ? '—' : 'To confirm')}{r.teacher && <><br /><TeacherChip t={r.teacher} /></>}</td>
         <td><span className={`ops-status ${rd.cls}`}>{rd.word}</span>{rd.next && <span className="sub pg-next">{rd.next}</span>}{r.late > 0 && <span className="sub pg-next late">{r.late} task{r.late === 1 ? '' : 's'} late</span>}</td>
         {staff && <td>{r.launch ? <a href={r.campaign ? r.href : `/ops/programs?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
         {staff && <td>{r.circle ? <span className={`pg-circle ${r.circle.state}`}>{r.circle.text}</span> : <span className="none">—</span>}</td>}
@@ -278,6 +279,7 @@ export default async function ProgramsIndex({ searchParams }) {
         {outline && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
+        {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
         <a href="/ops/programs?show=done">Recently done</a>
       </nav>

@@ -1563,7 +1563,7 @@
 /* Ads › Live: a campaign's own daily budget buttons */
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
 .ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }
-.ops-shell .pg-teachers a.ops-status { text-decoration: none }
+.ops-shell .pg-teachers a.ops-status, .ops-shell a.pg-tchip { text-decoration: none }
 .ops-shell .pg-teachers-go { margin-left: 4px; color: var(--accent); font-weight: 600; font-size: 12.5px }
 .ops-shell .pg-held { margin: 0 0 16px }
 .ops-shell .pg-who { display: block; border: 0; padding: 0; margin: 14px 0; min-width: 0 }
@@ -1639,6 +1639,8 @@
 .ops-shell .td-find input { height: 40px; width: 250px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: inherit; font-size: 13.5px }
 .ops-shell .sf-chips { margin-top: 14px }
 .ops-shell .fp-chips { margin: 0 0 16px }
+/* a tab's parts (Programs › Launches, Delivery checks, Library & pages): the chips at the top of the page */
+.ops-shell .sf-chips.ops-parts { margin: 0 0 18px }
 .ops-shell .sf-chips a b { margin-left: 6px; font-weight: 600 }
 .ops-shell .td-grid { display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start }
 .ops-shell .td-list { list-style: none; margin: 0; padding: 0; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }

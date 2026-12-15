@@ -13,7 +13,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const p = await open(cookie);
   await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
   ck('the title is "Everything EP runs"', (await p.locator('h1').innerText()) === 'Everything EP runs');
-  ck('Programs is the lit place and the views sit above', (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Recordings'));
+  ck('Programs is the lit place and the views sit above', (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Delivery checks'));
   const heads = (await p.locator('.pg-table thead th').allInnerTexts()).join('|');
   ck('the table has Program, Dates, Faculty, Ready?, Launch, Circle', heads === 'Program|Dates|Faculty|Ready?|Launch|Circle', heads);
   const groups = await p.locator('.pg-group th').allInnerTexts();
