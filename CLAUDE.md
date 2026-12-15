@@ -50,6 +50,10 @@ order. This file adds the safety rules and how to test.
   from "Set up course in Circle", `lib/ops/circlecourse.js`), **Make** (automations), **Vercel Blob** (teacher uploads).
 - **Ads has a safety net that must never go silent** (`lib/ops/adswatch.js`, `lib/ops/alerts.js`; hourly, read-only on Meta). Alerts carry **personal phone numbers** (Settings, directors only; Twilio): never print or log one, or put one in the Change Log.
 - Being retired: Kajabi, Uscreen, Vimeo (the Vimeo ID only feeds the site's free-preview players).
+- **Every Vimeo video the website shows must play there.** Wherever Ops saves a Vimeo id (events, the offer path
+  editor's Module 1 video, landing pages), call `embedNote(id)` / `ensureEmbeddable(id)` from `lib/ops/vimeoembed.js` and show its
+  note; the daily `/api/ops/vimeo-embed` sweep catches the rest. A Claude session showing a video on a preview address adds it
+  with `/api/ops/vimeo-embed?key=CRON_SECRET&video=<id>&host=<preview host>`. It never makes a video public on vimeo.com.
 
 ## People and access (`lib/ops/nav.js`, Team tab)
 Directors see everything incl. Settings (`/ops/settings`). Floss, Irene and Jacob edit events. The Social role edits Social.

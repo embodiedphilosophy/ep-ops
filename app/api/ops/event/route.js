@@ -12,6 +12,7 @@ import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { followCircle } from '@/lib/ops/circlefollow';
 import { requestsFor, markEdited } from '@/lib/ops/teacherask';
+import { embedNote } from '@/lib/ops/vimeoembed';
 
 export const dynamic = 'force-dynamic';
 const ID = /^E\d{3,}$/;
@@ -112,7 +113,9 @@ export async function POST(req) {
     const circle = written.length && ['Public Title', 'Summary', 'Time', 'Teachers & Hosts'].some(k => k in changes)
       ? await followCircle([{ id, track: String((await getRow('schedule', id))?.fields.Track || '').toUpperCase() }]) : '';
     if (teacher && written.length) await markEdited([id], user);
-    return NextResponse.json({ ok: true, written, note: `${note}${circle}`.trim(), message: written.length ? `Saved. The website updates within a minute.${note ? ` ${note}` : ''}${circle}` : 'Nothing to save.' });
+    // A new Vimeo video id: make sure Vimeo lets it play on the website (lib/ops/vimeoembed.js)
+    const video = byTable.details['Vimeo Video ID'] ? await embedNote(byTable.details['Vimeo Video ID']) : '';
+    return NextResponse.json({ ok: true, written, note: `${note}${circle}${video}`.trim(), message: written.length ? `Saved. The website updates within a minute.${note ? ` ${note}` : ''}${circle}${video}` : 'Nothing to save.' });
   } catch (e) {
     if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
     console.error('Event save failed', id, e.message);
@@ -145,7 +148,8 @@ async function addEvent({ date, track, name, time = '', teachers = '', past = fa
     { who, create: true, dates: ['Date'] });
   if (Object.keys(extra).length) await updateRow('details', id, extra, { who, create: true });
   refreshSite();
-  return NextResponse.json({ ok: true, id, key: keyOf(date, T) });
+  const vnote = extra['Vimeo Video ID'] ? (await embedNote(extra['Vimeo Video ID'])).trim() : '';
+  return NextResponse.json({ ok: true, id, key: keyOf(date, T), ...(vnote ? { message: vnote } : {}) });
 }
 
 async function moveEvent({ id, date }, who) {
