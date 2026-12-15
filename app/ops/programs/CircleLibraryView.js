@@ -7,9 +7,9 @@ import { canEditSite } from '@/lib/ops/nav';
 export default async function CircleLibraryView() {
   const user = await opsUser(canEditSite);
   return (
-    <Shell user={user} current="programs" eyebrow="Program Design · Library & pages" title="Member Library"
+    <Shell user={user} current="programs" eyebrow="Website · Course Library" title="Member Library"
       desc="What members find in the Library in Circle, by department. A change shows in Circle within a few minutes.">
-      <SiteEditor only={['libitems']} initial="libitems" base="/ops/programs?view=circle-library&" />
+      <SiteEditor only={['libitems']} initial="libitems" base="/ops/course-library?view=circle-library&" />
     </Shell>
   );
 }

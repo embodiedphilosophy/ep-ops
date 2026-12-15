@@ -12,8 +12,8 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const open = async (ck_, vp = { width: 1360, height: 1000 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: ck_, url: U }]); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };
   const p = await open(cookie);
   await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
-  ck('the title is "Everything EP runs"', (await p.locator('h1').innerText()) === 'Everything EP runs');
-  ck('Programs is the lit place and the views sit above', (await p.locator('nav[aria-label="programs views"]').innerText()).includes('Delivery checks'));
+  ck('the title is "Master Schedule"', (await p.locator('h1').innerText()) === 'Master Schedule');
+  ck('the Master Schedule tabs sit above', (await p.locator('nav[aria-label="schedule views"]').innerText()).includes('All Sessions'));
   const heads = (await p.locator('.pg-table thead th').allInnerTexts()).join('|');
   ck('the table has Program, Dates, Faculty, Ready?, Launch, Circle', heads === 'Program|Dates|Faculty|Ready?|Launch|Circle', heads);
   const groups = await p.locator('.pg-group th').allInnerTexts();
@@ -54,12 +54,12 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('the campaign opens its launch board under Campaigns', await p.locator('[aria-label="Launch timeline"]').count() > 0 || await p.waitForSelector('[aria-label="Launch timeline"]').then(() => true));
 
   // Calendar
-  await p.goto(U + '/ops/programs'); await p.getByRole('link', { name: 'Calendar', exact: true }).click(); await p.waitForSelector('.pg-cal');
+  await p.goto(U + '/ops/schedule'); await p.waitForSelector('.pg-cal');   // Dec 15 2026: the calendar is the Master Schedule's first tab
   ck('Calendar shows month grids with sessions as links', await p.locator('.pg-cal .ev').count() > 3);
   // (Dec 15 2026: campaigns left this calendar. For an editor a session is a button that opens its edit pop-up; for others a link to its program)
   const links = await p.locator('.pg-cal a.ev').evaluateAll(as => as.map(a => a.getAttribute('href'))), buttons = await p.locator('.pg-cal button.ev').count();
   ck('a calendar session opens its edit pop-up (editor) or links to its program', buttons > 0 || (links.length && links.every(h => /^\/ops\/programs\//.test(h))), `${buttons} buttons; ${links.join(' ')}`);
-  ck('By program and Calendar switch back', await p.getByRole('link', { name: 'By program', exact: true }).count() === 1);
+  ck('Programs and All Sessions are the other Master Schedule tabs', await p.locator('nav[aria-label="schedule views"] a', { hasText: 'All Sessions' }).count() === 1);
 
   // a row opens the program , and the older modes still work
   await p.goto(U + '/ops/programs?layout=list'); await p.locator('.pg-name', { hasText: 'Open Session 1' }).click(); await p.waitForURL(/\/ops\/programs\/P-ss-open-sessions/); await p.waitForSelector('.ops-tiles');
@@ -77,7 +77,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 7 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
   const ic = await open(as('ichha@example.com')); await ic.goto(U + '/ops/programs?layout=list'); await ic.waitForSelector('.pg-table');
   ck('Ichha sees the list but cannot add', await ic.getByRole('button', { name: 'Add a program' }).count() === 0);
-  const te = await open(as('abha@example.com')); await te.goto(U + '/ops/programs'); await te.waitForSelector('main.ops');
+  const te = await open(as('abha@example.com')); await te.goto(U + '/ops/schedule?view=programs'); await te.waitForSelector('main.ops');   // a teacher's list is on the Master Schedule
   ck('a teacher sees only their own table: four columns, no chips, no add, no Launches view', await te.locator('.pg-table thead th').count() === 4 && await te.locator('.pg-chips').count() === 0 && await te.getByRole('button', { name: 'Add a program' }).count() === 0 && await te.locator('nav[aria-label="programs views"]').count() === 0);
   ck('no page errors (roles)', !fl.errs.length && !ic.errs.length && !te.errs.length, [...fl.errs, ...ic.errs, ...te.errs].join());
 

@@ -20,7 +20,6 @@ import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
 import TeacherChip from './TeacherChip';
-import YearView from './YearView';
 import { sharedPageOf } from '@/lib/ops/sharedpages';
 import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
@@ -41,17 +40,20 @@ const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special
 const RANGES = [['8w', 8, '8 weeks'], ['3m', 13, '3 months'], ['6m', 26, '6 months'], ['12m', 52, '12 months']];
 const rangeOf = sp => RANGES.find(([k]) => k === sp?.range) || RANGES[2];
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
-const href = (sp, extra) => {
+// A link to this same list with a different chip or range: Master Schedule keeps its tab (?view=), Program Design has none
+const hrefFor = (mode, tab) => (sp, extra) => {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries({ range: first(sp?.range), program: first(sp?.program), layout: first(sp?.layout), ...extra })) if (v) p.set(k, v);
-  const s = p.toString();
-  return s ? `/ops/programs?${s}` : '/ops/programs';
+  for (const [k, v] of Object.entries({ view: mode === 'schedule' && tab !== 'calendar' ? tab : '', range: first(sp?.range), program: first(sp?.program), layout: first(sp?.layout) === 'list' ? 'list' : '', ...extra })) if (v) p.set(k, v);
+  const s = p.toString(), base = mode === 'schedule' ? '/ops/schedule' : '/ops/programs';
+  return s ? `${base}?${s}` : base;
 };
 const day = (d, year) => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }) : '';
 const monthName = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const labelOfGroup = k => (GROUPS.find(g => g[0] === k) || [])[1] || '';
 
-export default async function ProgramsIndex({ searchParams }) {
+// mode 'schedule' (Programming › Master Schedule, Dec 15 2026): layout 'calendar' (the month calendars), '' (every program) or 'sessions'.
+// mode 'design' (Program Design › Needs filling in): only the programs still missing something, soonest and most urgent first.
+export default async function ProgramsIndex({ searchParams, mode = 'design', layout = '' }) {
   const sp = (await searchParams) || {};
   // The older lists of Programming: Past, Cancelled, Recently done. One program is its own page now (an old ?event= link is sent there).
   if (first(sp.show)) return (await import('./Older')).default({ searchParams: Promise.resolve(sp) });
@@ -59,6 +61,9 @@ export default async function ProgramsIndex({ searchParams }) {
 
   const user = await opsUser();
   const teacherView = isTeacher(user), staff = isStaff(user), editor = canEditEvents(user);
+  if (mode === 'design' && !staff && !editor) redirect('/ops/schedule'); // a teacher's own sessions are on the Master Schedule
+  const design = mode === 'design', tab = design ? '' : layout === 'calendar' ? 'calendar' : layout === 'sessions' ? 'sessions' : 'programs';
+  const href = hrefFor(mode, tab);
   // Every read that doesn't depend on another starts now, side by side, and is waited for only where it's used (Dec 2026: read one
   // after another, the page waited on each in turn and took 15+ seconds whenever Google was busy)
   const pTasks = listTasks();
@@ -79,12 +84,12 @@ export default async function ProgramsIndex({ searchParams }) {
   // a teacher keeps the table of their own sessions.
   // One switch above the list (Jake, 9 Dec 2026: two rows of view buttons were confusing): Programs (the outline), Sessions (every
   // session by day, each unfolding on its own), Calendar. ?layout=list still gives the old table (campaigns, teachers, and links).
-  // Year (Jake, 15 Dec 2026): the coming 12 months on one timeline, a lane per school, so overlaps show (YearView.js)
-  const view = first(sp.layout) === 'year' ? 'year' : first(sp.layout) === 'calendar' ? 'calendar' : first(sp.layout) === 'list' ? 'list' : first(sp.layout) === 'sessions' || first(sp.by) === 'session' ? 'sessions' : '';
-  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list', 'year'].includes(view);
+  // (the Year timeline was removed on Dec 15 2026: Jake found it messy; ?layout=year opens the calendar)
+  const view = design || (tab === 'programs' && first(sp.layout) === 'list') ? 'list' : tab === 'calendar' ? 'calendar' : tab === 'sessions' ? 'sessions' : '';   // ?layout=list: the plain table with launches and Circle
+  const useOutline = !design && (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && view !== 'calendar' && view !== 'list';
   const bySession = view === 'sessions';
-  const year = view === 'year' && (staff || editor);
-  const weeks = useOutline || year ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline || year ? '12 months' : rangeLabel0;
+  const long = useOutline || design; // the outline and "Needs filling in" look a year ahead
+  const weeks = long ? Math.max(weeks0, 56) : weeks0, rangeLabel = long ? '12 months' : rangeLabel0;
   const pLp = useOutline && editor ? readLandingPages().catch(() => ({ pages: [] })) : null, pLpRows = useOutline && editor ? landingRows().catch(() => []) : null;
   if (useOutline && editor) faculty$();
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
@@ -116,7 +121,9 @@ export default async function ProgramsIndex({ searchParams }) {
   // The teacher line: the same session counts as Teachers › Gaps (sessionsToFill, next 90 days), each a link there, so the two never disagree
   const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await pCal, { invites, profiles, signed, today }).tiles : null;
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
-  const shown = chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
+  const inChip = chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
+  // Needs filling in: a program that hasn't ended and is still missing something (its next check), the "Is it ready?" rule
+  const shown = design ? inChip.filter(r => r.nextCheck && r.phase !== 'ended') : inChip;
   const count = k => k === 'all' ? programs.length : programs.filter(r => r.groups.includes(k)).length;
   const calendar = view === 'calendar';
   const { attention, months } = sections(shown, today);
@@ -230,20 +237,6 @@ export default async function ProgramsIndex({ searchParams }) {
   const ideas = staff && canAds(user) ? await pIdeas : [];
   const pick = ideas.find(i => i.id === first(sp.idea));
   const cols = staff ? 6 : 4;
-  const outlined = (staff || editor) && OUTLINE_CHIPS.includes(chip);
-  const show = (
-    <div className="pg-show">
-      <span className="pg-show-k">Show</span>
-      <nav className="ops-filters" aria-label="Show">
-        {outlined ? <>
-          <a href={href(sp, { layout: '' })} aria-current={view === '' || view === 'list' ? 'page' : undefined}>By program</a>
-          <a href={href(sp, { layout: 'sessions' })} aria-current={view === 'sessions' ? 'page' : undefined}>By session</a>
-        </> : <a href={href(sp, { layout: '' })} aria-current={!calendar ? 'page' : undefined}>List</a>}
-        {(staff || editor) && <a href={href(sp, { layout: 'year' })} aria-current={year ? 'page' : undefined}>Year</a>}
-        <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
-      </nav>
-      <span className="sub">{year ? 'The coming 12 months side by side. Open any bar to edit it.' : calendar ? 'Month by month' : view === 'sessions' ? 'Every session, day by day. Open one to edit it.' : outlined ? 'Soonest first. Open one to edit it.' : ''}</span>
-    </div>);
   const head = (<>
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
   </>);
@@ -253,7 +246,11 @@ export default async function ProgramsIndex({ searchParams }) {
   const faculty = weekendSeries.length ? await faculty$() : [];
 
   return (
-    <Shell user={user} current="programs" desc="Everything coming up, soonest first. Open anything to edit it." eyebrow={`Program Design · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
+    <Shell user={user} current={design ? 'programs' : 'schedule'} head={head}
+      title={design ? 'Needs filling in' : 'Master Schedule'}
+      eyebrow={design ? `Program Design · the next ${rangeLabel}` : `Programming · next ${rangeLabel}${teacherView ? ', your events' : ''}`}
+      desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Master Schedule.'
+        : calendar ? 'Month by month. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
@@ -279,12 +276,10 @@ export default async function ProgramsIndex({ searchParams }) {
               <span><span className="ops-status none">Pencilled · waiting on the teacher’s yes</span> <a className="chip" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(`pencil:${h.id}`)}`}>Open invitation</a></span></li>))}
           </ul>
         </section>)}
-      {show}
       <IdeasStrip ideas={ideas} user={user} />
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
-      {year ? <YearView rows={shown} today={today} href={target} />
-        : outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
-        : shown.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
+      {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
+        : shown.length === 0 ? <p className="ops-empty pg-empty">{design ? `Nothing is missing anything in the next ${rangeLabel}.` : chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
         : calendar ? <MonthGrid items={shown} today={today} target={target} editor={editor} /> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
@@ -292,9 +287,9 @@ export default async function ProgramsIndex({ searchParams }) {
             {months.map(m => <tbody key={m.month}><tr className="pg-group"><th colSpan={cols} scope="colgroup">{monthName(m.month)}</th></tr>{m.rows.map(row)}</tbody>)}
           </table></div>)}
       <nav className="pg-more" aria-label="Range and older sessions">
-        {!outline && !year && <><span>Show the next</span>
+        {!long && <><span>Show the next</span>
         {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
-        {(outline || year) && <span>The coming 12 months</span>}
+        {long && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}

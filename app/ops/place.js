@@ -8,20 +8,25 @@ import { oldSettingsAddress } from '@/lib/ops/settingsgroups';
 // components, data and API calls (the old page runs and its content is placed inside the one shared shell). Nothing is re-implemented.
 // Settings: the four groups are one page given the group's name (app/ops/settings/Group.js)
 const group = g => async () => { const { default: Group } = await import('./settings/Group'); return { default: p => Group({ group: g, ...p }) }; };
+// The programs list as Master Schedule (a fixed layout) or Program Design's "Needs filling in"
+const idx = (mode, layout) => async () => { const { default: Index } = await import('./programs/Index'); return { default: p => Index({ ...p, mode, layout }) }; };
 const LOADERS = {
+  // Master Schedule and Program Design (Dec 15 2026): the programs list (programs/Index.js) in a fixed layout, or as "Needs filling in"
+  schedule: { calendar: idx('schedule', 'calendar'), programs: idx('schedule', ''), sessions: idx('schedule', 'sessions') },
   programs: {
-    index: () => import('./programs/Index'),
-    library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), 'circle-library': () => import('./programs/CircleLibraryView'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
-    // student and teacher reminders, and (by address only) This week's emails
-    reminders: () => import('./publish/RemindersView'), 'teacher-reminders': () => import('./teachers/RemindersView'), 'email-week': () => import('./publish/WeekView'),
+    todo: idx('design', ''), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
+    reminders: () => import('./publish/RemindersView'), 'email-week': () => import('./publish/WeekView'),
   },
+  // Website (Dec 15 2026): the Course Library (with the member Library in Circle) and the landing pages, once Program Design › Library & pages
+  'course-library': { library: () => import('./programs/Library'), 'circle-library': () => import('./programs/CircleLibraryView') },
+  'landing-pages': { landing: () => import('./programs/Landing') },
   // Marketing › Campaigns (Dec 15 2026): launches and their promo emails (from Programs), and the ad calendar, building ads and Next steps (from Ads)
   campaigns: {
     launches: () => import('./programs/LaunchesView'), emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'),
     'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
     calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
-  teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
+  teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
     calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),
@@ -79,8 +84,19 @@ const paramsFor = (place, view, sp, extra) => (place === 'publish' && (view === 
 // Views that moved to Marketing › Campaigns (Dec 15 2026). An older address (in an email, an alert, a task, a link inside another page)
 // still lands: same view and query, new path. Ads' older Suggestions and Experiments addresses are parts of Next steps.
 const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments'] };
+// Dec 15 2026: Program Design's Library & pages became the Website group, its teacher reminders a Teacher Outreach tab, and its list's
+// layouts (?layout=calendar|sessions|list|year) the Master Schedule's tabs (the Year timeline is gone: it opens the calendar)
+const MOVED_TO = { programs: { library: ['course-library', 'library'], 'circle-library': ['course-library', 'circle-library'], landing: ['landing-pages', 'landing'], 'teacher-reminders': ['teachers', 'reminders'], index: ['schedule', ''] } };
+const LAYOUT_TO = { calendar: 'calendar', year: 'calendar', sessions: 'sessions', list: 'programs' };
 function movedTo(place, sp) {
   const v = first(sp.view);
+  const qs = q => new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString();
+  const all = () => Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)]));
+  if (MOVED_TO[place]?.[v]) { const [to, view] = MOVED_TO[place][v]; const q = qs({ ...all(), view }); return `/ops/${to}${q ? `?${q}` : ''}`; }
+  if (place === 'programs' && !v && (LAYOUT_TO[first(sp.layout)] || first(sp.by) === 'session')) {
+    const q = qs({ ...all(), layout: first(sp.layout) === 'list' ? 'list' : '', by: '', view: first(sp.by) === 'session' ? 'sessions' : LAYOUT_TO[first(sp.layout)] });   // ?layout=list keeps the plain table
+    return `/ops/schedule?${q}`;
+  }
   if (!MOVED[place]?.includes(v)) return null;
   const q = { ...Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)])) };
   if (place === 'ads' && ADS_OLD[v]) Object.assign(q, { view: ADS_OLD[v][0], part: ADS_OLD[v][1] });
@@ -95,7 +111,7 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   const views = viewsFor(place, user);
   // Staff is for the Director and GM: anyone else gets a 403, not a redirect
   if (place === 'staff' && !isDirectorOrGM(user)) forbidden();
-  if (!views.length) { if (place === 'business') forbidden(); redirect('/ops'); }
+  if (!views.length) { if (place === 'business') forbidden(); redirect(place === 'programs' ? '/ops/schedule' : '/ops'); } // a teacher's sessions are on the Master Schedule
   const { view: want, sp } = wanted(place, sp0);
   const home = defaultView(place, user, views), view = views.find(v => v.key === want) || home;
   const mod = await LOADERS[place][view.key]();
