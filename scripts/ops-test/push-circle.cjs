@@ -29,7 +29,7 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   await lib({ action: 'save', id, changes: { circle_home: 'course' } });
   const writes0 = (log().match(/CIRCLE WRITE/g) || []).length;
   const built = await lib({ action: 'push_circle', id });
-  ck('as a course: a hidden course space, its live-sessions space and draft lessons', built.status === 200 && built.done.some(d => /Made the course space “Pushing to Circle” \(hidden\)/.test(d)) && built.done.some(d => /Live sessions/.test(d)) && built.done.some(d => /draft lesson/.test(d)), JSON.stringify(built.done || built.error));
+  ck('as a course: a hidden course space, its live-sessions space and draft lessons', built.status === 200 && built.done.some(d => /Made the course space “Pushing to Circle” \(hidden, and kept out of Circle’s sidebar/.test(d)) && built.done.some(d => /Live sessions/.test(d)) && built.done.some(d => /draft lesson/.test(d)), JSON.stringify(built.done || built.error));
   ck('…and it says members can’t see it yet', built.done.some(d => /can’t see it yet/.test(d)));
   ck('…the entry now carries its Circle course space', !!built.offering?.circle_course_id);
   ck('…Circle got the writes (in the mock)', (log().match(/CIRCLE WRITE/g) || []).length > writes0);
@@ -44,15 +44,15 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   await lib({ action: 'save', id, changes: { circle_home: 'course' } });
 
   const pub = await lib({ action: 'publish_circle', id });
-  ck('Publish in Circle makes it visible and publishes the lessons', pub.status === 200 && (pub.done || []).some(d => /visible/.test(d)), JSON.stringify(pub).slice(0, 300));
+  ck('Publish in Circle makes it visible and publishes the lessons', pub.status === 200 && (pub.done || []).some(d => /open to their members/.test(d)), JSON.stringify(pub).slice(0, 300));
 
   // A program set up as a space
   const prog2 = await post('/api/ops/program', { action: 'create', name: 'A Gathering Space', track: 'EVENT', start: day(36), count: 2, every: 'weekly' });
   await lib({ action: 'save', id: prog2.series, changes: { circle_home: 'space' } });
   const sp = await lib({ action: 'push_circle', id: prog2.series });
-  ck('as a space: a hidden space for members and a live-sessions space, no lessons', sp.status === 200 && sp.done.some(d => /Made the space “A Gathering Space” \(hidden\)/.test(d)) && !sp.done.some(d => /lesson/.test(d)) && !!sp.offering?.circle_space_id, JSON.stringify(sp.done || sp.error));
+  ck('as a space: a hidden space for members and a live-sessions space, no lessons', sp.status === 200 && sp.done.some(d => /Made the space “A Gathering Space” \(hidden, and kept out of Circle’s sidebar/.test(d)) && !sp.done.some(d => /lesson/.test(d)) && !!sp.offering?.circle_space_id, JSON.stringify(sp.done || sp.error));
   const pub2 = await lib({ action: 'publish_circle', id: prog2.series });
-  ck('publishing a space makes its spaces visible', pub2.status === 200 && (pub2.done || []).some(d => /Spaces visible/.test(d)), JSON.stringify(pub2).slice(0, 300));
+  ck('publishing a space makes its spaces visible', pub2.status === 200 && (pub2.done || []).some(d => /Spaces open to their members/.test(d)), JSON.stringify(pub2).slice(0, 300));
 
   const early = await lib({ action: 'publish_circle', id: (await post('/api/ops/program', { action: 'create', name: 'Not Built Yet', track: 'EVENT', start: day(37), count: 1, every: 'weekly' })).series });
   ck('publishing before pushing says to push first', early.status === 400 && /Push it to Circle first/.test(early.error), early.error);
