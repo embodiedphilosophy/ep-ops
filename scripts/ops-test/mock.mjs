@@ -1115,7 +1115,7 @@ http.createServer(async (req, res) => {
       if (rest === 'messages' && req.method === 'GET') { log('GMAIL list'); return send(res, 200, { messages: gmailIn.map(m => ({ id: m.id, threadId: m.threadId })) }); }
       if (rest === 'messages/send' && req.method === 'POST') {
         const b = await body(req).catch(() => ({})), raw = Buffer.from(b.raw || '', 'base64url').toString('utf8'), head = raw.split(/\r?\n\r?\n/)[0];
-        gmailSent.push({ to: (head.match(/^To: (.*)$/m) || [])[1], subject: (head.match(/^Subject: (.*)$/m) || [])[1], inReplyTo: (head.match(/^In-Reply-To: (.*)$/m) || [])[1] || '', threadId: b.threadId || '' });
+        gmailSent.push({ from: (head.match(/^From: (.*)$/m) || [])[1], to: (head.match(/^To: (.*)$/m) || [])[1], subject: (head.match(/^Subject: (.*)$/m) || [])[1], inReplyTo: (head.match(/^In-Reply-To: (.*)$/m) || [])[1] || '', threadId: b.threadId || '' });
         log('GMAIL sent to', (head.match(/^To: (.*)$/m) || [])[1]); return send(res, 200, { id: 'sent' + gmailSent.length, threadId: b.threadId || 'newthread' + gmailSent.length });
       }
       const m = gmailIn.find(x => rest === 'messages/' + x.id); if (m) return send(res, 200, m);

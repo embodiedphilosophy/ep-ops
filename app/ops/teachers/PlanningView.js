@@ -1,7 +1,7 @@
 import { canEditEvents } from '@/lib/ops/nav';
-import { loadPlan, draftEmail, draftNudge } from '@/lib/ops/facultyplan';
+import { loadPlan, draftEmail, draftNudge, defaultSender } from '@/lib/ops/facultyplan';
 import { GROUPS, groupLabel, ROLE_LABEL, linesOf } from '@/lib/ops/facultyplanmath';
-import { personGmailReady } from '@/lib/ops/gmail';
+import { facultySenders } from '@/lib/ops/gmail';
 import Shell, { opsUser } from '../Shell';
 import { SeedButton, OverviewEditor, PlaceButton, Unplace, StartGroup, RotaApprove, PersonEditor, StatusButtons, Composer, AddPerson } from './PlanningClient';
 
@@ -31,7 +31,7 @@ export default async function PlanningView({ searchParams } = {}) {
   const { plan, people, board, rota, guests, steps, lectureGroups, guestGroups, unpicked, today } = d;
   const base = `/ops/teachers?view=planning&plan=${encodeURIComponent(plan.id)}`;
   const P = Object.fromEntries(people.map(p => [p.id, p]));
-  const sender = user.name || 'Floss Harry', gmail = personGmailReady(user.email);
+  const sender = user.name || 'Floss Harry', gmail = facultySenders();
   const openDates = board.filter(r => !r.placed && r.date >= today).map(r => r.date);
   const placedCount = board.filter(r => r.placed).length;
   const tabs = [['lectures', 'Overview and lectures'], ['meditation', 'Meditation Mondays'], ['people', 'People and invitations']];
@@ -155,7 +155,9 @@ function PeopleTab({ plan, people, sp, base, sender, gmail, openDates }) {
 
 function Person({ plan, p, sender, gmail, openDates }) {
   const base = p.email ? (process.env.OPS_URL || 'https://ops.embodiedphilosophy.com') : '';
-  const draft = draftEmail(plan, p, { base, sender, openDates }), nudge = draftNudge(plan, p, { base, sender }), s = p.standing.state, offer = p.offers[p.offers.length - 1];
+  // Jacob or Floss: the email is signed by whoever it goes out as (a nudge by whoever sent the invitation)
+  const as = defaultSender(p, gmail), by = as?.name || (p.sent_at && p.sent_by) || sender;
+  const draft = draftEmail(plan, p, { base, sender: by, openDates }), nudge = draftNudge(plan, p, { base, sender: by }), s = p.standing.state, offer = p.offers[p.offers.length - 1];
   return (
     <section className="fp-card" aria-label={p.name}>
       <div className="fp-person-head"><h2>{p.name}</h2><span className={`fp-state ${STATE[s] || ''}`}>{p.standing.word}</span></div>
@@ -169,8 +171,8 @@ function Person({ plan, p, sender, gmail, openDates }) {
         {offer && <div><dt>Their answer</dt><dd>{p.role === 'mm_core' ? (offer.dates ? `Can’t make ${offer.dates}` : 'Can make every Monday') : `${offer.own_title || offer.topic || ''}${offer.dates ? ` · ${offer.dates}` : ''}`}{offer.note && ` · “${offer.note}”`}</dd></div>}
       </dl>
       <PersonEditor id={p.id} person={{ email: p.email, research: p.research, opening: p.opening, note: p.note }} />
-      {!p.sent_at && s !== 'declined' && <Composer id={p.id} name={p.name} draft={draft} drafted={p.opening} gmail={gmail} hasEmail={!!p.email} status={s} />}
-      {p.sent_at && ['nudge', 'sent', 'nudged', 'cutoff'].includes(s) && !p.nudged_at && <Composer id={p.id} name={p.name} nudge draft={{ subject: nudge.subject, greeting: '', opening: '', rest: nudge.body }} gmail={gmail} hasEmail status={s} />}
+      {!p.sent_at && s !== 'declined' && <Composer key={`i-${p.id}`} id={p.id} name={p.name} draft={draft} drafted={p.opening} senders={gmail} as={as?.email || ''} hasEmail={!!p.email} status={s} />}
+      {p.sent_at && ['nudge', 'sent', 'nudged', 'cutoff'].includes(s) && !p.nudged_at && <Composer key={`n-${p.id}`} id={p.id} name={p.name} nudge draft={{ subject: nudge.subject, greeting: '', opening: '', rest: nudge.body }} senders={gmail.filter(x => !p.sent_from || x.email === String(p.sent_from).toLowerCase())} as={as?.email || ''} hasEmail status={s} />}
       <StatusButtons id={p.id} status={p.status} sent={!!p.sent_at} />
     </section>);
 }

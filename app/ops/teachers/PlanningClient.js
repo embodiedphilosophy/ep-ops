@@ -120,19 +120,27 @@ export function StatusButtons({ id, status, sent }) {
 }
 
 // The whole email, every word editable: the greeting, the personal opening (shaded: Ops drafted it, and it must be changed before sending)
-// and the rest. Sent from the writer's own Gmail when that's set up; otherwise copied and sent by hand, then marked as sent.
-export function Composer({ id, name, draft, drafted = '', gmail, hasEmail, nudge = false, status }) {
+// and the rest. Sent as Jacob or Floss from their own Gmail when that's set up (the sign-off follows the choice); otherwise copied and sent
+// by hand, then marked as sent. The buttons always answer: if something is missing, pressing one says what.
+const swapName = (t, from, to) => (from && to && from !== to ? t.split('\n').map(l => (l.trim() === from ? to : l)).join('\n') : t);
+export function Composer({ id, name, draft, drafted = '', senders = [], as = '', hasEmail, nudge = false, status }) {
   const [subject, setSubject] = useState(draft.subject), [greeting, setGreeting] = useState(draft.greeting), [opening, setOpening] = useState(draft.opening), [rest, setRest] = useState(draft.rest);
+  const [from, setFrom] = useState(as || senders[0]?.email || '');
   const { busy, msg, go, setMsg } = useAction();
   const fresh = !nudge && drafted && opening.trim() === drafted.trim(), emptyOpening = !nudge && !opening.trim() && drafted;
-  const blocked = !hasEmail || fresh || emptyOpening;
+  const firstName = name.split(' ')[0], who = senders.find(s => s.email === from);
+  const why = !hasEmail ? `Add ${firstName}’s email address in the Email box above and press Save first.` : fresh ? 'Change the shaded opening into your own words first.' : emptyOpening ? 'Write the personal opening first.' : '';
   const text = [greeting, opening, rest].map(s => s.trim()).filter(Boolean).join('\n\n');
-  const send = manual => go(manual ? 'manual' : 'send', { action: 'send', id, subject, greeting, opening, rest, nudge, manual },
-    { ask: manual ? 'Mark this as sent? Do this once you’ve sent it from your own email.' : `Send this ${nudge ? 'nudge' : 'invitation'} to ${name} from your Gmail?`, done: j => `Done: ${j.via}.` });
+  const pick = e => { const to = senders.find(s => s.email === e.target.value); setRest(r => swapName(r, who?.name, to?.name)); setFrom(e.target.value); };
+  const send = manual => (why ? setMsg(why) : go(manual ? 'manual' : 'send', { action: 'send', id, subject, greeting, opening, rest, nudge, manual, as: from },
+    { ask: manual ? 'Mark this as sent? Do this once you’ve sent it from your own email.' : `Send this ${nudge ? 'nudge' : 'invitation'} to ${name} from ${from}?`, done: j => `Done: ${j.via}.` }));
   const copy = async () => { try { await navigator.clipboard.writeText(`Subject: ${subject}\n\n${text}`); setMsg('Copied, with their reply link. Send it from your Gmail, then press “I sent it myself”.'); } catch { setMsg('Select the text and copy it by hand.'); } };
   return (
     <section className="fp-compose" aria-label={nudge ? 'Nudge' : 'Invitation'}>
       <div className="fp-person-head"><h3>{nudge ? 'The nudge' : 'The invitation'}</h3><span className="fp-muted">Every word is editable for this one email</span></div>
+      {senders.length > 0 && (nudge || senders.length === 1
+        ? <p className="fp-muted">From {who ? `${who.name} (${who.email})` : from}{nudge ? ', in the same thread as the invitation' : ''}</p>
+        : <label>Send as<select value={from} onChange={pick}>{senders.map(s => <option key={s.email} value={s.email}>{s.name} ({s.email})</option>)}</select></label>)}
       <label>Subject<input type="text" value={subject} onChange={e => setSubject(e.target.value)} /></label>
       <div className="fp-email">
         {!nudge && <input aria-label="Greeting" type="text" value={greeting} onChange={e => setGreeting(e.target.value)} />}
@@ -142,14 +150,13 @@ export function Composer({ id, name, draft, drafted = '', gmail, hasEmail, nudge
         </div>}
         <textarea aria-label="The rest of the email" rows={nudge ? 8 : 16} value={rest} onChange={e => setRest(e.target.value)} />
       </div>
-      {!hasEmail && <p className="fp-note">Add {name.split(' ')[0]}’s email address above first.</p>}
-      {fresh && <p className="fp-note">Change the shaded opening into your own words before sending.</p>}
+      {why && <p className="fp-note">{why}</p>}
       <div className="fp-row">
-        {gmail && <button className="sf-btn primary" disabled={!!busy || blocked} onClick={() => send(false)}>{busy === 'send' ? 'Sending…' : 'Send from my Gmail'}</button>}
+        {senders.length > 0 && <button className={`sf-btn primary${why ? ' fp-wait' : ''}`} disabled={!!busy} onClick={() => send(false)}>{busy === 'send' ? 'Sending…' : `Send from ${who ? who.name.split(' ')[0] + '’s' : 'my'} Gmail`}</button>}
         <button className="sf-btn" type="button" onClick={copy}>Copy the email</button>
-        <button className="sf-btn" disabled={!!busy || blocked} onClick={() => send(true)}>I sent it myself</button>
+        <button className={`sf-btn${why ? ' fp-wait' : ''}`} disabled={!!busy} onClick={() => send(true)}>I sent it myself</button>
       </div>
-      {!gmail && <p className="fp-muted">Sending from your Gmail isn’t switched on here, so copy the email into your own Gmail, send it, then press “I sent it myself”.</p>}
+      {!senders.length && <p className="fp-muted">Sending from Gmail isn’t switched on here, so copy the email into your own Gmail, send it, then press “I sent it myself”.</p>}
       {status === 'cutoff' && nudge && <p className="fp-muted">Their cut-off has passed. You can still nudge, or move on to the next group.</p>}
       <Msg msg={msg} />
     </section>);

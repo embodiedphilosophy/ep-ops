@@ -2,7 +2,7 @@
 // before it goes, the teacher's reply page (a topic and every date they could teach), placing them (their Ops invitation for that date),
 // a core teacher's away Mondays and the rota, the guest-Monday fallback, Today's card, and phone width.
 // Needs the 2027 sessions in the mock: MOCK_PLAN_2027=1 bash scripts/ops-test/run.sh. Writes go to the mock (out/mock.log); nothing is
-// emailed (sending from Gmail isn't set up here, so every send is "I sent it myself").
+// emailed for real: "Send from …'s Gmail" goes to the mock Gmail and the test address (section 8). The rest uses "I sent it myself".
 const { chromium } = require('./pw.cjs');
 const fs = require('fs');
 const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
@@ -40,7 +40,9 @@ const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > wi
   ok((await call(p, { action: 'person', id, changes: { email: 'teacher.one@example.com' } })).ok, 'email added');
   await p.goto(`${BASE}${href}`, { waitUntil: 'networkidle' });
   ok((await p.locator('.fp-mine.todo').count()) === 1, 'the drafted opening is shaded as "personalise this"');
-  ok(await p.locator('button', { hasText: 'I sent it myself' }).isDisabled(), 'can’t mark it sent while the opening is Ops’s word for word');
+  await p.locator('button', { hasText: 'I sent it myself' }).click();
+  ok(/Change the shaded opening/.test(await p.locator('.fp-compose .fp-msg').innerText().catch(() => '')), 'pressing a button while the opening is Ops’s word for word says why');
+  ok(!/Invited/.test(await p.locator('.fp-detail .fp-person-head').first().innerText()), '…and nothing is marked as sent');
   const rest = await p.locator('textarea[aria-label="The rest of the email"]').inputValue();
   const link = (rest.match(/https?:\/\/\S+\/offer\/\S+/) || [])[0];
   ok(/\$200/.test(rest) && /90 minutes/.test(rest) && !!link, 'the full email: fee, 90 minutes, and their reply link');
@@ -119,5 +121,27 @@ const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > wi
     await p.screenshot({ path: `${__dirname}/out/fp-${tab}.png`, fullPage: true });
   }
   ok(!/sent to the test address|GMAIL SEND/.test(log()), 'nothing was emailed');
+
+  // 8. Send as: a Group 2 lecturer defaults to Floss; switch to Jacob, the sign-off follows, and it goes through Gmail (the mock) as Jacob
+  await p.goto(`${PLAN}&tab=people&show=all`, { waitUntil: 'networkidle' });
+  const g2 = p.locator('section[aria-label="Lecture"] .fp-rows a', { hasText: 'Group 2' }).first();
+  const h2 = await g2.getAttribute('href'), id2 = new URL(BASE + h2).searchParams.get('person');
+  await p.goto(`${BASE}${h2}`, { waitUntil: 'networkidle' });
+  await p.locator('.fp-compose button', { hasText: /^Send from/ }).click();
+  ok(/email address/.test(await p.locator('.fp-compose .fp-msg').innerText().catch(() => '')), 'no email yet: pressing Send says to add it');
+  ok((await call(p, { action: 'person', id: id2, changes: { email: 'teacher.two@example.com' } })).ok, 'email added');
+  await p.goto(`${BASE}${h2}`, { waitUntil: 'networkidle' });
+  const sel = p.locator('.fp-compose select');
+  ok(/^floss@/.test(await sel.inputValue()), 'Group 2 defaults to Floss');
+  ok(/\nFloss Harry\n/.test(await p.locator('textarea[aria-label="The rest of the email"]').inputValue()), '…and is signed by Floss');
+  await sel.selectOption({ index: 0 });
+  ok(/\nJacob Kyle\n/.test(await p.locator('textarea[aria-label="The rest of the email"]').inputValue()), 'switching to Jacob changes the sign-off');
+  await p.fill('.fp-mine textarea', 'Your book has been on my desk all autumn.');
+  await p.locator('.fp-compose button', { hasText: 'Send from Jacob' }).click();
+  await p.waitForSelector('text=sent to the test address, from jacob@', { timeout: 15000 });
+  const sent = await (await fetch('http://localhost:4555/gmail/__log')).json();
+  ok(sent.sent.some(m => /jacob@embodiedphilosophy\.com/.test(m.from || '')), 'it went out through Gmail as Jacob');
+  await p.goto(`${BASE}${h2}`, { waitUntil: 'networkidle' });
+  ok(/From Jacob Kyle/.test(await p.locator('.fp-compose').innerText().catch(() => '')) || /sent from jacob@/.test(await p.locator('.fp-detail').innerText()), 'the record says it went from Jacob');
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

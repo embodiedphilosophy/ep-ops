@@ -1891,6 +1891,7 @@
 .ops-shell .fp-start { margin-top: 6px }
 .ops-shell .fp-inline { margin-top: 14px }
 .ops-shell .fp-note { margin: 8px 0; padding: 8px 12px; background: var(--sand); border-radius: var(--r-ctl); font-size: 13px }
+.ops-shell .fp-compose .sf-btn.fp-wait { opacity: .55 }
 .ops-shell .fp-msg { margin: 6px 0 0; font-size: 12.5px; color: var(--ink) }
 .ops-shell .fp-state { display: inline-block; padding: 2px 8px; border-radius: var(--r-pill); background: var(--line-in); font-size: 11.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap }
 .ops-shell .fp-state.ok { background: var(--pine); color: #fff }
@@ -1913,7 +1914,7 @@
 .ops-shell .fp-facts dd { margin: 0 }
 .ops-shell .fp-form { display: grid; gap: 10px; margin-top: 12px }
 .ops-shell .fp-form label, .ops-shell .fp-compose label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft) }
-.ops-shell .fp-form input, .ops-shell .fp-form textarea, .ops-shell .fp-form select, .ops-shell .fp-compose input, .ops-shell .fp-compose textarea, .ops-shell .fp-place select {
+.ops-shell .fp-form input, .ops-shell .fp-form textarea, .ops-shell .fp-form select, .ops-shell .fp-compose input, .ops-shell .fp-compose textarea, .ops-shell .fp-compose select, .ops-shell .fp-place select {
   width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; color: var(--ink); font: 400 14px/1.5 var(--sans) }
 .ops-shell .fp-place select { width: auto; padding: 4px 8px; font-size: 13px }
 .ops-shell .fp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
