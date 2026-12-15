@@ -19,6 +19,8 @@ before merging.
 | `quiz-return.mjs` | Return on quiz ads, the pure part (`node scripts/ops-test/quiz-return.mjs`): the match key is the quiz site's, who is credited and when, no email in the answer. |
 | `payroll-admin.sh` | Payroll: the payroll admin edited on the Payroll page, and the Team tab's Payroll Admin role following it. Fresh run.sh. |
 | `ads-funnels.mjs` | Ads › Customer value › Course funnels (lib/ops/adsfunnels.js), on PGlite: who took the offer and when, refunds, the start day, the split by campaign, fewer-than-5, no identity key in the answer. `source env.sh` first. |
+| `ads-calendar.mjs` | No network: the ads calendar rules (`lib/ops/adscalendar.js`) against the 21 seeded campaigns in `data/ads-schedule.json`: kinds, goals, dates, pay-what-you-can campaigns Sunday to Saturday and never overlapping, Wisdom School Tuesday to Tuesday, timeline lanes and rows, who may edit. `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-calendar.mjs` |
+| `ads-calendar.cjs` | Ads › Calendar end to end (fresh `run.sh`, then cookies for rebecka@ and irene@ minted with `env.sh` sourced): Create it, the timeline, a refused end date, a save, adding a row, the Ads role can edit, no role is sent away and the API refuses, phone width. The tab shows up to a minute after Create it. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
