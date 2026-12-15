@@ -451,7 +451,7 @@ const grid = {};
 const cgrid = {};
 const colsOf = t => (cgrid[t] ??= Math.max(26, ...(tabs[t] || []).map(r => r.length)));
 const readLog = [];
-const calendlyCancelled = new Set();
+const calendlyCancelled = new Set(), calendlyHours = {};
 const zoomState = { scopes: true, meetings: [{ id: 84444444444, topic: 'Sahṛdaya Upāya 1:1 (guest mentor)', type: 2, join_url: 'https://us02web.zoom.us/j/84444444444', start_url: 'https://us02web.zoom.us/s/84444444444?zak=mock' }] };
 // Gusto (lib/ops/gusto.js, GUSTO_API_BASE=$M/gusto): OAuth, contractors, contractor payment groups. Synthetic people only.
 // Every token use is checked; refresh tokens work once (as at Gusto). GUSTO CREATE / GUSTO CANCEL lines in the log are the only "payments".
@@ -719,7 +719,25 @@ http.createServer(async (req, res) => {
       if (p === '/calendly/event_types') return send(res, 200, { collection: [{ uri: ET, name: 'Sahṛdaya Upāya Monthly 1:1 Mentorship', scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship', active: true, duration: 45 }, { uri: GUEST, name: 'Sahṛdaya Upāya 1:1 (guest mentor)', scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', active: true, duration: 45 }] });
       const cx = p.match(/^\/calendly\/scheduled_events\/([^/]+)\/cancellation$/);
       if (cx && req.method === 'POST') { const b = await body(req); if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY CANCEL REFUSED', cx[1]); return send(res, 403, { title: 'Permission Denied' }); } calendlyCancelled.add(cx[1]); log('CALENDLY CANCEL', cx[1], String(b.reason || '').split('\n')[0]); return send(res, 201, { resource: { canceler_type: 'host' } }); }
-      if (p === '/calendly/event_type_available_times') return send(res, 200, { collection: [76, 100, 124].map(h => ({ status: 'available', start_time: iso(h), scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary/x' })) });
+      // The guest mentor's open times (Custom hours): read, replace (every rule at once, as Calendly does), and the free times they give
+      if (p === '/calendly/event_type_availability_schedules') {
+        const et = url.searchParams.get('event_type') || '';
+        calendlyHours[et] ||= { timezone: 'Europe/London', rules: [] };   // a new booking page with no hours: nothing can be booked yet
+        if (req.method === 'GET') return send(res, 200, { collection: [{ event_type: et, availability_setting: 'host', availability_rule: calendlyHours[et] }] });
+        if (req.method === 'PATCH') {
+          if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY HOURS REFUSED'); return send(res, 403, { title: 'Permission Denied' }); }
+          const b = await body(req); calendlyHours[et] = b.availability_rule;
+          log('CALENDLY HOURS', et.split('/').pop(), b.availability_rule.timezone, b.availability_rule.rules.filter(r => r.type === 'date').map(r => r.date + ' ' + r.intervals.map(i => i.from + '-' + i.to).join(',')).join('; '), 'weekly:' + b.availability_rule.rules.filter(r => r.type === 'wday' && r.intervals.length).length);
+          return send(res, 200, { resource: { event_type: et, availability_setting: 'host', availability_rule: b.availability_rule } });
+        }
+      }
+      if (p === '/calendly/event_type_available_times') {
+        const et = url.searchParams.get('event_type') || '';
+        if (et !== GUEST) return send(res, 200, { collection: [76, 100, 124].map(h => ({ status: 'available', start_time: iso(h), scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship/x' })) });
+        const lo = url.searchParams.get('start_time') || '', hi = url.searchParams.get('end_time') || '';
+        const free = ((calendlyHours[et] || {}).rules || []).filter(r => r.type === 'date').flatMap(r => r.intervals.map(i => `${r.date}T${i.from}:00Z`)).filter(t => t >= lo.slice(0, 19) && t <= hi.slice(0, 19));
+        return send(res, 200, { collection: free.map(t => ({ status: 'available', start_time: t, scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary/x' })) });
+      }
       if (p === '/calendly/scheduled_events') return send(res, 200, { collection: [['MOCKEV1', 30, ET], ['MOCKEV2', 54, ET], ['MOCKEV3', 120, ET], ['MOCKEV4', 72, GUEST]].filter(([id]) => !calendlyCancelled.has(id)).map(([id, h, et]) => ({ uri: 'https://api.calendly.com/scheduled_events/' + id, event_type: et, start_time: iso(h), end_time: iso(h + 0.75), location: { join_url: id === 'MOCKEV4' ? 'https://us02web.zoom.us/j/84444444444' : 'https://zoom.example/j/' + id } })) });
       return send(res, 404, {});
     }
