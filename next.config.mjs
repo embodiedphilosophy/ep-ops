@@ -6,7 +6,7 @@ const nextConfig = {
   experimental: { authInterrupts: true },
   // The card renderer reads its bundled fonts from disk at run time
   // and the translations social posts are made from (data/translations)
-  outputFileTracingIncludes: { '/api/ops/social/render': ['./lib/ops/fonts/**', './public/brand/ep-mark-*.png', './data/translations/**'], '/api/ops/social/translations': ['./data/translations/**'] },
+  outputFileTracingIncludes: { '/api/ops/social/render': ['./lib/ops/fonts/**', './public/brand/ep-mark-*.png', './data/translations/**', './data/sanskrit-library.json'], '/api/ops/social/translations': ['./data/translations/**', './data/sanskrit-library.json'] },
   // Every old /ops address redirects to its new home (lib/ops/redirects.js)
   async redirects() { return nextRedirects(); },
   async rewrites() {

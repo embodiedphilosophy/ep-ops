@@ -54,13 +54,13 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
 
   // Grid and Feed
   await go(p, 'publish');
-  await p.click('.soc-head button:has-text("Grid")'); await p.waitForTimeout(400);
+  await p.click('.sw-bar button:has-text("Grid")'); await p.waitForTimeout(400);
   t('Grid shows the profile grid', await p.locator('.soc-g3 li').count() > 0 && await p.locator('.sw-day').count() === 0);
   await p.screenshot({ path: O + '/social-grid.png', fullPage: true });
-  await p.click('.soc-head button:has-text("Feed")'); await p.waitForTimeout(400);
+  await p.click('.sw-bar button:has-text("Feed")'); await p.waitForTimeout(400);
   t('Feed shows the feed', await p.locator('.soc-feed article').count() > 0);
   await p.screenshot({ path: O + '/social-feed.png', fullPage: true });
-  await p.click('.soc-head button:has-text("Weeks")'); await p.waitForTimeout(400);
+  await p.click('.sw-bar button:has-text("Weeks")'); await p.waitForTimeout(400);
   t('back to the weeks', await p.locator('.sw-day').count() === 14);
 
   // A day can be switched for one week, presets included
@@ -105,7 +105,8 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   t('show me others: spanda not offered again', await p.locator('.tr-pan .row .chip:has-text("spanda")').count() === 0);
   await p.fill('.tr-pan input[aria-label="Search yoga concepts"]', 'spanda'); await p.click('.tr-pan form >> text=Search'); await p.waitForTimeout(1200);
   await p.click('.tr-pan .row .chip:has-text("spanda")'); await p.waitForTimeout(1500);
-  t('passages for the concept', await p.locator('.tr-list li').count() === 2);
+  t('passages for the concept (the test file and the Sanskrit library)', await p.locator('.tr-list li').count() >= 2);
+  t('the Sanskrit library is searched too', /Spanda|Vasugupta|Kṣemarāja/.test(await p.locator('.tr-list').innerText()));
   await p.locator('.tr-list li button:has-text("Choose")').first().click(); await p.waitForTimeout(6000);
   t('preview: cover, Sanskrit, translation, closing', await p.locator('.tr-pan .stage img').count() === 4, String(await p.locator('.tr-pan .stage img').count()));
   await p.screenshot({ path: O + '/social-translations.png', fullPage: true });
@@ -122,7 +123,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   await go(p, 'publish?view=compose&type=Sanskrit%20translation');
   t('Sanskrit translation goes straight to the passage search', await p.locator('.tr-pan input[aria-label="Search the translations"]').count() === 1 && await p.locator('.tr-pan input[aria-label="Search yoga concepts"]').count() === 0);
   await p.fill('.tr-pan input[aria-label="Search the translations"]', 'unmesa'); await p.click('.tr-pan form >> text=Search'); await p.waitForTimeout(1200);
-  t('search ignores diacritics', await p.locator('.tr-list li').count() === 1);
+  t('search ignores diacritics', await p.locator('.tr-list li').count() >= 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
 
   // Phone

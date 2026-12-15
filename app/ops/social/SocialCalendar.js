@@ -100,14 +100,6 @@ export default function SocialCalendar({ plan }) {
           <h1>{short(start)} – {long(addD(start, 7 * WEEKS - 1))}</h1>
           {data && !data.error && <p>{weeks.map(w => `${w.mon === monOf(t) ? 'This week' : `Week of ${short(w.mon)}`}: ${w.ready} of 7 scheduled`).join(' · ')}</p>}
         </div>
-        <div className="soc-act">
-          <div className="ops-kinds" role="group" aria-label="View">{MODES.map(([k, l]) => <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>)}</div>
-          {mode === 'weeks' && <>
-            <button className="soc-btn small" onClick={() => setStart(addD(start, -7))} aria-label="Earlier week">←</button>
-            <button className="soc-btn small" onClick={() => setStart(monOf(t))} disabled={start === monOf(t)}>This week</button>
-            <button className="soc-btn small" onClick={() => setStart(addD(start, 7))} aria-label="Later week">→</button>
-          </>}
-        </div>
       </header>
 
       {failed.length > 0 && (
@@ -119,6 +111,15 @@ export default function SocialCalendar({ plan }) {
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
             : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
             {' '}<button type="button" className="soc-btn small primary" disabled={loading} onClick={loadLib}>{loading ? 'Loading…' : lib.missing === lib.total ? 'Load the Sanskrit library' : 'Bring it up to date'}</button></p>)}
+        {/* The view buttons sit on their own row just above the weeks, the same place in every view (Dec 15 2026) */}
+        <div className="sw-bar">
+          <div className="ops-kinds" role="group" aria-label="View">{MODES.map(([k, l]) => <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>)}</div>
+          {mode === 'weeks' && <>
+            <button className="soc-btn small" onClick={() => setStart(addD(start, -7))} aria-label="Earlier week">←</button>
+            <button className="soc-btn small" onClick={() => setStart(monOf(t))} disabled={start === monOf(t)}>This week</button>
+            <button className="soc-btn small" onClick={() => setStart(addD(start, 7))} aria-label="Later week">→</button>
+          </>}
+        </div>
         {mode === 'weeks' && <>
           {weeks.map(week)}
           {data.canCategory && (
