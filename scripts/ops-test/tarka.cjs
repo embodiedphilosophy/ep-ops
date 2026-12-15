@@ -1,7 +1,7 @@
 // Tarka › Republishing (design: the "Tarka Republishing desk" canvas), against the tarka mock (:4558) and the main mock's research model.
 // Archive: import from the old site in the old theme's shape (cards in <main>, no <article>; listings incl. page 2, two categories, the -2 repost, podcast hidden by default), filters with counts,
 // full-text search, the drawer, Not for reuse needs a reason. Queue: prep, the checklist gates Push, Push makes a private draft with the
-// images uploaded (mock log). In Substack → Republished by the daily check.
+// images uploaded (mock log). In Substack → Republished by the daily check. Posts from before Ops: matches offered, marked only on a yes.
 // Discover: no scan before the vision is written, Scan now (a link no search returned is dropped), dismiss needs a reason, ask permission,
 // a yes needs the written OK, queue (body fetched), Copy for Substack, "It's in Substack", matched live by title.
 // Access: the Tarka role and directors only (Stephanie and Ichha, without it, are out). Phone width. Fresh run.sh.
@@ -86,7 +86,20 @@ const ex = n => `${n.toLowerCase()}@example.com`;   // the mock Team tab's addre
   await p.locator('button:text-is("Check Substack now")').click(); await p.waitForTimeout(1200);
   t('Check Substack now: the live draft moves to Republished', /1 went live/.test(await p.locator('.tk').innerText()));
   await p.goto(`${APP}/ops/tarka?view=republished`, { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
-  t('Republished: the record and the counts', /The Heart of Recognition/.test(await p.locator('.tk-table').innerText()) && /1\s*republished in all/.test(await p.locator('.ops-tiles').innerText()));
+  t('Republished: the record and the counts', /The Heart of Recognition/.test(await p.locator('.tk-table').last().innerText()) && /1\s*republished in all/.test(await p.locator('.ops-tiles').innerText()));
+  // posts from before Ops: the check above also looked for them
+  const past = p.locator('section[aria-label="Already on Substack"]');
+  const pt = await past.innerText();
+  t('before-Ops posts: exact and close titles offered, the unrelated post not', /Tantra & the Body/.test(pt) && /Breath and Attention: A Practice Note/.test(pt) && /Shape of Doubt/.test(pt) && !/Notes from the editor/.test(pt), pt.replace(/\n/g, ' ').slice(0, 300));
+  t('nothing is marked before a person says yes', /1\s*republished in all/.test(await p.locator('.ops-tiles').innerText()));
+  await past.locator('tr', { hasText: 'Tantra & the Body' }).locator('button:text-is("Yes, same piece")').click(); await p.waitForTimeout(1000);
+  await past.locator('tr', { hasText: 'Shape of Doubt' }).locator('button:text-is("Not a match")').click(); await p.waitForTimeout(1000);
+  t('a yes marks it republished with the post’s link', /Tantra & the Body/.test(await p.locator('.tk-table').last().innerText()) && /before Ops/.test(await p.locator('.tk-table').last().innerText()));
+  await past.locator('button:text-is("Look for matches now")').click(); await p.waitForTimeout(1500);
+  const pt2 = await past.innerText();
+  t('looking again: the yes and the no stay decided, the close one still waits', !/Shape of Doubt/.test(pt2) && /Breath and Attention: A Practice Note/.test(pt2) && /Read 5 posts/.test(pt2), pt2.replace(/\n/g, ' ').slice(0, 300));
+  const pieceT = (await p.evaluate(() => fetch('/api/ops/tarka?view=republished').then(r => r.json()))).rows.find(r => /Tantra/.test(r.title));
+  t('…with the Substack link and date, and a line in its history', pieceT && /old-500/.test(pieceT.substack_url) && /^2025-03-01/.test(pieceT.published_at));
   await p.goto(`${APP}/ops/tarka`, { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
   t('a republished article leaves Archive’s default list', await p.locator('.tk-rows button.r', { hasText: 'The Heart of Recognition' }).count() === 0);
 
