@@ -98,7 +98,9 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
 
   // From the translations: search a concept, then a passage; the slides are drawn from the file word for word
   await go(p, 'publish?view=compose&type=Yoga%20concept');
-  t('a new yoga concept post opens the translations search', await p.locator('.tr-pan').count() === 1);
+  t('the translations stay closed until asked for', await p.locator('.tr-pan').count() === 0 && await p.locator('.tr-opt button:has-text("Use a passage from the translations")').count() === 1);
+  await p.click('.tr-opt button'); await p.waitForTimeout(800);
+  t('the button opens the translations search', await p.locator('.tr-pan').count() === 1);
   await p.fill('.tr-pan input[aria-label="Search yoga concepts"]', 'spanda'); await p.click('.tr-pan form >> text=Search'); await p.waitForTimeout(1200);
   t('concepts listed', await p.locator('.tr-pan .row .chip:has-text("spanda")').count() === 1);
   await p.click('.tr-pan .row .chip:has-text("Show me others")'); await p.waitForTimeout(1200);
@@ -117,10 +119,11 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, exports: ex, credit: 'Spandakārikā 1.1, tr. Test', carousel: true, keyword: '' }) }); });
   await p.click('.tr-pan button:has-text("Use these")'); await p.waitForTimeout(3000);
   await p.unroute('**/api/ops/social/render');
-  t('slides used on the post', await p.locator('.tr-pan').count() === 0 && await p.locator('.cmp-card.tr-open button:has-text("Change the passage")').count() === 1);
+  t('slides used on the post', await p.locator('.tr-pan').count() === 0 && await p.locator('.tr-opt button:has-text("Change the passage")').count() === 1);
   t('credit line in the caption', (await p.locator('#c-caption').inputValue()).includes('Spandakārikā 1.1'));
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   await go(p, 'publish?view=compose&type=Sanskrit%20translation');
+  await p.click('.tr-opt button'); await p.waitForTimeout(800);
   t('Sanskrit translation goes straight to the passage search', await p.locator('.tr-pan input[aria-label="Search the translations"]').count() === 1 && await p.locator('.tr-pan input[aria-label="Search yoga concepts"]').count() === 0);
   await p.fill('.tr-pan input[aria-label="Search the translations"]', 'unmesa'); await p.click('.tr-pan form >> text=Search'); await p.waitForTimeout(1200);
   t('search ignores diacritics', await p.locator('.tr-list li').count() >= 1);

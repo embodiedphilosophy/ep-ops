@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useView, Composer, blankPost, KINDS } from '../content/SocialEngine';
-import { isThisWeekPost, TEXT_TYPES } from '@/lib/ops/socialweek';
+import { isThisWeekPost } from '@/lib/ops/socialweek';
 
 // The Composer. Social › Calendar opens it as a popup over the calendar (onClose and onOpen given, sharing the calendar's one read of
 // the Weekly Plan); anywhere else it is a page. row=N edits a post; without row it starts a new one (optionally from a picture or words
@@ -34,7 +34,7 @@ export default function ComposePage({ row, type, date, kind, concept, seeded, pl
   const nav = to => () => { if (onOpen) onOpen({ row: String(to._row) }); else window.location.href = `/ops/publish?view=compose&row=${to._row}`; };
   if (!row) {
     const p = blankPost(seed || conceptSeed || null);
-    if (type) { p.pillar = type; p._raw = { ...p._raw, pillar: type }; p._openTexts = TEXT_TYPES.includes(type); }
+    if (type) { p.pillar = type; p._raw = { ...p._raw, pillar: type }; }
     if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { p.publish_date = date; p._raw = { ...p._raw, publish_date: date }; }
     // A slot of the preset week can ask for a kind of post (a course clip is a Reel)
     const k = KINDS.find(x => x[0] === kind);

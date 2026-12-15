@@ -69,7 +69,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const [errors, setErrors] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState(p._openCard ? 'card' : p._openTexts ? 'texts' : null); // null | 'library' | 'crop' | 'card' | 'texts' (from the translations)
+  const [mode, setMode] = useState(p._openCard ? 'card' : null); // null | 'library' | 'crop' | 'card' | 'texts' (from the translations)
   const [pic, setPic] = useState(p._seedPic || null); // { preview, src } once the picture changes here
   const [picMsg, setPicMsg] = useState('');
   const [pv, setPv] = useState('4:5'); // the phone preview's shape for a feed post
@@ -265,9 +265,10 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
             <PhonePreview size={sizeShown} kind={kind} thumb={thumb} slides={slides} caption={vals.caption} />
           </div>
           <div className="cmp-media media">
+            {/* The translations are one option among several, opened only when asked for (Dec 15 2026) */}
             {!mode && !dis && TEXT_TYPES.includes(vals.pillar) && (
-              <div className="cmp-card tr-open"><span><b>From the translations</b><small>Search a yoga concept, then a passage: its Devanāgarī, IAST and translation become the slides, word for word.</small></span>
-                <button type="button" className="chip primary" onClick={() => { setMode('texts'); setPicMsg(''); }}>{vals.template_id === 'verse' ? 'Change the passage' : 'Search the translations'}</button></div>)}
+              <div className="tr-opt"><button type="button" className="chip" title="Search a yoga concept, then a passage: its Devanāgarī, IAST and translation become the slides, word for word."
+                onClick={() => { setMode('texts'); setPicMsg(''); }}>{vals.template_id === 'verse' ? 'Change the passage' : 'Use a passage from the translations'}</button></div>)}
             {mode === 'texts' ? <TranslationPanel type={vals.pillar} value={card?.verse ? { ...card.verse, colourway: vals.colourway } : null} recent={recentColourways} onUse={useCard} onClose={() => setMode(null)} />
               : mode === 'card' ? <TemplatePanel kind={kind === 'carousel' ? 'carousel' : 'single'} value={card ? { ...card, template: vals.template_id, colourway: vals.colourway } : p._openCard ? { template: 'quoteart', art: vals.image_id } : null} recent={recentColourways} useView={useView} ImagePicker={ImagePicker} onUse={useCard} onClose={() => setMode(null)} />
               : kind === 'single' ? (<>

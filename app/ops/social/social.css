@@ -290,7 +290,7 @@
 .ops-shell .sw .ops-kinds { display: flex; flex-wrap: wrap; gap: 6px }
 
 /* From the translations (Dec 15 2026): search a concept, then a passage */
-.ops-shell .cmp-card.tr-open { border-color: var(--terra); background: #FBF3EC }
+.ops-shell .tr-opt { display: flex; margin-bottom: 4px }
 .ops-shell .tr-pan .tr-q { display: flex; gap: 6px }
 .ops-shell .tr-pan .tr-q input { flex: 1; min-height: 40px }
 .ops-shell .tr-pan .row .chip small { font-weight: 400; opacity: .8 }
