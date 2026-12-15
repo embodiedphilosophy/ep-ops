@@ -126,7 +126,8 @@ export async function POST(req) {
       const x = (await emailList()).emails.find(e => e.kit_id === String(b.kit_id)); if (!x) return bad('Kit doesn’t have that email', 404);
       if ((await planRows({ light: false })).some(r => r.values.kit_id === x.kit_id)) return bad('This email is already in the plan');
       const cur = await getBroadcast(x.kit_id).catch(() => null); if (!cur) return bad('Kit doesn’t have that email', 404);
-      const r = await addPlan({ event_id: x.event_id, type: x.kind === 'reminder' ? 'Reminder' : 'Promo', planned_date: x.date, planned_time_et: x.when ? new Date(x.when).toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '',
+      // launch_id / step (optional): put it straight under a launch, so an email sent before the launch was set up in Ops still counts there
+      const r = await addPlan({ launch_id: String(b.launch_id || '').slice(0, 20), step: String(b.step || '').slice(0, 80), event_id: x.event_id, type: x.kind === 'reminder' ? 'Reminder' : 'Promo', planned_date: x.date, planned_time_et: x.when ? new Date(x.when).toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '',
         status: x.state === 'sent' ? 'Sent' : x.state === 'scheduled' ? 'Scheduled' : 'Draft', kit_id: x.kit_id, subject: cur.subject || '', preview_text: cur.preview_text || '', blocks_json: JSON.stringify([{ type: 'html', html: cur.content || '' }]), audience_json: JSON.stringify({ include: [], exclude: [] }), kit_hash: kitHashOf(cur) }, me);
       const fresh = (await planRows({ light: false })).find(rr => rr.values.id === r.id); if (fresh) await savePlan(fresh.row, fresh.values, { synced_ops_hash: fresh.values.ops_hash }, me);
       refreshSite(); return NextResponse.json({ ok: true, id: r.id });
