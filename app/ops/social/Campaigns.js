@@ -36,12 +36,12 @@ export default function Campaigns({ embedded = false }) {
       {msg && <p className="hint" role="status">{msg}</p>}
 
       <section className="soc-panel" aria-label="Coming up" id="coming-up">
-        <div className="ph"><h2>Coming up: what to promote</h2><span className="sub">{d.events.length} public events in the next twelve weeks. Promote it, run a social countdown, or skip it. Countdowns put their posts on the Social calendar as proposals; nothing is approved or posted from here.</span></div>
+        <div className="ph"><h2>Coming up: what to promote</h2><span className="sub">{d.events.length} public events and programs in the next twelve weeks; a program’s sessions share one line. Promote it, run a social countdown, or skip it. Countdowns put their posts on the Social calendar as proposals; nothing is approved or posted from here.</span></div>
         {!d.events.length ? <p className="ops-empty">Nothing public is scheduled in the next twelve weeks.</p> : (
           <ul className="soc-rev camp">{d.events.map(e => (
             <li key={e.id} className={e.missing.length && e.state !== 'Skip' ? 'blocked' : ''}>
               <div className="b">
-                <span className="mono meta">{short(e.date)}{e.time ? ` · ${e.time}` : ''} · {e.id}</span>
+                <span className="mono meta">{e.sessions > 1 ? `${short(e.date)} – ${short(e.end)} · ${e.sessions} sessions` : `${short(e.date)}${e.time ? ` · ${e.time}` : ''}`} · {e.id}</span>
                 <b>{e.title}</b>
                 <span className="chips">
                   {e.state !== 'Skip' && e.missing.length > 0 && <span className="gchip bad">Missing in Programming: {e.missing.join(', ')}</span>}
@@ -57,7 +57,7 @@ export default function Campaigns({ embedded = false }) {
       </section>
 
       {d.campaigns.map(c => {
-        const ev = d.events.find(e => e.id === c.event_id);
+        const ev = d.events.find(e => e.id === c.event_id) || d.events.find(e => e.ids?.includes(c.event_id));
         const unplaced = c.steps.filter(s => !s.plan_post_id).length;
         const askable = c.steps.filter(s => s.teacher && !s.clip_request_id && String(s.step) !== '0').length;
         return (

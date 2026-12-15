@@ -10,7 +10,8 @@ import { emailTagFor } from '@/lib/ops/emailtags';
 import { renderBlocks, filterOf, audienceText } from '@/lib/ops/emailrender';
 import { kitHashOf } from '@/lib/ops/emailsync';
 import { kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
-import { launchRows, playbookRows, activePlaybooks, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES, draftRows, saveDraft, closeDraft } from '@/lib/ops/launches';
+import { launchRows, playbookRows, activePlaybooks, addLaunch, saveLaunch, addPlaybook, generate, SUGGESTED, LANES, draftRows, saveDraft, closeDraft, adNamesOf } from '@/lib/ops/launches';
+import { toCampaign } from '@/lib/ops/adscalendar';
 import { eventLabel } from '@/lib/ops/socialengine';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { listTasks } from '@/lib/ops/taskstore';
@@ -49,11 +50,18 @@ export async function GET(req) {
     for (const v of mine(l)) items.push({ lane: 'email', key: v.id, title: v.subject || v.step || 'Email', date: v.planned_date, status: v.status, href: `/ops/campaigns?view=compose-email&id=${v.id}` });
     if (ev) { const label = eventLabel(ev), social = await readPlain('Weekly Plan', { sheet: 'social', light: true }).catch(() => ({ rows: [] }));
       for (const r of social.rows) if (r.values.linked_event === label && r.values.status !== 'Deleted') items.push({ lane: 'social', key: r.values.post_id, title: String(r.values.caption || r.values.pillar || 'Post').split('\n')[0].slice(0, 60), date: r.values.publish_date, status: r.values.status || 'Proposed', href: `/ops/publish?view=compose&row=${r.row}` }); }
+    // Its ads: the Ad calendar rows linked to it, each shown from its first day (a running one with no start: from the launch's first date)
+    const sched = (await readPlain('Ads Schedule', { light: true }).catch(() => null))?.rows.map(r => toCampaign(r.values, r.row)).filter(c => c.campaign) || [];
+    const first0 = [...Object.values(l.dates || {}), ...l.steps.map(s => s.date)].filter(x => DATE.test(x || '')).sort()[0] || today;
+    for (const name of l.ads) { const c = sched.find(x => x.campaign === name);
+      items.push(c ? { lane: 'ads', key: `ad:${c.row}`, title: c.campaign, date: c.starts || first0, status: `${c.status}${c.ends ? `, to ${c.ends}` : ', no end date'}`, href: `/ops/campaigns?view=calendar#r${c.row}` }
+        : { lane: 'ads', key: `ad:${name}`, title: name, date: first0, status: 'Not on the Ad calendar any more', href: '' }); }
     for (const s of l.steps) if (s.type !== 'email') items.push({ lane: s.type, key: `${s.type}:${s.step}`, title: s.step, date: s.date, status: 'Planned', href: '' });
     if (l.landing_url) items.push({ lane: 'page', key: 'url', title: 'Landing page', date: l.steps.find(s => s.type === 'page')?.date || '', status: 'Live link', href: l.landing_url });
     if (l.event_id) { try { for (const t of await listTasks()) if (eventIdFromTag(t.description) === l.event_id && !t.completed) items.push({ lane: 'task', key: t.id, title: t.name.replace(/ — .*$/, ''), date: t.due, status: 'Task', href: `/ops?view=tasks&event=${encodeURIComponent(l.event_id)}` }); } catch { /* the tasks lane is left empty if tasks can't be read */ } }
     const dates = items.map(i => i.date).filter(Boolean).sort();
-    return NextResponse.json({ ...meta, launch: { id: l.id, name: l.name, kind: l.kind, status: l.status, event_id: l.event_id, landing_url: l.landing_url, notes: l.notes, dates: l.dates, tag_name: l.tag_name, playbook_id: l.playbook_id }, event: ev && { id: evId(ev), key: ev.id, title: ev.title, date: ev.date },
+    return NextResponse.json({ ...meta, launch: { id: l.id, name: l.name, kind: l.kind, status: l.status, event_id: l.event_id, landing_url: l.landing_url, notes: l.notes, dates: l.dates, tag_name: l.tag_name, playbook_id: l.playbook_id, ads: l.ads },
+      adOptions: sched.filter(c => !l.ads.includes(c.campaign)).map(c => c.campaign), event: ev && { id: evId(ev), key: ev.id, title: ev.title, date: ev.date },
       items, lanes: LANES, from: dates[0] || today, to: dates[dates.length - 1] || today });
   } catch (e) { console.error('Launches read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the launches' }, { status: 502 }); }
 }
@@ -109,8 +117,9 @@ export async function POST(req) {
     const l = (await launchRows()).find(x => x.id === b.id); if (!l) return bad('No such launch', 404);
     if (b.action === 'update') {
       const ch = {}; for (const k of ['name', 'status', 'landing_url', 'notes']) if (b.changes?.[k] !== undefined) ch[k] = String(b.changes[k]).slice(0, 400);
+      if (Array.isArray(b.changes?.ads)) ch.ad_campaigns = adNamesOf(b.changes.ads.map(String).join('\n')).join('\n').slice(0, 2000);
       if (ch.status && !['Planning', 'Live', 'Done'].includes(ch.status)) return bad('Unknown status');
-      await saveLaunch(l._row, ch, Object.fromEntries(Object.keys(ch).map(k => [k, l[k]])), me); refreshSite(); return NextResponse.json({ ok: true });
+      await saveLaunch(l._row, ch, Object.fromEntries(Object.keys(ch).map(k => [k, l[k] ?? ''])), me); refreshSite(); return NextResponse.json({ ok: true });
     }
     if (b.action === 'savePlaybook') { // keep this launch's shape for next time, counted from its first key date
       const name = String(b.name || '').trim(); if (!name) return bad('Name the playbook');
