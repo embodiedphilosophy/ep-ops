@@ -474,16 +474,50 @@ export function InSubstack() {
     </div>
   );
 }
+// Posts that ran on Tarka's Substack before Ops: probable matches with archive articles, each confirmed or turned down by a person
+function PastMatches({ onChange }) {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [m, msg] = useMsg();
+  const load = useCallback(async () => setData(await getJSON('/api/ops/tarka?view=past')), []);
+  useEffect(() => { load(); }, [load]);
+  const find = async () => { setBusy(true); const j = await api({ action: 'past-find' }); setBusy(false); msg(j, `Read ${j.posts} posts on Tarka’s Substack: ${j.candidates} possible match${j.candidates === 1 ? '' : 'es'} to check.`); load(); };
+  const decide = async (r, yes) => { const j = await api({ action: 'past-decide', postId: r.post.id, pieceId: r.pieceId, yes }); msg(j, yes ? `Marked “${r.piece.title}” as republished.` : 'Noted: not the same piece.'); load(); if (yes) onChange(); };
+  const rows = data?.rows || [];
+  return (
+    <section className="tk-panel" aria-label="Already on Substack">
+      <div className="tk-bar">
+        <span><span className="cap">Already on Tarka’s Substack?</span><br /><span className="sub">Archive articles whose title matches a post Tarka has published. Check each pair: only a yes marks the article as republished.{data?.run ? ` Last looked ${ago(data.run.at)} (${data.run.posts} posts).` : ''}</span></span>
+        <button type="button" className="chip" disabled={busy} onClick={find}>{busy ? 'Reading Substack…' : 'Look for matches now'}</button>
+      </div>
+      <Msg m={m} />
+      {!data ? <p className="sub">Loading…</p> : !rows.length ? <p className="sub">{data.run ? 'No matches waiting.' : 'Not looked yet.'}</p> : (
+        <div className="tk-table"><table>
+          <thead><tr><th>In the archive</th><th>On Tarka’s Substack</th><th>Match</th><th></th></tr></thead>
+          <tbody>{rows.map(r => (
+            <tr key={`${r.post.id}:${r.pieceId}`}>
+              <td className="t"><b>{r.piece.title}</b>{[r.piece.author, year(r.piece.published)].filter(Boolean).join(' · ')} · <a href={r.piece.url} target="_blank" rel="noopener">archive ↗</a></td>
+              <td className="t"><b>{r.post.title}</b>{r.post.subtitle ? `${r.post.subtitle} · ` : ''}{day(r.post.date)} · <a href={r.post.url} target="_blank" rel="noopener">Substack ↗</a></td>
+              <td>{r.score >= 0.99 ? 'Same title' : 'Close title'}</td>
+              <td><span className="tk-acts"><button type="button" className="chip pine" onClick={() => decide(r, true)}>Yes, same piece</button><button type="button" className="chip" onClick={() => decide(r, false)}>Not a match</button></span></td>
+            </tr>))}</tbody>
+        </table></div>)}
+    </section>
+  );
+}
+
 export function Republished({ counts }) {
   const [rows, setRows] = useState(null);
   const [src, setSrc] = useState('');
-  useEffect(() => { getJSON('/api/ops/tarka?view=republished').then(j => setRows(j.rows || [])); }, []);
+  const loadRows = useCallback(() => getJSON('/api/ops/tarka?view=republished').then(j => setRows(j.rows || [])), []);
+  useEffect(() => { loadRows(); }, [loadRows]);
   const shown = (rows || []).filter(d => !src || d.source === src);
   return (
     <div className="tk">
       <div className="ops-tiles" role="list">
         {[[counts.republished, 'republished in all'], [counts.republishedArchive, 'from the EP archive'], [counts.republishedWeb, 'outside pieces, with permission'], [counts.liveThisMonth, 'went live this month']].map(([n, l]) => <div className="ops-tile" role="listitem" key={l}><span className="n">{n}</span><span className="l">{l}</span></div>)}
       </div>
+      <PastMatches onChange={loadRows} />
       <div className="tk-reasons" role="group" aria-label="Source">{[['', 'All'], ['archive', 'EP archive'], ['web', 'Outside']].map(([v, l]) => <button key={v} type="button" aria-pressed={src === v} onClick={() => setSrc(v)}>{l}</button>)}</div>
       {!rows ? <p className="ops-empty">Loading…</p> : !shown.length ? <p className="ops-empty">Nothing republished yet.</p> : (
         <div className="tk-table"><table>
@@ -491,7 +525,7 @@ export function Republished({ counts }) {
           <tbody>{shown.map(d => (
             <tr key={d.id}>
               <td className="t"><b>{d.prep?.title || d.title}</b>{d.author}</td>
-              <td>{d.source === 'archive' ? `EP archive, ${year(d.published)}${d.tarka_issue ? ` · Tarka ${d.tarka_issue}` : ''}` : `${d.publication || 'Outside'}, with permission`}</td>
+              <td>{d.source === 'archive' ? `EP archive, ${year(d.published)}${d.tarka_issue ? ` · Tarka ${d.tarka_issue}` : ''}${d.matched_past ? ' · before Ops' : ''}` : `${d.publication || 'Outside'}, with permission`}</td>
               <td>{d.editor}</td><td>{day(d.published_at)}</td>
               <td>{d.substack_url && <a className="chip" href={d.substack_url} target="_blank" rel="noopener">On Substack ↗</a>}</td>
             </tr>))}</tbody>
