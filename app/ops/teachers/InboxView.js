@@ -1,49 +1,64 @@
 import { canEditEvents, isStaff } from '@/lib/ops/nav';
-import { loadInvites } from '@/lib/ops/faculty';
 import { loadMessages } from '@/lib/ops/inbox';
 import { loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { buildThreads, folderCounts, inFolder, FOLDERS } from '@/lib/ops/inboxthreads';
 import { Composer, Rail, SyncMailbox } from './InboxActions';
 import { gmailConfigured } from '@/lib/ops/gmail';
+import { loadPlan } from '@/lib/ops/facultyplan';
+import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
+import { InviteForm } from '../staff/Invitations';
 import Shell, { opsUser } from '../Shell';
 
-// Teachers › Invitations (I1): the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
-// replies we send from team@, and private team notes. Their tracking and what to do next sit on the right.
+// Teachers › Inbox: the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
+// replies we send from team@, and private team notes. Their tracking and what to do next sit on the right. Laid out like the other Teachers
+// tabs (the page header, chips to filter, then the list): the folders are chips, not a second sidebar. A year's faculty plan shows above the
+// list with what is waiting in it. Inviting someone opens in a drawer over the inbox (?new=1, or ?for=<offering> from Gaps and Programs).
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'), n = Date.now(), diff = Math.floor((n - d) / 864e5);
   return diff < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : diff < 60 ? `${Math.floor(diff / 7)}w` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const stamp = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const COLORS = ['#B5473F', '#20302A', '#2E3F86', '#B98A3E', '#5B3E78', '#3F7A5A'];
 const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are on the Master Schedule and in the invitation above. Let me know if any don’t work.']];
 
-export default async function InboxView({ searchParams } = {}) {
+export default async function InboxView({ searchParams, invite } = {}) {
   const sp = (await searchParams) || {}, user = await opsUser(isStaff), editor = canEditEvents(user), today = todayET();
-  const [invites, messages, team] = await Promise.all([loadInvites().catch(() => []), loadMessages().catch(() => []), loadTeam().catch(() => [])]);
+  const [invites, messages, team, planData, drawer] = await Promise.all([loadInvites().catch(() => []), loadMessages().catch(() => []), loadTeam().catch(() => []),
+    editor ? loadPlan('', { light: true }).catch(() => null) : null,
+    invite && editor ? Promise.all([loadTemplates().catch(() => []), offerings().catch(() => [])]) : null]);
   const all = buildThreads(invites, messages, { today }), counts = folderCounts(all);
-  const folder = FOLDERS.some(([k]) => k === first(sp.folder)) ? first(sp.folder) : 'inbox', prog = first(sp.p), who = first(sp.a);
-  const programs = [...new Map(all.filter(t => !t.folder.archived).map(t => [t.subject.replace(/\s*·.*$/, ''), t])).entries()].map(([name, t], i) => ({ name, code: t.code, color: COLORS[i % COLORS.length] }));
-  const list = inFolder(all, folder).filter(t => (!prog || t.subject.replace(/\s*·.*$/, '') === prog) && (!who || t.assigned === who));
+  const folder = FOLDERS.some(([k]) => k === first(sp.folder)) ? first(sp.folder) : 'inbox', prog = first(sp.p), who = first(sp.a), mail = first(sp.e).toLowerCase();
+  const programs = [...new Map(all.filter(t => !t.folder.archived).map(t => [t.subject.replace(/\s*·.*$/, ''), t])).keys()];
+  const list = inFolder(all, folder).filter(t => (!prog || t.subject.replace(/\s*·.*$/, '') === prog) && (!who || t.assigned === who) && (!mail || String(t.email).toLowerCase() === mail));
   const cur = list.find(t => t.id === first(sp.t)) || list[0];
-  const href = o => { const p = new URLSearchParams({ view: 'invitations', ...(folder !== 'inbox' && { folder }), ...(prog && { p: prog }), ...(who && { a: who }), ...o }); [...p].forEach(([k, v]) => !v && p.delete(k)); return `/ops/teachers?${p}`; };
+  const href = o => { const p = new URLSearchParams({ view: 'invitations', ...(folder !== 'inbox' && { folder }), ...(prog && { p: prog }), ...(who && { a: who }), ...(mail && { e: mail }), ...o }); [...p].forEach(([k, v]) => !v && p.delete(k)); return `/ops/teachers?${p}`; };
   const owners = [...all.filter(t => !t.folder.archived).reduce((m, t) => m.set(t.assigned, (m.get(t.assigned) || 0) + 1), new Map())];
   const names = team.filter(m => m.name && String(m.type).toLowerCase() !== 'teacher').map(m => String(m.name).split(' ')[0]);
+  const plan = planData?.plan ? planSummary(planData) : null;
+  const head = (
+    <div className="ib-acts">
+      {editor && gmailConfigured() && <SyncMailbox />}
+      {editor && <a className="sf-btn primary" href={href({ new: '1', t: first(sp.t) })}>+ New invitation</a>}
+    </div>);
   return (
-    <Shell user={user} current="teachers" eyebrow="" title="" desc="">
+    <Shell user={user} current="teachers" eyebrow="Teachers" title="Inbox" head={head}
+      desc={`Every invitation to teach, and every reply. ${counts.needs} need our reply · ${counts.waiting} waiting on them.`}>
       <div className="ib">
-        <div className="ib-bar">
-          <span className="ib-sum">{counts.needs} need our reply · {counts.waiting} waiting on them</span>
-          {editor && gmailConfigured() && <SyncMailbox />}
-          {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations&new=1">+ New invitation</a>}
-        </div>
+        {plan && (
+          <a className="ib-plan" href={plan.href}>
+            <span><small>{plan.program} · faculty plan</small><b>{plan.name}</b></span>
+            <span className="ib-plan-n">{plan.bits.map(([n, label, hot]) => <span key={label} className={hot && n ? 'hot' : ''}><b>{n}</b> {label}</span>)}</span>
+            <span className="sf-btn">Open the plan</span>
+          </a>)}
+        <nav className="sf-chips" aria-label="Folders">
+          {FOLDERS.map(([k, label]) => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{label}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
+        </nav>
+        {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
+          <p className="ib-filters">
+            {programs.length > 1 && <span><em>Program</em>{programs.map(n => <a key={n} href={href({ p: prog === n ? '' : n, t: '' })} aria-current={prog === n ? 'page' : undefined}>{n}</a>)}</span>}
+            {owners.length > 1 && <span><em>Assigned to</em>{owners.map(([n, c]) => <a key={n} href={href({ a: who === n ? '' : n, t: '' })} aria-current={who === n ? 'page' : undefined}>{n} · {c}</a>)}</span>}
+            {mail && <span><em>Teacher</em><a href={href({ e: '', t: '' })} aria-current="page">{all.find(t => String(t.email).toLowerCase() === mail)?.name || mail.replace(/@.*/, '@…')} ×</a></span>}
+          </p>)}
         <div className="ib-grid">
-          <nav className="ib-side" aria-label="Folders">
-            {FOLDERS.map(([k, label]) => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{label}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
-            <h4>Programs</h4>
-            {programs.map(p => <a key={p.name} href={href({ p: prog === p.name ? '' : p.name, t: '' })} aria-current={prog === p.name ? 'page' : undefined}><i style={{ background: p.color }} />{p.name}</a>)}
-            <h4>Assigned to</h4>
-            {owners.map(([n, c]) => <a key={n} href={href({ a: who === n ? '' : n, t: '' })} aria-current={who === n ? 'page' : undefined}>{n} · {c}</a>)}
-          </nav>
           <section className="ib-list" aria-label="Conversations">
             <h2>{FOLDERS.find(([k]) => k === folder)[1]} <small>{list.length} conversation{list.length === 1 ? '' : 's'}</small></h2>
             {list.length === 0 && <p className="td-none" style={{ padding: 16 }}>Nothing here.</p>}
@@ -80,9 +95,26 @@ export default async function InboxView({ searchParams } = {}) {
                 <h4>Where this stands</h4>
                 <ol className="ib-steps">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{s.when && <small>{s.when}</small>}{s.next && <small>next</small>}</span></li>)}</ol>
                 <Rail thread={cur.id} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
+                <a className="ib-person" href={`/ops/teachers?view=directory&t=${encodeURIComponent(String(cur.email).toLowerCase())}`}>Their record in People →</a>
               </aside>
-            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>Pick a conversation.</p>}
+            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + New invitation, or from Gaps.' : 'No conversations in this folder.'}</p>}
         </div>
       </div>
+      {drawer && (
+        <aside className="ops-drawer ib-drawer" aria-label="Invite a teacher">
+          <a className="close" href={href({ new: '', for: '', t: first(sp.t) })} aria-label="Close">×</a>
+          <h2>Invite a teacher</h2>
+          <p className="when">They get an email with Yes and No. Saying yes adds them to every session of the program and sends their onboarding link.</p>
+          <InviteForm offerings={drawer[1]} templates={drawer[0].map(t => t.name)} kinds={KINDS} units={FEE_UNITS} forOffering={invite.forOffering} prefill={invite.prefill} />
+          <p className="ops-meta" style={{ marginTop: 16 }}>With an agreement, they read and sign it online first; it is countersigned for EP automatically and archived with the invitation. Agreements live in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
+        </aside>)}
     </Shell>);
+}
+
+// The faculty plan's line in the inbox: what is waiting in it, as the plan itself counts it
+function planSummary({ plan, people = [], board = [] }) {
+  const n = st => people.filter(p => (Array.isArray(st) ? st : [st]).includes(p.standing?.state)).length;
+  return { name: plan.name, program: plan.program, href: `/ops/teachers?view=planning&plan=${encodeURIComponent(plan.id)}`,
+    bits: [[n('ready'), 'drafts ready', true], [n('nudge'), 'nudges due', true], [n(['sent', 'nudged']), 'waiting'], [n('replied'), 'offered dates', true],
+      board.length > 0 && [`${board.filter(r => r.placed).length} of ${board.length}`, 'lectures placed']].filter(Boolean) };
 }

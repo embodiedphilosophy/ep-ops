@@ -28,7 +28,8 @@ import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
-import { statusFor, summarize, STATES } from '@/lib/ops/teacherstatus';
+import { statusFor } from '@/lib/ops/teacherstatus';
+import { sessionsToFill } from '@/lib/ops/sessionsfill';
 import { pencilledRows, pencilledHref } from '@/lib/ops/pencilled';
 const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
 
@@ -93,8 +94,8 @@ export default async function ProgramsIndex({ searchParams }) {
     teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
   // Programs held as Pencilled (waiting on one teacher's yes): not on the Master Schedule, so listed here
   const held = staff ? (await pencilledRows().catch(() => [])).filter(r => r.status === 'pencilled') : [];
-  const in6m = new Date(Date.parse(today + 'T12:00:00Z') + 183 * 864e5).toISOString().slice(0, 10);
-  const teacherCounts = summarize(programs.filter(r => r.date <= in6m).map(r => r.teacher));
+  // The teacher line: the same session counts as Teachers › Gaps (sessionsToFill, next 90 days), each a link there, so the two never disagree
+  const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await loadCalendar().catch(() => []), { invites, profiles, signed, today }).tiles : null;
   const camps = staff ? campaignRows(launches, plan, programs, today) : [];
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
   const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
@@ -245,9 +246,13 @@ export default async function ProgramsIndex({ searchParams }) {
         <nav className="pg-chips" aria-label="Which programs">
           {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         </nav>)}
-      {staff && Object.values(teacherCounts).some(Boolean) && (
-        <p className="pg-teachers" aria-label="Teachers, next 6 months"><b>Teachers, next 6 months</b>
-          {Object.entries(STATES).map(([k, st]) => <span key={k} className={`ops-status ${st.cls}`}>{st.label} {teacherCounts[k]}</span>)}</p>)}
+      {gaps && (gaps.open + gaps.waiting + gaps.byHand + gaps.confirmed) > 0 && (
+        <p className="pg-teachers" aria-label="Teachers, next 90 days"><b>Teachers, next 90 days</b>
+          <a className="ops-status risk" href="/ops/teachers?view=sessions&open=1">{gaps.open} session{gaps.open === 1 ? '' : 's'} open</a>
+          <a className="ops-status soon" href="/ops/teachers?view=invitations&folder=waiting">{gaps.waiting} waiting on a reply</a>
+          <a className="ops-status soon" href="/ops/teachers?view=sessions">{gaps.byHand} added by hand</a>
+          <a className="ops-status ok" href="/ops/teachers?view=sessions">{gaps.confirmed} confirmed</a>
+          <a className="pg-teachers-go" href="/ops/teachers?view=sessions">See the gaps →</a></p>)}
       {held.length > 0 && (
         <section className="pg-held" aria-label="Pencilled programs">
           <h2>Pencilled <span>{held.length}</span></h2>

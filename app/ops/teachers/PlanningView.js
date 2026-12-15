@@ -18,11 +18,9 @@ export default async function PlanningView({ searchParams } = {}) {
   const d = await loadPlan(first(sp.plan), { light: true });
   const tab = ['lectures', 'meditation', 'people'].includes(first(sp.tab)) ? first(sp.tab) : 'lectures';
   if (!d.plan) return (
-    <Shell user={user} current="teachers" eyebrow="" title="" desc="">
+    <Shell user={user} current="teachers" eyebrow="Teachers · Inbox" title="Faculty planning"
+      desc="A year’s teachers in one place: who to invite and why, the invitations themselves, what each teacher offered, and who goes where.">
       <div className="fp-page">
-        <p className="sf-eyebrow">Teachers · faculty planning</p>
-        <h1 className="fp-h1">Faculty planning</h1>
-        <p className="fp-lead">A year’s teachers in one place: who to invite and why, the invitations themselves, what each teacher offered, and who goes where.</p>
         <section className="fp-card"><h2>The Attention Project 2027</h2>
           <p>Load Wisdom School’s 2027 plan: the overview, the twelve themes, and everyone in the invitation groups with a drafted opening line for each.</p>
           <SeedButton /></section>
@@ -36,12 +34,11 @@ export default async function PlanningView({ searchParams } = {}) {
   const placedCount = board.filter(r => r.placed).length;
   const tabs = [['lectures', 'Overview and lectures'], ['meditation', 'Meditation Mondays'], ['people', 'People and invitations']];
   return (
-    <Shell user={user} current="teachers" eyebrow="" title="" desc="">
+    <Shell user={user} current="teachers" eyebrow={`Teachers · ${plan.program} faculty plan`} title={plan.name}
+      desc={`${placedCount} of ${board.length} lectures placed. Invitations sent from here show in the Inbox.`}
+      head={<a className="sf-btn" href="/ops/teachers?view=invitations">← Inbox</a>}>
       <div className="fp-page">
-        <header className="fp-head">
-          <div><p className="sf-eyebrow">{plan.program} · faculty plan</p><h1 className="fp-h1">{plan.name}</h1></div>
-          <nav className="fp-tabs" aria-label="Faculty plan">{tabs.map(([k, l]) => <a key={k} href={`${base}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}</nav>
-        </header>
+        <nav className="sf-chips fp-chips" aria-label="Faculty plan">{tabs.map(([k, l]) => <a key={k} href={`${base}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}</nav>
 
         {tab === 'lectures' && <>
           <details className="fp-card fp-overview" open>
@@ -62,7 +59,7 @@ export default async function PlanningView({ searchParams } = {}) {
             <h2>This week</h2>
             {steps.length === 0 ? <p className="ops-empty">Nothing waiting on you here this week.</p> : <ol className="fp-steps">{steps.map(s => (
               <li key={s.key} className={s.risk ? 'risk' : ''}><div><b>{s.what}</b><p><span>Why now:</span> {s.why}</p></div><a className="sf-btn primary" href={s.href}>Open</a></li>))}</ol>}
-            <p className="fp-weekly">Every week: <a href="/ops/teachers?view=sessions">check Sessions to fill</a> for anything coming up without a teacher, and <a href="/ops/programs?view=reminders">confirm this week’s student reminder emails are scheduled</a>.</p>
+            <p className="fp-weekly">Every week: <a href="/ops/teachers?view=sessions">check Gaps</a> for anything coming up without a teacher, and <a href="/ops/programs?view=reminders">confirm this week’s student reminder emails are scheduled</a>.</p>
           </section>
 
           <section aria-label="Lectures">

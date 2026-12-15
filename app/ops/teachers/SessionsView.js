@@ -6,7 +6,8 @@ import { teacherRows } from '@/lib/ops/teachers';
 import { sessionsToFill } from '@/lib/ops/sessionsfill';
 import Shell, { opsUser } from '../Shell';
 
-// Teachers › Sessions to fill (I2): who is teaching what in the next 90 days, and what is still open, grouped by program. Read only; "Invite someone"
+// Teachers › Gaps (was Sessions to fill): who is teaching what in the next 90 days, and what is still open, grouped by program. The only place
+// these numbers are worked out: the Programs list's teacher line reads the same sessionsToFill() and links here. Read only; "Invite someone"
 // opens the invitation form with that program already chosen. Updates itself as people reply, because it reads the same sessions and invitations
 // as the Programs list. Laid out as in the Teachers design (program cards with a header, a filled bar, and one row per session).
 const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -26,21 +27,16 @@ export default async function SessionsView({ searchParams } = {}) {
   const t = all.tiles, nextOpen = all.groups.flatMap(g => g.rows).find(r => r.state === 'needs_teacher');
   const end = all.groups.flatMap(g => g.rows).reduce((m, r) => (r.date > m ? r.date : m), today);
   return (
-    <Shell user={user} current="teachers" eyebrow="" title="" desc="">
+    <Shell user={user} current="teachers" eyebrow="Teachers" title="Gaps"
+      desc={`Which sessions still need a teacher, from the Master Schedule for the next 90 days (${day(today)} – ${day(end)}). Updates itself as people reply.`}
+      head={editor && nextOpen ? <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(nextOpen.offering)}`}>Invite for the next open session</a> : null}>
       <div className="sf">
-        <header className="sf-head">
-          <div>
-            <p className="sf-eyebrow">Teachers · sessions to fill</p>
-            <h1>Who is teaching what, and what’s still open</h1>
-            <p className="sf-desc">From the Master Schedule, next 90 days ({day(today)} – {day(end)}). Updates itself as people reply.</p>
-          </div>
-          {editor && nextOpen && <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(nextOpen.offering)}`}>Invite for several open sessions</a>}
-        </header>
-        <div className="sf-tiles" aria-label="Counts">
-          <div className="sf-tile"><b>{t.confirmed}</b><span>Teacher confirmed</span><i>said yes or signed</i></div>
-          <div className="sf-tile"><b>{t.waiting}</b><span>Waiting on a reply</span><i>invited, no answer yet</i></div>
-          <div className="sf-tile"><b>{t.open}</b><span>Still open</span><i>no one asked, declined or draft</i></div>
+        <div className="sf-tiles five" aria-label="Counts">
           <a className="sf-tile hot" href={href({ open: '1' })}><b>{t.soon}</b><span>Open within 30 days</span><i>start with these</i></a>
+          <a className="sf-tile" href={href({ open: '1' })}><b>{t.open}</b><span>Still open</span><i>no one asked, declined or draft</i></a>
+          <a className="sf-tile" href="/ops/teachers?view=invitations&folder=waiting"><b>{t.waiting}</b><span>Waiting on a reply</span><i>invited, no answer yet</i></a>
+          <div className="sf-tile"><b>{t.byHand}</b><span>Added by hand</span><i>named in Programs, never invited here</i></div>
+          <div className="sf-tile"><b>{t.confirmed}</b><span>Teacher confirmed</span><i>said yes or signed</i></div>
         </div>
         <nav className="sf-chips" aria-label="Programs">
           <a href={href({ program: '' })} aria-current={!pick ? 'page' : undefined}>All programs</a>
@@ -62,7 +58,8 @@ export default async function SessionsView({ searchParams } = {}) {
                   <span className="sf-state"><span className={`sf-pill ${r.state}`}>{r.word}</span> <span className="sf-note">{r.note}</span></span>
                   <span className="sf-act">{editor && (r.state === 'needs_teacher'
                     ? <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Invite someone</a>
-                    : <a className="sf-btn" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Open conversation</a>)}</span>
+                    : r.state === 'invited_waiting' ? <a className="sf-btn" href="/ops/teachers?view=invitations&folder=waiting">Open conversation</a>
+                    : r.state === 'added_by_hand' ? <a className="sf-btn" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Invite formally</a> : null)}</span>
                 </li>))}
               </ul>
               {n > 0 && <p className="sf-foot">{n} session{n === 1 ? '' : 's'} open{open[0].date >= today ? ` and the first is in ${days(today, open[0].date)} days` : ''}.</p>}

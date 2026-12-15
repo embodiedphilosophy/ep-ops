@@ -1563,6 +1563,8 @@
 /* Ads › Live: a campaign's own daily budget buttons */
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
 .ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }
+.ops-shell .pg-teachers a.ops-status { text-decoration: none }
+.ops-shell .pg-teachers-go { margin-left: 4px; color: var(--accent); font-weight: 600; font-size: 12.5px }
 .ops-shell .pg-held { margin: 0 0 16px }
 .ops-shell .pg-who { display: block; border: 0; padding: 0; margin: 14px 0; min-width: 0 }
 .ops-shell .pg-who legend { font-weight: 600; margin-bottom: 8px }
@@ -1575,15 +1577,13 @@
 
 /* ---------- Teachers › Sessions to fill (matches the Teachers design) ---------- */
 .ops-shell .sf { max-width: 1240px }
-.ops-shell .sf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-top: 6px }
 .ops-shell .sf-eyebrow { margin: 0 0 4px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent) }
-.ops-shell .sf h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1.1; letter-spacing: 0 }
-.ops-shell .sf-desc { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-soft) }
 .ops-shell .sf-btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; color: var(--pine); font: 600 13px var(--sans); text-decoration: none; white-space: nowrap }
 .ops-shell .sf-btn:hover { border-color: var(--accent) }
 .ops-shell .sf-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff }
 .ops-shell .sf-btn.primary:hover { background: var(--accent-hover) }
 .ops-shell .sf-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 14px }
+.ops-shell .sf-tiles.five { grid-template-columns: repeat(5, 1fr); margin-top: 4px }
 .ops-shell .sf-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
 .ops-shell .sf-tile b { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1 }
 .ops-shell .sf-tile span { font-size: 13px; font-weight: 600 }
@@ -1618,22 +1618,27 @@
 .ops-shell .sf-note { color: var(--ink) }
 .ops-shell .sf-foot { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line-in); font-size: 11.5px; color: var(--accent) }
 @media (max-width: 760px) {
-  .ops-shell .sf h1 { font-size: 28px }
-  .ops-shell .sf-tiles { grid-template-columns: repeat(2, 1fr) }
+  .ops-shell .sf-tiles, .ops-shell .sf-tiles.five { grid-template-columns: repeat(2, 1fr) }
   .ops-shell .sf-card li { grid-template-columns: 1fr auto; row-gap: 4px }
   .ops-shell .sf-title, .ops-shell .sf-state { grid-column: 1 / -1 }
   .ops-shell .sf-card li .sf-date { grid-column: 1 }
   .ops-shell .sf-act { grid-column: 2; grid-row: 1 }
   .ops-shell .sf-card h2 { flex-wrap: wrap }
 }
-.ops-shell .sf-tile b, .ops-shell .sf h1 { font-variant-numeric: lining-nums }
+.ops-shell .sf-tile b { font-variant-numeric: lining-nums }
 .ops-shell .sf-card h2 small { font-family: var(--sans); font-variant-numeric: lining-nums }
 
 /* ---------- Teachers › Directory ---------- */
-.ops-shell .td-crumb { margin: 0 0 2px; font-size: 12px; color: var(--ink-soft) }
 .ops-shell .td-find { display: flex; gap: 8px; align-items: center }
+/* Teachers › People: the few things that need a person, above the list; each opens its own page */
+.ops-shell .td-needs { list-style: none; margin: 4px 0 6px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-panel); background: #FFFEFA }
+.ops-shell .td-needs li { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 44px; padding: 8px 16px; border-bottom: 1px solid var(--line-in); font-size: 13.5px }
+.ops-shell .td-needs li:last-child { border-bottom: 0 }
+.ops-shell .td-needs b { color: var(--risk); font-variant-numeric: lining-nums }
+.ops-shell .td-needs a { color: var(--accent); font-weight: 600; font-size: 12.5px; white-space: nowrap }
 .ops-shell .td-find input { height: 40px; width: 250px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: inherit; font-size: 13.5px }
 .ops-shell .sf-chips { margin-top: 14px }
+.ops-shell .fp-chips { margin: 0 0 16px }
 .ops-shell .sf-chips a b { margin-left: 6px; font-weight: 600 }
 .ops-shell .td-grid { display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start }
 .ops-shell .td-list { list-style: none; margin: 0; padding: 0; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
@@ -1685,21 +1690,30 @@
   .ops-shell .td-rows li { grid-template-columns: 1fr auto; row-gap: 4px } .ops-shell .td-rows li a { grid-column: 1 / -1 }
   .ops-shell .td-acts { margin-left: 0 }
 }
-.ops-shell .td .sf-head { flex-wrap: nowrap; align-items: flex-end }
 .ops-shell .td-find { margin-left: auto; flex: none }
-@media (max-width: 860px) { .ops-shell .td .sf-head { flex-wrap: wrap } }
 @media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }
 
 /* ---------- Teachers › Invitations inbox ---------- */
-.ops-shell .ib-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 16px; margin: 8px 0 14px }
-.ops-shell .ib-sum { font-size: 12.5px; color: var(--ink-soft) }
-.ops-shell .ib-grid { display: grid; grid-template-columns: 188px 300px minmax(0, 1fr) 230px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
-.ops-shell .ib-side { padding: 12px 10px; background: #FBF6EC; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line) }
-.ops-shell .ib-side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-decoration: none }
-.ops-shell .ib-side a b { margin-left: auto; font-size: 11.5px; color: var(--ink-soft) }
-.ops-shell .ib-side a[aria-current=page] { background: #F0E6D3; font-weight: 600 }
-.ops-shell .ib-side a i { width: 9px; height: 9px; border-radius: 2px; flex: none }
-.ops-shell .ib-side h4 { margin: 14px 10px 4px; font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ib-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 230px; margin-top: 14px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
+/* Teachers › Inbox in the Teachers layout: header actions, the faculty plan's line, the extra filters, the person link, the invite drawer */
+.ops-shell .ib-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.ops-shell .ib-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 4px 0 14px; padding: 14px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
+.ops-shell .ib-plan:hover { border-color: var(--pine) }
+.ops-shell .ib-plan > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 200px }
+.ops-shell .ib-plan small { font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ib-plan > span:first-child b { font-size: 15px }
+.ops-shell .ib-plan-n { display: flex; flex-wrap: wrap; gap: 6px 18px; flex: 1; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .ib-plan-n b { color: var(--ink); font-variant-numeric: lining-nums }
+.ops-shell .ib-plan-n .hot b { color: var(--risk) }
+.ops-shell .ib-plan-n > span { white-space: nowrap }
+@container (max-width: 760px) { .ops-shell .ib-plan { flex-direction: column; align-items: flex-start } }
+.ops-shell .ib-filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 0; font-size: 12.5px }
+.ops-shell .ib-filters > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.ops-shell .ib-filters em { font-style: normal; color: var(--ink-soft); margin-right: 2px }
+.ops-shell .ib-filters a { padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); text-decoration: none; background: #FFFEFA }
+.ops-shell .ib-filters a[aria-current=page] { border-color: var(--pine); background: var(--pine); color: #fff }
+.ops-shell .ib-person { display: block; margin-top: 18px; font-size: 13px }
+.ops-shell .ib-drawer .ops-invite-form { margin-top: 14px }
 .ops-shell .ib-list { border-right: 1px solid var(--line) }
 .ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
 .ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft) }
@@ -1739,10 +1753,10 @@
 .ops-shell .ib-steps { list-style: none; margin: 0; padding: 0 } .ops-shell .ib-steps li { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; color: var(--ink-soft) } .ops-shell .ib-steps small { display: block; font-size: 11px }
 .ops-shell .ib-steps i { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--dashed); flex: none } .ops-shell .ib-steps li.done { color: var(--ink); font-weight: 600 } .ops-shell .ib-steps li.done i { background: var(--pine); border-color: var(--pine) } .ops-shell .ib-steps li.next { color: var(--accent); font-weight: 600 } .ops-shell .ib-steps li.next i { border-color: var(--accent) }
 .ops-shell .ib-big { display: block; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-big.primary { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-big:disabled { opacity: .5 }
-/* the inbox sizes itself by the room it has (the sidebar takes ~235px), not the window: four columns only once the conversation gets 360px+ */
+/* the inbox sizes itself by the room it has (the sidebar takes ~235px), not the window: three columns only once the conversation gets 360px+ */
 .ops-shell .ib { container-type: inline-size }
-@container (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 170px 260px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
-@container (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line) } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
+@container (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 280px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
+@container (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
 .ops-shell .ib-sync { display: inline-flex; align-items: center; gap: 8px } .ops-shell .ib-sync small { font-size: 12px; color: var(--ink-soft) }
 
 /* ---- Handbook ---- */
@@ -1839,15 +1853,10 @@
 /* Teachers › Faculty planning (Dec 2026): overview first, this week's steps, then the boards (app/ops/teachers/PlanningView.js) */
 .ops-shell .fp-page { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px }
 
-.ops-shell .fp-h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1.1 }
 .ops-shell .fp-h2 { margin: 6px 0 4px; font-family: var(--serif); font-weight: 600; font-size: 22px }
 .ops-shell .fp-lead { margin: 6px 0 0; font-size: 15px; color: var(--ink-soft); max-width: 72ch }
 .ops-shell .fp-desc { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-soft); max-width: 80ch }
 .ops-shell .fp-muted { color: var(--mute); font-size: 13px }
-.ops-shell .fp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px }
-.ops-shell .fp-tabs { display: flex; flex-wrap: wrap; gap: 6px }
-.ops-shell .fp-tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; color: var(--ink); font-size: 13px; text-decoration: none }
-.ops-shell .fp-tabs a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600 }
 .ops-shell .fp-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 20px; box-shadow: var(--shadow) }
 .ops-shell .fp-card h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 600; font-size: 22px }
 .ops-shell .fp-card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600 }
@@ -1930,7 +1939,6 @@
 @media (max-width: 900px) {
   .ops-shell .fp-three, .ops-shell .fp-split, .ops-shell .fp-people { grid-template-columns: minmax(0, 1fr) }
   .ops-shell .fp-detail { position: static }
-  .ops-shell .fp-h1 { font-size: 28px }
   .ops-shell .fp-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px }
   .ops-shell .fp-steps li { flex-direction: column; align-items: flex-start }
 }

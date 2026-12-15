@@ -4,9 +4,11 @@ import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
 import { teacherCards, counts, FILTERS } from '@/lib/ops/teacherdir';
+import { peopleChecks } from '@/lib/ops/peoplechecks';
 import Shell, { opsUser } from '../Shell';
 
-// Teachers › Directory (I5): everyone who teaches with EP, one record each. Their sessions come from Programs, their invitations from the team
+// Teachers › People (was Directory): everyone who teaches with EP, one record each. Above the list, the few things that need a person (bios to
+// review, typed names to link, sessions whose teachers get no reminder), each opening its own page; those pages light this tab. Their sessions come from Programs, their invitations from the team
 // inbox's list, their set-up from the Teachers tab; nothing is typed twice. Read only, so it can't drift from Programs.
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 
@@ -15,25 +17,29 @@ export default async function DirectoryView({ searchParams } = {}) {
   const [cal, invites, profiles, signed] = await Promise.all([loadCalendar().catch(() => []), loadInvites().catch(() => []),
     teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]);
   const cards = teacherCards(cal, { invites, profiles, signed, today }), n = counts(cards);
+  const checks = await peopleChecks(cal, profiles, today).catch(() => ({ bios: 0, names: 0, noEmail: 0 }));
+  const needs = [
+    [checks.bios, checks.bios === 1 ? 'bio or headshot waiting for a look' : 'bios or headshots waiting for a look', '/ops/teachers?view=review', 'Review them'],
+    [checks.noEmail, checks.noEmail === 1 ? 'session in the next three weeks has no teacher email, so nobody is reminded' : 'sessions in the next three weeks have no teacher email, so nobody is reminded', '/ops/teachers?view=reminders&problems=1', 'See teacher reminders'],
+    editor && [checks.names, checks.names === 1 ? 'teacher name typed in Programs isn’t linked to anyone yet' : 'teacher names typed in Programs aren’t linked to anyone yet', '/ops/teachers?view=match', 'Match names'],
+  ].filter(x => x && x[0] > 0);
   const f = FILTERS.some(([k]) => k === first(sp.f)) ? first(sp.f) : 'all', q = first(sp.q).trim().toLowerCase();
   const shown = cards.filter(c => (f === 'all' || c.group === f) && (!q || `${c.name} ${c.email} ${c.role} ${c.programs.map(p => p.title).join(' ')}`.toLowerCase().includes(q)));
   const cur = shown.find(c => c.key === first(sp.t)) || shown[0];
   const href = o => { const p = new URLSearchParams({ view: 'directory', ...(f !== 'all' && { f }), ...(q && { q }), ...o }); [...p].forEach(([k, v]) => !v && p.delete(k)); return `/ops/teachers?${p}`; };
   return (
-    <Shell user={user} current="teachers" eyebrow="" title="" desc="">
+    <Shell user={user} current="teachers" eyebrow="Teachers" title="People"
+      desc="One record for each teacher. Their sessions come straight from Programs, and their invitations from the Inbox."
+      head={<form className="td-find" action="/ops/teachers" method="get">
+        <input type="hidden" name="view" value="directory" />{f !== 'all' && <input type="hidden" name="f" value={f} />}
+        <input name="q" defaultValue={q} placeholder="Search by name or topic" aria-label="Search teachers" />
+        {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations&new=1">Invite a teacher</a>}
+      </form>}>
       <div className="sf td">
-        <header className="sf-head">
-          <div>
-            <p className="td-crumb">Teachers · Directory</p>
-            <h1>Everyone who teaches with EP</h1>
-            <p className="sf-desc">Each teacher has one record. Their sessions come straight from Programs, and their invitations from the team inbox.</p>
-          </div>
-          <form className="td-find" action="/ops/teachers" method="get">
-            <input type="hidden" name="view" value="directory" />{f !== 'all' && <input type="hidden" name="f" value={f} />}
-            <input name="q" defaultValue={q} placeholder="Search by name or topic" aria-label="Search teachers" />
-            {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations">Invite a teacher</a>}
-          </form>
-        </header>
+        {needs.length > 0 && (
+          <ul className="td-needs" aria-label="Needs a person">
+            {needs.map(([k, text, to, act]) => <li key={to}><span><b>{k}</b> {text}</span><a href={to}>{act} →</a></li>)}
+          </ul>)}
         <nav className="sf-chips" aria-label="Filter">
           {FILTERS.map(([k, label]) => <a key={k} href={href({ f: k === 'all' ? '' : k, t: '' })} aria-current={f === k ? 'page' : undefined}>{label} <b>{n[k]}</b></a>)}
         </nav>
@@ -54,7 +60,11 @@ export default async function DirectoryView({ searchParams } = {}) {
                 <section className="td-card td-top">
                   <span className="td-av big">{cur.initials}</span>
                   <div><h2>{cur.name}</h2><p>{cur.role || 'Teacher'}</p><code>{cur.email.replace(/@.*/, '@…')}</code></div>
-                  {editor && <div className="td-acts"><a className="sf-btn" href="/ops/teachers?view=invitations">Open conversations</a><a className="sf-btn primary" href="/ops/teachers?view=invitations">Invite to something</a></div>}
+                  <div className="td-acts">
+                    {cur.invites.length > 0 && <a className="sf-btn" href={`/ops/teachers?view=invitations&e=${encodeURIComponent(cur.email)}`}>Their conversations</a>}
+                    {editor && cur.email && <a className="sf-btn" href={`/ops/teachers?view=onboarding&email=${encodeURIComponent(cur.email)}`}>Preview their onboarding</a>}
+                    {editor && <a className="sf-btn primary" href={`/ops/teachers?view=invitations&new=1&e=${encodeURIComponent(cur.email)}&n=${encodeURIComponent(cur.name)}`}>Invite to something</a>}
+                  </div>
                 </section>
                 <section className="td-card">
                   <h3>Teaching, from Programs <span>Live from Programs · edit there or here, both update</span></h3>
