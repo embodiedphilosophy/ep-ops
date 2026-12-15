@@ -24,14 +24,14 @@ export async function GET(req) {
   const user = await currentUser();
   const uuid = new URL(req.url).searchParams.get('start') || '';
   const b = await bookingFor(user, uuid).catch(() => null);
-  if (!b) return NextResponse.redirect(new URL('/ops/helpdesk?view=one-to-ones', req.url));
+  if (!b) return NextResponse.redirect(new URL('/ops/mentorship?view=one-to-ones', req.url));
   const id = (String(b.joinUrl).match(/\/j\/(\d{9,12})/) || [])[1];
   if (id) {
     try { const m = await getMeeting(id); if (/^https:\/\/[\w.-]*zoom\.us\//.test(m.start_url || '')) return NextResponse.redirect(m.start_url); }
     catch (e) { console.error('one-to-one host link', e.message); }
   }
   if (/^https:\/\//.test(b.joinUrl)) return NextResponse.redirect(b.joinUrl);
-  return NextResponse.redirect(new URL('/ops/helpdesk?view=one-to-ones&zoom=none', req.url));
+  return NextResponse.redirect(new URL('/ops/mentorship?view=one-to-ones&zoom=none', req.url));
 }
 
 // POST { action: 'hours', mentor?, timezone, days: { 'YYYY-MM-DD': [{ from, to }] } }: a mentor's open times, written to their Calendly

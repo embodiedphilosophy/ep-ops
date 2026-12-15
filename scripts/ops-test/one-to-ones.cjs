@@ -19,13 +19,13 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
 
   // Director: everyone's bookings, the rota, the mentor beside each name
   let c = await ctx(''), p = await c.newPage();   // '' → cookie.mjs's default, the director
-  await p.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   let t = await p.textContent('body');
   ok(/Who mentors when/.test(t), 'director sees who mentors when');
   ok(/Mary Reilly Nichols/.test(t) && /Jacob Kyle/.test(t), 'both mentors listed');
   ok((await p.locator('.ops-o2o-row').count()) === 4, 'director sees all four bookings');
   ok(/with Mary/.test(t), 'the guest mentor shown beside her booking');
-  await p.click('a:has-text("1 booked")');
+  await Promise.all([p.waitForURL(/[?&]m=/), p.click('a:has-text("1 booked")')]);   // wait for the filtered page before counting
   ok((await p.locator('.ops-o2o-row').count()) === 1, 'filtering to one mentor shows her one booking');
   ok(/Mary Reilly Nichols’s times/.test(await p.textContent('body')) && (await p.locator('.ops-hours').count()) === 1, 'a director can see and set the guest mentor’s times');
   await c.close();
@@ -35,9 +35,9 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   await p.goto(`${BASE}/ops?skip=1`);   // the mock's teacher hasn't finished onboarding
   t = await p.textContent('body');
   ok(/Your one-to-ones/.test(t), 'guest mentor’s Today shows her one-to-ones');
-  ok(await p.locator('a[href="/ops/helpdesk?view=one-to-ones"]:has-text("One-to-ones")').count() > 0, 'sidebar has One-to-ones for her');
+  ok(await p.locator('a[href="/ops/mentorship"]:has-text("Mentorship")').count() > 0, 'sidebar has One-to-ones for her');
   ok(await p.locator('a[href="/ops/helpdesk"]').count() === 0, 'no Helpdesk for her');
-  await p.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   t = await p.textContent('body');
   ok(/Your one-to-ones/.test(t), 'her page title');
   ok((await p.locator('.ops-o2o-row').count()) === 1, 'she sees only her own booking');
@@ -57,7 +57,7 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   await p.waitForSelector('text=Saved. Mentees can book these times now', { timeout: 8000 }).catch(() => {});
   ok(await p.locator('text=Saved. Mentees can book these times now').count() > 0, 'saved, with a plain confirmation');
   ok(/CALENDLY HOURS aa11bb22-guest-1to1 Europe\/London 2026-12-21 18:00-21:00 weekly:0/.test(log()), 'Calendly gets only her day and hours, weekly hours off');
-  await p.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   t = await p.textContent('body');
   ok(/booking shows as open \(1 time free\)/.test(t) && (await p.locator('.ops-o2o-slots li').count()) === 1, 'now open, with the free time listed');
   // The API refuses a past day and a day outside her dates, and someone else's times
@@ -82,14 +82,14 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   ok(/CALENDLY CANCEL MOCKEV4 I’m unwell/.test(log()), 'the cancellation reached Calendly with her reason');
   await p.waitForTimeout(7000);
   ok((await p.locator('.ops-o2o-row').count()) === 0, 'the list refreshes without it');
-  await p.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   ok((await p.locator('.ops-o2o-row').count()) === 0, 'the booking is gone after cancelling');
   // She can't act on Jacob's bookings
   const nope = await c.request.post(`${BASE}/api/ops/one-to-ones`, { data: { action: 'cancel', uuid: 'MOCKEV1', reason: 'x' } });
   ok(nope.status() === 404 && !/CALENDLY CANCEL MOCKEV1/.test(log()), 'she can’t cancel someone else’s booking');
   // Phone width
   const ph = await ctx(GUEST, { width: 390, height: 844 }), pp = await ph.newPage();
-  await pp.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await pp.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   const over = await pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok(over <= 1, 'fits a phone (no sideways scroll)');
   await pp.screenshot({ path: path.join(OUT, 'one-to-ones-phone.png'), fullPage: true });
@@ -98,7 +98,7 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
 
   // Someone who isn't a mentor or a director
   c = await ctx(OTHER); p = await c.newPage();
-  await p.goto(`${BASE}/ops/helpdesk?view=one-to-ones`);
+  await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   ok(!/Your one-to-ones|Who mentors when/.test(await p.textContent('body')), 'non-mentor staff don’t get the one-to-ones');
   const r2 = await c.request.get(`${BASE}/api/ops/one-to-ones?start=MOCKEV1`, { maxRedirects: 0 });
   ok(!/zoom/.test(r2.headers().location || ''), 'non-mentor gets no Zoom link');

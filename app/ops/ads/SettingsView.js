@@ -9,6 +9,7 @@ export const PARTS = [
   { key: 'kit', label: 'Kit audiences', hint: 'Kit lists sent to Meta daily', load: () => import('./KitAudiencesView') },
   { key: 'members', label: 'Members', hint: 'Keep members out of new ad sets', load: () => import('./MembersView') },
   { key: 'safety', label: 'Safety net', hint: 'Hourly checks and alerts', load: () => import('./SafetyView') },
+  { key: 'library', label: 'Audience library rules', hint: 'What makes an audience Proven or Retired', load: () => import('./LibraryRulesView') },
   { key: 'autonomy', label: 'Detailed controls', hint: 'The step-by-step limits', load: () => import('./AutonomyView') },
 ];
 export default function SettingsView(props) { return groupView('settings', PARTS, props); }

@@ -20,7 +20,7 @@ export default async function DirectoryView({ searchParams } = {}) {
   const checks = await peopleChecks(cal, profiles, today).catch(() => ({ bios: 0, names: 0, noEmail: 0 }));
   const needs = [
     [checks.bios, checks.bios === 1 ? 'bio or headshot waiting for a look' : 'bios or headshots waiting for a look', '/ops/teachers?view=review', 'Review them'],
-    [checks.noEmail, checks.noEmail === 1 ? 'session in the next three weeks has no teacher email, so nobody is reminded' : 'sessions in the next three weeks have no teacher email, so nobody is reminded', '/ops/teachers?view=reminders&problems=1', 'See teacher reminders'],
+    [checks.noEmail, checks.noEmail === 1 ? 'session in the next three weeks has no teacher email, so nobody is reminded' : 'sessions in the next three weeks have no teacher email, so nobody is reminded', '/ops/programs?view=teacher-reminders&problems=1', 'See teacher reminders'],
     editor && [checks.names, checks.names === 1 ? 'teacher name typed in Programs isn’t linked to anyone yet' : 'teacher names typed in Programs aren’t linked to anyone yet', '/ops/teachers?view=match', 'Match names'],
   ].filter(x => x && x[0] > 0);
   const f = FILTERS.some(([k]) => k === first(sp.f)) ? first(sp.f) : 'all', q = first(sp.q).trim().toLowerCase();

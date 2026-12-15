@@ -11,23 +11,28 @@ const group = g => async () => { const { default: Group } = await import('./sett
 const LOADERS = {
   programs: {
     index: () => import('./programs/Index'), launches: () => import('./programs/LaunchesView'),
-    library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
+    library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), 'circle-library': () => import('./programs/CircleLibraryView'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
     // Dec 2026, from Publish: promo emails by launch (the Content page's email tab), the email calendar, the email editor, student reminders,
     // and (by address only) the Kit list and This week's emails
     emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'), 'compose-email': () => import('./programs/EmailComposeView'),
     reminders: () => import('./publish/RemindersView'), 'teacher-reminders': () => import('./teachers/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
   },
-  teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), reminders: () => import('./teachers/RemindersView'), match: () => import('./teachers/MatchView') },
+  teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
     calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),
     library: () => import('./publish/LibraryView'), published: () => import('./publish/LibraryView'), 'this-week': () => import('./publish/ThisWeekView'),
+    settings: () => import('./publish/SettingsView'),
   },
   youtube: { studio: () => import('./publish/VideoView'), cut: () => import('./youtube/CutView') },
   scaffolding: { issues: () => import('./publish/NewsletterView') },
-  helpdesk: {
-    overview: () => import('./helpdesk/Overview'), support: () => import('./helpdesk/SupportView'), mentee: () => import('./helpdesk/MenteeView'),
-    pods: () => import('./helpdesk/PodsView'), 'one-to-ones': () => import('./helpdesk/OneToOnesView'), ce: () => import('./helpdesk/CeView'),
+  helpdesk: { overview: () => import('./helpdesk/Overview'), support: () => import('./helpdesk/SupportView'), ce: () => import('./helpdesk/CeView') },
+  // Mentorship (Dec 2026): the Sahṛdaya Upāya pages that were in Helpdesk, and the mentee tables that were in Settings. Surveys and Partners are
+  // the mentee year page opened on that part (?tab=), so their old links keep working.
+  mentorship: {
+    overview: () => import('./mentorship/Overview'), year: () => import('./mentorship/MenteeView'), 'one-to-ones': () => import('./mentorship/OneToOnesView'),
+    content: () => import('./mentorship/ContentView'), pods: () => import('./mentorship/PodsView'),
+    surveys: () => import('./mentorship/MenteeView'), partners: () => import('./mentorship/MenteeView'),
   },
   // Ads: five tabs. Next steps, What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
   ads: { calendar: () => import('./ads/CalendarView'), live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
@@ -52,7 +57,9 @@ function wanted(place, sp) {
   if (place === 'ads' && ADS_GONE[v]) return { view: ADS_GONE[v], sp: { ...sp, view: ADS_GONE[v] } };
   if (place === 'ads' && ADS_OLD[v]) return { view: ADS_OLD[v][0], sp: { ...sp, view: ADS_OLD[v][0], part: ADS_OLD[v][1] } };
   // Students: the older Surveys and Partners views are tabs of the Mentee year (the old Settings pages)
-  if (place === 'helpdesk' && (v === 'polls' || v === 'partners')) return { view: 'mentee', sp: { ...sp, view: 'mentee', tab: v === 'polls' ? 'surveys' : 'partners' } };
+  // Mentorship › Surveys and Partners are the mentee year page on that part
+  if (place === 'mentorship' && (v === 'surveys' || v === 'partners')) return { view: v, sp: { ...sp, tab: v } };
+  if (place === 'mentorship' && v === 'year' && (first(sp.tab) === 'surveys' || first(sp.tab) === 'partners')) return { view: first(sp.tab), sp };
   return { view: v, sp };
 }
 // Which view an address with no ?view= opens: the first the role may see, except that someone whose work here is only Support (Ichha) opens on Support

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import '../ads/ads.css';
 
-// Settings › Connections and jobs › Ads audience library (directors). The five numbers that decide an audience's standing in the Audience library. They are kept in the
+// Ads › Settings › Audience library rules (directors; app/ops/ads/LibraryRulesView.js). The five numbers that decide an audience's standing in the Audience library. They are kept in the
 // dashboard's own database, never in an environment variable; every change goes on the Change Log. The library reads them each morning and whenever it explains itself.
 const asShown = (k, v) => (k === 'min_spend_cents' ? String(v / 100) : String(v));
 export default function AdsThresholds() {
