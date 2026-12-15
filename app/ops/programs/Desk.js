@@ -10,18 +10,6 @@ async function call(body) {
 }
 const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) : '';
 
-export function SyncButton() {
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
-  async function go() {
-    setBusy(true); setMsg('');
-    try {
-      const { result } = await call({ action: 'sync' });
-      setMsg(!result.circle.configured ? (result.notes[0] || 'Circle isn’t connected here.') : `Checked. ${result.created} new, ${result.updated} changed.`);
-      setTimeout(() => location.reload(), 900);
-    } catch (e) { setMsg(e.message); setBusy(false); }
-  }
-  return <span className="ops-sync"><button className="btn primary" onClick={go} disabled={busy}>{busy ? 'Checking Circle…' : 'Check Circle now'}</button>{msg && <span role="status" className="ops-say">{msg}</span>}</span>;
-}
 
 export function AddByLink() {
   const [open, setOpen] = useState(false), [url, setUrl] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -41,7 +29,7 @@ export function AddByLink() {
   );
 }
 
-const EMPTY = { new: 'Nothing new in Circle. When a teacher or the team adds a course there, it appears here within the hour.', changed: 'Nothing has changed since you last published.', published: 'Nothing is published yet.', skipped: 'Nothing skipped.' };
+const EMPTY = { new: 'Nothing being built. A program made in Program Design gets its entry here straight away.', changed: 'Nothing has changed since you last published.', published: 'Nothing is live yet.', skipped: 'Nothing is off.' };
 
 export default function Desk({ rows, tab }) {
   const [gone, setGone] = useState({}), [err, setErr] = useState('');
@@ -61,10 +49,11 @@ export default function Desk({ rows, tab }) {
             <span className="body">
               <a className="ttl" href={`/ops/programs/library/${r.id}`}>{r.title}</a>
               <span className="meta">
-                <span className="tag">Circle course</span>
+                <span className="tag">{r.series ? 'From Program Design' : 'Linked to Circle'}</span>
                 {r.prefilled && <span className="tag-pine">Pre-filled from onboarding</span>}
               </span>
-              <span className="mono">{r.found ? `Found ${day(r.found)}` : ''}</span>
+              <span className="mono">{r.found ? `${r.series ? 'Made' : 'Found'} ${day(r.found)}` : ''}</span>
+              {tab === 'new' && <span className="why"><span>{r.missing ? `${r.missing} thing${r.missing === 1 ? '' : 's'} missing` : 'Ready to publish'}</span></span>}
               {tab === 'changed' && <span className="why">
                 {r.circleChanged.length > 0 && <span><b>Changed in Circle:</b> {r.circleChanged.join(', ')}</span>}
                 {r.onboardingChanged.length > 0 && <span><b>Changed in onboarding:</b> {r.onboardingChanged.join(', ')}. Not live until you press Update.</span>}
@@ -74,7 +63,7 @@ export default function Desk({ rows, tab }) {
             <span className="pricecol mono">{r.price || 'No paywall yet'}<br /><span className="st"><i className={`sq ${r.circleStatus === 'published' ? 'green' : 'amber'}`} />{r.circleStatus === 'published' ? 'Published in Circle' : r.circleStatus === 'removed' ? 'Removed from Circle' : 'Draft in Circle'}</span></span>
             {(tab === 'new' || tab === 'skipped') ? <span className="bar" title={`${r.done} of 9 fields`}><span className="mono">{r.done} of 9 fields</span><span className="track"><i style={{ width: `${(r.done / 9) * 100}%` }} /></span></span> : <span />}
             <span className="acts">
-              {tab === 'new' && <><a className="btn primary" href={`/ops/programs/library/${r.id}`}>Prepare listing</a><button className="btn ghost" onClick={() => act('skip', r.id)}>Skip</button></>}
+              {tab === 'new' && <><a className="btn primary" href={`/ops/programs/library/${r.id}`}>Fill it in</a><button className="btn ghost" onClick={() => act('skip', r.id)}>Set aside</button></>}
               {tab === 'changed' && <><a className="btn primary" href={`/ops/programs/library/${r.id}`}>Review</a>{r.circleChanged.length > 0 && !r.onboardingChanged.length && <button className="btn ghost" onClick={() => act('seen', r.id)}>Mark as seen</button>}</>}
               {tab === 'published' && <a className="btn ghost" href={`/ops/programs/library/${r.id}`}>Edit listing</a>}
               {tab === 'skipped' && <button className="btn ghost" onClick={() => act('unskip', r.id)}>Bring back</button>}

@@ -55,7 +55,7 @@ export function useView(view, q = '', offset = 0, extra = '') {
 const tomorrow = () => { const d = new Date(Date.now() + 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
 export const blankPost = seed => {
   const v = { publish_date: tomorrow(), publish_time_ET: '11:00', platforms: 'IG Feed, Facebook', format: 'Feed single', media_kind: 'single', pillar: '', status: 'Proposed',
-    ...(seed?.caption && { caption: seed.caption }), ...(seed?.image_id && { image_id: seed.image_id, image_url: '' }) };
+    ...(seed?.caption && { caption: seed.caption }), ...(seed?.quote_id && { quote_id: seed.quote_id }), ...(seed?.image_id && { image_id: seed.image_id, image_url: '' }) };
   return { ...v, _row: null, _raw: v, _new: true, _openCard: !!seed?.openCard, _seedPic: seed?.thumb ? { preview: seed.thumb, src: seed.drive ? `/api/ops/social/image?id=${seed.drive}` : '' } : null };
 };
 // What the team reads for each status: saving schedules a post (no approval step since Dec 15 2026)
@@ -75,7 +75,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const [pv, setPv] = useState('4:5'); // the phone preview's shape for a feed post
   const isNew = !!p._new;
   const changed = PLAN_EDITABLE.filter(k => k !== 'status' && String(vals[k] ?? '') !== String(p._raw[k] ?? ''));
-  const [inserting, setInserting] = useState(null); // null | 'captions' | 'quotes'
+  const [inserting, setInserting] = useState(null); // null | 'captions' | 'quotes' | 'concepts' | 'hashtags'
   const capRef = useRef(null);
   const insert = text => {
     const el = capRef.current, cur = String(vals.caption || '');
@@ -335,11 +335,13 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
               <div className="capbar">
                 {!dis && <>
                   <button type="button" className={`chip${inserting === 'captions' ? ' on' : ''}`} onClick={() => setInserting(x => x === 'captions' ? null : 'captions')}>Insert a snippet</button>
-                  <button type="button" className={`chip${inserting === 'quotes' ? ' on' : ''}`} onClick={() => setInserting(x => x === 'quotes' ? null : 'quotes')}>Insert a quote</button>
+                  <button type="button" className={`chip${inserting === 'quotes' ? ' on' : ''}`} onClick={() => setInserting(x => x === 'quotes' ? null : 'quotes')}>Insert a quote or verse</button>
+                  <button type="button" className={`chip${inserting === 'concepts' ? ' on' : ''}`} onClick={() => setInserting(x => x === 'concepts' ? null : 'concepts')}>Insert a concept</button>
                   <button type="button" className={`chip${inserting === 'hashtags' ? ' on' : ''}`} onClick={() => setInserting(x => x === 'hashtags' ? null : 'hashtags')}>Hashtag set</button>
                 </>}
               </div>
-              {inserting && <Inserter kind={inserting === 'quotes' ? 'quotes' : 'captions'} onlyType={inserting === 'hashtags' ? /hashtag/i : null} onPick={t => { if (inserting === 'hashtags') setVals(v => ({ ...v, hashtags: [v.hashtags, t].filter(Boolean).join(' ') })); else insert(t); setInserting(null); }} />}
+              {inserting === 'concepts' && <ConceptInserter week={vals.publish_date} onPick={c => { insert(c.text); if (c.quote_id) setVals(v => ({ ...v, quote_id: c.quote_id })); setInserting(null); }} />}
+              {inserting && inserting !== 'concepts' && <Inserter kind={inserting === 'quotes' ? 'quotes' : 'captions'} onlyType={inserting === 'hashtags' ? /hashtag/i : null} onPick={(t, id) => { if (inserting === 'hashtags') setVals(v => ({ ...v, hashtags: [v.hashtags, t].filter(Boolean).join(' ') })); else { insert(t); if (id) setVals(v => ({ ...v, quote_id: id })); } setInserting(null); }} />}
               {field('hashtags', <textarea id="c-hashtags" rows={2} value={vals.hashtags || ''} disabled={dis} onChange={set('hashtags')} />)}
               {hashtagCount(vals.hashtags) + hashtagCount(vals.caption) > MAX_HASHTAGS && <p className="hint warnline">That’s {hashtagCount(vals.hashtags) + hashtagCount(vals.caption)} hashtags. Instagram now allows {MAX_HASHTAGS} per post, so trim it down.</p>}
               {field('first_comment', <textarea id="c-first_comment" rows={2} value={vals.first_comment || ''} disabled={dis} onChange={set('first_comment')} placeholder="Optional: posted as the first comment" />, 'First comment')}
@@ -432,16 +434,44 @@ function Inserter({ kind, onPick, onlyType = null }) {
   const [q, setQ] = useState('');
   const [data] = useView(kind, q);
   const ok = r => kind === 'captions' ? String(r.values.approved).toUpperCase() === 'TRUE' : String(r.values.verified).toUpperCase() === 'TRUE';
-  const text = r => kind === 'captions' ? r.values.text : `“${r.values.quote}”\n— ${[r.values.author, r.values.work].filter(Boolean).join(', ')}`;
+  // A Sanskrit verse (it has a translation) goes in as Devanāgarī, IAST, translation and source; an English quote in quote marks.
+  // Either way the post keeps the quote's id, so the words are locked and counted as copied verbatim from the Quote Library.
+  const text = r => kind === 'captions' ? r.values.text : r.values.translation
+    ? [r.values.devanagari, r.values.quote, '', r.values.translation, `— ${[r.values.author, r.values.work].filter(Boolean).join(', ')}${r.values.location ? `, ${r.values.location}` : ''}${r.values.publication ? ` (${r.values.publication})` : ''}`].filter((x, i) => x || i === 2).join('\n')
+    : `“${r.values.quote}”\n— ${[r.values.author, r.values.work].filter(Boolean).join(', ')}`;
   const rows = (data?.rows?.filter(ok) || []).filter(r => !onlyType || onlyType.test(r.values.type || ''));
   return (
     <div className="ops-se-ins">
-      <input placeholder={kind === 'captions' ? 'Search snippets…' : 'Search quotes by words, author, work…'} value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      <input placeholder={kind === 'captions' ? 'Search snippets…' : 'Search quotes and verses by words, author, work, verse (V001)…'} value={q} onChange={e => setQ(e.target.value)} autoFocus />
       {!data ? <p className="hint">Loading…</p> : data.error ? <p className="hint">{data.error}</p> : !rows.length ? <p className="hint">{kind === 'captions' ? 'No approved snippets match.' : 'No verified quotes match.'}</p> : (
         <ul>{rows.slice(0, 40).map(r => (
-          <li key={r.row}><button type="button" onClick={() => onPick(text(r))}>
-            <span className="t">{kind === 'captions' ? r.values.text : `“${r.values.quote}”`}</span>
+          <li key={r.row}><button type="button" onClick={() => onPick(text(r), kind === 'quotes' ? r.values.quote_id : '')}>
+            <span className="t">{kind === 'captions' ? r.values.text : r.values.translation ? <>{r.values.quote}<br /><i>{r.values.translation}</i></> : `“${r.values.quote}”`}</span>
             <span className="s">{kind === 'captions' ? [r.values.type, r.values.program].filter(Boolean).join(' · ') : [r.values.author, r.values.work].filter(Boolean).join(', ')}{r.used ? <b className="used"> · used {ago(r.used)}</b> : ''}</span>
+          </button></li>))}</ul>
+      )}
+    </div>
+  );
+}
+
+// The Sanskrit library's concepts: picking one inserts its term line and a verse (locked to that verse in the Quote Library).
+// The short note under each term is a draft, shown to help choose but never inserted.
+function ConceptInserter({ week, onPick }) {
+  const [q, setQ] = useState('');
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    const t = setTimeout(() => fetch(`/api/ops/social?${new URLSearchParams({ concepts: '1', q, ...(week && { week }) })}`).then(r => r.json()).then(setData).catch(() => setData({ error: 'Couldn’t load the concepts. Try again.' })), 200);
+    return () => clearTimeout(t);
+  }, [q, week]);
+  const rows = data?.concepts || [];
+  return (
+    <div className="ops-se-ins">
+      <input placeholder="Search concepts: spanda, heart, freedom…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      {!data ? <p className="hint">Loading…</p> : data.error ? <p className="hint">{data.error}</p> : !rows.length ? <p className="hint">No concepts match.</p> : (
+        <ul>{rows.map(c => (
+          <li key={c.id}><button type="button" disabled={!c.quote_id} onClick={() => onPick(c)}>
+            <span className="t">{c.iast} · {c.devanagari} · <i>{c.rendering}</i></span>
+            <span className="s">{c.group} · {c.quote_id ? `with verse ${c.quote_id}` : 'no verse in the library yet'} · <span title="Draft note, not inserted">{c.note}</span></span>
           </button></li>))}</ul>
       )}
     </div>

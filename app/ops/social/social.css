@@ -303,3 +303,7 @@
 .ops-shell .tr-list .en { font-size: 13px; line-height: 1.45 }
 .ops-shell .tr-chosen { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px }
 .ops-shell .tr-chosen li span { margin-right: 8px }
+
+/* The Sanskrit library on the week (Dec 15 2026) */
+.ops-shell .sw-lib { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--sand); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .sw-term { font-weight: 600; color: var(--pine) }

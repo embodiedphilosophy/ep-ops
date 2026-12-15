@@ -17,10 +17,6 @@
       "schedule": "0 14 * * 4"
     },
     {
-      "path": "/api/ops/library-sync",
-      "schedule": "20 * * * *"
-    },
-    {
       "path": "/api/ops/mentee-digest",
       "schedule": "0 12 * * 1"
     },

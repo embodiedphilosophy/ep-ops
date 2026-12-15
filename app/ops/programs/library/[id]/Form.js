@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
+import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, CIRCLE_HOMES, missingByArea, pushWouldDo, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
 
 async function call(body) {
   const r = await fetch('/api/ops/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -9,7 +9,7 @@ async function call(body) {
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   return j;
 }
-const SAVE_KEYS = ['programme', 'access', 'requires', 'unlock_note', 'card_label', 'kind', 'format', 'depth', 'topics', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'teachers', 'cover_override', 'director_email', 'promise', 'live_label', 'when_label', 'sort_order', 'pwyc_amounts',
+const SAVE_KEYS = ['title', 'circle_home', 'programme', 'access', 'requires', 'unlock_note', 'card_label', 'kind', 'format', 'depth', 'topics', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'teachers', 'cover_override', 'director_email', 'promise', 'live_label', 'when_label', 'sort_order', 'pwyc_amounts',
   'library', 'library_topic', 'library_topic_2', 'library_level', 'library_label', 'library_note', 'library_url', 'library_access'];
 const long = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
@@ -69,6 +69,18 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
   }
   const payload = () => ({ ...Object.fromEntries(SAVE_KEYS.map(k => [k, o[k]])), ...(manualPrice ? { price_label: o.price_label, checkout_url: o.checkout_url, manual_price: true } : {}) });
   const save = () => run('save', () => call({ action: 'save', id: o.offering_id, changes: payload() }));
+  // Circle: saves first, then builds or publishes (lib/ops/entrycircle.js). Each step it took is listed.
+  const [circleMsg, setCircleMsg] = useState(null);
+  const circleAct = async action => {
+    setBusy(action); setCircleMsg(null);
+    try {
+      await call({ action: 'save', id: o.offering_id, changes: payload() });
+      const r = await call({ action, id: o.offering_id });
+      if (r.offering) setO(r.offering);
+      setCircleMsg({ ok: !(r.errors || []).length, lines: [...(r.done || []), ...(r.errors || [])].length ? [...(r.done || []), ...(r.errors || [])] : [r.note || 'Done.'] });
+    } catch (e) { setCircleMsg({ ok: false, lines: [e.message] }); }
+    setBusy('');
+  };
   const publish = update => run(update ? 'update' : 'publish', async () => { await call({ action: 'save', id: o.offering_id, changes: payload() }); return call({ action: update ? 'update' : 'publish', id: o.offering_id }); });
   const unpublish = () => run('unpublish', () => call({ action: 'unpublish', id: o.offering_id }));
   const link = id => run('link', async () => { const r = await call({ action: 'link', id: o.offering_id, onboarding_id: id }); return r; });
@@ -100,11 +112,31 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
           </div>
         )}
 
+        {/* One form for everything about this course (Dec 15 2026): its name, its home in Circle, its card, its place in the Library */}
+        <section className="ops-panel" aria-labelledby="basics">
+          <h2 id="basics">The course</h2>
+          <label>Title<input value={o.title || ''} onChange={e => set('title', e.target.value)} maxLength={200} /></label>
+          <fieldset className="pg-home" aria-label="In Circle, this is">
+            <legend>In Circle, this is</legend>
+            {CIRCLE_HOMES.map(([k, label, help]) => (
+              <label key={k} className={`pg-home-opt${o.circle_home === k ? ' on' : ''}`}>
+                <input type="radio" name="circle_home" value={k} checked={o.circle_home === k} onChange={() => set('circle_home', k)} />
+                <span><b>{label}</b><span className="sub">{help}</span></span>
+              </label>))}
+          </fieldset>
+          <p className="ops-help">{o.circle_space_id || o.circle_course_id ? <>In Circle as space {o.circle_space_id || o.circle_course_id}.</> : 'Not in Circle yet.'} {pushWouldDo(o)}</p>
+          {/* Push to Circle builds its home from this entry (or keeps the names in step); Publish in Circle shows it to members */}
+          <div className="ops-pub-actions">
+            <button type="button" className="btn primary" disabled={!!busy || !o.circle_home} onClick={() => circleAct('push_circle')}>{busy === 'push_circle' ? 'Pushing…' : 'Push to Circle'}</button>
+            {(o.circle_space_id || o.circle_course_id) && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => circleAct('publish_circle')}>{busy === 'publish_circle' ? 'Publishing…' : 'Publish in Circle'}</button>}
+          </div>
+          {circleMsg && <div className={`ops-note${circleMsg.ok ? '' : ' bad'}`} role="status">{circleMsg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>}
+        </section>
+
         <section className="ops-panel" aria-labelledby="from-circle">
           <h2 id="from-circle">From Circle</h2>
           <p><span className="chip-sand"><Lock /> Change these in Circle</span></p>
           <dl className="ops-ro">
-            <div><dt>Title</dt><dd>{o.title || '—'}</dd></div>
             <div><dt>Status in Circle</dt><dd><span className="st"><i className={`sq ${o.circle_status === 'published' ? 'green' : 'amber'}`} />{o.circle_status === 'published' ? 'Published' : o.circle_status === 'removed' ? 'Removed' : 'Draft'}</span></dd></div>
             <div><dt>Price</dt><dd className="mono">{o.price_label || '—'}</dd></div>
             <div><dt>Checkout link</dt><dd className="mono break">{o.checkout_url || '—'}</dd></div>
@@ -262,7 +294,9 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
         </section>
 
         <section className="ops-panel" aria-labelledby="chk">
-          <h2 id="chk">Ready to publish?</h2>
+          <h2 id="chk">What’s missing</h2>
+          {(() => { const m = missingByArea(o); return <ul className="ops-missing">{[['website', 'Website'], ['library', 'Member Library'], ['circle', 'Circle']].map(([k, l]) => <li key={k}><b>{l}</b>{m[k].length ? <span> · {m[k].join(' · ')}</span> : <span className="ok"> · nothing</span>}</li>)}</ul>; })()}
+          <h3 className="ops-o2o-h3">Ready to publish to the website?</h3>
           <ul className="ops-checklist">
             {list.map(c => <li key={c.key} className={c.ok ? 'ok' : ''}><span className="mk" aria-hidden="true">{c.ok ? '✓' : '○'}</span><span>{c.label}{!c.required && !c.ok ? ' (suggested)' : ''}<span className="sr">{c.ok ? ', done' : c.required ? ', still needed' : ', optional'}</span></span></li>)}
           </ul>

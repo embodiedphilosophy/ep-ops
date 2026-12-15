@@ -26,7 +26,7 @@ export default async function Content({ searchParams }) {
   }
   if (sp?.tab === 'website') redirect(sp?.t ? settingsHref(String(sp.t)) : '/ops/settings');
   // Everything else that used to live here moved (lib/ops/redirects.mjs sends /ops/content?tab=media and ?tab=review on before this runs)
-  if (sp?.tab === 'media') redirect('/ops/programs?view=recordings');
+  if (sp?.tab === 'media') redirect('/ops#replays');
   if (sp?.tab === 'review') redirect('/ops/teachers?view=review');
   if (sp?.tab !== 'email') redirect('/ops/publish');
   return (

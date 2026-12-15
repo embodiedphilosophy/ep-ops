@@ -11,6 +11,7 @@ import { guardrails, WEEKDAYS } from '@/lib/ops/socialrules';
 import { publishPost, publishLive } from '@/lib/ops/igpublish';
 import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstatus';
 import { toCampaign } from '@/lib/ops/adscalendar';
+import { libraryStatus, loadLibrary, conceptForWeek, conceptLine, conceptInsert, searchConcepts, CONCEPTS } from '@/lib/ops/sanskrit';
 
 export const dynamic = 'force-dynamic';
 const SHEET = { sheet: 'social' }, SHOW = { sheet: 'social', light: true };
@@ -36,6 +37,13 @@ export async function GET(req) {
       const [img, vids] = await Promise.all([readPlain('Image Library', SHOW), readPlain('Upload Log', SHOW).catch(() => ({ rows: [] }))]);
       const n = fn => img.rows.filter(r => fn(r.values)).length;
       return NextResponse.json({ counts: { art: n(x => !hasText(x)), promo: n(x => hasText(x) && String(x.type) !== 'Design'), designs: n(x => String(x.type) === 'Design'), videos: vids.rows.filter(r => r.values.kind === 'video').length } });
+    }
+    // The concepts of the Sanskrit library, for "Insert a concept" (&q= search, &week= the post's Monday) or one of them (&concept=C001)
+    if (url.searchParams.get('concepts') || url.searchParams.get('concept')) {
+      const week = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('week') || '') ? mondayOf(url.searchParams.get('week')) : '';
+      const one = url.searchParams.get('concept');
+      if (one) { const c = CONCEPTS.find(x => x.id === one); return c ? NextResponse.json({ concept: { id: c.id, line: conceptLine(c), ...conceptInsert(c, week) } }) : NextResponse.json({ error: 'No such concept' }, { status: 404 }); }
+      return NextResponse.json({ concepts: searchConcepts(q, week).slice(0, 40) });
     }
     if (url.searchParams.get('view') === 'comments') {
       const post = String(url.searchParams.get('post') || '');
@@ -72,7 +80,10 @@ export async function GET(req) {
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
       extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
         // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
-        campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })) };
+        campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })),
+        // The Sanskrit library: how far the Quote Library holds it, and the yoga concept of each week the calendar can show (lib/ops/sanskrit.js)
+        sanskrit: libraryStatus((await readPlain('Quote Library', SHOW).catch(() => ({ rows: [] }))).rows),
+        concepts: Object.fromEntries(Array.from({ length: 30 }, (_, i) => addDays(mondayOf(from), 7 * (i - 4))).map(m => { const { concept, verse } = conceptForWeek(m); return [m, { id: concept.id, line: conceptLine(concept), verse: verse?.id || '' }]; })) };
       rows = rows.filter(r => r.values.status !== 'Deleted' && ((r.values.publish_date || '9') >= from || r.values.status === 'Draft')).sort(order).map(mine);
     } else if (v.images && url.searchParams.get('pick')) {
       // The post editor's picker: only Art (no words on the picture) that may be used, newest first (uploads are added at the bottom)
@@ -188,6 +199,13 @@ export async function POST(req) {
       if (same) await updatePlain('Day Categories', same.row, values, { before: {}, who, ...SHEET }); else await addPlain('Day Categories', values, { who, ...SHEET });
       refreshSite();
       return NextResponse.json({ ok: true });
+    }
+    // Load (or bring up to date) the Sanskrit library's verses in the Quote Library
+    if (body.loadSanskrit) {
+      if (!canApproveSocial(user)) return NextResponse.json({ error: 'Only editors and approvers load the library' }, { status: 403 });
+      const r = await loadLibrary(who);
+      refreshSite();
+      return NextResponse.json({ ok: true, ...r });
     }
     if (v.key === 'plan') await ensureV2();
     // Approving (= scheduling: Make or the dashboard publishes at the date and time) needs publish rights

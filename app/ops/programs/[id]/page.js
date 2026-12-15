@@ -29,11 +29,14 @@ import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import { facultyNames } from '@/lib/ops/facultynames';
 import { CancelEvent } from '../../events/EventActions';
+import { CircleHome, MakeEntry } from '../ProgramEntry';
+import { missingByArea } from '@/lib/ops/library';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
 import { Launches, LaunchTimeline } from '../../email/Launches';
 import { Media } from '../../email/Media';
+import StudentEmails from '../StudentEmails';
 import '../../social/social.css';
 import '../../email/email.css';
 
@@ -42,7 +45,7 @@ export const metadata = { title: 'Program — Embodied Philosophy', robots: { in
 
 // One program, on one page (no tabs): the count cards, then the sessions to edit straight away (title, description, faculty, host,
 // and what every session shares) with "Is it ready?", the links and the launch timeline beside them, then tasks and who teaches,
-// then Launch, Circle, Recordings and the Course Library listing folded underneath (each loads when opened).
+// then Launch, Circle, Recordings and Course Library & Circle folded underneath (each loads when opened).
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const day = (d, year) => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }) : '';
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -143,6 +146,9 @@ export default async function ProgramPage({ params, searchParams }) {
       {cids.length ? <CirclePanel key={`c-${r.key}`} ids={cids} />
         : <p className="ops-empty">None of this program’s sessions are taught in Circle. A session’s “Where it happens” setting (under “Move, cancel or change everything about one session”) decides that.</p>}</Fold>);
   }
+  // What the students get: the welcome email and a reminder an hour before each session, set up when the program was made (lib/ops/studentemails.js)
+  if (staff && r.program) folds.push(<Fold key="se" id="student-emails" title="Student emails" sub="The welcome email, and a reminder an hour before each session" open={tab === 'student-emails'}>
+    <StudentEmails series={r.program} /></Fold>);
   if (can.recordings) folds.push(<Fold key="rec" id="recordings" title="Recordings" sub="Replays of these sessions" open={tab === 'recordings'}><Media only={ids} /></Fold>);
   // The program's landing page: every word, picture, price and link, edited here and shown on the website (lib/ops/landing.js)
   const shared = sharedPageOf(r); // Living Room Lectures: one page for every lecture, its words edited here
@@ -152,7 +158,7 @@ export default async function ProgramPage({ params, searchParams }) {
   if (editor && lpOwner) folds.push(<Fold key="lp" id="landing" title="Landing page" sub={lp ? `${lp.url.replace(/^https?:\/\/(www\.)?/, '')}${lp.editable ? '' : ' · written in code'}` : 'Start one here'} open={tab === 'landing'}>
     {lp && !lp.editable ? <p className="ops-empty">This program’s page (<a href={lp.url} target="_blank" rel="noopener">{lp.url}</a>) is written in the website’s code, so it’s changed there. Pages made here, like The Many Faces of Kālī, can be edited word by word.</p>
       : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);
-  if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library listing" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
+  if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
   const body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
     facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} /> });
@@ -271,13 +277,26 @@ function Faculty({ all, staff, teacherView }) {
 async function Library({ r, all, group }) {
   const offerings = await listOfferings().catch(() => []);
   const mine = libraryFor(r, all, offerings);
+  const ev0 = all.find(e => e.sched_id);
+  const AREAS = [['website', 'Website'], ['library', 'Member Library'], ['circle', 'Circle']];
   return (
     <div className="ops-wsp">
       <section className="pg-card" aria-label="Library listing">
-        <div className="pg-card-head"><h2>Course Library listing</h2><a href="/ops/course-library">Open the Library</a></div>
-        {mine.length === 0 ? <p className="ops-empty">This program isn’t in the Course Library yet. Courses found in Circle are listed under “New from Circle” in the Library.</p> : (
-          <ul className="pg-ready">{mine.map(o => <li key={o.offering_id}><span><b>{o.title}</b><span className="sub"> · {o.price_label || 'No price'}</span></span>
-            <span><span className={`ops-status ${o.status === 'published' ? 'ok' : 'none'}`}>{o.status === 'published' ? 'Published' : 'Not published'}</span> <a href={`/ops/programs/library/${encodeURIComponent(o.offering_id)}`}>{o.status === 'published' ? 'Edit listing' : 'Prepare listing'}</a></span></li>)}</ul>)}
+        <div className="pg-card-head"><h2>Course Library & Circle</h2><a href="/ops/course-library">Open the Course Library</a></div>
+        {mine.length === 0 ? (<>
+          <p className="ops-empty">This program has no Course Library entry yet. The entry is one form for its card on the website, its place in the member Library, and its home in Circle.</p>
+          <MakeEntry series={r.program || ev0?.sched_id || ''} title={r.program_name || r.title} track={r.track || ev0?.track || ''} teachers={r.teachers || ''} start={ev0?.date || ''} />
+        </>) : mine.map(o => {
+          const miss = missingByArea(o);
+          return (
+            <div key={o.offering_id} className="pg-entry">
+              <p><b>{o.title || r.title}</b> <span className={`ops-status ${o.status === 'published' ? 'ok' : 'none'}`}>{o.status === 'published' ? 'Live on the website' : o.library === 'only' ? 'Library only' : 'Being built'}</span>{' '}
+                <a className="chip" href={`/ops/programs/library/${encodeURIComponent(o.offering_id)}`}>Open the form</a></p>
+              <CircleHome id={o.offering_id} initial={o.circle_home || ''} />
+              <ul className="pg-ready">{AREAS.map(([k, l]) => <li key={k}><span><b>{l}</b>{miss[k].length > 0 && <span className="sub"> · {miss[k].join(' · ')}</span>}</span>
+                <span className={`ops-status ${miss[k].filter(x => !/\(optional\)|until then/.test(x)).length ? 'soon' : 'ok'}`}>{miss[k].filter(x => !/\(optional\)|until then/.test(x)).length ? 'Missing things' : 'Ready'}</span></li>)}</ul>
+            </div>);
+        })}
       </section>
     </div>);
 }

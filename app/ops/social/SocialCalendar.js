@@ -15,8 +15,8 @@ const title = p => String(p.caption || '').split('\n').find(Boolean) || 'No capt
 const gone = p => ['Deleted', 'Skip'].includes(p.status);
 const out = p => ['Posted', 'Manual'].includes(p.status);
 const WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Posted: 'Posted', Unconfirmed: 'Checking', Publishing: 'Posting', Proposed: 'Not scheduled', Draft: 'Not scheduled', 'Needs edit': 'Not scheduled', Expired: 'Missed', Failed: 'Failed' };
-const composeHref = (slot, date) => slot.key === 'thisweek' ? `/ops/publish?view=this-week&date=${date}`
-  : `/ops/publish?${new URLSearchParams({ view: 'compose', date, ...(slot.type && { type: slot.type }), ...(slot.kind && slot.kind !== 'single' && { kind: slot.kind }) })}`;
+const composeHref = (slot, date, concept) => slot.key === 'thisweek' ? `/ops/publish?view=this-week&date=${date}`
+  : `/ops/publish?${new URLSearchParams({ view: 'compose', date, ...(slot.type && { type: slot.type }), ...(slot.kind && slot.kind !== 'single' && { kind: slot.kind }), ...(slot.key === 'concept' && concept && { concept: concept.id }) })}`;
 const PRESET = ['Yoga concept', '', 'Course clip', '', '', '', 'This Week at EP'];
 const MODES = [['weeks', 'Weeks'], ['grid', 'Grid'], ['feed', 'Feed']];
 const WEEKS = 2; // always at least this week and the next
@@ -46,6 +46,15 @@ export default function SocialCalendar({ plan }) {
   const failed = posts.filter(p => p.status === 'Failed' && p.publish_date >= addD(t, -14)).sort((a, b) => a.publish_date.localeCompare(b.publish_date));
   const live = posts.filter(p => !gone(p) && isFeed(p));
   const openDays = weeks[0].slots.map((s, i) => [s, i]);
+  // The yoga concept of each week shown (from the Sanskrit library, rotating so none repeats until all have had a turn)
+  const lib = data?.sanskrit;
+  const [loading, setLoading] = useState(false);
+  const loadLib = async () => {
+    setLoading(true);
+    const j = await api({ view: 'quotes', loadSanskrit: true });
+    setLoading(false);
+    setMsg(j.ok ? `The Sanskrit library is in the Quote Library: ${j.added} verses added${j.updated ? `, ${j.updated} brought up to date` : ''}.` : j.error); reload();
+  };
   const setCat = async (weekday, category) => {
     const once = scope !== 'standing';
     const j = await api({ view: 'plan', dayCategory: { weekday, category, scope: once ? 'week' : 'standing', week_of: once ? scope : start } });
@@ -60,7 +69,7 @@ export default function SocialCalendar({ plan }) {
       {p.pillar && slot.type && p.pillar !== slot.type && <span className="ty">{p.pillar}</span>}
     </a>);
 
-  const week = w => (
+  const week = w => { const concept = data?.concepts?.[w.mon]; return (
     <section key={w.mon} className="sw-wk" aria-label={`Week of ${long(w.mon)}`}>
       <h2>{w.mon === monOf(t) ? 'This week' : w.mon === addD(monOf(t), 7) ? 'Next week' : 'Week of'} <span className="mono">{short(w.mon)} – {short(addD(w.mon, 6))}</span>
         <small>{w.ready === 7 ? 'All seven posts are scheduled' : `${w.ready} of 7 scheduled · ${7 - w.ready} still to do`}</small></h2>
@@ -73,15 +82,15 @@ export default function SocialCalendar({ plan }) {
             {d.state === 'missing' && (
               <div className="sw-miss">
                 <span className="cap">Missing</span>
-                <span>{s.hint}</span>
-                {data.canEdit && <a className="soc-btn small primary" href={composeHref(s, s.date)}>{s.key === 'thisweek' ? 'Build it' : 'Create'}</a>}
+                <span>{s.key === 'concept' && concept ? <>{w.mon === monOf(t) ? 'This week' : 'That week'}: <b className="sw-term">{concept.line}</b></> : s.hint}</span>
+                {data.canEdit && <a className="soc-btn small primary" href={composeHref(s, s.date, concept)}>{s.key === 'thisweek' ? 'Build it' : 'Create'}</a>}
               </div>)}
             {d.state === 'unscheduled' && <span className="sw-note">Not scheduled yet: open it and press Schedule</span>}
             {d.state === 'missed' && !d.posts.length && <span className="sw-note">Nothing went out</span>}
-            {d.still && <span className="sw-note">The week still needs a {s.label.toLowerCase()}{data.canEdit && <> · <a href={composeHref(s, s.date)}>add one</a></>}</span>}
+            {d.still && <span className="sw-note">The week still needs a {s.label.toLowerCase()}{data.canEdit && <> · <a href={composeHref(s, s.date, concept)}>add one</a></>}</span>}
           </section>); })}
       </div></div>
-    </section>);
+    </section>); };
 
   return (
     <div className="soc sw">
@@ -106,6 +115,10 @@ export default function SocialCalendar({ plan }) {
 
       {!data ? <p className="ops-empty">Loading the weeks…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
+        {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
+          <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
+            : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
+            {' '}<button type="button" className="soc-btn small primary" disabled={loading} onClick={loadLib}>{loading ? 'Loading…' : lib.missing === lib.total ? 'Load the Sanskrit library' : 'Bring it up to date'}</button></p>)}
         {mode === 'weeks' && <>
           {weeks.map(week)}
           {data.canCategory && (
@@ -123,7 +136,7 @@ export default function SocialCalendar({ plan }) {
                   <label key={i}><span className="cap">{WEEKDAYS[i]}</span>
                     <select value={fixed ? '' : cur} disabled={fixed} onChange={e => setCat(WEEKDAYS[i], e.target.value)}><option value="">{preset ? preset : 'Any post'}</option>{[...new Set([...POST_TYPES, cur].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select></label>); })}</div>
                 <span className="sub">{scope === 'standing' ? 'Mondays (yoga concept), Wednesdays (course clip) and Sundays (This Week at EP) are preset every week; switch one for a single week by choosing that week above.' : 'Anything chosen here applies to that week only, presets included.'} Any post’s type can also be switched when you open it.</span>
-              </>) : <span className="sub">Mondays are a yoga concept, Wednesdays a course clip and Sundays This Week at EP. A course in its two-week ad window takes Friday. The other days follow their category, and any post’s type can be switched when you open it.</span>}
+              </>) : <span className="sub">Mondays are a yoga concept from the Sanskrit library (a new one each week), Wednesdays a course clip and Sundays This Week at EP. A course in its two-week ad window takes Friday. The other days follow their category, and any post’s type can be switched when you open it.</span>}
             </section>)}
         </>}
         {mode === 'grid' && <GridView live={live} canEdit={data.canEdit} reload={reload} setMsg={setMsg} />}

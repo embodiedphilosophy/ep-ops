@@ -46,7 +46,7 @@ t('support green: nobody; a few, recent', lv(gradeSupport({ n: 0, now })) === 'o
 t('support amber: 30 hours; red: 3 days', lv(gradeSupport({ n: 2, oldest: ago(30), now })) === 'warn' && lv(gradeSupport({ n: 2, oldest: ago(72), now })) === 'bad' && /3 days/.test(gradeSupport({ n: 2, oldest: ago(72), now }).line));
 t('support grey: not connected; didn’t answer in time', lv(gradeSupport({ state: 'off' })) === 'unknown' && lv(gradeSupport({ state: 'down' })) === 'unknown');
 t('the worst line sets the card; all grey is grey', worst([{ level: 'ok' }, { level: 'warn' }]) === 'warn' && worst([{ level: 'warn' }, { level: 'bad' }]) === 'bad' && worst([{ level: 'unknown' }, { level: 'unknown' }]) === 'unknown' && worst([{ level: 'ok' }, { level: 'unknown' }]) === 'ok');
-t('seven checks, each with a place to fix it', CHECKS.length === 7 && CHECKS.every(c => c.fix.startsWith('/ops/') && c.fixLabel && c.help));
+t('seven checks, each with a place to fix it', CHECKS.length === 7 && CHECKS.every(c => /^\/ops[/#]/.test(c.fix) && c.fixLabel && c.help));
 
 // the pages
 await reads(true);
@@ -56,7 +56,7 @@ t('the first load made the checks’ reads (cold)', cold.reads.some(r => /Agent 
 const second = plain((await get('/ops?skip=1', J)).text), warm = await reads(true);
 t('Jacob sees it too, and a second load adds none of the checks’ reads', /Health this week/.test(second) && !warm.reads.some(r => /Agent Log|Weekly Scaffolding/.test(r)), warm.reads);
 t('Floss does not get the card', !/Health this week/.test(plain((await get('/ops?skip=1', FLOSS)).text)));
-t('a red line (late replays on the mock) points to the fix and to the Handbook; a green line has neither', /more than 24 hours late\. Open recordings What to do/.test(first) && !/isn’t due yet: Ops makes it on Thursday\. (Open|What)/.test(first), first.slice(first.indexOf('Replays'), first.indexOf('Replays') + 200));
+t('a red line (late replays on the mock) points to the fix and to the Handbook; a green line has neither', /more than 24 hours late\. See which ones What to do/.test(first) && !/isn’t due yet: Ops makes it on Thursday\. (Open|What)/.test(first), first.slice(first.indexOf('Replays'), first.indexOf('Replays') + 200));
 t('a line that could not be checked is grey with the fix link but no "What to do"', /past week couldn’t be checked\. See what didn’t send One-hour/.test(first));
 t('the Handbook link searches for the words until the break-fix pages are named', /href="\/ops\/handbook\?q=/.test((await get('/ops?skip=1', MATT)).text));
 const hb = await get('/ops/handbook/health', MATT);

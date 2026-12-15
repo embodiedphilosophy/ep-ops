@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { ensureEntry } from '@/lib/ops/programentry';
+import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
@@ -205,7 +207,13 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
   ];
-  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}` });
+  // Its Course Library entry, made now so building the program fills it in (a failure here never stops the program being made)
+  const entry = await ensureEntry({ series: slug, title, track: T, teachers: values['Teachers & Hosts'], start }, who).catch(e => { console.error('Course Library entry failed', e.message); return null; });
+  // Student emails: the Enrolled tag, the welcome email's draft and a reminder an hour before every session (lib/ops/studentemails.js).
+  // A failure never stops the program being made: it is kept as a problem, shown in Program Design and tried again daily.
+  const mail = await setupStudentEmails(slug, who).catch(e => { console.error('Student emails setup failed', e.message); return { failed: true }; });
+  const mailNote = mail.failed ? ' The student emails couldn’t be set up just now: press “Set up again” under Student emails on the program page.' : mail.message ? ` ${mail.message}` : '';
+  return done(written, { series: slug, key: `P-${slug}`, problems: mail.problems?.length || (mail.failed ? 1 : 0), message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}${entry?.made ? ' Its Course Library entry is made: fill it in from the program page.' : ''}${mailNote}` });
 }
 
 async function saveModules({ series, ids: idList, name = '', modules = [], before = {} }, who, teacher = null) {
@@ -337,5 +345,11 @@ async function addSession({ series, date = '' }, who) {
       zoomNote = r.made ? ' It has its own Zoom meeting, link saved.' : r.failed.length ? ` Its Zoom meeting couldn’t be made yet (${zoomTrouble(r.failed[0].error)}); the daily job will try again.` : '';
     } catch (e) { zoomNote = ' Its Zoom meeting will be made by the daily job.'; }
   }
-  return done(written, { id, date: when, message: `Added a session on ${when}.${zoomNote}` });
+  // Its reminder email, like every other session's (only for programs whose student emails were set up in Program Design)
+  let mailNote = '';
+  if (await rowOf(series).catch(() => null)) {
+    const mail = await setupStudentEmails(series, who).catch(() => ({ failed: true }));
+    mailNote = mail.failed || mail.problems?.some(p => p.id === id) ? ' Its reminder email couldn’t be scheduled yet: see Student emails.' : mail.made?.some(m => m.id === id) ? ' Its reminder email is scheduled.' : '';
+  }
+  return done(written, { id, date: when, message: `Added a session on ${when}.${zoomNote}${mailNote}` });
 }
