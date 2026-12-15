@@ -115,6 +115,14 @@
     {
       "path": "/api/ops/vimeo-embed",
       "schedule": "35 12 * * *"
+    },
+    {
+      "path": "/api/ops/tarka-sync",
+      "schedule": "40 14 * * *"
+    },
+    {
+      "path": "/api/ops/tarka-scan",
+      "schedule": "25 9 * * 1"
     }
   ]
 }
