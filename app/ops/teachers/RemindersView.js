@@ -63,7 +63,7 @@ export default async function RemindersView({ searchParams } = {}) {
   ];
   const editor = canEditEvents(user);
   return (
-    <Shell user={user} current="teachers" eyebrow="Teachers · Reminders" title="Teacher reminders"
+    <Shell user={user} current="teachers" eyebrow="Teachers · People" title="Teacher reminders"
       desc="Each session’s three reminder emails to its teachers (a week before, the day before, the day of) and whether each one went. They go only to the addresses in the session’s Teacher/Host Emails, from the daily job at 8:00 ET.">
       <div className="soc">
         <div className="ops-tiles" role="list">

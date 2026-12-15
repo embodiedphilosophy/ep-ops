@@ -78,11 +78,11 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   if (place === 'programs' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
   const el = await mod.default(props);
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
-  // hidden views open by address only; a hidden view that is open lights its nearest visible tab (none if there is none)
-  const shown = views.filter(v => !v.hidden);
+  // hidden views open by address only; a hidden view that is open lights the tab it belongs to (`under`), if the role sees that tab
+  const shown = views.filter(v => !v.hidden), lit = view.hidden && view.under ? view.under : view.key;
   const tabs = shown.length > 1 && (
     <nav className="ops-filters" aria-label={`${place} views`}>
-      {shown.map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === view.key ? 'page' : undefined}>{v.label}</a>)}
+      {shown.map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === lit ? 'page' : undefined}>{v.label}</a>)}
     </nav>);
   // Unwrap: the old page returned <Shell ...>content</Shell>. Keep its content, title and own header actions; the place's tabs go in the
   // header's fixed tab row, so they sit in the same spot on every view

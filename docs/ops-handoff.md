@@ -1571,3 +1571,34 @@ Jake saw $0 from 181 ad leads and said: it's clearly not true that nothing has c
 - **Rules** (pure, `lib/ops/fixmath.js`): `rowToReport` (title = the first sentence, up to 90 characters; system from the link and the "where"; high = this week, low = when there's time; reporter from the row or "Elena (UX review)"), `sheetLine`, `formRowFor`, `isTicked`, loose header matching (`headKey`: case, straight or curly apostrophes). The box is written typed (`updatePlainMany(..., { typed: true })`) so TRUE is a ticked checkbox; the words are written raw.
 - **Needs once**: the sheet shared (Editor) with the dashboard's service account. Until then the page's Sync now says so in plain words and nothing else changes.
 - **Tests**: `scripts/ops-test/fixes-sheet.mjs` (the rules, no network) and `fixes-sheet-world.mjs` (`node --import ./scripts/ce-test/register.mjs …`: both spreadsheets on a stand-in Google; preview writes nothing, import, second run idempotent, Ops → sheet with a typed tick, sheet tick → Ops, reopen unticks, a report from Ops lands on the form tab once, not shared yet).
+
+## Teachers: three tabs (Dec 15 2026, branch `claude/teachers-inbox-gaps-people`)
+Jake's audit: Teachers had eight tabs, the same "who's teaching what" was counted in five places with different numbers, invitations had two
+systems, and the inbox and the faculty plan each looked like a different app. Now **Programs owns sessions and dates; Teachers owns people and
+invitations**, and every count shown elsewhere is a link to the one page that works it out.
+- **Three tabs** (`VIEWS.teachers` in `lib/ops/nav.js`): **Inbox** (`?view=invitations`), **Gaps** (`?view=sessions`), **People** (`?view=directory`).
+  The keys kept their old names so every link already written still lands. The others are hidden views opened from these three, and a new
+  `under` key on a view makes it light the tab it belongs to (`app/ops/place.js`): Faculty plan → Inbox; Onboarding, Bios to review, Teacher
+  reminders, Match names → People.
+- **One header style.** Every Teachers view uses the Shell header (eyebrow, title, description, actions top right), like Programs. The pages'
+  own serif headings (`sf-head`, `fp-head`, `fp-h1`, `fp-tabs`, `td-crumb`) are gone; the faculty plan's own three tabs are `sf-chips`.
+- **Inbox** (`teachers/InboxView.js`): the folders are chips, not a second sidebar; program and assignee filters show only when there is more
+  than one; `?e=<email>` shows one teacher's conversations (from People). The year's faculty plan is a line above the list with what is waiting in
+  it (drafts ready, nudges due, waiting, offered dates, lectures placed: `planSummary`, read from `loadPlan`). **New invitation opens in a drawer
+  over the inbox** (`?new=1`, or `?for=<offering>` from Gaps, Programs and pencilled programs; `&e=&n=` fills in the teacher from People). The old
+  two-column invitation page is gone. Creating an invitation now expires the sheet cache (`createInvite` → `refreshSite()`), so the new
+  conversation shows at once.
+- **Gaps** (`teachers/SessionsView.js`): five tiles (open within 30 days, still open, waiting, added by hand, confirmed; `sessionsToFill` gained
+  `byHand`). Rows: Open → Invite someone; waiting → the Inbox's waiting folder; added by hand → Invite formally; confirmed → nothing to do.
+- **Programs' teacher line** (`programs/Index.js`) is now "Teachers, next 90 days" from the same `sessionsToFill()` as Gaps (it used to count
+  programs over six months with `summarize`), each number a link into Teachers.
+- **People** (`teachers/DirectoryView.js`): a "needs a person" list above the chips (`lib/ops/peoplechecks.js`): bios waiting (Review's rule),
+  sessions in the next three weeks whose teachers get no reminder (Teacher reminders' rule, `recipientsFor`), typed names not linked (Match
+  names' rule), each opening its page. A record has Their conversations, Preview their onboarding and Invite to something.
+- Tests: `teachers-nav.mjs` checks the three tabs, which tab each hidden view lights, the drawer and the Programs link; `faculty-planning.cjs`
+  checks the plan lights Inbox and the Inbox links to it. Still failing as they did on `main` before this branch: `teachers-nav.mjs` (sidebar
+  names, Staff/Business 403s for the mock project manager), `inbox.mjs` (the mock's Faculty Invitations tab reads as missing for a minute after
+  it is made), `people-directory.cjs`, and three data checks in `faculty-planning.cjs` (the mock has no twelve 2027 lectures).
+- **Not done yet (the Programs half of the audit):** Programs' tabs from 8 to 5 (Schedule; Launches with their emails inside; Delivery checks =
+  student and teacher reminders, Zoom links and stuck replays; Library & pages; Retreats as a program type), one compact teacher chip per program
+  card, and the Launch emails bug that lists each Meditation Resolution session as its own launch.

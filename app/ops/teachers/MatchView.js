@@ -15,7 +15,7 @@ export default async function MatchView() {
   const all = matchNames(cal, rows.map(r => r.values), todayET());
   const linked = all.filter(x => x.matched), review = all.filter(x => !x.matched);
   return (
-    <Shell user={user} current="teachers" eyebrow="A one-time clean-up" title="Match names to teachers"
+    <Shell user={user} current="teachers" eyebrow="Teachers · People" title="Match names to teachers"
       desc="Sessions that name a teacher but have no email for them yet. An exact name already matches; the rest need a person to look.">
       {review.length === 0 && <p className="ops-empty">Every teacher named on an upcoming session is already linked to an email.</p>}
       {review.length > 0 && (
