@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditSite } from '@/lib/ops/nav';
-import { runLibrarySync } from '@/lib/ops/librarysync';
 import * as A from '@/lib/ops/libraryactions';
+import { ensureEntry } from '@/lib/ops/programentry';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // POST { action, id?, ... } from the Course Library desk (Jacob, Irene, Floss and directors).
-//   sync                        "Check Circle now"
+//   entry_for { series, title, track, teachers, start }   a program's Course Library entry (made if it has none)
 //   save { id, changes }        edit the listing details
 //   skip / unskip { id }
 //   link { id, onboarding_id }  link to a teacher onboarding submission ("" unlinks)
@@ -26,7 +26,7 @@ export async function POST(req) {
   const who = user.name || user.email;
   try {
     switch (b.action) {
-      case 'sync': return NextResponse.json({ result: await runLibrarySync({ manual: true }) });
+      case 'entry_for': return NextResponse.json(await ensureEntry(b, who));
       case 'save': return NextResponse.json(await A.save(b.id, b.changes, who));
       case 'skip': return NextResponse.json(await A.skip(b.id, who));
       case 'unskip': return NextResponse.json(await A.skip(b.id, who, true));

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ensureEntry } from '@/lib/ops/programentry';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
@@ -205,7 +206,9 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
   ];
-  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}` });
+  // Its Course Library entry, made now so building the program fills it in (a failure here never stops the program being made)
+  const entry = await ensureEntry({ series: slug, title, track: T, teachers: values['Teachers & Hosts'], start }, who).catch(e => { console.error('Course Library entry failed', e.message); return null; });
+  return done(written, { series: slug, key: `P-${slug}`, message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}${entry?.made ? ' Its Course Library entry is made: fill it in from the program page.' : ''}` });
 }
 
 async function saveModules({ series, ids: idList, name = '', modules = [], before = {} }, who, teacher = null) {
