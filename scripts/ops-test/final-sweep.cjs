@@ -22,8 +22,8 @@ const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.
 const KEPT_FILES = ['app/forbidden.js', 'lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
 // The page list under /ops after the reorganisation. /ops/content shows Publish › Promo emails (app/ops/place.js asks it for that) and
 // sends its older ?tab= addresses on; /ops/admin sends ?t= to the right Settings section.
-const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/campaigns', '/ops/content', '/ops/login', '/ops/mentorship', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka'];
-const NEW_PLACES = /^\/ops(\/(programs|campaigns|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|mentorship|handbook|business|settings|search|login)(\/.*)?)?$/;
+const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/campaigns', '/ops/content', '/ops/login', '/ops/mentorship', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/schedule', '/ops/course-library', '/ops/landing-pages', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka'];
+const NEW_PLACES = /^\/ops(\/(programs|schedule|course-library|landing-pages|campaigns|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|mentorship|handbook|business|settings|search|login)(\/.*)?)?$/;
 
 (async () => {
   const { REDIRECTS } = await import(path.join(R, 'lib/ops/redirects.mjs'));
@@ -110,7 +110,7 @@ const NEW_PLACES = /^\/ops(\/(programs|campaigns|teachers|tasks|staff|publish|yo
     }
     // the one the website links to
     const lp = await get('/ops/landing'), lloc = lp.headers.get('location') || '';
-    t('the website\'s link /ops/landing redirects once to Programs › Landing pages', lp.status === 307 && lloc.includes('/ops/programs') && lloc.includes('view=landing'), lloc);
+    t('the website\'s link /ops/landing redirects once to Website › Landing Pages', lp.status === 307 && lloc.includes('/ops/landing-pages'), lloc);
     const lf = await get('/ops/programs?view=landing'); t('and that page loads', lf.status === 200, String(lf.status));
     // an old address is also one redirect for someone who is not a director
     for (const [who, u] of [['ichha@example.com', '/ops/support'], ['floss@example.com', '/ops/events?range=3m'], ['abha@example.com', '/ops/events']]) { const res = await get(u, cookie(who)); t(`${u} is one redirect for ${who}`, res.status === 307 && NEW_PLACES.test(new URL(res.headers.get('location'), B).pathname), `${res.status} ${res.headers.get('location')}`); }
@@ -128,8 +128,8 @@ const NEW_PLACES = /^\/ops(\/(programs|campaigns|teachers|tasks|staff|publish|yo
     for (const [name, ck] of roles) {
       const pages = new Map(); // address -> html
       const load = async u => { if (pages.has(u)) return; const r = await get(u, ck); const loc = r.headers.get('location') || ''; if (r.status === 200) pages.set(u, await r.text()); else { pages.set(u, ''); t(`${name}: ${u} opens`, r.status === 307 && /^\/(teach|ops)/.test(new URL(loc, B).pathname), `${r.status} ${loc}`); } };
-      await load('/ops'); await load('/ops/programs'); // a teacher still to onboard is sent to /teach from Today, so also start from Programs
-      const nav = places(pages.get('/ops/programs') || pages.get('/ops') || '');
+      await load('/ops'); await load('/ops/schedule'); // a teacher still to onboard is sent to /teach from Today, so also start from the Master Schedule
+      const nav = places(pages.get('/ops/schedule') || pages.get('/ops') || '');
       t(`${name}: sees the sidebar`, nav.length >= 2, nav.join(' '));
       for (const place of nav) { await load(place); for (const m of (pages.get(place) || '').matchAll(/<nav[^>]*aria-label="[^"]* views"[^>]*>([\s\S]*?)<\/nav>/g)) for (const v of links(m[1])) if (v.startsWith('/ops')) await load(v); }
       const todo = new Map(); // link -> first page it was seen on

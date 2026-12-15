@@ -27,7 +27,7 @@ export default async function Library({ searchParams }) {
   const paywalls = [...new Map(all.filter(o => o.circle_paywall_id).map(o => [o.circle_paywall_id, { id: o.circle_paywall_id, title: o.title }])).values()]
     .map(p => ({ ...p, ...(map.find(m => m.circle_id === p.id) || {}) }));
   return (
-    <Shell user={user} current="library" eyebrow="Program Design · Library & pages" title={TITLES[tab]} desc={DESCS[tab]}
+    <Shell user={user} current="library" eyebrow="Website" title={TITLES[tab]} desc={DESCS[tab]}
       head={<div className="ops-actions">{sync && <span className="mono ops-last">Last checked Circle {new Date(sync.checkedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>}<SyncButton /><AddByLink /></div>}>
       <div className="ops-tiles" role="list">
         {[[count('new'), 'New from Circle'], [count('changed'), 'Changed'], [rows.filter(r => r.bucket === 'new' && r.done > 0).length, 'Draft in progress'], [count('published'), 'Live on the Course Library']].map(([n, l]) => <div className="ops-tile" role="listitem" key={l}><span className="n">{n}</span><span className="l">{l}</span></div>)}
@@ -35,7 +35,7 @@ export default async function Library({ searchParams }) {
       {sync?.notes?.length > 0 && <p className="ops-meta">{sync.notes[0]}</p>}
       {!sync && <p className="ops-meta">Circle hasn’t been checked yet. Press “Check Circle now”.</p>}
       <nav className="ops-tabs" aria-label="Course Library">
-        {TABS.map(([k, name]) => <a key={k} href={`/ops/programs?view=library&tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
+        {TABS.map(([k, name]) => <a key={k} href={`/ops/course-library?tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
       </nav>
       <Desk rows={rows.filter(r => r.bucket === tab).sort((a, b) => String(a.found).localeCompare(String(b.found)))} tab={tab} />
       <AccessMap paywalls={paywalls} />

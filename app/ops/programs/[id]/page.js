@@ -274,7 +274,7 @@ async function Library({ r, all, group }) {
   return (
     <div className="ops-wsp">
       <section className="pg-card" aria-label="Library listing">
-        <div className="pg-card-head"><h2>Course Library listing</h2><a href="/ops/programs?view=library">Open the Library</a></div>
+        <div className="pg-card-head"><h2>Course Library listing</h2><a href="/ops/course-library">Open the Library</a></div>
         {mine.length === 0 ? <p className="ops-empty">This program isn’t in the Course Library yet. Courses found in Circle are listed under “New from Circle” in the Library.</p> : (
           <ul className="pg-ready">{mine.map(o => <li key={o.offering_id}><span><b>{o.title}</b><span className="sub"> · {o.price_label || 'No price'}</span></span>
             <span><span className={`ops-status ${o.status === 'published' ? 'ok' : 'none'}`}>{o.status === 'published' ? 'Published' : 'Not published'}</span> <a href={`/ops/programs/library/${encodeURIComponent(o.offering_id)}`}>{o.status === 'published' ? 'Edit listing' : 'Prepare listing'}</a></span></li>)}</ul>)}

@@ -55,7 +55,7 @@ export default async function RemindersView({ searchParams } = {}) {
   const inTab = past ? gone : upcoming;
   const shown = onlyProblems ? inTab.filter(s => s.problem) : inTab;
   // Programs › Reminders only (Dec 2026: it was also under Teachers › People; that address redirects here)
-  const at0 = '/ops/programs?view=teacher-reminders';
+  const at0 = '/ops/teachers?view=reminders';
   const link = (when, problems) => `${at0}${when ? `&when=${when}` : ''}${problems ? '&problems=1' : ''}`;
   const tiles = [
     [upcoming.length, 'Sessions coming up', 'next three weeks'],
@@ -65,7 +65,7 @@ export default async function RemindersView({ searchParams } = {}) {
   ];
   const editor = canEditEvents(user);
   return (
-    <Shell user={user} current="programs" eyebrow="Program Design · Reminders" title="Teacher reminders"
+    <Shell user={user} current="teachers" eyebrow="Teacher Outreach" title="Teacher reminders"
       desc="Each session’s three reminder emails to its teachers (a week before, the day before, the day of) and whether each one went. They go only to the addresses in the session’s Teacher/Host Emails, from the daily job at 8:00 ET.">
       <div className="soc">
         <div className="ops-tiles" role="list">

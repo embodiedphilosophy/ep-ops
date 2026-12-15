@@ -24,6 +24,6 @@ export default function ReminderSends() {
               {u.state === 'skip' && <a className="soc-btn small" href="/ops/settings?view=templates&s=reminders">Fix the rule</a>}</li>)}</ul>)}
         </section>)}
       {d && <section className="soc-panel" aria-label="Handled elsewhere"><div className="ph"><h2>Handled elsewhere</h2><span className="sub">Not rules here, on purpose.</span></div>
-        <ul className="em-list">{(d.builtIn || []).map(b => <li key={b.key} className="em-row"><div className="b"><b>{b.name}</b><br /><span className="sub">{b.how}</span></div>{b.key === 'teachers' && <a className="soc-btn small" href="/ops/programs?view=teacher-reminders">See what was sent</a>}</li>)}</ul></section>}
+        <ul className="em-list">{(d.builtIn || []).map(b => <li key={b.key} className="em-row"><div className="b"><b>{b.name}</b><br /><span className="sub">{b.how}</span></div>{b.key === 'teachers' && <a className="soc-btn small" href="/ops/teachers?view=reminders">See what was sent</a>}</li>)}</ul></section>}
     </Layout>);
 }

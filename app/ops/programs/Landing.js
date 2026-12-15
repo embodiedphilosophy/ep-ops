@@ -42,7 +42,7 @@ export default async function LandingPages({ searchParams }) {
   const broken = count('attention');
 
   return (
-    <Shell user={user} current="landing" eyebrow="Program Design · Library & pages" title="Landing pages"
+    <Shell user={user} current="landing" eyebrow="Website" title="Landing pages"
       desc="Every /lp/ page on the website, read straight from the site. New pages appear here on their own within five minutes."
       head={<div className="ops-actions"><span className="mono ops-last">Links checked {new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET</span><a className="btn ghost" href={`/ops/programs?view=landing&tab=${tab}&check=1`}>Check links now</a></div>}>
       {error && <p className="ops-note" role="alert">{error}</p>}
@@ -51,7 +51,7 @@ export default async function LandingPages({ searchParams }) {
           <div className={`ops-tile${l === 'Broken links' ? ' lp-risk' : ''}`} role="listitem" key={l}><span className="n">{n}</span><span className="l">{l}</span></div>)}
       </div>
       <nav className="ops-tabs" aria-label="Landing pages">
-        {TABS.map(([k, name]) => <a key={k} href={`/ops/programs?view=landing&tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
+        {TABS.map(([k, name]) => <a key={k} href={`/ops/landing-pages?tab=${k}`} aria-current={k === tab ? 'page' : undefined}>{name}<span className="chipn mono">{count(k)}</span></a>)}
       </nav>
       {!shown.length
         ? <p className="ops-empty-box">{error ? 'Nothing to show until the website’s list can be read.' : tab === 'attention' ? 'Every page and checkout link is answering normally.' : tab === 'all' ? 'No landing pages on the website yet.' : 'Nothing here right now.'}</p>
