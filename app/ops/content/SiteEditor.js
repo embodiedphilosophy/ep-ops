@@ -52,10 +52,10 @@ export default function SiteEditor({ initial = 'links', scope = 'site', base = '
         {sel === 'new' && <RowForm t={t} head={data.head} locked={data.locked} row={null} values={{}} onDone={() => { setSel(null); load(); }} />}
         <ul className="ops-site-rows">
           {data.rows.map(r => (
-            <li key={r.row} className={'publish' in r.values && !yes(r.values.publish) ? 'is-hidden' : ''}>
+            <li key={r.row} className={[('publish' in r.values && !yes(r.values.publish)) ? 'is-hidden' : '', t.rowClass?.(r.values) || ''].filter(Boolean).join(' ') || undefined}>
               {sel === r.row ? <RowForm t={t} head={data.head} locked={data.locked} row={r.row} values={r.values} canEdit={data.canEdit} onDone={changed => { setSel(null); if (changed) load(); }} /> : (
                 <button className="ops-site-row" onClick={() => setSel(r.row)}>
-                  <span className="n">{t.name(r.values) || `Row ${r.row}`}{'publish' in r.values && !yes(r.values.publish) && <span className="off"> · hidden</span>}</span>
+                  <span className="n">{t.name(r.values) || `Row ${r.row}`}{'publish' in r.values && !yes(r.values.publish) && <span className="off"> · hidden</span>}{t.tag && <span className="tag">{t.tag(r.values)}</span>}</span>
                   {t.sub(r.values) && <span className="s">{String(t.sub(r.values)).slice(0, 140)}</span>}
                 </button>
               )}

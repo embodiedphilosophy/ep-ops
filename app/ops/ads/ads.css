@@ -538,3 +538,23 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 700px) { .ops-shell .ops-ads-tl .scroll { display: none } .ops-shell .ops-ads-list { display: block } }
 .ops-shell .ads-proposal { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px }
 .ops-shell .ads-proposal:first-of-type { border-top: 0; padding-top: 0 }
+
+/* Ads › Calendar: each kind of campaign has a colour (a light fill and a deeper ink) and a step in on the list.
+   Courses, enrolments, retreats and events sit at the edge; Wisdom School one step in, Meditation Pass two, Resolution and the quiz three. */
+.ops-shell .k-pwyc { --k-fill: #F3DDD3; --k-ink: #A5432A; --k-step: 0 }
+.ops-shell .k-wisdom { --k-fill: #DCE6DF; --k-ink: #2F5A47; --k-step: 1 }
+.ops-shell .k-pass { --k-fill: #DDE3EE; --k-ink: #3E5C8A; --k-step: 2 }
+.ops-shell .k-resolution { --k-fill: #F2E6CC; --k-ink: #8A6424; --k-step: 3 }
+.ops-shell .k-quiz { --k-fill: #EADDE8; --k-ink: #7A4B73; --k-step: 3 }
+.ops-shell .k-enrolment { --k-fill: #D9EAE8; --k-ink: #2E7470; --k-step: 0 }
+.ops-shell .k-retreat { --k-fill: #E4EAD3; --k-ink: #5C6E2C; --k-step: 0 }
+.ops-shell .k-event { --k-fill: #F1DCE0; --k-ink: #9C4058; --k-step: 0 }
+.ops-shell .k-retarget, .ops-shell .k-other { --k-fill: #ECE6DA; --k-ink: #6E6658; --k-step: 0 }
+.ops-shell .ads-kinds { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; font-size: 12px; color: var(--soft) }
+.ops-shell .ads-kinds i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--k-ink) }
+.ops-shell .ops-ads-tl .bar[class*=" k-"] { background: var(--k-fill); border-color: color-mix(in srgb, var(--k-ink) 35%, transparent); border-left: 3px solid var(--k-ink) }
+.ops-shell .ops-ads-tl .bar.proposed[class*=" k-"] { background: color-mix(in srgb, var(--k-fill) 45%, transparent) }
+.ops-shell li.ad-row { margin-left: calc(var(--k-step) * 28px); border-left: 4px solid var(--k-ink); background: linear-gradient(90deg, color-mix(in srgb, var(--k-fill) 60%, transparent), transparent 60%) }
+.ops-shell li.ad-row .ops-site-row, .ops-shell .ops-ads-list li.ad-row { padding-left: 12px }
+.ops-shell li.ad-row .tag { margin-left: 8px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--k-fill); color: var(--k-ink); font-size: 11px; font-weight: 600; white-space: nowrap; vertical-align: 1px }
+@media (max-width: 700px) { .ops-shell li.ad-row { margin-left: calc(var(--k-step) * 12px) } }

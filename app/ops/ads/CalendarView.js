@@ -1,7 +1,7 @@
 import Shell, { opsUser } from '../Shell';
 import { canAds } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
-import { timeline, kindLabel } from '@/lib/ops/adscalendar';
+import { timeline, kindLabel, kindKey, KEY_KINDS } from '@/lib/ops/adscalendar';
 import { todayET } from '@/lib/events';
 import Proposals from './Proposals';
 import { pendingProposals } from '@/lib/ops/adsproposals';
@@ -25,18 +25,19 @@ export default async function CalendarView() {
       desc="Every campaign, when it starts and ends, and the program it sends people to. Nothing here starts or stops an ad.">
       <Proposals items={proposals} />
       {t && <section className="ops-ads-tl" aria-label="Campaign timeline">
+        <p className="ads-kinds">{KEY_KINDS.map(k => <span key={k} className={`k-${k}`}><i />{kindLabel(k)}</span>)}</p>
         <div className="scroll"><div className="grid">
           <div className="months">{t.months.map(m => <span key={m.start} style={{ left: `${m.left}%` }}>{m.name}</span>)}</div>
           {t.today != null && <i className="today" style={{ left: `${t.today}%` }} title="Today" />}
           {t.lanes.map(l => (
             <div key={l.name} className="lane" style={{ height: 24 + l.lines * 24 }}><b>{l.name}</b>
-              {l.bars.map(b => <a key={b.row} className={`bar${b.proposed ? ' proposed' : ''}${b.open ? ' open' : ''}`} style={{ left: `${b.left}%`, width: `${b.width}%`, top: 20 + b.line * 24 }} href={`#r${b.row}`}
+              {l.bars.map(b => <a key={b.row} className={`bar k-${kindKey(b.kind)}${b.proposed ? ' proposed' : ''}${b.open ? ' open' : ''}`} style={{ left: `${b.left}%`, width: `${b.width}%`, top: 20 + b.line * 24 }} href={`#r${b.row}`}
                 title={`${b.campaign} · ${b.starts || 'running'} to ${b.ends || 'evergreen'}${b.feeds ? ` · feeds ${b.feeds}` : ''}`}><span>{b.campaign}</span></a>)}
             </div>
           ))}
         </div></div>
         <ul className="ops-ads-list">{t.lanes.flatMap(l => l.bars).sort((a, b) => (a.starts || '').localeCompare(b.starts || '')).map(b => (
-          <li key={b.row} id={`r${b.row}`}><b>{b.campaign}</b><span>{b.starts || 'Running'} to {b.ends || 'evergreen'} · {kindLabel(b.kind)}{b.proposed ? ' · proposed' : ''}</span>{b.feeds && <small>Feeds: {b.feeds}</small>}</li>
+          <li key={b.row} id={`r${b.row}`} className={`ad-row k-${kindKey(b.kind)}`}><b>{b.campaign}</b><span>{b.starts || 'Running'} to {b.ends || 'evergreen'} · {kindLabel(b.kind)}{b.proposed ? ' · proposed' : ''}</span>{b.feeds && <small>Feeds: {b.feeds}</small>}</li>
         ))}</ul>
       </section>}
       <SiteEditor only={['ads']} initial="ads" base="/ops/ads?view=calendar&" />
