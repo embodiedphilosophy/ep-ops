@@ -17,7 +17,7 @@ const LOADERS = {
     emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'), 'compose-email': () => import('./programs/EmailComposeView'),
     reminders: () => import('./publish/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
   },
-  teachers: { directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), reminders: () => import('./teachers/RemindersView'), match: () => import('./teachers/MatchView') },
+  teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), reminders: () => import('./teachers/RemindersView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
     calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),

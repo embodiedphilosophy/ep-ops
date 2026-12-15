@@ -1834,3 +1834,101 @@
 .fx-form label { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px } .fx-form input, .fx-form textarea, .fx-form select { width: 100%; box-sizing: border-box }
 .fx-form .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px } .fx-form .bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
 @media (max-width: 700px) { .fx-form .row { grid-template-columns: minmax(0, 1fr); gap: 0 } }
+
+/* Teachers › Faculty planning (Dec 2026): overview first, this week's steps, then the boards (app/ops/teachers/PlanningView.js) */
+.ops-shell .fp-page { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px }
+
+.ops-shell .fp-h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1.1 }
+.ops-shell .fp-h2 { margin: 6px 0 4px; font-family: var(--serif); font-weight: 600; font-size: 22px }
+.ops-shell .fp-lead { margin: 6px 0 0; font-size: 15px; color: var(--ink-soft); max-width: 72ch }
+.ops-shell .fp-desc { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-soft); max-width: 80ch }
+.ops-shell .fp-muted { color: var(--mute); font-size: 13px }
+.ops-shell .fp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px }
+.ops-shell .fp-tabs { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .fp-tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; color: var(--ink); font-size: 13px; text-decoration: none }
+.ops-shell .fp-tabs a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600 }
+.ops-shell .fp-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 20px; box-shadow: var(--shadow) }
+.ops-shell .fp-card h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 600; font-size: 22px }
+.ops-shell .fp-card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600 }
+.ops-shell .fp-card p { margin: 0 0 8px }
+.ops-shell .fp-overview summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; list-style: none }
+.ops-shell .fp-overview summary b { font-family: var(--serif); font-size: 24px; font-weight: 600 }
+.ops-shell .fp-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 16px }
+.ops-shell .fp-three ul { margin: 0; padding-left: 18px; font-size: 13.5px }
+.ops-shell .fp-three p { font-size: 13.5px }
+.ops-shell .fp-dates { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px !important; padding-top: 12px; border-top: 1px solid var(--line-in); font-size: 13px }
+.ops-shell .fp-dates span { color: var(--ink-soft) }
+.ops-shell .fp-edit-line { margin: 10px 0 0 !important; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .fp-link { border: 0; background: none; padding: 0; color: var(--accent); font: 600 13px var(--sans); cursor: pointer }
+.ops-shell .fp-link:disabled { opacity: .5 }
+.ops-shell .fp-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
+.ops-shell .fp-steps li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line-in); border-radius: var(--r-ctl) }
+.ops-shell .fp-steps li.risk { border-color: var(--accent) }
+.ops-shell .fp-steps p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .fp-steps p span { font-weight: 600; color: var(--ink) }
+.ops-shell .fp-weekly { margin: 12px 0 0 !important; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .fp-weekly a { color: var(--accent); font-weight: 600 }
+.ops-shell .fp-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start }
+.ops-shell .fp-aside { display: grid; gap: 14px }
+.ops-shell .fp-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .fp-table { width: 100%; min-width: 620px; border-collapse: collapse; table-layout: fixed; font-size: 13.5px }
+.ops-shell .fp-table th, .ops-shell .fp-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-in) }
+.ops-shell .fp-table thead th { font-size: 12px; font-weight: 600; color: var(--ink-soft) }
+.ops-shell .fp-table th[scope=row] { font-weight: 600 }
+.ops-shell .fp-table th small { display: block; margin-top: 2px; font-weight: 500; font-size: 11.5px; color: var(--soon-text) }
+.ops-shell .fp-table tr.next th[scope=row] { box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .fp-table select { max-width: 100%; height: 32px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; font: inherit; font-size: 13px }
+.ops-shell .fp-offer { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line-in) }
+.ops-shell .fp-offer:last-child { border-bottom: 0 }
+.ops-shell .fp-offer > div:first-child { display: flex; flex-direction: column; gap: 1px; min-width: 0 }
+.ops-shell .fp-offer span, .ops-shell .fp-offer i, .ops-shell .fp-placed span { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .fp-placed { display: flex; flex-direction: column; gap: 2px; align-items: flex-start }
+.ops-shell .fp-place { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end }
+.ops-shell .fp-place .sf-btn, .ops-shell .fp-start .sf-btn { height: 30px; padding: 0 12px; font-size: 12.5px }
+.ops-shell .fp-group { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line-in); font-size: 13px }
+.ops-shell .fp-group:last-child { border-bottom: 0 }
+.ops-shell .fp-group span { color: var(--ink-soft) }
+.ops-shell .fp-start { margin-top: 6px }
+.ops-shell .fp-inline { margin-top: 14px }
+.ops-shell .fp-note { margin: 8px 0; padding: 8px 12px; background: var(--sand); border-radius: var(--r-ctl); font-size: 13px }
+.ops-shell .fp-msg { margin: 6px 0 0; font-size: 12.5px; color: var(--ink) }
+.ops-shell .fp-state { display: inline-block; padding: 2px 8px; border-radius: var(--r-pill); background: var(--line-in); font-size: 11.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap }
+.ops-shell .fp-state.ok { background: var(--pine); color: #fff }
+.ops-shell .fp-state.soon { background: var(--ochre); color: #fff }
+.ops-shell .fp-state.risk { background: var(--accent); color: #fff }
+.ops-shell .fp-people { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); gap: 20px; align-items: start }
+.ops-shell .fp-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0 }
+.ops-shell .fp-rows { margin: 0; padding: 0; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .fp-rows li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line-in) }
+.ops-shell .fp-rows li:last-child { border-bottom: 0 }
+.ops-shell .fp-rows li.on { background: var(--sand) }
+.ops-shell .fp-rows a { display: flex; flex-direction: column; min-width: 0; color: var(--ink); text-decoration: none }
+.ops-shell .fp-rows a span { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ops-shell .fp-detail { position: sticky; top: 16px }
+.ops-shell .fp-person-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px }
+.ops-shell .fp-person-head h2, .ops-shell .fp-person-head h3 { margin: 0 }
+.ops-shell .fp-facts { margin: 0 0 8px; display: grid; gap: 8px }
+.ops-shell .fp-facts div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; font-size: 13.5px }
+.ops-shell .fp-facts dt { color: var(--ink-soft) }
+.ops-shell .fp-facts dd { margin: 0 }
+.ops-shell .fp-form { display: grid; gap: 10px; margin-top: 12px }
+.ops-shell .fp-form label, .ops-shell .fp-compose label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft) }
+.ops-shell .fp-form input, .ops-shell .fp-form textarea, .ops-shell .fp-form select, .ops-shell .fp-compose input, .ops-shell .fp-compose textarea, .ops-shell .fp-place select {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #fff; color: var(--ink); font: 400 14px/1.5 var(--sans) }
+.ops-shell .fp-place select { width: auto; padding: 4px 8px; font-size: 13px }
+.ops-shell .fp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .fp-status { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-in) }
+.ops-shell .fp-compose { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-in) }
+.ops-shell .fp-email { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: #FFFEFA }
+.ops-shell .fp-email > input, .ops-shell .fp-email > textarea { border-color: transparent; background: transparent }
+.ops-shell .fp-email > input:focus, .ops-shell .fp-email > textarea:focus { border-color: var(--line); background: #fff }
+.ops-shell .fp-mine { padding: 8px 10px; border-left: 3px solid var(--pine); background: var(--line-in); border-radius: 0 var(--r-ctl) var(--r-ctl) 0 }
+.ops-shell .fp-mine.todo { border-left-color: var(--ochre); background: #F7EBCF }
+.ops-shell .fp-mine label { color: var(--soon-text) }
+@media (max-width: 900px) {
+  .ops-shell .fp-three, .ops-shell .fp-split, .ops-shell .fp-people { grid-template-columns: minmax(0, 1fr) }
+  .ops-shell .fp-detail { position: static }
+  .ops-shell .fp-h1 { font-size: 28px }
+  .ops-shell .fp-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  .ops-shell .fp-steps li { flex-direction: column; align-items: flex-start }
+}

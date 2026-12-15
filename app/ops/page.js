@@ -11,10 +11,11 @@ import { onboardingState } from '@/lib/teach';
 import { upcomingSocial } from '@/lib/social';
 import { teamMeetingsFor } from '@/lib/ops/teamcal';
 import { getNote } from '@/lib/ops/note';
-import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM } from '@/lib/ops/nav';
+import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM, canEditEvents } from '@/lib/ops/nav';
 import { getAway, thisWeeksDuties } from '@/lib/ops/away';
 import { AwayBanner, Duties } from './today/Away';
 import Health from './today/Health';
+import PlanWeek from './today/PlanWeek';
 import { Suspense } from 'react';
 import { zendeskConfigured, listQueue } from '@/lib/ops/support';
 import { readinessRows, atRisk } from '@/lib/ops/readiness';
@@ -142,6 +143,7 @@ export default async function Home({ searchParams }) {
       <Cards cards={cards} />
       {lead && <Duties duties={duties} away={away} user={user} />}
       {own && isDirectorOrGM(user) && <Suspense fallback={<section className="td-panel td-health" id="health"><h2>Health this week</h2><p className="ops-meta">Checking…</p></section>}><Health /></Suspense>}
+      {own && canEditEvents(user) && <Suspense fallback={null}><PlanWeek /></Suspense>}
 
       <div className="ops-grid td-grid">
       <section className="ops-col">
