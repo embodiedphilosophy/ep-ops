@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
+import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
 
 async function call(body) {
   const r = await fetch('/api/ops/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -9,7 +9,8 @@ async function call(body) {
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   return j;
 }
-const SAVE_KEYS = ['programme', 'access', 'requires', 'unlock_note', 'card_label', 'kind', 'format', 'depth', 'topics', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'teachers', 'cover_override', 'director_email', 'promise', 'live_label', 'when_label', 'sort_order', 'pwyc_amounts'];
+const SAVE_KEYS = ['programme', 'access', 'requires', 'unlock_note', 'card_label', 'kind', 'format', 'depth', 'topics', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'teachers', 'cover_override', 'director_email', 'promise', 'live_label', 'when_label', 'sort_order', 'pwyc_amounts',
+  'library', 'library_topic', 'library_topic_2', 'library_level', 'library_label', 'library_note', 'library_url', 'library_access'];
 const long = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
 const Lock = () => <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" fill="currentColor" /><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>;
@@ -50,7 +51,7 @@ function PhotoUpload({ folder, name, onDone, label = 'Upload a photo' }) {
 }
 const Req = () => <span className="req" aria-hidden="true">*</span>;
 
-export default function Form({ initial, choices, changed, kalighat }) {
+export default function Form({ initial, choices, changed, kalighat, topics = [] }) {
   const [o, setO] = useState(initial);
   const [busy, setBusy] = useState(''), [msg, setMsg] = useState(null), [view, setView] = useState('card');
   const set = (k, v) => setO(s => ({ ...s, [k]: v, sources: { ...s.sources, [k]: undefined } }));
@@ -177,6 +178,31 @@ export default function Form({ initial, choices, changed, kalighat }) {
             <label>Sort order<input className="mono" inputMode="numeric" value={o.sort_order || ''} onChange={e => set('sort_order', e.target.value)} /></label>
             <label>Pay-what-you-can amounts<input value={o.pwyc_amounts || ''} onChange={e => set('pwyc_amounts', e.target.value)} placeholder="10, 25, 50" /></label>
           </div>
+        </section>
+
+        {/* The member Library in Circle (Dec 15 2026): this entry is its one source. Blank fields use the listing's own. */}
+        <section className="ops-panel" aria-labelledby="lib">
+          <h2 id="lib">In the member Library <span className="ops-help">The Library page in Circle reads this</span></h2>
+          <label>Where it shows
+            <select value={o.library || ''} onChange={e => set('library', e.target.value)}>{LIBRARY_SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          </label>
+          {o.library !== 'hide' && <>
+            <div className="ops-grid2">
+              <label>Topic<input value={o.library_topic || ''} onChange={e => set('library_topic', e.target.value)} list="lib-topics" placeholder={label(PROGRAMMES, o.programme) || 'e.g. Tantra'} /></label>
+              <label>Also under<input value={o.library_topic_2 || ''} onChange={e => set('library_topic_2', e.target.value)} list="lib-topics" placeholder="A second topic, if any" /></label>
+              <label>Level
+                <select value={o.library_level || ''} onChange={e => set('library_level', e.target.value)}><option value="">From the depth{o.depth ? ` (${o.depth})` : ''}</option>{LIBRARY_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}</select>
+              </label>
+              <label>Badge<input value={o.library_label || ''} onChange={e => set('library_label', e.target.value)} placeholder={o.kind || 'Course'} maxLength={80} /></label>
+              <label>Who sees it
+                <select value={o.library_access || ''} onChange={e => set('library_access', e.target.value)}>{LIBRARY_ACCESS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              </label>
+              <label>Link for members<input value={o.library_url || ''} onChange={e => set('library_url', e.target.value)} placeholder={o.library === 'only' ? 'https://ss.embodiedphilosophy.com/c/…' : 'Blank: its page on the website'} /></label>
+            </div>
+            <label>Small print<input value={o.library_note || ''} onChange={e => set('library_note', e.target.value)} maxLength={300} /></label>
+            <datalist id="lib-topics">{topics.map(t => <option key={t} value={t} />)}</datalist>
+            <p className="ops-help">The order of the topics is set on Course Library › Member Library.{live ? ' Changes here go to Circle when you press Update listing.' : ''}</p>
+          </>}
         </section>
 
         <section className="ops-panel" aria-labelledby="teach">
