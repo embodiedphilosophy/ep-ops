@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import Shell, { opsUser } from '../../Shell';
 import { isStaff, isDirectorOrGM } from '@/lib/ops/nav';
 import { loadFixes } from '@/lib/ops/fixes';
-import { systemOf, urgencyOf, linksFor, promptFor, isOpenFix, mayDo, pill } from '@/lib/ops/fixmath';
+import { systemOf, urgencyOf, linksFor, promptFor, isOpenFix, mayDo, pill, sheetUrl } from '@/lib/ops/fixmath';
+import { FEEDBACK } from '@/lib/ops/store';
 import { handbookFor } from '@/lib/ops/helplinks';
 import CopyPrompt from './CopyPrompt';
 import FixActions from './FixActions';
@@ -37,6 +38,7 @@ export default async function FixPage({ params, searchParams }) {
             {fix.page_url && <><dt>The page</dt><dd><a href={fix.page_url} target="_blank" rel="noopener noreferrer">{fix.page_url}</a></dd></>}
             {fix.screenshot && <><dt>Screenshot</dt><dd><a href={fix.screenshot} target="_blank" rel="noopener noreferrer">Open the screenshot</a></dd></>}
             <dt>Reported</dt><dd>{fix.reported_by} · {when(fix.reported_at)}</dd>
+            {fix.source && <><dt>In the feedback sheet</dt><dd><a href={sheetUrl(FEEDBACK())} target="_blank" rel="noopener noreferrer">{fix.source.replace('!', ', row ')}</a></dd></>}
             <dt>Fixing it</dt><dd>{fix.fixer || '—'}</dd>
             {fix.notes && <><dt>Notes</dt><dd className="fx-pre">{fix.notes}</dd></>}
             {fix.link && <><dt>The fix</dt><dd><a href={fix.link} target="_blank" rel="noopener noreferrer">{fix.link}</a></dd></>}

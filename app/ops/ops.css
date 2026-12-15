@@ -1817,6 +1817,7 @@
 /* Errors & Fixes (/ops/fixes) */
 .fx-form { max-width: 760px; margin-bottom: 18px } .fx-warn { color: var(--terra, #B4532A) }
 .fx-filters { margin-top: 6px }
+.fx-sheet { color: var(--ink-soft); font-size: 14px; max-width: 760px; margin: 0 0 12px } .fx-sheet .chip { margin-left: 4px } .fx-sheet-msg { color: var(--ink) }
 .fx-list li { padding: 0 } .fx-list li a.t { display: block; padding: 12px 14px; color: inherit; text-decoration: none; width: 100% } .fx-list li a.t:hover { background: var(--sand) }
 .fx-list li.urgent { border-color: #E2A68E }
 .fx-pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--sand); margin-right: 4px; vertical-align: 1px }
