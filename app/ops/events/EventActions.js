@@ -135,8 +135,8 @@ export function CancelEvent({ sessions = [], title = '' }) {
   const many = sessions.length > 1;
   const go = async () => {
     const text = many
-      ? `Cancel “${title}”? All ${sessions.length} sessions still to come come off the website, reminders and the newsletter, and their open tasks are closed. Past sessions stay. You can restore each one from Programs → Cancelled.`
-      : `Cancel “${title}”? It comes off the website, reminders and the newsletter, and its open tasks are closed. You can restore it from Programs → Cancelled.`;
+      ? `Cancel “${title}”? All ${sessions.length} sessions still to come come off the website, reminders and the newsletter, and their open tasks are closed. Past sessions stay. You can restore each one from Program Design → Cancelled.`
+      : `Cancel “${title}”? It comes off the website, reminders and the newsletter, and its open tasks are closed. You can restore it from Program Design → Cancelled.`;
     if (busy || !confirm(text)) return;
     setBusy(true);
     const j = await post(many ? { action: 'cancelMany', ids: sessions.map(x => x.id) } : { action: 'cancel', id: sessions[0].id });
