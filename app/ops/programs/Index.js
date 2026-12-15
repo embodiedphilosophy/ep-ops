@@ -3,6 +3,7 @@ import { dedupe, visibleTo } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, zoomLinkOf, emailsOf } from '@/lib/events';
 import { readinessRows } from '@/lib/ops/readiness';
+import { StudentEmailIssues } from './StudentEmails';
 import { isTeacher, canEditEvents, isStaff, canAds } from '@/lib/ops/nav';
 import { sentIdeas } from '@/lib/ops/adsinsights';
 import IdeasStrip from './IdeasStrip';
@@ -276,6 +277,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
               <span><span className="ops-status none">Pencilled · waiting on the teacher’s yes</span> <a className="chip" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(`pencil:${h.id}`)}`}>Open invitation</a></span></li>))}
           </ul>
         </section>)}
+      {design && editor && <StudentEmailIssues />}
       <IdeasStrip ideas={ideas} user={user} />
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />

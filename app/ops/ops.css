@@ -2024,3 +2024,29 @@
 .ops-shell .pg-entry { margin-bottom: 12px }
 .ops-shell .ops-missing { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px }
 .ops-shell .ops-missing .ok { color: var(--ink-soft) }
+
+/* Student emails (Program Design, app/ops/programs/StudentEmails.js): the welcome email and the one-hour reminders of a program */
+.ops-shell .se-box h3 { font-size: 15px; margin: 18px 0 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
+.ops-shell .se-box > .sub, .ops-shell .se-form > .sub { display: block; font-size: 13px; color: var(--muted, #6b6457); margin: 0 0 8px }
+.ops-shell .se-state { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--sand); color: var(--soon-text) }
+.ops-shell .se-state.on { color: var(--ok-text) }
+.ops-shell .se-form { display: grid; gap: 10px; max-width: 720px }
+.ops-shell .se-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600 }
+.ops-shell .se-form input, .ops-shell .se-form textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-ctl, 6px); background: #fff; width: 100%; box-sizing: border-box }
+.ops-shell .se-form textarea { line-height: 1.5; resize: vertical }
+.ops-shell .se-preview { width: 100%; max-width: 720px; height: 640px; border: 1px solid var(--line); border-radius: var(--r-ctl, 6px); margin-top: 10px; background: #fff }
+.ops-shell .se-problems { border: 1px solid var(--risk); border-left-width: 4px; background: #fff; padding: 10px 14px; margin: 0 0 14px; font-size: 13px; border-radius: var(--r-ctl, 6px) }
+.ops-shell .se-problems b { color: var(--risk) }
+.ops-shell .se-problems ul { margin: 6px 0; padding-left: 18px }
+.ops-shell .se-problems .sub { color: var(--muted, #6b6457) }
+.ops-shell .se-issues { margin: 0 0 14px }
+.ops-shell .se-issues > .sub { font-size: 13px; margin: 0 }
+
+/* Today › replays that didn't post (app/ops/today/Replays.js): shown only when one is late */
+.ops-shell .td-replays { border-left: 4px solid var(--risk) }
+.ops-shell .td-replay-list { list-style: none; margin: 8px 0 0; padding: 0 }
+.ops-shell .td-replay-list li { display: grid; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line) }
+.ops-shell .td-replay-list small { color: var(--muted, #6b6457); font-size: 12px }
+.ops-shell .td-replay-fix { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px }
+.ops-shell .td-replay-fix input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-ctl, 6px) }
+.ops-shell .td-replay-fix .hint.err { color: var(--risk) }
