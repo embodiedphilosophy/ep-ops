@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import { AD_KINDS, AD_GOALS, AD_STATUSES } from '@/lib/ops/adscalendar';
 import { SITE_TABLES, ADMIN_TABLES, SCAFFOLDING, SCAFFOLDING_STATUSES, tableOf, typeOf, RULE_OPTIONS, TYPE_OPTIONS, NEWSLETTER_OPTIONS } from '@/lib/ops/sitetables';
@@ -116,18 +116,32 @@ function RowForm({ t, head, locked = [], row, values, canEdit = true, onDone }) 
   const [errors, setErrors] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);   // a quick second click on Add would otherwise send the row twice (busy is set a moment later)
   const changed = head.filter(h => h && String(vals[h] ?? '') !== String(orig[h] ?? ''));
   const ro = h => !canEdit || locked.includes(h) || (t.locked || []).includes(h);
 
   const save = async () => {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true); setErrors({}); setMsg('');
     const changes = Object.fromEntries(changed.map(h => [h, vals[h] ?? '']));
     const res = await fetch('/api/ops/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: t.key, row, changes, before: row == null ? {} : orig }) }).catch(() => null);
     const j = await res?.json().catch(() => ({}));
-    setBusy(false);
+    setBusy(false); sending.current = false;
     if (res?.ok) return onDone(true, j?.note || '');
     if (res?.status === 409) { setMsg(`${j.error}. Their version is shown now; make your change again.`); setOrig(j.conflict); setVals(j.conflict); return; }
     setErrors(j?.errors || {}); setMsg(j?.error || 'Couldn’t save. Try again.');
+  };
+  const remove = async () => {
+    const name = t.name(orig) || `row ${row}`;
+    if (sending.current || !confirm(`Remove “${name}”? It disappears from this list${t.scope === 'site' || t.scope === 'admin' ? ' and from anywhere it shows' : ''}. The Change Log keeps what it said.`)) return;
+    sending.current = true; setBusy(true); setMsg('');
+    const res = await fetch('/api/ops/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: t.key, row, remove: true, before: orig }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setBusy(false); sending.current = false;
+    if (res?.ok) return onDone(true, `Removed “${name}”.`);
+    if (res?.status === 409) { setMsg(`${j.error}. Their version is shown now; check it before removing.`); setOrig(j.conflict); setVals(j.conflict); return; }
+    setMsg(j?.error || 'Couldn’t remove it. Try again.');
   };
   const input = h => {
     const v = vals[h] ?? '', type = typeOf(t.key, h, vals), id = `s-${h.replace(/\W+/g, '-')}`, set = x => setVals(s => ({ ...s, [h]: x }));
@@ -158,6 +172,7 @@ function RowForm({ t, head, locked = [], row, values, canEdit = true, onDone }) 
       <div className="bar">
         {canEdit && <button type="submit" className="chip primary" disabled={busy || !changed.length}>{busy ? 'Saving…' : row == null ? 'Add' : changed.length ? `Save ${changed.length} change${changed.length === 1 ? '' : 's'}` : 'No changes'}</button>}
         <button type="button" className="chip" disabled={busy} onClick={() => onDone(false)}>{canEdit ? 'Cancel' : 'Close'}</button>
+        {canEdit && t.add && row != null && <button type="button" className="chip danger" disabled={busy} onClick={remove}>Remove</button>}
         {msg && <span className="hint">{msg}</span>}
       </div>
     </form>
