@@ -17,7 +17,7 @@ const kindOf = type => ALLOWED.image.includes(type) ? 'image' : ALLOWED.video.in
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditSocial(user)) return NextResponse.json({ error: 'Only the social team can upload' }, { status: 403 });
-  if (!driveUploadConfigured()) return NextResponse.json({ error: 'Uploads to Drive aren’t set up yet (DRIVE_UPLOAD_USER and SOCIAL_UPLOADS_FOLDER_ID in Vercel).' }, { status: 503 });
+  if (!driveUploadConfigured()) return NextResponse.json({ error: 'Uploads to Drive aren’t set up yet (DRIVE_UPLOAD_USER in Vercel).' }, { status: 503 });
   const b = await req.json().catch(() => ({})), who = user.name || user.email;
   try {
     if (b.step === 'start') {
