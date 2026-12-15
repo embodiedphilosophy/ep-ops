@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Retention from './Retention';
+import Funnels from './Funnels';
 
 // Ads › Customer value. See lib/ops/adscustomers.js (how sales are read, what is and is not kept, and how a group is judged) and lib/ops/adsretention.js (the Repeat buying section). Only groups ever appear here: no customer, no address, no name.
 const API = '/api/ops/ads-customers';
@@ -79,9 +80,9 @@ export default function Customers() {
         </ul>
         {d.notes.map(n => <p key={n} className="ads-mode warn" role="status">{n}</p>)}
         <div className="cv-tabs" role="group" aria-label="What to look at">
-          {[['groups', 'Groups'], ['retention', 'Repeat buying']].map(([k, label]) => <button key={k} type="button" aria-pressed={section === k} className={`soc-btn small ls-btn${section === k ? ' on' : ''}`} onClick={() => setSection(k)} data-section={k}>{label}</button>)}
+          {[['groups', 'Groups'], ['retention', 'Repeat buying'], ['funnels', 'Course funnels']].map(([k, label]) => <button key={k} type="button" aria-pressed={section === k} className={`soc-btn small ls-btn${section === k ? ' on' : ''}`} onClick={() => setSection(k)} data-section={k}>{label}</button>)}
         </div>
-        {section === 'retention' ? <Retention /> : <>
+        {section === 'retention' ? <Retention /> : section === 'funnels' ? <Funnels /> : <>
         <div className="cv-tabs" role="tablist" aria-label="Group customers by">
           {tabs.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={t[0] === k} className={`soc-btn small ls-btn${t[0] === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
         </div>

@@ -18,6 +18,7 @@ before merging.
 | `gusto.sh` | Payroll: Already paid and Push to Gusto against the mock Gusto (start with `MOCK_GUSTO_LIVE=1 bash run.sh`). |
 | `quiz-return.mjs` | Return on quiz ads, the pure part (`node scripts/ops-test/quiz-return.mjs`): the match key is the quiz site's, who is credited and when, no email in the answer. |
 | `payroll-admin.sh` | Payroll: the payroll admin edited on the Payroll page, and the Team tab's Payroll Admin role following it. Fresh run.sh. |
+| `ads-funnels.mjs` | Ads › Customer value › Course funnels (lib/ops/adsfunnels.js), on PGlite: who took the offer and when, refunds, the start day, the split by campaign, fewer-than-5, no identity key in the answer. `source env.sh` first. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
