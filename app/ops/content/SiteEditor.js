@@ -23,6 +23,7 @@ export default function SiteEditor({ initial = 'links', scope = 'site', base = '
   const [tab, setTab] = useState(initial);
   const [data, setData] = useState(null);     // { head, rows, locked, canEdit } | { error }
   const [sel, setSel] = useState(null);       // row number, 'new', or null
+  const [note, setNote] = useState('');       // what a save did besides saving (a mentor's booking page made in Calendly)
   const t = tableOf(tab);
 
   const load = async (k = tab) => {
@@ -32,7 +33,7 @@ export default function SiteEditor({ initial = 'links', scope = 'site', base = '
     setData(res?.ok ? j : { ...j, error: j?.error || 'Couldn’t load this tab' });
   };
   useEffect(() => { load(tab); }, [tab]);
-  const go = k => { setTab(k); setSel(null); try { history.replaceState(null, '', `${base}t=${k}`); } catch {} };
+  const go = k => { setTab(k); setSel(null); setNote(''); try { history.replaceState(null, '', `${base}t=${k}`); } catch {} };
   const create = async (how = 'create') => {
     setData(null);
     const res = await fetch('/api/ops/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab, [how]: true }) }).catch(() => null);
@@ -49,11 +50,12 @@ export default function SiteEditor({ initial = 'links', scope = 'site', base = '
       {!data ? <p className="ops-empty">Loading…</p> : data.error ? <p className="ops-empty">{data.error} {data.canCreate && <button className="chip" onClick={() => create()}>Create it</button>}
         {data.canImport && <button className="chip primary" onClick={() => create('import')}>Bring it over from the old EP Website sheet</button>}</p> : (<>
         {data.canEdit && t.add && sel !== 'new' && <p><button className="chip" onClick={() => setSel('new')}>Add a row</button></p>}
-        {sel === 'new' && <RowForm t={t} head={data.head} locked={data.locked} row={null} values={{}} onDone={() => { setSel(null); load(); }} />}
+        {note && <p className="ops-note" role="status">{note}</p>}
+        {sel === 'new' && <RowForm t={t} head={data.head} locked={data.locked} row={null} values={{}} onDone={(c, n) => { setSel(null); setNote(n || ''); load(); }} />}
         <ul className="ops-site-rows">
           {data.rows.map(r => (
             <li key={r.row} className={[('publish' in r.values && !yes(r.values.publish)) ? 'is-hidden' : '', t.rowClass?.(r.values) || ''].filter(Boolean).join(' ') || undefined}>
-              {sel === r.row ? <RowForm t={t} head={data.head} locked={data.locked} row={r.row} values={r.values} canEdit={data.canEdit} onDone={changed => { setSel(null); if (changed) load(); }} /> : (
+              {sel === r.row ? <RowForm t={t} head={data.head} locked={data.locked} row={r.row} values={r.values} canEdit={data.canEdit} onDone={(changed, n) => { setSel(null); setNote(n || ''); if (changed) load(); }} /> : (
                 <button className="ops-site-row" onClick={() => setSel(r.row)}>
                   <span className="n">{t.name(r.values) || `Row ${r.row}`}{'publish' in r.values && !yes(r.values.publish) && <span className="off"> · hidden</span>}{t.tag && <span className="tag">{t.tag(r.values)}</span>}</span>
                   {t.sub(r.values) && <span className="s">{String(t.sub(r.values)).slice(0, 140)}</span>}
@@ -123,7 +125,7 @@ function RowForm({ t, head, locked = [], row, values, canEdit = true, onDone }) 
     const res = await fetch('/api/ops/site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab: t.key, row, changes, before: row == null ? {} : orig }) }).catch(() => null);
     const j = await res?.json().catch(() => ({}));
     setBusy(false);
-    if (res?.ok) return onDone(true);
+    if (res?.ok) return onDone(true, j?.note || '');
     if (res?.status === 409) { setMsg(`${j.error}. Their version is shown now; make your change again.`); setOrig(j.conflict); setVals(j.conflict); return; }
     setErrors(j?.errors || {}); setMsg(j?.error || 'Couldn’t save. Try again.');
   };
