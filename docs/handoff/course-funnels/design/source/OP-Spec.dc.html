@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offer paths · system design for the build</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A5432A}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;background:#F2E8D6;padding:1px 5px;border-radius:3px}
+h2{margin:0;font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; background: #FAF5EB; color: #1E1A14; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.6">
+<article style="max-width: 940px; margin: 0 auto; padding: 56px 40px 72px; display: flex; flex-direction: column; gap: 34px">
+
+<header style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">System design · for the code sessions</div>
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 50px; font-weight: 600; line-height: 1.02">Offer paths: <em style="color: #A5432A">what happens after someone buys</em></h1>
+<p style="color: #5A5346; font-size: 17px">The PWYC thank-you and offer pages become one reusable thing in Ops. A team member sets one up, edits it, previews it and sends it for Go live, without asking Claude for a page.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>Where it lives, and why there</h2>
+<p><strong>A new view inside Programs: Programs › Offer paths</strong> (beside Launches, Library and Landing pages; <code>VIEWS.programs</code> in <code>lib/ops/nav.js</code>). Not a new sidebar place, and not inside Ads.</p>
+<ul>
+<li>Programs already owns everything a path is made of: the courses and their prices (Library), the pages (Landing pages and the website’s <code>Site *</code> tabs), and the launches that ads hang off.</li>
+<li>A path outlives any one launch or campaign: Śiva Sūtras keeps its path between ad runs. So it can’t be a step inside a launch.</li>
+<li>Ads only needs to read the results; Rebecka and anyone with the Ads role see them in Ads › What works. Keeping the editing in Programs keeps copy and prices with the people who already edit pages.</li>
+</ul>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>The one new object: an offer path</h2>
+<p>One row per path on a new <strong>Offer Paths</strong> tab of EP-Programming-Calendar, written only through <code>lib/ops/store.js</code> (header names, conflict check, Change Log, <code>refreshSite()</code>), like Site Landing Pages.</p>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 18px 20px; font-size: 13.5px; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 16px">
+<code>id</code><span>OP001, OP002…</span>
+<code>name</code><span>Shown in Ops only</span>
+<code>status</code><span>draft · live · paused · ended (rows are never deleted)</span>
+<code>entry</code><span>Library offering ids it follows. A course can be in only one live path.</span>
+<code>lp_version</code><span>free · free_pwyc · pwyc: which landing page the ads send people to (chosen in step 1)</span>
+<code>offer_id</code><span>The Library offering offered next</span>
+<code>offer_price · usual_price</code><span>New-student price; usual price shown crossed out (optional)</span>
+<code>window_hours</code><span>Default 72, counted from each buyer’s purchase</span>
+<code>bump_id · bump_price</code><span>The add-on at checkout (optional)</span>
+<code>content</code><span>JSON: heading, italic turn, why line, included lines, pictures, button words, bump line and why. Empty fields fall back to the Library listing.</span>
+<code>checkout</code><span>What Go live made: coupon codes, checkout links (filled by Ops, not typed)</span>
+<code>kit_tags</code><span>“Took offer · OP001”, “Took add-on · OP001” (made at Go live)</span>
+<code>template · approved_by · approved_at · updated_by · updated_at</code><span>History</span>
+</div>
+<p>Templates (the shape only, never products or prices) are a second small tab, <strong>Offer Path Templates</strong>, edited in Settings › Templates, as playbooks are.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>What the website does (ep-website)</h2>
+<ol>
+<li><strong>Publishing.</strong> Go live copies a path’s public fields to an <code>offer_paths</code> tab of the EP Website sheet, the same way Library publish writes the <code>catalog</code> tab. The site never reads Ops’ own tabs.</li>
+<li><strong>The purchase time.</strong> The Kit purchase handler already on the site (<code>/api/members/kit-purchase</code>) issues a signed token: path id, a hash of the buyer’s email, purchase time. It goes on the redirect to the thank-you page and on the link in the welcome email.</li>
+<li><strong><code>/thank-you/[course]</code></strong> draws the approved design from the published row. With a valid token inside the window: the offer, the deadline and the countdown. After it: “This new-student price has ended”. With no token (a shared link): the welcome and the course only, no countdown.</li>
+<li><strong><code>/offer/[path]?t=</code></strong> checks the token on the server, then sends the buyer to the checkout with the path’s coupon, or without it once the window has passed. The price is held by the checkout, not by the page.</li>
+<li><strong>Tags.</strong> The offer and add-on purchases tag the buyer in Kit with the path’s tags, so Launch results and Ads see them as real sales with no new matching.</li>
+</ol>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>The three landing page versions</h2>
+<p>One landing page component (<code>components/CourseLP.js</code>, with the free-module work on branch <code>claude/shiva-sutras-free-module-funnel</code>) with two switches the path sets: <strong>free module on/off</strong> and <strong>pay what you can on the page on/off</strong>.</p>
+<ul>
+<li><strong>Module 1 free:</strong> Start Module 1 free is the only action. Module cards say “Free” and “In the full course”. No tiers section; a short “After Module 1” band says the rest opens from the course page. The course page still has its unlock panel.</li>
+<li><strong>Module 1 free + pay what you can:</strong> the current Śiva Sūtras build. Start free leads; “Or unlock the full course, from $5” sits beside it, under the email box and in the tiers section.</li>
+<li><strong>Pay what you can only:</strong> today’s course page: Enroll from $5, no start-free section, no module tags.</li>
+</ul>
+<p>Step 1 of a new path picks one. A free version can only be picked when the course has a Module 1 recording and a course page; changing versions later changes the switches, not the page.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>Who can do what</h2>
+<ul>
+<li><strong>See paths and results:</strong> all staff.</li>
+<li><strong>Build and edit a path:</strong> those who edit the site (<code>canEditSite</code>) and the Marketing and Ads roles (Floss, Irene, Rebecka, Jacob).</li>
+<li><strong>Go live, pause, change a live price:</strong> directors and the GM (<code>isDirectorOrGM</code>). Copy stays under a person’s eye; nothing goes live by itself.</li>
+</ul>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>Checks before Go live</h2>
+<p>Course published and PWYC · offer and add-on published in the Library · every price set (no <code>[price]</code>) · checkout answers and the coupon can be made · pictures chosen · the why line written by a person (a drafted one must be edited or confirmed) · follow-up emails exist in Kit as drafts · the phone preview has been opened. The button says how many are left, as the Ads checks do.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2>Build order (one branch and PR each)</h2>
+<ol>
+<li><strong>Website, by Fri Dec 18:</strong> the approved thank-you, offer and expired designs, drawn from three rows (OP001–OP003) seeded into <code>offer_paths</code> by hand, plus the token and <code>/offer</code> redirect. The pages built for this campaign are already the template; nothing gets rebuilt later.</li>
+<li><strong>Ops:</strong> Programs › Offer paths, read only (the list, the numbers from Kit tags).</li>
+<li><strong>Ops:</strong> the editor, live preview (the real page through a preview token, as landing pages do), checks, Go live (coupon, Kit tags, publish).</li>
+<li><strong>Ops:</strong> the four touchpoints: Library “After purchase”, the PWYC ad-run playbook, Ads › What works › Offer paths, Settings › Templates.</li>
+</ol>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; background: #F2E8D6; border: 1px solid #D8C9AE; border-radius: 8px; padding: 22px 24px">
+<h2>Decisions for Jake</h2>
+<ol>
+<li><strong>Where the offer is paid for.</strong> The add-on needs a checkout that supports one. SamCart has order bumps built in. I’m not certain Circle paywalls do; if they don’t, offers with an add-on go on SamCart (buyers still pushed into Circle) or we build a small checkout of our own. Worth checking before PR 1.</li>
+<li><strong>One live path per course</strong> (my default), or allow testing two paths on the same course by splitting buyers.</li>
+<li><strong>Who presses Go live:</strong> directors and the GM (my default), or anyone who can build one.</li>
+</ol>
+</section>
+</article>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":3500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
