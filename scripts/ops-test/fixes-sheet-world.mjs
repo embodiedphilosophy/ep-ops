@@ -14,6 +14,7 @@ const books = {
       ['FALSE', 'Floss', 'Nov 20', 'refinement', 'high', 'On upcoming events, can only see one meditation Monday, not all.', 'WEBSITE ', 'https://www.embodiedphilosophy.com/events'],
       ['TRUE', '', 'Nov 10', 'refinement', 'low', 'counter set to days', 'Home'],
       ['FALSE', '', 'Nov 10', 'bug', 'high', 'some events seem to not appear in (my) calendar', 'Calendar/Today'],
+      ['FALSE', '', 'Nov 10', 'refinement', 'high', 'sensitive information on the members page', 'Members space'],
       ['FALSE']],
   },
 };
@@ -54,19 +55,22 @@ const head = tab => books.fb[tab][0], at = (tab, r, name) => books.fb[tab][r - 1
 const log = () => books.cal['Fixes Log'] || [];
 const fixes = async () => F.loadFixes({ fresh: true });
 
+put('fb', 'List - Elena', 4, 9, 'Needs Jake'); put('fb', 'List - Elena', 4, 10, 'A Circle setting: needs his yes.');
 const dry = await S.syncFeedback({ today: '2026-12-15', dry: true });
-t('a preview counts and writes nothing', dry.imported === 3 && dry.closed === 0 && writes.length === 0, { dry, writes });
+t('a preview counts and writes nothing', dry.imported === 4 && dry.closed === 0 && writes.length === 0, { dry, writes });
 
 const one = await S.syncFeedback({ today: '2026-12-15' });
 let all = await fixes();
-t('three rows came in (the empty one skipped)', one.imported === 3 && all.length === 3, { one, all: all.map(f => f.title) });
+t('four rows came in (the empty one skipped)', one.imported === 4 && all.length === 4, { one, all: all.map(f => f.title) });
 t('both tabs got the Ops columns; the form tab its Resolved box', SYNC(head('List - Elena')) && SYNC(head('Form for everyone')) && head('Form for everyone').includes('Resolved'), [head('List - Elena'), head('Form for everyone')]);
 function SYNC(h) { return ['Ops ID', 'Status', 'What was done', 'Done on'].every(c => h.includes(c)); }
 const ev = all.find(f => /meditation Monday/.test(f.title)), done = all.find(f => /counter/.test(f.title)), cal = all.find(f => /calendar/.test(f.title));
 t('the website one: from Floss, the website, its source', ev.reported_by === 'Floss' && ev.system === 'website' && ev.source === 'List - Elena!2' && ev.status === 'New', ev);
+const nj = all.find(f => /sensitive/.test(f.title));
+t('a status written in the sheet is kept, with its words as the notes', nj.status === 'Needs Jake' && /needs his yes/.test(nj.notes) && at('List - Elena', 5, 'Status') === 'Needs Jake', nj);
 t('a row already ticked comes in as Fixed', done.status === 'Fixed' && done.fixed_by === 'Feedback sheet', done);
 t('each row now carries its Ops ID and status', at('List - Elena', 2, 'Ops ID') === ev.id && at('List - Elena', 2, 'Status') === 'New' && at('List - Elena', 3, 'Status') === 'Fixed', books.fb['List - Elena']);
-t('the task store was tried for the open ones (no store in tests), and the rows were saved anyway', errs.filter(e => /Fix task not made/.test(e)).length === 2, errs);
+t('the task store was tried for the open ones (no store in tests), and the rows were saved anyway', errs.filter(e => /Fix task not made/.test(e)).length === 2 /* not for Needs Jake */, errs);
 t('the changes are on the Change Log, marked as the feedback sheet', books.cal['Change Log'].some(l => l[1] === 'Feedback sheet' && /Feedback: List - Elena/.test(l[2])));
 
 const n = writes.length, again = await S.syncFeedback({ today: '2026-12-15' });
@@ -97,7 +101,7 @@ t('a report from Ops is a row on the form tab, with its Ops ID', /Checkout butto
 all = await fixes();
 t('…and the fix remembers its row', all.find(f => f.id === rep.fix.id).source === `Form for everyone!${fr.length}`, all.find(f => f.id === rep.fix.id));
 const four = await S.syncFeedback({ today: '2026-12-15' });
-t('the next sync doesn’t bring it in twice', four.imported === 0 && four.added === 0 && (await fixes()).length === 4, four);
+t('the next sync doesn’t bring it in twice', four.imported === 0 && four.added === 0 && (await fixes()).length === 5, four);
 
 // the sheet not shared with the robot yet
 process.env.FEEDBACK_SHEET_ID = 'nope';
