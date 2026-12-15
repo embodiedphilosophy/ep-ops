@@ -33,11 +33,21 @@ export async function GET() {
         const posts = plan.rows.filter(r => String(r.values.linked_event || '').includes(e.id) || r.values.linked_event === label).length;
         const camp = camps.find(c => c.values.event_id === e.id)?.values.id || '';
         return { id: e.id, title: e.title, date: e.date, time: e.time || '', state: d.promote_state || (/meditation resolution/i.test(e.title) ? 'Campaign' : 'Promote'), decided: !!d.promote_state, note: d.note || '',
-          missing: f.missing || [], posts, campaign: camp };
+          missing: f.missing || [], posts, campaign: camp, series: e.series || '', program: e.program_name || '' };
       });
+    // One line per program (Jake, 15 Dec 2026: Meditation Resolution showed each of its ten sessions): sessions within ten days of the first that
+    // share its series, or are titled "<name>: …", fold into the first one's line. Open Sessions a fortnight apart stay their own lines (each is promoted). Its decision and campaign stay keyed by that first event.
+    const lines = [];
+    for (const e of events) {
+      const base = e.title.split(':')[0].trim(), near = x => (Date.parse(e.date) - Date.parse(x.date)) / 864e5 <= 10;
+      const g = lines.find(x => near(x) && ((e.series && x.series === e.series) || (e.title.includes(':') && x.base === base)));
+      if (!g) { lines.push({ ...e, base, end: e.date, sessions: 1, ids: [e.id] }); continue; }
+      g.sessions++; g.end = e.date; g.posts += e.posts; g.ids.push(e.id);   // a campaign started earlier on one session stays its own (found through ids)
+    }
+    const shown = lines.map(({ base, series, program, ...x }) => ({ ...x, title: x.sessions > 1 ? program || base : x.title }));
     const campaigns = camps.map(c => ({ ...c.values, steps: vals(steps).filter(s => s.campaign_id === c.values.id).sort((a, b) => Number(b.step) - Number(a.step) || a.date.localeCompare(b.date)) }));
     const owner = team.find(t => t.roles.some(r => /^creator$/i.test(r)) || /rebecka/i.test(t.name));
-    return NextResponse.json({ today, events, campaigns, clips: vals(clips), owner: owner?.name || '', states: STATES, clipStates: CLIP,
+    return NextResponse.json({ today, events: shown, campaigns, clips: vals(clips), owner: owner?.name || '', states: STATES, clipStates: CLIP,
       canEdit: canEditSocial(user), canApprove: canApproveSocial(user) });
   } catch (e) { console.error('Campaigns read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the campaigns' }, { status: 502 }); }
 }

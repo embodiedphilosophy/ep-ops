@@ -12,7 +12,7 @@ const post = async body => { const res = await fetch(API, { method: 'POST', head
 const day = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'No date';
 const add = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const span = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
-const LANE_COLOUR = { email: '#A5432A', social: '#3E6B5A', page: '#2E3F7F', task: '#B98A3E' };
+const LANE_COLOUR = { email: '#A5432A', ads: '#7A4B73', social: '#3E6B5A', page: '#2E3F7F', task: '#B98A3E' };
 
 // scope (on a program's Launch tab): { eventIds, name, base } narrows the list to that program's launches, starts a new one on it and keeps the links inside the program
 export function Launches({ scope, bare }) {
@@ -169,9 +169,18 @@ function Board({ id, scope, bare }) {
       <section className="soc-panel" id="results" aria-label="Results"><div className="ph"><h2>Results</h2><span className="sub">What the emails and ads brought in</span></div><LaunchResults id={id} /></section>
       <section className="soc-panel" aria-label="Everything in this launch"><div className="ph"><h2>Everything in it</h2></div>
         {d.lanes.map(([k, label]) => { const its = d.items.filter(i => i.lane === k).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')); return (
-          <div key={k}><h3 className="ops-sub">{label} <span>{its.length || ''}</span></h3>{!its.length ? <p className="ops-empty">Nothing yet.</p> : <ul className="em-list">{its.map(i => <li key={i.key} className="em-row"><div className="b"><span className="mono meta">{day(i.date)} · {i.status}</span><br />{i.href ? <a href={i.href}>{i.title}</a> : i.title}</div></li>)}</ul>}</div>); })}
+          <div key={k}><h3 className="ops-sub">{label} <span>{its.length || ''}</span></h3>{!its.length ? <p className="ops-empty">Nothing yet.</p> : <ul className="em-list">{its.map(i => <li key={i.key} className="em-row"><div className="b"><span className="mono meta">{day(i.date)} · {i.status}</span><br />{i.href ? <a href={i.href}>{i.title}</a> : i.title}</div>
+            {k === 'ads' && d.canEdit && <div className="soc-act"><button className="soc-btn small" onClick={() => set({ ads: L.ads.filter(n => n !== i.title) }, 'Taken off this launch. The campaign itself is unchanged.')}>Unlink</button></div>}</li>)}</ul>}
+            {k === 'ads' && d.canEdit && d.adOptions?.length > 0 && <LinkAd options={d.adOptions} onLink={n => set({ ads: [...L.ads, n] }, 'Linked. Its numbers count in Results below.')} />}</div>); })}
       </section>
     </Layout>);
+}
+
+// Link a campaign that is already on the Ad calendar (made before this launch was set up in Ops, say)
+function LinkAd({ options, onLink }) {
+  const [v, setV] = useState('');
+  return <p className="soc-act"><select aria-label="A campaign on the Ad calendar" value={v} onChange={e => setV(e.target.value)}><option value="">Link a campaign from the Ad calendar…</option>{options.map(o => <option key={o} value={o}>{o}</option>)}</select>
+    <button className="soc-btn small" disabled={!v} onClick={() => { onLink(v); setV(''); }}>Link</button></p>;
 }
 
 // The launch timeline (the Board's, and the program Overview's): one lane per kind of thing, dated items along the days
