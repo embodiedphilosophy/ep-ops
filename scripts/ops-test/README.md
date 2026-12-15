@@ -25,6 +25,7 @@ before merging.
 | `ads-autostart.cjs` | Ads › Settings › Auto-start in the app (start with `MOCK_META=ready bash run.sh`, `source env.sh`): off by default, a director switches it, the Ads role reads only, no role is refused, the morning job preview reports it, phone width. |
 | `ads-failearly.mjs` | The day-8 fail-early rule (`lib/ops/adsfail.js`, `adsproposals.js`) on the sheet mock with fake Meta answers: the rules, the plan (later slots a week earlier, windows follow), the morning check and a proposal, a Meta refusal half-way and the retry, approve, dismiss. `source env.sh`, fresh `run.sh`, then `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-failearly.mjs` |
 | `ads-failearly.cjs` | Ads › Calendar "Waiting for your yes" as the Ads role (desktop and phone), "Let it run", the API refused for no role. Fresh `run.sh` (MOCK_META=ready), cookies minted with env.sh sourced; the card can take a minute to show (cached tab read). |
+| `ads-wisdom.mjs` | Wisdom School drafts (`lib/ops/adsdrafts.js`) on the sheet mock and PGlite with a fake Meta copy: settings and their refusals, the plan (14 days before, 7 days of retargeting after, skip list, no repeats), the run, a refused copy, switched off. `source env.sh`, `run.sh`, then `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-wisdom.mjs` |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
