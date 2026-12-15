@@ -18,6 +18,7 @@ import { nyDate } from '@/lib/ops/adssync';
 import { runAutoStart, sendStartEmail } from '@/lib/ops/adsautostart';
 import { morningDayEight, sendDayEightEmail } from '@/lib/ops/adsproposals';
 import { morningDrafts, sendDraftEmail } from '@/lib/ops/adsdrafts';
+import { morningPass, sendPassEmail } from '@/lib/ops/adspassrun';
 
 // Every morning (vercel.json cron): the automatic rules, then the daily ad digest. Judges each running campaign whose rules a person switched on, ad set by ad set, on
 // the last 72 hours; records every decision; and changes Meta ONLY when all three locks are open (jobs live here, META_ADS_LIVE=live, and Make's Ad Agent OFF).
@@ -62,8 +63,11 @@ export async function GET(req) {
     const dayEight = await morningDayEight({ now, preview }).catch(e => (console.error('ads-rules day-8', String(e.message || e).slice(0, 120)), null));
     // Wisdom School lectures coming up: a paused draft campaign and a retargeting draft from the templates (lib/ops/adsdrafts.js); off until a person switches it on
     const drafts = await morningDrafts({ now, preview }).catch(e => (console.error('ads-rules drafts', String(e.message || e).slice(0, 120)), null));
+    // The Meditation Pass: judged on cost per drop-in or trial (a proposal to pause when over), and the weekly Monday ad drafted for approval (lib/ops/adspassrun.js). Changes nothing in Meta by itself.
+    const pass = await morningPass({ now, preview }).catch(e => (console.error('ads-rules pass', String(e.message || e).slice(0, 120)), null));
     const run = await runMorningRules({ now, preview });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);
+    if (!preview && pass) await sendPassEmail(pass, { to, base }).catch(e => console.error('ads-rules pass email', String(e.message || e).slice(0, 120)));
     if (!preview && drafts) await sendDraftEmail(drafts, { to, base }).catch(e => console.error('ads-rules drafts email', String(e.message || e).slice(0, 120)));
     if (!preview && start?.results.length) await sendStartEmail(start, { to, base }).catch(e => console.error('ads-rules autostart email', String(e.message || e).slice(0, 120)));
     if (!preview && dayEight) await sendDayEightEmail(dayEight, { to, base }).catch(e => console.error('ads-rules day-8 email', String(e.message || e).slice(0, 120)));
@@ -85,6 +89,6 @@ export async function GET(req) {
       try { for (const email of to) await sendEmail({ to: email, subject: mail.subject, html: mail.html }); digest.sent = true; }
       catch (e) { digest.error = 'The digest could not be sent just now'; console.error('ads digest', e.message); }
     }
-    return NextResponse.json({ ...run, drafts: drafts && { on: drafts.on, made: drafts.made.map(m => ({ campaign: m.campaign, row: m.row, dry: m.dry, error: m.error })) }, dayEight: dayEight && dayEight.results.map(r => ({ row: r.c.row, campaign: r.c.campaign, failed: r.failed, why: r.why })), start: start && { on: start.on, results: start.results.map(r => ({ row: r.c.row, campaign: r.c.campaign, action: r.action, reasons: r.reasons })) }, floor: floor && { status: floor.view.status, alerted: floor.alerted }, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
+    return NextResponse.json({ ...run, pass: pass && { campaigns: pass.pass.map(r => ({ row: r.c.row, campaign: r.c.campaign, state: r.state, trialsMissing: r.trialsMissing })), monday: pass.monday.map(r => ({ name: r.ad.name, proposed: !!r.proposalId })) }, drafts: drafts && { on: drafts.on, made: drafts.made.map(m => ({ campaign: m.campaign, row: m.row, dry: m.dry, error: m.error })) }, dayEight: dayEight && dayEight.results.map(r => ({ row: r.c.row, campaign: r.c.campaign, failed: r.failed, why: r.why })), start: start && { on: start.on, results: start.results.map(r => ({ row: r.c.row, campaign: r.c.campaign, action: r.action, reasons: r.reasons })) }, floor: floor && { status: floor.view.status, alerted: floor.alerted }, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
   } catch (e) { console.error('ads-rules', e.message); return NextResponse.json({ error: 'The morning rules could not run just now' }, { status: 500 }); }
 }
