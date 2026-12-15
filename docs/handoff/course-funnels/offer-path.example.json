@@ -7,18 +7,21 @@
   "_status": "draft | live | paused | ended. Only `live` rows are served publicly; drafts show with ?preview=<token>.",
   "source": "claude",
   "_source": "ops (made in the Ops editor) | claude (made by a Claude session through the API or script) | imported (connected from a page that was built in code). Display only: every source is edited the same way.",
-  "template": "course-to-sadhana",
+  "template": "evergreen_sadhana",
+  "_template": "evergreen_sadhana | next_course | certificate (see the contract: The three templates).",
 
   "course_id": "shiva-sutras",
   "_course_id": "The Library offering id of the course the ad sells. One live path per course.",
   "entry": ["shiva-sutras"],
-  "_entry": "Every course whose purchase lands on this path's thank-you page (usually just course_id; path B has four).",
+  "_entry": "Every course whose purchase lands on this path's thank-you page (usually just course_id; the anatomy-courses funnel has four).",
 
   "lp_version": "free_pwyc",
   "_lp_version": "free | free_pwyc | pwyc. The landing page version (design: LP-Free, LP-FreePWYC, LP-PWYC).",
   "lp_slug": "shiva-sutras",
   "_lp_slug": "The /lp/<slug> page. Its words live in its own Site Landing Pages row (layout 'course'), not here.",
 
+  "offer_type": "season",
+  "_offer_type": "season | course | pathway | bundle | certificate. A bundle's offer_id is its id on the Library Bundles tab.",
   "offer_id": "chakra-sadhana",
   "offer_price": "$79",
   "usual_price": "",
@@ -26,14 +29,15 @@
   "bump_id": "sadhana-school-season",
   "bump_price": "[price]",
 
-  "checkout": {
-    "_about": "Written by Go live, never typed. The course's own checkout stays on its Library listing.",
-    "offer_url": "https://go.embodiedphilosophy.com/products/chakra-sadhana",
-    "offer_coupon": "",
-    "offer_usual_url": "https://go.embodiedphilosophy.com/products/chakra-sadhana",
-    "bump": "",
-    "circle_space": "https://ss.embodiedphilosophy.com"
+  "stripe": {
+    "_about": "Written by Go live, never typed. Test-mode ids on previews. The course's own checkout stays on its Library listing.",
+    "offer_product": "prod_…",
+    "offer_price_new": "price_… ($79)",
+    "offer_price_usual": "price_…",
+    "bump_product": "prod_…",
+    "bump_price": "price_…"
   },
+  "circle_space": "https://ss.embodiedphilosophy.com",
   "kit_tags": { "took_offer": "Took offer · OP001", "took_bump": "Took add-on · OP001" },
 
   "content": {
@@ -63,7 +67,7 @@
       "eyebrow": "For new students · Open for 72 hours",
       "heading": "30-Day Chakra Sādhanā:",
       "turn": "thirty days of practice",
-      "why": "The Śiva Sūtras give you the view. A sādhana is how the view becomes yours: thirty days of practice drawn from the Matsyendrasaṃhitā.",
+      "why": "The Śiva Sūtras give you the view. A sādhana is how the view becomes yours: for thirty days Jacob Kyle guides a daily practice from the Matsyendrasaṃhitā, an early haṭha yoga text in which the chakras are places where the goddess is met.",
       "included": ["30 daily practice and study sessions with Jacob Kyle", "The seven yoginīs, their chakras and their mantras", "Visualization, mantra, breath and posture practices from the text", "Lifetime access, at your own pace"],
       "button": "Add the 30-Day Chakra Sādhanā for {price}",
       "no_thanks": "No thanks, take me to my course",

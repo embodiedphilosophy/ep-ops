@@ -22,6 +22,7 @@ An ad sends someone to a **course landing page** (`/lp/<slug>`). Depending on th
 get **Module 1 free** on their own **course page** (`/learn/<course>`), or go straight to the course's pay-what-you-can
 checkout. After paying they land on the **thank-you page** (`/thank-you/<course>`): their welcome, and **one next offer** at a
 new-student price for 72 hours from their purchase, with an optional **add-on** (order bump) at that offer's checkout.
+The offer and add-on are paid through **Stripe**, on a checkout page of our own (below). No SamCart.
 
 In Ops this whole thing is one **offer path** (`OP001`, `OP002`…), managed at Programs › Offer paths. "Offer path" is the
 name on screen and in code; Jake also calls them funnels.
@@ -50,8 +51,36 @@ team.
 | Free module: video, crop, what it covers, start-free copy | path `content.free` | Used by the landing page's start-free section and the course page |
 | Course price (minimum, suggested, usual value) and checkout | Library offering (`catalog` tab) | Must match the checkout's own settings |
 | Welcome, next offer, add-on, Plus line | path `content.welcome / offer / bump / plus_line` | |
-| Offer and add-on products | path `offer_id`, `bump_id` (Library offering ids) + prices | Library supplies the defaults (title, image, included lines) |
-| Checkout links, coupons, Kit tags | path `checkout`, `kit_tags` | Written by Go live, never typed |
+| Which template, what is offered | path `template`, `offer_type`, `offer_id` | See "The three templates" |
+| Offer and add-on products | path `offer_id`, `bump_id` (Library ids) + prices | Library supplies the defaults (title, image, included lines) |
+| Stripe products and prices, Kit tags | path `stripe`, `kit_tags` | Written by Go live, never typed |
+
+### The three templates
+A path starts from one of three templates. The template only decides what the "next offer" step lets you pick
+(`design/OP-Templates.jpg`); everything else in a path is the same.
+
+| `template` | Name on screen | What can be offered (`offer_type`) |
+|---|---|---|
+| `evergreen_sadhana` | Course → Evergreen Sādhana | `season`: any **ended** Sādhana School season in the Library, sold as an evergreen sādhana (e.g. the 30-Day Chakra Sādhanā). Seasons still running are not listed. |
+| `next_course` | Course → 2nd Course, Learning Pathway or Workshop Bundle | `course` or `pathway` (a Library item), or `bundle`: workshops ticked from the Library, named and priced in Ops, saved as a Library item on a new **`Library Bundles`** tab (`id`, `title`, `item_ids`, `price`, `image`, `status`) so later paths can reuse it. Access to a bundle = access to each workshop in it. |
+| `certificate` | Course → Certificate Program | `certificate`: Yoga Philosophy, Buddhist Psychology, Awakened Body or Embodied Yoga Therapy (the Library's Certificate items, so a new one appears by itself). |
+
+### Payments: Stripe, on our own checkout page
+- `/offer/<path>?t=` is a page on the site, not a redirect. The server checks the token and creates a **Stripe Checkout
+  Session** with `ui_mode: 'custom'` (Stripe's Payment Element inside our page: card, Apple Pay, Google Pay, Link). The order
+  summary, the add-on box and the Pay button are ours (`design/PWYC-Checkout-*.jpg`; the dashed area is Stripe's).
+- The server sets the price: the path's new-student price while the token is inside the window, the usual price after. No
+  coupons. Ticking the add-on adds its price to the same session before payment (update the session's line items server-side;
+  if that proves awkward, Stripe's `optional_items` is the fallback, drawn by Stripe). One payment, one receipt.
+- Go live creates the Stripe products and prices (offer new-student, offer usual, add-on) and writes their ids to `stripe`.
+- A new webhook, `POST /api/stripe/webhook` (verify with `STRIPE_WEBHOOK_SECRET`; idempotent on the event id), handles
+  `checkout.session.completed`: opens access in Circle the same way paid courses are opened today, adds the path's Kit tags,
+  and records the purchase where the existing purchase pipeline records Kit purchases, so Ops counts and Meta Purchase events
+  keep working. Session `metadata`: `path_id`, `items` (offer, add-on).
+- New env vars (names only, never print values): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, plus `STRIPE_PUBLISHABLE_KEY`
+  for the page. Use test mode keys on previews. Never create live Stripe objects from a test or a preview.
+- Memberships already sold on Circle paywalls (Meditation Pass, Wisdom School, Plus) stay on Circle. See the Meditation Pass
+  thank-you page in the ep-website half.
 
 ### Funnels set up by a Claude session (not the dashboard)
 Jake will often ask Claude to set a funnel up. That session must produce exactly what the dashboard would:
@@ -75,21 +104,25 @@ After that the row wins. So nothing the site serves is ever invisible to Ops.
 ### The honest countdown and the held price
 - The deadline is the buyer's purchase time + `window_hours`. It never restarts.
 - The thank-you link carries a signed token `t` (path id, a hash of the buyer's email, purchase time; HMAC with
-  `REVALIDATE_SECRET` or a new `OFFER_TOKEN_SECRET`). The Kit purchase handler (`/api/members/kit-purchase`) mints it and puts it
-  on the link in the welcome email. For the redirect straight after checkout: **verify** what Kit's "redirect after purchase"
+  `REVALIDATE_SECRET` or a new `OFFER_TOKEN_SECRET`). Whatever records the course purchase mints it: the Stripe webhook for
+  courses sold through our checkout, or the Kit purchase handler (`/api/members/kit-purchase`) for any course still sold on Kit.
+  It goes on the thank-you redirect and on the link in the welcome email. For the redirect straight after checkout: **verify** what Kit's "redirect after purchase"
   can carry (order or subscriber id). If it can identify the purchase, mint from that. If not, mint on the first visit to
   `/thank-you/<course>` and record it in a cookie, so a reload or a second device via the email link shows the same deadline.
-- `/offer/<path>?t=` checks the token server-side, then redirects to the offer checkout with its coupon inside the window, or
-  without it after. The page never claims a price the checkout won't honour.
+- `/offer/<path>?t=` checks the token server-side and opens the Stripe session at the new-student price inside the window, or
+  the usual price after. The page never claims a price the checkout won't honour.
 - No token (a shared link): the welcome and the course only. No offer card, no countdown.
 
+### Decided (Dec 15)
+- Offer and add-on are paid through Stripe on our own checkout page. No SamCart.
+- The Śiva Sūtras offer is the **30-Day Chakra Sādhanā** (heading "30-Day Chakra Sādhanā:", italic turn "thirty days of practice").
+- The three templates above replace the earlier course → sādhana / collection / certificate.
+
 ### Open decisions (ask Jake if still open)
-1. **Where the offer and add-on are paid.** SamCart has order bumps built in. It is not confirmed whether Circle paywalls or Kit
-   products support one. Until decided, build the add-on box to post to whichever checkout `checkout.bump` names.
-2. **Offer name for path A:** the approved design says "Matsyendrasaṃhitā: thirty days of practice"; the product on the branch is
-   "30-Day Chakra Sādhanā". The example JSON uses the product name with the design's italic line. Confirm.
-3. Fixed $79 for the offer, or the pay-what-you-can product with $79 suggested (from Jake's brief).
-4. Prices still `[price]`: path B offer, path C offer, every add-on, standard prices on expired cards. Path C's add-on is not chosen.
+1. Fixed $79 for the 30-Day Chakra Sādhanā, or a pay-what-you-can product with $79 suggested (from Jake's brief).
+2. Prices still `[price]`: the 2025 TT Workshop Bundle, the Buddhist Psychology certificate, every add-on, standard prices on
+   expired cards. The mind-courses funnel's add-on is not chosen.
+3. Whether course pay-what-you-can purchases also move from Kit to the Stripe checkout (the token and webhook support both).
 
 ## The screens (designs in `design/`)
 House style as the rest of EP Ops 2 (light sidebar, ivory workspace with hairlines, terra accent, Cormorant headings, Inter UI,
@@ -103,8 +136,18 @@ mono numbers). Copy in plain, warm English.
   status pill, "took offer · add-on" rates. A small `Claude` or `Imported` label beside the name when `source` isn't `ops`.
 - **Made outside Ops**: funnels from the website feed with `codeOnly: true`, each with **Connect** (imports its content into a
   row; then it is an ordinary path). Hidden when empty.
-- **Start from a template**: the three templates (course → sādhana, course → collection, course → certificate).
+- **Start from a template**: the three templates (Course → Evergreen Sādhana; Course → 2nd Course, Learning Pathway or Workshop
+  Bundle; Course → Certificate Program). See the contract and `design/OP-Templates.jpg`.
 - Live checks per row (the website feed's `liveChecks`): a quiet warning if a live path's pages don't answer.
+
+### 1b. Step 3 by template (`design/OP-Templates.jpg`)
+The editor's "next offer" step shows the picker for the path's template only:
+- **Evergreen Sādhana:** search + radio list of ended Sādhana School seasons from the Library (running ones listed greyed with
+  "shows up once the season ends").
+- **2nd Course, Learning Pathway or Workshop Bundle:** a three-way switch. Course and Pathway are plain Library pickers. Bundle:
+  name, Library search, tick workshops, "n workshops · hours · bought one by one $sum", bundle price, **Save bundle** (writes
+  the `Library Bundles` tab through `store.js`; bundles then show in the Library and can be reused).
+- **Certificate Program:** the four certificates as radio cards, from the Library's Certificate items.
 
 ### 2. New offer path, step 1: the landing page (`design/OP-NewPath.jpg`)
 Pick the course (Library), then one of three cards: **Module 1 free**, **Module 1 free + pay what you can**, **Pay what you can
@@ -146,11 +189,11 @@ preview (the real website page through its preview token: Phone, Desktop, After 
   change a live price:** `isDirectorOrGM`.
 - **Go live checks** (`lib/ops/offerpathcheck.js`, pure, tested): course published (and pay what you can unless `lp_version` is
   `free`) · landing page row exists · free versions: Module 1 video set · offer and add-on published in Library · no `[price]`
-  or `[` placeholder anywhere in the row · checkout answers (HTTP) · coupon can be made · pictures chosen · why line confirmed by a
+  or `[` placeholder anywhere in the row · the Stripe prices can be made (key present, test mode outside production) · pictures chosen · why line confirmed by a
   person · Kit follow-ups exist as drafts · someone opened the phone preview · no other live path on the same course. The button
   says how many are left.
-- **Go live does:** makes the coupon at the offer price (if the platform allows; otherwise records it as a manual step for a
-  person, shown as an unchecked item), makes the two Kit tags, writes `checkout`/`kit_tags`/`approved_*`, sets `live`,
+- **Go live does:** creates the Stripe products and prices (offer new-student, offer usual, add-on), makes the two Kit tags,
+  writes `stripe`/`kit_tags`/`approved_*`, sets `live`,
   `refreshSite()`. Every external write is a dry run in tests (the mocks), like Ads.
 - **Pause:** status `paused`, `refreshSite()`; the website drops the offer card and the start-free section within its cache window.
 - Every change on the Change Log, as all store writes are.
@@ -167,10 +210,11 @@ preview (the real website page through its preview token: Phone, Desktop, After 
 1. **O1, the data and the list:** `lib/ops/offerpaths.js` (the tab, the schema, read/write via store), the API (incl. the key),
    `scripts/offer-paths/upsert.mjs`, the read-only list with counts and **Made outside Ops › Connect**. Seed the three paths from
    this handoff with the script **only after Jake says so**: OP001 Śiva Sūtras (`free_pwyc`), OP002 the four anatomy-and-body courses →
-   2025 Teacher Training workshops, add-on Awakened Body (`pwyc`), OP003 The Inner Saboteur, Dream Yoga, Tibetan Book of the Dead →
-   Buddhist Psychology (add-on not chosen; draft).
+   the 2025 Teacher Training Workshop Bundle, add-on Awakened Body (`pwyc`), OP003 The Inner Saboteur, Dream Yoga, Tibetan Book of the Dead →
+   Buddhist Psychology certificate (add-on not chosen; draft).
 2. **O2, new path and editor:** step 1 cards, the six-step editor, preview, checks, Go live, Pause, Duplicate.
-3. **O3, touchpoints:** Library row, the Launches playbook, Ads › What works card, Settings › Templates.
+3. **O3, touchpoints and bundles:** Library row, the Launches playbook, Ads › What works card, Settings › Templates, the
+   `Library Bundles` tab and the Workshop Bundle builder.
 4. **O4, the Handbook page:** "Setting up a course funnel", for the team, written from the finished screens.
 
 Before each PR: `npm run build`, the `scripts/ops-test/` flows (add synthetic `Site Offer Paths` rows and the website feed to
