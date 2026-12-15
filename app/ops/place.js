@@ -18,7 +18,7 @@ const LOADERS = {
     reminders: () => import('./publish/RemindersView'), 'email-week': () => import('./publish/WeekView'),
   },
   // Website (Dec 15 2026): the Course Library (with the member Library in Circle) and the landing pages, once Program Design › Library & pages
-  'course-library': { library: () => import('./programs/Library'), 'circle-library': () => import('./programs/CircleLibraryView') },
+  'course-library': { library: () => import('./programs/Library') },
   'landing-pages': { landing: () => import('./programs/Landing') },
   // Marketing › Campaigns (Dec 15 2026): launches and their promo emails (from Programs), and the ad calendar, building ads and Next steps (from Ads)
   campaigns: {
@@ -86,7 +86,7 @@ const paramsFor = (place, view, sp, extra) => (place === 'publish' && view === '
 const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments'] };
 // Dec 15 2026: Program Design's Library & pages became the Website group, its teacher reminders a Teacher Outreach tab, and its list's
 // layouts (?layout=calendar|sessions|list|year) the Master Schedule's tabs (the Year timeline is gone: it opens the calendar)
-const MOVED_TO = { programs: { library: ['course-library', 'library'], 'circle-library': ['course-library', 'circle-library'], landing: ['landing-pages', 'landing'], 'teacher-reminders': ['teachers', 'reminders'], index: ['schedule', ''] } };
+const MOVED_TO = { 'course-library': { 'circle-library': ['course-library', ''] }, programs: { library: ['course-library', 'library'], 'circle-library': ['course-library', 'library'], landing: ['landing-pages', 'landing'], 'teacher-reminders': ['teachers', 'reminders'], index: ['schedule', ''] } };
 const LAYOUT_TO = { calendar: 'calendar', year: 'calendar', sessions: 'sessions', list: 'programs' };
 function movedTo(place, sp) {
   const v = first(sp.view);

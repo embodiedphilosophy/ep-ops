@@ -22,10 +22,12 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const made = await post('/api/ops/program', { action: 'create', name: 'Testing the Course Entry', track: 'EVENT', start: day(30), count: 3, every: 'weekly', teachers: '' });
   ck('making a program says its Course Library entry is made', made.ok && /Course Library entry is made/.test(made.message || ''), JSON.stringify(made).slice(0, 300));
   await p.goto(U + '/ops/course-library');
-  ck('it is on the desk under Being built', /Testing the Course Entry/.test(await p.locator('main.ops').last().innerText()) && (await p.locator('nav.ops-tabs a[aria-current=page]').innerText()).includes('Being built'));
-  ck('the desk tabs are Being built, Changed, Live, Off', (await p.locator('nav.ops-tabs a').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join('|') === 'Being built|Changed|Live|Off');
+  const row = p.locator('.ops-course-row', { hasText: 'Testing the Course Entry' });
+  ck('it is in the one Course Library list, being built first', await row.count() === 1 && (await p.locator('.ops-course-row').first().innerText()).includes('missing'));
+  ck('the list can show All, Being built, Live, Changed, Off', (await p.locator('nav[aria-label="Show"] a').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join('|') === 'All|Being built|Live|Changed|Off');
   ck('no Check Circle button any more', await p.getByRole('button', { name: /Check Circle/ }).count() === 0);
-  ck('each row says how much is missing', /things? missing|Ready to publish/.test(await p.locator('.ops-lib-row').first().innerText()));
+  ck('each row says where it is (website, member Library, Circle) and how much is missing', /Website[\s\S]*Member Library[\s\S]*Circle/.test(await row.innerText()) && /missing|ready to publish/.test(await row.innerText()));
+  ck('there is no separate Member Library page any more', await p.locator('nav.sf-chips a', { hasText: 'Member Library' }).count() === 0);
 
   // The program page
   await p.goto(U + `/ops/programs/${made.key}?tab=library`);
