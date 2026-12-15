@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PWYC offer checkout with order bump</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A5432A}a:hover{color:#83341F}
+.grain-navy{background-color:#1F4A73;background-image:radial-gradient(rgba(0,0,0,.45) .8px,transparent 1.3px),radial-gradient(rgba(255,225,255,.13) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.grain-vermilion{background-color:#C9441E;background-image:radial-gradient(rgba(40,10,0,.42) .8px,transparent 1.3px),radial-gradient(rgba(255,230,200,.16) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.grain-slate{background-color:#3F6F70;background-image:radial-gradient(rgba(0,20,20,.4) .8px,transparent 1.3px),radial-gradient(rgba(220,255,250,.12) .7px,transparent 1.2px);background-size:5px 5px,8px 8px;background-position:0 0,3px 2px}
+.thumb{position:relative;overflow:hidden;border-radius:2px;flex:none}
+.thumb img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:110%;width:auto;object-fit:contain}
+.bump input{width:22px;height:22px;accent-color:#A5432A;margin:2px 0 0;flex:none;cursor:pointer}
+@media (max-width: 860px){ .stack{grid-template-columns:1fr !important} }
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; background: #FAF5EB; color: #1E1A14; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+
+<header style="border-bottom: 1px solid #D8C9AE">
+<div style="max-width: 1120px; margin: 0 auto; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600">Embodied Philosophy</span>
+<span style="font-size: 13px; color: #5A5346; display: inline-flex; gap: 8px; align-items: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Secure checkout</span>
+</div>
+</header>
+
+<div class="stack" style="max-width: 1120px; margin: 0 auto; padding: 48px 32px 72px; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; align-items: start">
+
+<!-- Left: what the checkout platform draws -->
+<section aria-label="Payment details (Stripe)" style="border: 1.5px dashed #B98A3E; border-radius: 4px; padding: 32px; display: flex; flex-direction: column; gap: 18px; position: relative">
+<span style="position: absolute; top: -12px; left: 20px; background: #20302A; color: #FAF5EB; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px">Stripe’s payment fields</span>
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px">Complete your order</h1>
+<p style="margin: 0; font-size: 14px; color: #5A5346">Your email is filled in from your course purchase.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><div style="height: 46px; border-radius: 4px; background: #1E1A14; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Apple Pay</div><div style="height: 46px; border-radius: 4px; background: #FFFFFF; border: 1px solid #D8C9AE; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Google Pay</div></div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #8A8273"><span style="flex: 1; height: 1px; background: #D8C9AE"></span>or pay by card<span style="flex: 1; height: 1px; background: #D8C9AE"></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Email</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px; display: flex; align-items: center; padding: 0 14px; color: #5A5346; font-size: 15px">[email]</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Name</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Card</span><div style="height: 46px; border: 1px solid #D8C9AE; background: #FFFFFF; border-radius: 4px; display: flex; align-items: center; padding: 0 14px; color: #8A8273; font-size: 15px">Card number · MM/YY · CVC</div></div>
+<p style="margin: 0; font-size: 13px; color: #5A5346">Card, Apple Pay, Google Pay and Link are Stripe’s own fields, drawn inside our page. The order, the add-on and the Pay button on the right are ours, so they look like the rest of the site.</p>
+</section>
+
+<!-- Right: what we design -->
+<aside style="background: #FFFFFF; border: 1px solid #D8C9AE; border-radius: 4px; padding: 30px; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">Your order</div>
+
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div class="thumb {{p.offerGround}}" style="width: 88px; height: 88px"><img src="{{p.offerImg}}" alt=""></div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1">
+<div style="font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600; line-height: 1.15">{{p.offerName}}</div>
+<div style="font-size: 14px; color: #5A5346">{{p.offerShortIncl}}</div>
+</div>
+<div style="text-align: right; flex: none">
+<sc-if value="{{p.hasUsual}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #8A8273; text-decoration: line-through">{{p.usual}}</div></sc-if>
+<div style="font-size: 20px; font-weight: 600">{{p.price}}</div>
+</div>
+</div>
+
+<!-- The order bump -->
+<label class="bump" style="background: #EADDC6; border: 2px solid {{bumpBorder}}; border-radius: 4px; padding: 18px; display: flex; gap: 14px; cursor: pointer">
+<input type="checkbox" checked="{{ticked}}" onChange="{{toggle}}">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0">
+<div style="font-weight: 600; font-size: 16px; line-height: 1.35">{{p.bumpLine}}</div>
+<div style="font-size: 14px; color: #5A5346">{{p.bumpWhy}}</div>
+</div>
+<sc-if value="{{p.hasBumpImg}}" hint-placeholder-val="{{ true }}"><div class="thumb {{p.bumpGround}}" style="width: 64px; height: 64px"><img src="{{p.bumpImg}}" alt=""></div></sc-if>
+</label>
+
+<div style="font-size: 14px; color: #5A5346">Price held until <strong style="color: #1E1A14; font-weight: 600">{{deadline}}</strong></div>
+
+<div style="border-top: 1px solid #D8C9AE; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 15px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span>{{p.offerName}}</span><span>{{p.price}}</span></div>
+<sc-if value="{{ticked}}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{p.bumpName}}</span><span>{{p.bumpPrice}}</span></div></sc-if>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 18px; padding-top: 6px"><span>Total</span><span>{{total}}</span></div>
+</div>
+
+<button type="button" style="border: 0; cursor: pointer; font: inherit; background: #A5432A; color: #FFFFFF; font-weight: 600; font-size: 17px; padding: 16px 24px; border-radius: 999px">Pay {{total}}</button>
+
+<p style="margin: 0; font-size: 13px; color: #5A5346; text-align: center">Secure checkout. Courses and certificates are refundable within 30 days.</p>
+</aside>
+</div>
+
+<footer style="background: #20302A; color: #E6DCC8; font-size: 14px">
+<div style="max-width: 1120px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between">
+<span>Questions? <a href="#" style="color: #D4A95C">hello@embodiedphilosophy.com</a></span>
+<span>© 2026 Embodied Philosophy</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["Śiva Sūtras → 30-Day Chakra Sādhanā", "Anatomy courses → 2025 TT workshops", "Mind courses → Buddhist Psychology"],"default":"Śiva Sūtras → 30-Day Chakra Sādhanā","section":"Which page"},"bumpTicked":{"editor":"boolean","default":false,"section":"Which page"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ticked: null };
+  }
+  renderVals() {
+    const PATHS = {
+      A: {
+        offerName: '30-Day Chakra Sādhanā', offerShortIncl: '30 daily practice and study sessions with Jacob Kyle, from the Matsyendrasaṃhitā.',
+        offerImg: '/_blob/f212c53f9712ea4b29a69b0759f68fb9', offerGround: 'grain-navy', price: '$79', usual: '', hasUsual: false, priceNum: 79,
+        bumpLine: 'Yes, add a season of Sādhana School for $[price].', bumpName: 'Sādhana School · one season', bumpPrice: '$[price]',
+        bumpWhy: 'Practise with a cohort for a full season of our year-long programme in the non-dual Śākta-Śaiva tradition, with live weekly sessions.',
+        bumpImg: '/_blob/c028c837ef81b36147bb430dfc342707', bumpGround: 'grain-slate', hasBumpImg: true
+      },
+      B: {
+        offerName: 'The 2025 Teacher Training workshops', offerShortIncl: 'Every workshop from the 2025 Teacher Training, recorded.',
+        offerImg: '/_blob/09a2f6433b30ab82fcfb62bc5edced7a', offerGround: 'grain-vermilion', price: '[price]', usual: '', hasUsual: false, priceNum: null,
+        bumpLine: 'Yes, add the Awakened Body certificate for $[price] (normally $297).', bumpName: 'Awakened Body certificate', bumpPrice: '$[price]',
+        bumpWhy: 'Turn the workshops into a full course of study, with a certificate at the end.',
+        bumpImg: '/_blob/161c51e549c47198950b3baaf991a29a', bumpGround: 'grain-slate', hasBumpImg: true
+      },
+      C: {
+        offerName: 'Buddhist Psychology certificate', offerShortIncl: 'The complete certificate course, with a certificate when you finish.',
+        offerImg: '/_blob/4298f33976b5097c9c6cf7e95d38b996', offerGround: 'grain-slate', price: '[price]', usual: '$297', hasUsual: true, priceNum: null,
+        bumpLine: 'Yes, add [order bump to be chosen] for $[price].', bumpName: '[Order bump]', bumpPrice: '$[price]',
+        bumpWhy: '[One or two lines on why, once the bump for this path is chosen.]',
+        bumpImg: '', bumpGround: '', hasBumpImg: false
+      }
+    };
+    const KEY = { 'Śiva Sūtras → 30-Day Chakra Sādhanā': 'A', 'Anatomy courses → 2025 TT workshops': 'B', 'Mind courses → Buddhist Psychology': 'C' };
+    const p = PATHS[KEY[this.props.path] || this.props.path || 'A'] || PATHS.A;
+    const ticked = this.state.ticked ?? (this.props.bumpTicked ?? false);
+    const deadlineMs = Date.now() + 67 * 3600000;
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const total = ticked ? (p.priceNum ? `$${p.priceNum} + $[price]` : `${p.price} + $[price]`) : p.price;
+    return {
+      p, ticked, total,
+      bumpBorder: '#A5432A',
+      deadline: fmt.format(new Date(deadlineMs)).replace(/\s?(AM|PM)$/, m => m.trim().toLowerCase()) + ' ET',
+      toggle: () => this.setState({ ticked: !ticked })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ops · Programs › Offer paths</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A5432A}a:hover{color:#83341F}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; display: flex; background: #FAF5EB; color: #1E1A14; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+
+<nav aria-label="Ops" style="width: 220px; flex: none; background: #F2E8D6; border-right: 1px solid #D8C9AE; padding: 20px 14px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; padding: 0 10px 18px">Embodied Philosophy</div>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Today</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none; background: #FAF5EB; border-left: 3px solid #A5432A; font-weight: 600">Programs</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Teachers</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Tasks</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Social</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Ads</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Helpdesk</a>
+<a href="#" style="padding: 9px 10px; color: #1E1A14; text-decoration: none">Handbook</a>
+</nav>
+
+<main style="flex: 1; min-width: 0; padding: 28px 40px 48px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #D8C9AE; margin-bottom: 28px">
+<span style="padding: 10px 14px; color: #5A5346">Programs</span>
+<span style="padding: 10px 14px; color: #5A5346">Launches</span>
+<span style="padding: 10px 14px; color: #5A5346">Library</span>
+<span style="padding: 10px 14px; color: #5A5346">Landing pages</span>
+<span style="padding: 10px 14px; color: #1E1A14; font-weight: 600; border-bottom: 2px solid #A5432A">Offer paths <span style="font-size: 11px; background: #A5432A; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 4px">new</span></span>
+<span style="padding: 10px 14px; color: #5A5346">Recordings</span>
+<span style="padding: 10px 14px; color: #5A5346">Launch emails</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 720px">
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 600; line-height: 1.05">Offer paths</h1>
+<p style="margin: 0; color: #5A5346">Everything from the ad’s landing page to the offer after purchase: which version of the landing page, the free Module 1 course page, the welcome with one next offer for a set time, and an optional add-on at checkout.</p>
+</div>
+<div style="display: flex; gap: 10px">
+<button type="button" style="font: inherit; font-weight: 600; border: 1px solid #1E1A14; background: transparent; padding: 10px 16px; border-radius: 6px; cursor: pointer">Duplicate a path</button>
+<a href="OP-NewPath.dc.html" style="font-weight: 600; background: #A5432A; color: #fff; padding: 10px 16px; border-radius: 6px; text-decoration: none">New offer path</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px">
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 16px"><div style="font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #5A5346">Live paths</div><div class="mono" style="font-size: 26px; margin-top: 4px">3</div></div>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 16px"><div style="font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #5A5346">Buyers this month</div><div class="mono" style="font-size: 26px; margin-top: 4px">[n]</div></div>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 16px"><div style="font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #5A5346">Took the next offer</div><div class="mono" style="font-size: 26px; margin-top: 4px">[%]</div></div>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 16px"><div style="font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #5A5346">Revenue per buyer</div><div class="mono" style="font-size: 26px; margin-top: 4px">$[x]</div></div>
+</div>
+
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, 1.2fr) 90px 150px; gap: 16px; padding: 12px 18px; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #5A5346; border-bottom: 1px solid #D8C9AE; background: #FAF5EB">
+<span>Path</span><span>Name</span><span>After buying</span><span>Next offer</span><span>Add-on at checkout</span><span>Status</span><span style="text-align: right">Took offer · add-on</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<a href="OP-Editor.dc.html" style="display: grid; grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, 1.2fr) 90px 150px; gap: 16px; padding: 16px 18px; border-bottom: 1px solid #EFE6D6; color: #1E1A14; text-decoration: none; align-items: center">
+<span class="mono" style="color: #5A5346">{{r.id}}</span>
+<span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{r.name}}</span><span style="font-size: 12px; color: #5A5346">Landing page: {{r.lp}}</span></span>
+<span style="color: #5A5346">{{r.entry}}</span>
+<span>{{r.offer}} <span class="mono" style="color: #5A5346">{{r.offerPrice}}</span></span>
+<span style="color: #5A5346">{{r.bump}}</span>
+<span><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: {{r.statusBg}}; color: {{r.statusFg}}">{{r.status}}</span></span>
+<span class="mono" style="text-align: right">{{r.rates}}</span>
+</a>
+</sc-for>
+</div>
+
+<div style="margin-top: 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #5A5346">Start from a template</div><a href="OP-Templates.dc.html" style="font-size: 13px; font-weight: 600">How each template picks its offer</a></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Course → Evergreen Sādhana</div><div style="color: #5A5346">A course leads into a past Sādhana School season, sold as an evergreen sādhana. You pick the season.</div></div>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Course → 2nd Course, Learning Pathway or Workshop Bundle</div><div style="color: #5A5346">A course leads into another course, a Learning Pathway, or a bundle of workshops you curate here from the Library.</div></div>
+<div style="background: #fff; border: 1px solid #D8C9AE; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600">Course → Certificate Program</div><div style="color: #5A5346">A course leads into a certificate: Yoga Philosophy, Buddhist Psychology, Awakened Body or Embodied Yoga Therapy.</div></div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = { Live: ['#E3EEE6', '#20302A'], Draft: ['#F2E8D6', '#5A5346'], Ended: ['#EFEAE2', '#8A8273'] };
+    const rows = [
+      { id: 'OP001', name: 'Śiva Sūtras → 30-Day Chakra Sādhanā', entry: 'Śiva Sūtras', offer: '30-Day Chakra Sādhanā', offerPrice: '$79', bump: 'Sādhana School season', lp: 'Module 1 free + PWYC', status: 'Live', rates: '[%] · [%]' },
+      { id: 'OP002', name: 'Anatomy → 2025 TT workshops', entry: 'Embodied Anatomy, Subtle Body Anatomy, Intro to Sanskrit, Breath Mechanics', offer: 'Workshop Bundle · 2025 TT', offerPrice: '$[price]', bump: 'Awakened Body', lp: 'Pay what you can only', status: 'Live', rates: '[%] · [%]' },
+      { id: 'OP003', name: 'Mind → Buddhist Psychology', entry: 'The Inner Saboteur, Dream Yoga, Tibetan Book of the Dead', offer: 'Buddhist Psychology certificate', offerPrice: '$[price]', bump: 'Not chosen yet', lp: 'Module 1 free', status: 'Draft', rates: '—' }
+    ].map(r => ({ ...r, statusBg: S[r.status][0], statusFg: S[r.status][1] }));
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PWYC thank-you · path C · expired</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A5432A}a:hover{color:#83341F}
+.grain-slate{background-color:#3F6F70;background-image:radial-gradient(rgba(0,20,20,.4) .8px,transparent 1.3px),radial-gradient(rgba(220,255,250,.12) .7px,transparent 1.2px);background-size:5px 5px,8px 8px;background-position:0 0,3px 2px}
+.grain-navy{background-color:#1F4A73;background-image:radial-gradient(rgba(0,0,0,.45) .8px,transparent 1.3px),radial-gradient(rgba(255,225,255,.13) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.grain-vermilion{background-color:#C9441E;background-image:radial-gradient(rgba(40,10,0,.42) .8px,transparent 1.3px),radial-gradient(rgba(255,230,200,.16) .7px,transparent 1.2px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.cut{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(100% + 24px);width:auto;max-width:92%;object-fit:contain;object-position:bottom center;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.28))}
+@media (max-width: 760px){
+  .stack{grid-template-columns:1fr !important}
+  .hide-sm{display:none !important}
+  .h1{font-size:44px !important}
+  .h2{font-size:36px !important}
+  .pad{padding:28px 20px !important}
+  .wrap{padding-left:20px !important;padding-right:20px !important}
+  .confirm{padding-top:32px !important;padding-bottom:36px !important}
+}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 100%; background: #FAF5EB; color: #1E1A14; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+
+<!-- Slim header: no full nav on a thank-you page -->
+<header style="border-bottom: 1px solid #D8C9AE">
+<div class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600">Embodied Philosophy</span>
+<a href="#" style="font-size: 14px; color: #5A5346; text-decoration: none; padding: 10px 0">Sign in</a>
+</div>
+</header>
+
+<!-- 1. Confirmation, first and plain -->
+<section class="confirm wrap stack" style="max-width: 1120px; margin: 0 auto; padding: 64px 32px 56px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #A5432A">You're enrolled</div>
+<h1 class="h1" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 64px; line-height: 1.02">Welcome to {{p.coursePre}} <em style="color: #A5432A">{{p.course}}</em></h1>
+<p style="margin: 0; font-size: 18px; color: #5A5346; max-width: 560px">Your course is waiting in Circle. We've also sent the details to [email].</p>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; margin-top: 6px">
+<a href="#" style="background: #A5432A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; padding: 16px 30px; border-radius: 999px">Go to your course</a>
+<span style="font-size: 14px; color: #5A5346">Circle works best in a web browser for now.</span>
+</div>
+</div>
+<div class="hide-sm {{p.courseGround}}" style="position: relative; height: 300px; border-radius: 2px">
+<img class="cut" src="{{p.courseImg}}" alt="">
+</div>
+</section>
+
+<!-- 2. A quiet break -->
+<div class="wrap" aria-hidden="true" style="max-width: 1120px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 18px">
+<span style="flex: 1; height: 1px; background: #D8C9AE"></span>
+<span style="width: 7px; height: 7px; border-radius: 50%; background: #B98A3E"></span>
+<span style="flex: 1; height: 1px; background: #D8C9AE"></span>
+</div>
+
+<!-- 3. The offer (open) -->
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<section class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 56px 32px 40px">
+<div class="stack" style="background: #20302A; color: #FAF5EB; display: grid; grid-template-columns: 380px minmax(0, 1fr); border-radius: 2px; overflow: hidden">
+<div class="hide-sm {{p.offerGround}}" style="position: relative; min-height: 100%">
+<img class="cut" src="{{p.offerImg}}" alt="" style="height: 92%">
+</div>
+<div class="pad" style="padding: 48px 52px; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #D4A95C">For new students · Open for 72 hours</div>
+<h2 class="h2" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 46px; line-height: 1.05">{{p.offerTitle}} <em style="color: #D4A95C">{{p.offerTurn}}</em></h2>
+<p style="margin: 0; font-size: 17px; color: #E6DCC8; max-width: 560px">{{p.why}}</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px">
+<sc-for list="{{p.included}}" as="item" hint-placeholder-count="4">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #D4A95C">✓</span>{{item}}</li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-top: 6px; border-top: 1px solid #3E5148">
+<sc-if value="{{p.hasUsual}}" hint-placeholder-val="{{ false }}"><span style="font-size: 20px; color: #B8C4BC; text-decoration: line-through; padding-top: 14px">{{p.usual}}</span></sc-if>
+<span style="font-size: 40px; font-weight: 600; padding-top: 10px">{{p.price}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center">
+<div style="font-size: 15px; color: #E6DCC8">This price is yours until <strong style="color: #FAF5EB; font-weight: 600">{{deadline}}</strong></div>
+<div aria-label="Time left at this price" style="display: flex; gap: 14px">
+<div style="display: flex; flex-direction: column; align-items: center; min-width: 44px"><span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">{{cd.d}}</span><span style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #D4A95C; font-weight: 600">days</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; min-width: 44px"><span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">{{cd.h}}</span><span style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #D4A95C; font-weight: 600">hours</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; min-width: 44px"><span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">{{cd.m}}</span><span style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #D4A95C; font-weight: 600">min</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 4px">
+<a href="PWYC-Checkout-Unticked.dc.html" style="background: #A5432A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 16px; padding: 15px 28px; border-radius: 999px">Add {{p.offerShort}} for {{p.price}}</a>
+<a href="#" style="font-size: 14px; color: #E6DCC8; padding: 8px 0">No thanks, take me to my course</a>
+</div>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 3b. The offer (expired): no pretending -->
+<sc-if value="{{expired}}" hint-placeholder-val="{{ false }}">
+<section class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 56px 32px 40px">
+<div class="stack pad" style="background: #F2E8D6; border: 1px solid #D8C9AE; border-radius: 2px; padding: 40px 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #5A5346">For new students</div>
+<h2 class="h2" style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 36px; line-height: 1.1">{{p.offerTitle}}</h2>
+<p style="margin: 0; color: #5A5346">This new-student price has ended. {{p.offerShortCap}} is still open at its standard price{{p.standardLine}}.</p>
+</div>
+<a href="#" style="border: 1.5px solid #1E1A14; color: #1E1A14; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 24px; border-radius: 999px; white-space: nowrap">Learn about {{p.offerShort}}</a>
+</div>
+</section>
+</sc-if>
+
+<!-- 4. One quiet line about Wisdom School Plus -->
+<p class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 8px 32px 64px; text-align: center; font-size: 15px; color: #5A5346">Every certificate and learning pathway is also included in <strong style="color: #1E1A14; font-weight: 600">Wisdom School Plus</strong>. <a href="#" style="font-weight: 600">Learn more</a></p>
+
+<!-- 5. Footer -->
+<footer style="background: #20302A; color: #E6DCC8; font-size: 14px">
+<div class="wrap" style="max-width: 1120px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between">
+<span>Questions? <a href="#" style="color: #D4A95C">hello@embodiedphilosophy.com</a></span>
+<span>© 2026 Embodied Philosophy · Images: Kalighat paintings</span>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"path":{"editor":"enum","options":["Śiva Sūtras → 30-Day Chakra Sādhanā", "Anatomy courses → 2025 TT workshops", "Mind courses → Buddhist Psychology"],"default":"Mind courses → Buddhist Psychology","section":"Which page"},"state":{"editor":"enum","options":["Offer open","Offer expired"],"default":"Offer expired","section":"Which page"},"hoursSincePurchase":{"editor":"range","min":0,"max":80,"step":1,"default":5,"section":"Which page"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { now: Date.now() };
+  }
+  componentDidMount() { this.t = setInterval(() => this.setState({ now: Date.now() }), 30000); }
+  componentWillUnmount() { clearInterval(this.t); }
+  renderVals() {
+    const PATHS = {
+      A: {
+        coursePre: 'the', course: 'Śiva Sūtras', courseImg: '/_blob/161c51e549c47198950b3baaf991a29a', courseGround: 'grain-slate',
+        offerTitle: '30-Day Chakra Sādhanā:', offerTurn: 'thirty days of practice', offerShort: 'the 30-Day Chakra Sādhanā', offerShortCap: 'The 30-Day Chakra Sādhanā',
+        offerImg: '/_blob/f212c53f9712ea4b29a69b0759f68fb9', offerGround: 'grain-navy',
+        why: 'The Śiva Sūtras give you the view. A sādhana is how the view becomes yours: for thirty days Jacob Kyle guides a daily practice from the Matsyendrasaṃhitā, an early haṭha yoga text in which the chakras are places where the goddess is met.',
+        included: ['30 daily practice and study sessions with Jacob Kyle', 'The seven yoginīs, their chakras and their mantras', 'Visualization, mantra, breath and posture practices from the text', 'Lifetime access, at your own pace'],
+        price: '$79', usual: '', hasUsual: false, standardLine: ' of [standard price]'
+      },
+      B: {
+        coursePre: '', course: 'Embodied Anatomy', courseImg: '/_blob/c028c837ef81b36147bb430dfc342707', courseGround: 'grain-slate',
+        offerTitle: 'The 2025 Teacher Training workshops,', offerTurn: 'all of them', offerShort: 'the 2025 workshops', offerShortCap: 'The 2025 workshop collection',
+        offerImg: '/_blob/09a2f6433b30ab82fcfb62bc5edced7a', offerGround: 'grain-vermilion',
+        why: 'Your course opened the body as a field of study. The 2025 Teacher Training workshops take it further, with the teachers who taught them.',
+        included: ['Every workshop from the 2025 Teacher Training, recorded', 'Taught by the faculty who led them', '[Number of workshops · hours]', 'Watch at your own pace in Circle'],
+        price: '[price]', usual: '', hasUsual: false, standardLine: ' of [standard price]'
+      },
+      C: {
+        coursePre: '', course: 'The Inner Saboteur', courseImg: '/_blob/c8a57a602f6183b8c60b12503926a0f8', courseGround: 'grain-navy',
+        offerTitle: 'Buddhist Psychology:', offerTurn: 'the mind, given a structure', offerShort: 'the Buddhist Psychology certificate', offerShortCap: 'The Buddhist Psychology certificate',
+        offerImg: '/_blob/4298f33976b5097c9c6cf7e95d38b996', offerGround: 'grain-slate',
+        why: 'Your course looked at the mind from the inside. The Buddhist Psychology certificate gives that inquiry a full structure, and a certificate at the end.',
+        included: ['The complete Buddhist Psychology certificate course', 'A certificate when you finish', '[CE hours for yoga teachers, if offered]', 'Study at your own pace in Circle'],
+        price: '[price]', usual: '$297', hasUsual: true, standardLine: ' of $297'
+      }
+    };
+    const KEY = { 'Śiva Sūtras → 30-Day Chakra Sādhanā': 'A', 'Anatomy courses → 2025 TT workshops': 'B', 'Mind courses → Buddhist Psychology': 'C' };
+    const p = PATHS[KEY[this.props.path] || this.props.path || 'C'] || PATHS.A;
+    const st = this.props.state ?? 'Offer expired';
+    const hours = this.props.hoursSincePurchase ?? 5;
+    // The deadline is fixed by the purchase time: purchase + 72 hours. It never restarts.
+    const purchase = this.state.now - hours * 3600000;
+    const deadlineMs = purchase + 72 * 3600000;
+    const left = Math.max(0, deadlineMs - this.state.now);
+    const expired = st === 'Offer expired' || left <= 0;
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return {
+      p, open: !expired, expired,
+      deadline: fmt.format(new Date(deadlineMs)).replace(/\s?(AM|PM)$/, m => m.trim().toLowerCase()) + ' ET',
+      cd: { d: String(Math.floor(left / 86400000)), h: String(Math.floor(left / 3600000) % 24), m: String(Math.floor(left / 60000) % 60).padStart(2, '0') }
+    };
+  }
+}
+</script>
+</body>
+</html>
