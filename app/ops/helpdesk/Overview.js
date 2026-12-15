@@ -8,7 +8,8 @@ import { PROJECTS } from '@/lib/ops/menteeyear';
 import { ceLedger, ceConfigured } from '@/lib/ops/ce';
 import { TABS as SUPPORT_TABS, onePerPerson, ago } from './SupportView';
 
-// Students › Overview ("Who needs looking after"): one card for each of the things the other tabs hold, so the day starts with what is waiting.
+// Helpdesk › Overview ("Who needs looking after"): Support and CE credits, the helpdesk's two jobs. The mentee year and study pods cards are
+// Mentorship's overview (app/ops/mentorship/Overview.js), which imports MenteeCard and PodsCard from here.
 // Nothing new is read: every card is built from what that tab's own page reads (the Zendesk queue and Ether's gaps, the study pods Today already
 // counts, the mentee year, the CE ledger), and each card shows only to the people who may open that tab. Each card links to where the work is done.
 // ("Paid but not in Circle" and counts on the tabs are later pieces: they need new data.)
@@ -19,25 +20,31 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function Overview() {
   const user = await opsUser(isStaff);
-  const today = todayET(), director = !!user.director, site = canEditSite(user);
-  const [support, pods, year, ce] = await Promise.all([
-    canSupport(user) ? supportCard() : null,
-    site ? podsWaiting().then(p => ({ ok: true, ...(p || {}), off: !p })).catch(e => { console.error('students overview, pods', e.message); return { ok: false }; }) : null,
-    loadOpsYear({ today }).catch(e => { console.error('students overview, mentee year', e.message); return null; }),
-    site ? ceCard() : null,
-  ]);
-
+  const site = canEditSite(user);
+  const [support, ce] = await Promise.all([canSupport(user) ? supportCard() : null, site ? ceCard() : null]);
   return (
     <Shell user={user} current="helpdesk" eyebrow="Helpdesk" title="Who needs looking after"
-      desc="Support, the mentee year, study pods and CE credits, in one place. Each card opens the tab where the work is done.">
+      desc="Student support and CE credits. Each card opens the tab where the work is done.">
       <div className="st-grid">
         {support && <SupportCard s={support} />}
-        {year && <MenteeCard year={year} today={today} director={director} site={site} />}
-        {pods && <PodsCard p={pods} />}
         {ce && <CeCard c={ce} />}
+        {!support && !ce && <p className="ops-empty">Nothing here is yours to look after.</p>}
       </div>
     </Shell>
   );
+}
+
+// Mentorship › Overview (app/ops/mentorship/Overview.js): the mentee year this month and the study pods waiting for a yes
+export async function mentorshipCards(user) {
+  const today = todayET(), site = canEditSite(user);
+  const [pods, year] = await Promise.all([
+    site ? podsWaiting().then(p => ({ ok: true, ...(p || {}), off: !p })).catch(e => { console.error('mentorship overview, pods', e.message); return { ok: false }; }) : null,
+    loadOpsYear({ today }).catch(e => { console.error('mentorship overview, mentee year', e.message); return null; }),
+  ]);
+  return (<>
+    {year && <MenteeCard year={year} today={today} director={!!user.director} site={site} />}
+    {pods && <PodsCard p={pods} />}
+  </>);
 }
 
 // ---- Support: what is waiting for a reply ----
@@ -101,10 +108,10 @@ function MenteeCard({ year, today, director, site }) {
           <li key={x.uuid}><span><b>{x.name || x.email}</b><span className="st-sub">{at(x.start)}</span></span><span className={`ops-status ${x.status.key === 'in' ? 'ok' : x.status.key}`}>{x.status.label}</span></li>
         ))}</ul></>)}
       <p className="st-links">
-        <a href="/ops/helpdesk?view=mentee">Open the Mentee year →</a>
-        {director && <a href="/ops/helpdesk?view=one-to-ones">One-to-ones →</a>}
-        {site && <a href="/ops/helpdesk?view=mentee&tab=partners">Articulation partners →</a>}
-        {site && <a href="/ops/helpdesk?view=mentee&tab=surveys">Surveys →</a>}
+        <a href="/ops/mentorship?view=year">Open the mentee year →</a>
+        {director && <a href="/ops/mentorship?view=one-to-ones">One-to-ones →</a>}
+        {site && <a href="/ops/mentorship?view=partners">Articulation partners →</a>}
+        {site && <a href="/ops/mentorship?view=surveys">Surveys →</a>}
       </p>
     </section>
   );
@@ -127,7 +134,7 @@ function PodsCard({ p }) {
         {chats.length > 0 && (<><h3 className="st-h">Pod chats to update in Circle</h3><ul className="st-rows">{chats.slice(0, 4).map(c => (
           <li key={c.id}><span><b>{c.topic}</b><span className="st-sub">{[c.add && `${plural(c.add, 'person', 'people')} to add`, c.remove && `${plural(c.remove, 'person', 'people')} to take out`].filter(Boolean).join(' · ')}</span></span></li>))}</ul></>)}
         <p className="st-foot">Jacob or Floss can approve. Open the Pods tab to approve or decline, and to add a chat link.</p>
-        <p className="st-links"><a href="/ops/helpdesk?view=pods">{requests.length ? 'Approve or decline →' : 'Study pods →'}</a></p>
+        <p className="st-links"><a href="/ops/mentorship?view=pods">{requests.length ? 'Approve or decline →' : 'Study pods →'}</a></p>
       </>)}
     </section>
   );

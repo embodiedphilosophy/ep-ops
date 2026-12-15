@@ -22,7 +22,7 @@ export default async function Content({ searchParams }) {
     const s = String(sp.s || '');
     const to = { review: 'review', health: 'review', history: 'published', quotes: 'library', captions: 'library', rules: 'rules', art: 'library', images: 'library', promo: 'library', videos: 'library', categories: 'library', sources: 'library' }[s];
     const keep = ['art', 'promo', 'videos', 'categories', 'sources', 'quotes', 'captions'].includes(s) ? `&s=${s}` : '';
-    redirect(to === 'rules' ? '/ops/settings?view=templates&s=social-rules' : to ? `/ops/publish?view=${to}${keep}` : '/ops/publish');
+    redirect(to === 'rules' ? '/ops/publish?view=settings&part=rules' : to ? `/ops/publish?view=${to}${keep}` : '/ops/publish');
   }
   if (sp?.tab === 'website') redirect(sp?.t ? settingsHref(String(sp.t)) : '/ops/settings');
   // Everything else that used to live here moved (lib/ops/redirects.mjs sends /ops/content?tab=media and ?tab=review on before this runs)

@@ -29,7 +29,7 @@ export default async function OneToOnesView({ searchParams }) {
   const pick = all && mentors.some(m => m.email === sp?.m) ? sp.m : '';
   const mine = pick ? y.bookings.filter(b => b.mentor?.email === pick) : y.bookings;
   const rows = f === 'unbooked' ? [] : mine.filter(b => f === 'all' ? !b.past : f === 'none' ? !b.past && !b.summary.length : b.past);
-  const hrefOf = (k, m = pick) => `/ops/helpdesk?${new URLSearchParams(Object.entries({ view: 'one-to-ones', f: k === 'all' ? '' : k, m }).filter(([, v]) => v))}`;
+  const hrefOf = (k, m = pick) => `/ops/mentorship?${new URLSearchParams(Object.entries({ view: 'one-to-ones', f: k === 'all' ? '' : k, m }).filter(([, v]) => v))}`;
   // The next booking window and who holds it (windows as changed in Ops → Mentee year, like the mentee page)
   const config = withOverrides(baseConfig, await readTab(ROWS_TAB).catch(() => []));
   const win = windowFor(config.windows, today), onDuty = win ? mentorOnList(mentors, win.from, config) : null;
@@ -43,7 +43,7 @@ export default async function OneToOnesView({ searchParams }) {
   const SHOWS = { open: <><b>open</b> ({slots?.length} time{slots?.length === 1 ? '' : 's'} free)</>, full: <><b>fully booked</b>: every time opened is taken</>, soon: <><b>“times coming soon”</b> until at least one time is open</> };
   const missingType = mentors.filter(m => m.url && !m.eventType);
   return (
-    <Shell user={user} current="helpdesk" eyebrow="Sahṛdaya Upāya" title={all ? 'One-to-ones' : 'Your one-to-ones'}
+    <Shell user={user} current="mentorship" eyebrow="Sahṛdaya Upāya" title={all ? 'One-to-ones' : 'Your one-to-ones'}
       head={<nav className="ops-filters" aria-label="Filter one-to-ones">{FILTERS.map(([k, l]) => <a key={k} href={hrefOf(k)} aria-current={f === k ? 'page' : undefined}>{l}</a>)}</nav>}>
       {!y.configured && <p className="ops-note">Calendly isn’t connected here yet (CALENDLY_TOKEN). Once it is, each booking appears with what the mentee wrote.</p>}
       {y.error && <p className="ops-note" role="alert">Couldn’t read the one-to-ones just now. Try again shortly.</p>}
@@ -57,7 +57,7 @@ export default async function OneToOnesView({ searchParams }) {
                 <b>{m.eventType ? <a href={hrefOf(f, m.email)}>{y.bookings.filter(b => !b.past && b.mentor?.email === m.email).length} booked{m.from || m.to ? ' · times' : ''}</a> : 'Link not found'}</b></li>)}
             </ul>
             {missingType.length > 0 && <p className="ops-note">Ops can’t find {missingType.map(m => m.name || m.email).join(' and ')}’s booking link on EP’s Calendly, so their bookings won’t show. Check the link in Settings: it should be the event type’s own link, like calendly.com/embodied-philosophy/….</p>}
-            <p className="ops-more">{mentors.some(m => m.from || m.to) && !pick ? <>To see or set a guest mentor’s times, choose “times” beside their name. </> : null}{onDuty ? <>Next booking window: {dayOf(win.from)} to {dayOf(win.to)}, with {onDuty.name || 'Jacob Kyle'}. </> : null}Change who mentors when in <a href="/ops/settings?view=website&s=mmentors">Settings → Sahṛdaya Upāya → One-to-one mentors</a>.{pick && <> Showing {mentors.find(m => m.email === pick)?.name}’s bookings. <a href={hrefOf(f, '')}>Show everyone’s</a></>}</p>
+            <p className="ops-more">{mentors.some(m => m.from || m.to) && !pick ? <>To see or set a guest mentor’s times, choose “times” beside their name. </> : null}{onDuty ? <>Next booking window: {dayOf(win.from)} to {dayOf(win.to)}, with {onDuty.name || 'Jacob Kyle'}. </> : null}Change who mentors when in <a href="/ops/mentorship?view=content\&t=mmentors">Mentorship › Content › One-to-one mentors</a>.{pick && <> Showing {mentors.find(m => m.email === pick)?.name}’s bookings. <a href={hrefOf(f, '')}>Show everyone’s</a></>}</p>
           </section>
         )}
         {editing && (
@@ -65,7 +65,7 @@ export default async function OneToOnesView({ searchParams }) {
             <h2>{all ? `${editing.name}’s times` : 'Your times'}</h2>
             {theirWin ? <p className="ops-more">Mentees book between {dayOf(theirWin.from)} and {dayOf(theirWin.to)}, and only at the times opened here. {state && <> In Circle, booking shows as {SHOWS[state]}.</>}</p>
               : <p className="ops-more">No booking window falls in {all ? 'their' : 'your'} dates yet. Days in {all ? 'their' : 'your'} dates can still be opened.</p>}
-            {!editing.eventType ? <p className="ops-note">Ops can’t find this booking page on EP’s Calendly yet, so times can’t be set here. Check the link in Settings → Sahṛdaya Upāya → One-to-one mentors.</p>
+            {!editing.eventType ? <p className="ops-note">Ops can’t find this booking page on EP’s Calendly yet, so times can’t be set here. Check the link in Mentorship › Content › One-to-one mentors.</p>
               : hours ? <HoursEditor mentor={{ name: editing.name, email: editing.email, from: editing.from, to: editing.to }} initial={hours} win={theirWin} today={today} forOther={all} />
               : <p className="ops-note">Couldn’t read the times from Calendly just now. Try again shortly.</p>}
             {slots?.length > 0 && <><h3 className="ops-o2o-h3">Free to book now</h3><ul className="ops-o2o-slots">{slots.map(x => <li key={x.start}>{when(x.start)}</li>)}</ul></>}

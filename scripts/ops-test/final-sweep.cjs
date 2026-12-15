@@ -22,8 +22,8 @@ const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.
 const KEPT_FILES = ['app/forbidden.js', 'lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
 // The page list under /ops after the reorganisation. /ops/content shows Publish › Promo emails (app/ops/place.js asks it for that) and
 // sends its older ?tab= addresses on; /ops/admin sends ?t= to the right Settings section.
-const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka'];
-const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|business|settings|search|login)(\/.*)?)?$/;
+const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/mentorship', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka'];
+const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|mentorship|handbook|business|settings|search|login)(\/.*)?)?$/;
 
 (async () => {
   const { REDIRECTS } = await import(path.join(R, 'lib/ops/redirects.mjs'));
@@ -87,7 +87,8 @@ const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaf
 
   console.log('-- 2. every old address: one redirect, query kept, to a page that loads');
   {
-    const sample = v => /\(\?<|[.+*\\]/.test(v) ? 'x1' : v;
+    // a named list of values (?<v>a|b) is tried with its first value; any other pattern with x1
+    const sample = v => { const m = /^\(\?<\w+>([\w-]+)(\|[\w|-]+)?\)$/.exec(v); return m ? m[1] : /\(\?<|[.+*\\]/.test(v) ? 'x1' : v; };
     let n = 0;
     for (const r of REDIRECTS) {
       const q = new URLSearchParams([['zz', '1']]);

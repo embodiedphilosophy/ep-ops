@@ -17,7 +17,7 @@ const main = p => p.locator('main.ops').innerText();
   const p = await as(DIRECTOR); await guard(p);
   await p.goto(U + '/ops/helpdesk'); await p.waitForSelector('.st-grid');
   ck('the page is "Who needs looking after", under Helpdesk', (await p.locator('h1').innerText()).includes('Who needs looking after') && /Helpdesk/.test(await p.locator('.ops-eyebrow, .eyebrow, main.ops').first().innerText()));
-  ck('the director sees Overview, Support, Mentee year, Pods, One-to-ones, CE credits', (await tabs(p)) === 'Overview|Support|Mentee year|Pods|One-to-ones|CE credits');
+  ck('the director sees Overview, Support, CE credits (the mentee pages are Mentorship)', (await tabs(p)) === 'Overview|Support|CE credits');
   ck('the Overview tab is the current one', (await p.locator('nav[aria-label="helpdesk views"] a[aria-current=page]').innerText()) === 'Overview');
   const card = n => p.locator(`.st-card[aria-label="${n}"]`);
   ck('Support card: needs a reply, with a count and topic chips', /Support · needs a reply/.test(await card('Support').innerText()) && (await card('Support').locator('.st-chips a').count()) >= 1);
