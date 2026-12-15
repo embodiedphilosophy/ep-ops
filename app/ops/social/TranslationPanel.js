@@ -96,11 +96,11 @@ export default function TranslationPanel({ type = '', value, recent = [], onUse,
         {conceptFirst && (
           <div className="grp"><span className="cap">1 · Search yoga concepts</span>
             <form className="tr-q" onSubmit={e => { e.preventDefault(); findConcepts(); }}>
-              <input aria-label="Search yoga concepts" placeholder="e.g. spanda, breath, recognition…" value={cq} onChange={e => setCq(e.target.value)} />
+              <input aria-label="Search yoga concepts" placeholder="e.g. spanda, heart, vibration…" value={cq} onChange={e => setCq(e.target.value)} />
               <button type="submit" className="chip">Search</button></form>
             {concepts && (concepts.length ? (
               <div className="row">{concepts.map(c => <button key={c.concept} type="button" className={`chip${concept === c.concept ? ' on' : ''}`} aria-pressed={concept === c.concept} onClick={() => pick(c.concept)}>
-                {c.mentioned ? `Passages mentioning “${c.concept}”` : c.concept} <small>· {c.passages}</small></button>)}
+                {c.mentioned ? `Passages mentioning “${c.concept}”` : <>{c.concept}{c.devanagari && <span className="tr-dev"> · {c.devanagari}</span>}{c.rendering && <i> · {c.rendering}</i>}</>} <small>· {c.passages}</small></button>)}
                 <button type="button" className="chip" onClick={() => findConcepts(true)}>Show me others</button></div>
             ) : <span className="hint">{seenC.length ? 'No more concepts for that search. Try other words.' : 'No concepts match. Try other words.'}</span>)}
           </div>)}

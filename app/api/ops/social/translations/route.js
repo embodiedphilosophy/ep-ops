@@ -15,10 +15,10 @@ export async function GET(req) {
   if (!canEditSocial(user)) return NextResponse.json({ error: 'Only the social team can search the translations' }, { status: 403 });
   const q = new URL(req.url).searchParams;
   try {
-    const { passages, problems, files } = await readTranslations();
+    const { passages, problems, files, vocab } = await readTranslations();
     const base = { total: passages.length, files, problems };
     if (q.has('ids')) { const ids = skipOf(q.get('ids')); return NextResponse.json({ ...base, passages: ids.map(id => passages.find(p => p.id === id)).filter(Boolean) }); }
-    if (q.has('concepts')) return NextResponse.json({ ...base, concepts: searchConcepts(passages, q.get('concepts') || '', { skip: skipOf(q.get('skip')) }) });
+    if (q.has('concepts')) return NextResponse.json({ ...base, concepts: searchConcepts(passages, q.get('concepts') || '', { skip: skipOf(q.get('skip')), vocab }) });
     return NextResponse.json({ ...base, passages: searchPassages(passages, { q: q.get('passages') || '', concept: q.get('concept') || '', skip: skipOf(q.get('skip')) }) });
   } catch (e) { console.error('Translations failed', e.message); return NextResponse.json({ error: 'Couldn’t read the translations' }, { status: 502 }); }
 }
