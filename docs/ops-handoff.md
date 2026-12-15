@@ -1667,3 +1667,6 @@ ahead, the month/list/grid/feed views, drafts tray, Review & approve, Published 
 `canPublishSocial` = `canEditSocial`; the server refuses to schedule a post without its picture and caption. Today no longer lists social
 posts waiting for a yes. The composer and This Week at EP open as popups (`?view=compose…`, `?view=this-week&date=<Sunday>`); the composer's
 "Choose / Search the library" is the library search. The full Library screen is still at `?view=library` by address only. Test: `social-week.cjs`.
+
+## Course spaces stay out of Circle's sidebar (15 Dec 2026)
+Members find their courses in **My Course Library** (`/c/library` in Circle, built in ep-website: My Courses at the top, then Courses / Learning Pathways / Certificate Programs, the rest shown locked), so a course no longer adds a sidebar row for everyone who buys it. Program Design's "Set up course in Circle" makes both spaces with `hide_from_sidebar: true`, and "Push to Circle" opens them to their members with `{ is_hidden: false, hide_from_sidebar: true }` (`openCourseSpace` in `lib/circle.js`). In Circle's API `is_hidden` only hides a space from logged-out visitors; the sidebar is `hide_from_sidebar`. A space made by hand in Circle has to be hidden by hand (Spaces › ⋯ › Hide from sidebar). Test: `scripts/ops-test/circle-sidebar.mjs`.
