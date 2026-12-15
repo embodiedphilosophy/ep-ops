@@ -58,8 +58,20 @@ export default async function ProgramsIndex({ searchParams }) {
 
   const user = await opsUser();
   const teacherView = isTeacher(user), staff = isStaff(user), editor = canEditEvents(user);
+  // Every read that doesn't depend on another starts now, side by side, and is waited for only where it's used (Dec 2026: read one
+  // after another, the page waited on each in turn and took 15+ seconds whenever Google was busy)
+  const pTasks = listTasks();
+  const pLaunches = staff ? readPlain('Launches', { light: true }).catch(() => null) : null;
+  const pPlan = staff ? readPlain('Email Plan', { light: true }).catch(() => null) : null;
+  const pCal = editor || staff ? loadCalendar().catch(() => []) : Promise.resolve([]);
+  const pTracks = editor ? readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean)).catch(() => []) : null;
+  const pWho = staff ? Promise.all([loadInvites().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : null;
+  const pHeld = staff ? pencilledRows().catch(() => []) : null;
+  const pIdeas = staff && canAds(user) ? sentIdeas().catch(() => []) : null;
+  let pFaculty = null; const faculty$ = () => (pFaculty ||= facultyNames().catch(() => []));
+  pTasks.catch(() => {}); // its failure is reported below, where it's awaited
   let tasks = [], error = '';
-  try { tasks = dedupe(await listTasks()); if (teacherView) tasks = visibleTo(user, tasks); } catch (e) { error = e.message; }
+  try { tasks = dedupe(await pTasks); if (teacherView) tasks = visibleTo(user, tasks); } catch (e) { error = e.message; }
   const [, weeks0, rangeLabel0] = rangeOf(sp);
   // Sādhana School, Wisdom School, Meditation Pass, Living Room Lectures and Special Events show as an outline (seasons; years; events), a year ahead; ?layout=list for the table
   // All (Jake, 9 Dec 2026): every program by start date, or every session by day (?by=session), each unfolding to edit. Staff only;
@@ -70,33 +82,35 @@ export default async function ProgramsIndex({ searchParams }) {
   const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list'].includes(view);
   const bySession = view === 'sessions';
   const weeks = useOutline ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline ? '12 months' : rangeLabel0;
+  const pLp = useOutline && editor ? readLandingPages().catch(() => ({ pages: [] })) : null, pLpRows = useOutline && editor ? landingRows().catch(() => []) : null;
+  if (useOutline && editor) faculty$();
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
   const today = todayET();
 
   // Launches and their emails (read only; a missing tab just means no launches yet), staff only
   let launches = [], plan = [];
   if (staff) {
-    const l = await readPlain('Launches', { light: true }).catch(() => null);
+    const l = await pLaunches;
     launches = (l?.rows || []).map(r => ({ ...r.values, dates: parse(r.values.dates_json, {}), steps: parse(r.values.steps_json, []) }));
-    plan = (await readPlain('Email Plan', { light: true }).catch(() => null))?.rows.map(r => r.values) || [];
+    plan = (await pPlan)?.rows.map(r => r.values) || [];
   }
-  const fullCal = editor ? await loadCalendar().catch(() => []) : [];
+  const fullCal = editor ? await pCal : [];
   const pastPrograms = editor ? (() => {
     const by = new Map();
     for (const e of fullCal) if (e.series && e.track !== 'MM') { const p = by.get(e.series) || { series: e.series, name: e.program_name || e.title.split(':')[0].trim(), track: e.track, first: e.date, count: 0 }; p.count++; if (e.date < p.first) p.first = e.date; by.set(e.series, p); }
     return [...by.values()].filter(p => p.count > 1).sort((a, b) => b.first.localeCompare(a.first)).map(p => ({ ...p, label: `${p.name} (${p.first.slice(0, 7)}, ${p.count} sessions)` }));
   })() : [];
-  const tracks = editor ? await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean)).catch(() => []) : [];
+  const tracks = editor ? await pTracks : [];
 
   // The rows, each with its launch, Circle state and group; campaigns come from the launches that no program claims
   // Who is teaching each program (staff only; read only, light cached reads): invitations on file, the Teachers tab, and who has signed
-  const [invites, profiles, signed] = staff ? await Promise.all([loadInvites().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : [[], [], new Set()];
+  const [invites, profiles, signed] = staff ? await pWho : [[], [], new Set()];
   const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
     teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
   // Programs held as Pencilled (waiting on one teacher's yes): not on the Master Schedule, so listed here
-  const held = staff ? (await pencilledRows().catch(() => [])).filter(r => r.status === 'pencilled') : [];
+  const held = staff ? (await pHeld).filter(r => r.status === 'pencilled') : [];
   // The teacher line: the same session counts as Teachers › Gaps (sessionsToFill, next 90 days), each a link there, so the two never disagree
-  const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await loadCalendar().catch(() => []), { invites, profiles, signed, today }).tiles : null;
+  const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await pCal, { invites, profiles, signed, today }).tiles : null;
   const camps = staff ? campaignRows(launches, plan, programs, today) : [];
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
   const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
@@ -112,8 +126,8 @@ export default async function ProgramsIndex({ searchParams }) {
   if (useOutline) {
     const seriesLinks = seriesLinksOf(fullCal);
     // Each program's landing page (the website feed), so a card can edit it in place
-    const lpPages = editor ? (await readLandingPages().catch(() => ({ pages: [] }))).pages : [];
-    const lpRows = editor ? await landingRows().catch(() => []) : []; // drafts aren't on the website's list yet
+    const lpPages = editor ? (await pLp).pages : [];
+    const lpRows = editor ? await pLpRows : []; // drafts aren't on the website's list yet
     const landingOf = (r, ev0) => {
       if (!editor) return null;
       const sh = sharedPageOf(r); // Living Room Lectures: one page for every lecture
@@ -195,7 +209,7 @@ export default async function ProgramsIndex({ searchParams }) {
     };
     const o = outlineOf(chip, shown, { bySession, today });
     outline = o && { sections: o.sections.map(sec => ({ ...sec, groups: sec.groups.map(g => ({ ...g, items: g.items.map(x => x.month ? monthItem(x) : x.weekend ? weekendItem(x) : x.ev ? sessionItem(x) : x.collection ? collectionItem(x) : programItem(x)) })) })) };
-    outlineFaculty = editor ? await facultyNames().catch(() => []) : [];
+    outlineFaculty = editor ? await faculty$() : [];
   }
 
   const row = r => {
@@ -211,7 +225,7 @@ export default async function ProgramsIndex({ searchParams }) {
       </tr>);
   };
   // Ideas from Ads (Ads PR 5): read from the dashboard's own database, only for directors and the Ads role, and only if the Ads tables exist (reading makes none)
-  const ideas = staff && canAds(user) ? await sentIdeas().catch(() => []) : [];
+  const ideas = staff && canAds(user) ? await pIdeas : [];
   const pick = ideas.find(i => i.id === first(sp.idea));
   const cols = staff ? 6 : 4;
   const outlined = (staff || editor) && OUTLINE_CHIPS.includes(chip);
@@ -233,7 +247,7 @@ export default async function ProgramsIndex({ searchParams }) {
   const issues = editor ? sheetChecks(fullCal) : [];
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
-  const faculty = weekendSeries.length ? await facultyNames().catch(() => []) : [];
+  const faculty = weekendSeries.length ? await faculty$() : [];
 
   return (
     <Shell user={user} current="programs" desc="Everything coming up, soonest first. Open anything to edit it." eyebrow={`Programs · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
