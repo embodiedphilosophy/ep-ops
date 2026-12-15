@@ -1,0 +1,86 @@
+{
+  "_about": "One offer path (a course funnel) as stored on the 'Site Offer Paths' tab of EP-Programming-Calendar: the plain columns, plus `content` (JSON in one cell, max 45,000 characters). This is OP001, the Śiva Sūtras, filled in from the live branch claude/shiva-sutras-free-module-funnel and the approved thank-you design. [price] marks a value Jake has not set. Fields starting with _ are notes, not data.",
+
+  "id": "OP001",
+  "name": "Śiva Sūtras → 30-Day Chakra Sādhanā",
+  "status": "draft",
+  "_status": "draft | live | paused | ended. Only `live` rows are served publicly; drafts show with ?preview=<token>.",
+  "source": "claude",
+  "_source": "ops (made in the Ops editor) | claude (made by a Claude session through the API or script) | imported (connected from a page that was built in code). Display only: every source is edited the same way.",
+  "template": "course-to-sadhana",
+
+  "course_id": "shiva-sutras",
+  "_course_id": "The Library offering id of the course the ad sells. One live path per course.",
+  "entry": ["shiva-sutras"],
+  "_entry": "Every course whose purchase lands on this path's thank-you page (usually just course_id; path B has four).",
+
+  "lp_version": "free_pwyc",
+  "_lp_version": "free | free_pwyc | pwyc. The landing page version (design: LP-Free, LP-FreePWYC, LP-PWYC).",
+  "lp_slug": "shiva-sutras",
+  "_lp_slug": "The /lp/<slug> page. Its words live in its own Site Landing Pages row (layout 'course'), not here.",
+
+  "offer_id": "chakra-sadhana",
+  "offer_price": "$79",
+  "usual_price": "",
+  "window_hours": 72,
+  "bump_id": "sadhana-school-season",
+  "bump_price": "[price]",
+
+  "checkout": {
+    "_about": "Written by Go live, never typed. The course's own checkout stays on its Library listing.",
+    "offer_url": "https://go.embodiedphilosophy.com/products/chakra-sadhana",
+    "offer_coupon": "",
+    "offer_usual_url": "https://go.embodiedphilosophy.com/products/chakra-sadhana",
+    "bump": "",
+    "circle_space": "https://ss.embodiedphilosophy.com"
+  },
+  "kit_tags": { "took_offer": "Took offer · OP001", "took_bump": "Took add-on · OP001" },
+
+  "content": {
+    "free": {
+      "_about": "The free module(s): the course page (/learn/<course>) and the landing page's start-free section. Ignored when lp_version is pwyc.",
+      "lesson": "shiva-sutras",
+      "free_modules": 1,
+      "video": { "id": "995814485", "previewMinutes": 8, "crop": { "x": 0.005, "y": 0.255, "w": 0.49, "h": 0.49 } },
+      "covers": ["Why the Śiva Sūtras are called an āgama, a revealed text", "The 36 tattvas: how Consciousness becomes a world", "Mind in three roles: ahaṃkāra, buddhi and manas", "Reading the opening sūtras of the third chapter"],
+      "practice": "Mantra recitation, meditation and a two-week practice of memorizing the Sūtras",
+      "start_heading": "Begin with Module 1, free",
+      "start_text": ["The first module, <i>The Metaphysics of the Śiva Sūtras</i>, is yours for an email address. It lays the ground the rest of the course stands on.", "When you finish it, the next three modules are waiting on the same page. You unlock them by paying what you think the course is worth."],
+      "steps": ["Enter your email. Module 1 opens on your own course page straight away.", "Watch at your own pace. The link comes to your inbox too.", "When you’re ready, unlock Modules 2–4 and the three bonus lectures, paying what you think the course is worth, from $5."],
+      "note": "We’ll also send you a few notes on the course. Unsubscribe any time."
+    },
+    "welcome": {
+      "_about": "Top of /thank-you/<course> (design PWYC-ThankYou-*).",
+      "eyebrow": "You're enrolled",
+      "heading_pre": "Welcome to the",
+      "heading_course": "Śiva Sūtras",
+      "line": "Your course is waiting in Circle. We've also sent the details to {email}.",
+      "button": "Go to your course",
+      "note": "Circle works best in a web browser for now.",
+      "image": ""
+    },
+    "offer": {
+      "eyebrow": "For new students · Open for 72 hours",
+      "heading": "30-Day Chakra Sādhanā:",
+      "turn": "thirty days of practice",
+      "why": "The Śiva Sūtras give you the view. A sādhana is how the view becomes yours: thirty days of practice drawn from the Matsyendrasaṃhitā.",
+      "included": ["30 daily practice and study sessions with Jacob Kyle", "The seven yoginīs, their chakras and their mantras", "Visualization, mantra, breath and posture practices from the text", "Lifetime access, at your own pace"],
+      "button": "Add the 30-Day Chakra Sādhanā for {price}",
+      "no_thanks": "No thanks, take me to my course",
+      "image": "",
+      "expired_line": "This new-student price has ended. The 30-Day Chakra Sādhanā is still open at its standard price."
+    },
+    "bump": {
+      "line": "Yes, add a season of Sādhana School for {bump_price}.",
+      "why": "Practise with a cohort for a full season of our year-long programme in the non-dual Śākta-Śaiva tradition, with live weekly sessions.",
+      "image": ""
+    },
+    "plus_line": "Every certificate and learning pathway is also included in Wisdom School Plus."
+  },
+
+  "created_by": "Claude (for Jacob Kyle)",
+  "updated_by": "",
+  "updated_at": "",
+  "approved_by": "",
+  "approved_at": ""
+}
