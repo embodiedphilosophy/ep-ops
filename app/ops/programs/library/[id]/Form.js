@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, CIRCLE_HOMES, missingByArea, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
+import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, CIRCLE_HOMES, missingByArea, pushWouldDo, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
 
 async function call(body) {
   const r = await fetch('/api/ops/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -69,6 +69,18 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
   }
   const payload = () => ({ ...Object.fromEntries(SAVE_KEYS.map(k => [k, o[k]])), ...(manualPrice ? { price_label: o.price_label, checkout_url: o.checkout_url, manual_price: true } : {}) });
   const save = () => run('save', () => call({ action: 'save', id: o.offering_id, changes: payload() }));
+  // Circle: saves first, then builds or publishes (lib/ops/entrycircle.js). Each step it took is listed.
+  const [circleMsg, setCircleMsg] = useState(null);
+  const circleAct = async action => {
+    setBusy(action); setCircleMsg(null);
+    try {
+      await call({ action: 'save', id: o.offering_id, changes: payload() });
+      const r = await call({ action, id: o.offering_id });
+      if (r.offering) setO(r.offering);
+      setCircleMsg({ ok: !(r.errors || []).length, lines: [...(r.done || []), ...(r.errors || [])].length ? [...(r.done || []), ...(r.errors || [])] : [r.note || 'Done.'] });
+    } catch (e) { setCircleMsg({ ok: false, lines: [e.message] }); }
+    setBusy('');
+  };
   const publish = update => run(update ? 'update' : 'publish', async () => { await call({ action: 'save', id: o.offering_id, changes: payload() }); return call({ action: update ? 'update' : 'publish', id: o.offering_id }); });
   const unpublish = () => run('unpublish', () => call({ action: 'unpublish', id: o.offering_id }));
   const link = id => run('link', async () => { const r = await call({ action: 'link', id: o.offering_id, onboarding_id: id }); return r; });
@@ -112,7 +124,13 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
                 <span><b>{label}</b><span className="sub">{help}</span></span>
               </label>))}
           </fieldset>
-          <p className="ops-help">{o.circle_space_id || o.circle_course_id ? <>In Circle as space {o.circle_space_id || o.circle_course_id}.</> : 'Not in Circle yet.'}</p>
+          <p className="ops-help">{o.circle_space_id || o.circle_course_id ? <>In Circle as space {o.circle_space_id || o.circle_course_id}.</> : 'Not in Circle yet.'} {pushWouldDo(o)}</p>
+          {/* Push to Circle builds its home from this entry (or keeps the names in step); Publish in Circle shows it to members */}
+          <div className="ops-pub-actions">
+            <button type="button" className="btn primary" disabled={!!busy || !o.circle_home} onClick={() => circleAct('push_circle')}>{busy === 'push_circle' ? 'Pushing…' : 'Push to Circle'}</button>
+            {(o.circle_space_id || o.circle_course_id) && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => circleAct('publish_circle')}>{busy === 'publish_circle' ? 'Publishing…' : 'Publish in Circle'}</button>}
+          </div>
+          {circleMsg && <div className={`ops-note${circleMsg.ok ? '' : ' bad'}`} role="status">{circleMsg.lines.map((l, i) => <p key={i}>{l}</p>)}</div>}
         </section>
 
         <section className="ops-panel" aria-labelledby="from-circle">
