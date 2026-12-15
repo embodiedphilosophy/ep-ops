@@ -26,7 +26,8 @@ const HELP = {
 const field = key => FIELDS.find(f => f.key === key);
 const nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-export default function CalendarEvent({ id, date, track, title, cls, href }) {
+// children: what the chip shows, if not just the title (the Master Schedule calendar adds the time)
+export default function CalendarEvent({ id, date, track, title, cls, href, children }) {
   const router = useRouter();
   const dlg = useRef(null);
   const [open, setOpen] = useState(false);
@@ -91,7 +92,7 @@ export default function CalendarEvent({ id, date, track, title, cls, href }) {
   const hide = key => key === 'Zoom Link' && whereOf(vals['Zoom Type'], track) === 'circle' && !vals['Zoom Link'];
 
   return (<>
-    <button type="button" className={`ev ${cls}`} title={title} onClick={start}>{title}</button>
+    <button type="button" className={`ev ${cls}`} title={title} onClick={start}>{children || title}</button>
     <dialog ref={dlg} className="pg-pop" aria-label={`Edit ${title}`} onCancel={close} onClose={() => setOpen(false)}>
       {open && (
         <form className="ops-edit" onSubmit={e => { e.preventDefault(); save(); }}>

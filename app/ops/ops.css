@@ -1118,7 +1118,7 @@
 .ops-shell .pg-chips a:hover { border-color: var(--ink-soft) }
 .ops-shell .pg-chips a[aria-current=page] { background: var(--pine); border-color: var(--pine); color: #fff }
 .ops-shell .pg-chips .n { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums }
-.ops-shell .pg-scroll, .ops-shell .pg-cal-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow) }
+.ops-shell .pg-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow) }
 .ops-shell .pg-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px }
 .ops-shell .pg-table thead th { text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--ink-soft); border-bottom: 1px solid var(--line) }
 .ops-shell .pg-table td { padding: 10px 14px; border-bottom: 1px solid var(--line-in); vertical-align: top }
@@ -1137,18 +1137,7 @@
 .ops-shell .pg-more a { color: var(--ink-soft); display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: 3px }
 .ops-shell .pg-more a[aria-current=page] { color: var(--ink); font-weight: 600 }
 .ops-shell .pg-more .gap { flex: 1 }
-.ops-shell .pg-month { margin-top: 22px }
-.ops-shell .pg-cal { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); min-width: 770px }
-.ops-shell .pg-cal .wd { padding: 8px 10px; font-size: 12px; font-weight: 500; color: var(--ink-soft); border-bottom: 1px solid var(--line) }
-.ops-shell .pg-cal .cell { min-height: 78px; padding: 6px; border-right: 1px solid var(--line-in); border-bottom: 1px solid var(--line-in); display: flex; flex-direction: column; gap: 3px }
-.ops-shell .pg-cal .cell.blank { background: var(--ground); opacity: .5 }
-.ops-shell .pg-cal .cell.today .num { background: var(--pine); color: #fff }
-.ops-shell .pg-cal .num { align-self: flex-start; min-width: 22px; padding: 0 5px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; text-align: center; color: var(--ink-soft) }
-.ops-shell .pg-cal .ev { display: block; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; line-height: 18px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--line-in); color: var(--ink-soft) }
-.ops-shell .pg-cal .ev.ok { background: #E2EAE3; color: var(--pine) } .ops-shell .pg-cal .ev.soon { background: #F5EBD3; color: var(--soon-text) } .ops-shell .pg-cal .ev.risk { background: #F4DDD5; color: var(--accent) }
 /* Calendar pop-up (CalendarEvent.js): the chip is a button for event editors, opening the session's details in a dialog */
-.ops-shell .pg-cal button.ev { border: 0; width: 100%; text-align: left; font-family: inherit; cursor: pointer }
-.ops-shell .pg-cal button.ev:hover, .ops-shell .pg-cal button.ev:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px }
 .ops-shell .pg-pop { margin: auto; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 0; background: var(--panel); color: var(--ink); box-shadow: var(--shadow) }
 .ops-shell .pg-pop::backdrop { background: rgba(30, 26, 20, .45) }
 .ops-shell .pg-pop .ops-edit { margin: 0; border: 0; padding: 18px 20px 12px; box-shadow: none }
@@ -1613,7 +1602,6 @@
 .ops-shell .live-meta .live-budget { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle }
 .ops-shell .pg-teachers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; font-size: 13px }
 .ops-shell .pg-teachers a.ops-status, .ops-shell a.pg-tchip { text-decoration: none }
-.ops-shell .pg-teachers-go { margin-left: 4px; color: var(--accent); font-weight: 600; font-size: 12.5px }
 .ops-shell .pg-held { margin: 0 0 16px }
 .ops-shell .pg-who { display: block; border: 0; padding: 0; margin: 14px 0; min-width: 0 }
 .ops-shell .pg-who legend { font-weight: 600; margin-bottom: 8px }
@@ -2060,3 +2048,94 @@
 .ops-shell .ops-course-row .acts { display: flex; gap: 6px }
 .ops-shell .ops-lib-more { margin-top: 10px }
 @media (max-width: 900px) { .ops-shell .ops-course-row { grid-template-columns: 56px minmax(0, 1fr) } .ops-shell .ops-course-row .thumb { width: 56px; height: 40px } .ops-shell .ops-course-row .where, .ops-shell .ops-course-row .acts { grid-column: 1 / -1; flex-wrap: wrap } }
+
+
+/* Master Schedule calendar (ScheduleCalendar.js, Dec 15 2026): month / week / day, Google Calendar style, with four layers.
+   Layer colours: Sessions sage, Meetings slate, My tasks sand (dashed), Launches & promotions plum. Terra only for late/at risk. */
+.ops-shell .sc { --L-sessions: #E2EAE3; --L-sessions-ink: var(--pine); --L-meetings: #DFE6EE; --L-meetings-ink: #33506B;
+  --L-tasks: #F6F0E2; --L-tasks-ink: #6B5A2E; --L-launches: #ECE3EE; --L-launches-ink: #5E3F66 }
+.ops-shell .sc, .ops-shell .sc *, .ops-shell .pg-pop .sc-kinds * { box-sizing: border-box }
+.ops-shell .sc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 0 8px }
+.ops-shell .sc-bar .gap { flex: 1 }
+.ops-shell .sc-title { margin: 0 0 0 4px; font-family: var(--font-serif), serif; font-size: 24px; font-weight: 600; line-height: 1.2 }
+.ops-shell .sc-step { display: inline-flex; gap: 2px }
+.ops-shell .sc-arrow { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer }
+.ops-shell .sc-arrow:hover, .ops-shell .sc-arrow:focus-visible { background: var(--line-in) }
+.ops-shell .sc-modes, .ops-shell .sc-kinds { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-pill); overflow: hidden; background: var(--panel) }
+.ops-shell .sc-modes button, .ops-shell .sc-kinds button { min-height: 34px; padding: 0 14px; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer }
+.ops-shell .sc-modes button + button, .ops-shell .sc-kinds button + button { border-left: 1px solid var(--line) }
+.ops-shell .sc-modes button[aria-pressed=true], .ops-shell .sc-kinds button[aria-pressed=true] { background: var(--pine); color: #fff }
+.ops-shell .sc-kinds { margin: 0 0 12px }
+.ops-shell .sc-times { display: inline-flex; align-items: center; gap: 8px }
+
+/* the layer switches: small and quiet, one line under the toolbar */
+.ops-shell .sc-layers { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .sc-layer { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none }
+.ops-shell .sc-layer input { position: absolute; opacity: 0; pointer-events: none }
+.ops-shell .sc-layer .sw { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid currentColor; background: transparent }
+.ops-shell .sc-layer.L-sessions { color: var(--L-sessions-ink) } .ops-shell .sc-layer.L-meetings { color: var(--L-meetings-ink) }
+.ops-shell .sc-layer.L-tasks { color: var(--L-tasks-ink) } .ops-shell .sc-layer.L-launches { color: var(--L-launches-ink) }
+.ops-shell .sc-layer input:checked + .sw { background: currentColor }
+.ops-shell .sc-layer input:not(:checked) ~ * { opacity: .7 }
+.ops-shell .sc-layer:has(input:not(:checked)) { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: var(--line) }
+.ops-shell .sc-layer:has(input:focus-visible) { outline: 2px solid var(--pine); outline-offset: 2px; border-radius: 4px }
+
+.ops-shell .sc-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow) }
+
+/* items, every view */
+.ops-shell .sc .ev { display: block; width: 100%; padding: 2px 8px; border: 0; border-radius: 6px; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: left; text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; background: var(--line-in); color: var(--ink-soft) }
+.ops-shell .sc .ev .t { font-weight: 500; margin-right: 4px; font-variant-numeric: tabular-nums }
+.ops-shell .sc .ev small { display: block; font-weight: 400; opacity: .85; overflow: hidden; text-overflow: ellipsis }
+.ops-shell .sc .ev.L-sessions { background: var(--L-sessions); color: var(--L-sessions-ink) }
+.ops-shell .sc .ev.L-meetings { background: var(--L-meetings); color: var(--L-meetings-ink) }
+.ops-shell .sc .ev.L-tasks { background: var(--L-tasks); color: var(--L-tasks-ink); box-shadow: inset 0 0 0 1px #E3D6B4 }
+.ops-shell .sc .ev.L-launches { background: var(--L-launches); color: var(--L-launches-ink) }
+.ops-shell .sc .ev.r-risk { box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .sc .ev.L-tasks.r-risk { color: var(--accent); box-shadow: inset 0 0 0 1px #E9C3B6 }
+.ops-shell .sc .ev.done { opacity: .6; text-decoration: line-through }
+.ops-shell .sc .ev:hover, .ops-shell .sc .ev:focus-visible { outline: 2px solid currentColor; outline-offset: -1px }
+.ops-shell .sc-edit { display: block; min-width: 0 }
+
+/* month */
+.ops-shell .sc-month { display: grid; grid-template-columns: repeat(7, minmax(108px, 1fr)); min-width: 756px }
+.ops-shell .sc-month .wd { padding: 8px 10px; font-size: 12px; font-weight: 500; color: var(--ink-soft); border-bottom: 1px solid var(--line) }
+.ops-shell .sc-month .cell { min-height: 112px; padding: 4px 5px 6px; border-right: 1px solid var(--line-in); border-bottom: 1px solid var(--line-in); display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.ops-shell .sc-month .cell:nth-child(7n + 7) { border-right: 0 }
+.ops-shell .sc-month .cell.out { background: var(--ground) }
+.ops-shell .sc-month .cell.out .num { opacity: .55 }
+.ops-shell .sc-month .num { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-soft); cursor: pointer; font-variant-numeric: tabular-nums }
+.ops-shell .sc-month .num:hover { background: var(--line-in) }
+.ops-shell .sc-month .cell.today .num { background: var(--pine); color: #fff }
+.ops-shell .sc-month .more { align-self: flex-start; border: 0; background: none; padding: 1px 6px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer }
+.ops-shell .sc-month .more:hover { color: var(--ink); text-decoration: underline }
+
+/* week and day */
+.ops-shell .sc-grid { min-width: 784px } .ops-shell .sc-grid.one { min-width: 0 }
+.ops-shell .sc-head, .ops-shell .sc-allday, .ops-shell .sc-hours { display: grid }
+.ops-shell .sc-head { border-bottom: 1px solid var(--line) }
+.ops-shell .sc-head .dh { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border: 0; background: none; font: inherit; color: var(--ink-soft); cursor: pointer }
+.ops-shell .sc-head .dh small { font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em }
+.ops-shell .sc-head .dh b { min-width: 32px; height: 32px; line-height: 32px; border-radius: 50%; font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
+.ops-shell .sc-head .dh.today b { background: var(--pine); color: #fff } .ops-shell .sc-head .dh.today small { color: var(--pine) }
+.ops-shell .sc-allday { border-bottom: 1px solid var(--line) }
+.ops-shell .sc-allday .lbl { padding: 6px 6px 0 0; font-size: 10.5px; color: var(--ink-soft); text-align: right }
+.ops-shell .sc-allday .col { display: flex; flex-direction: column; gap: 2px; padding: 4px; min-height: 30px; min-width: 0; border-left: 1px solid var(--line-in) }
+.ops-shell .sc-hours { position: relative }
+.ops-shell .sc-hours .ticks { position: relative }
+.ops-shell .sc-hours .ticks span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 10.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums }
+.ops-shell .sc-hours .ticks span:first-child { transform: none }
+.ops-shell .sc-hours .col { position: relative; border-left: 1px solid var(--line-in); min-width: 0 }
+.ops-shell .sc-hours .col.today { background: rgba(31, 61, 47, .03) }
+.ops-shell .sc-hours .line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line-in) }
+.ops-shell .sc-hours .slot { position: absolute; display: flex; z-index: 1 }
+.ops-shell .sc-hours .slot > .ev, .ops-shell .sc-hours .slot > .sc-edit { height: 100% }
+.ops-shell .sc-hours .slot .ev { height: 100%; white-space: normal; padding: 3px 7px; border-left: 3px solid currentColor }
+.ops-shell .sc-hours .slot .sc-edit .ev { white-space: normal }
+@media (max-width: 600px) {
+  .ops-shell .sc-title { font-size: 20px; flex-basis: 100%; order: 5; margin: 2px 0 0 }
+  .ops-shell .sc-modes button, .ops-shell .sc-arrow { min-height: 44px; min-width: 44px }
+  .ops-shell .sc-layer { min-height: 32px }
+}
+.ops-shell .pg-pop .ops-edit .ops-add { margin: 0; border: 0; padding: 0; box-shadow: none; background: none }
+.ops-shell .pg-pop .ops-edit .ops-add .ops-edit-title { display: none }
