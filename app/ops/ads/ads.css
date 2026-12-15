@@ -519,3 +519,20 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-build .build-crops .crop img { width: 100%; height: 100%; object-fit: cover; display: block }
 .ops-shell .ads-build .crop.r916 { aspect-ratio: 9 / 16 } .ops-shell .ads-build .crop.r45 { aspect-ratio: 4 / 5 } .ops-shell .ads-build .crop.r11 { aspect-ratio: 1 } .ops-shell .ads-build .crop.r1911 { aspect-ratio: 1.91 }
 @media (max-width: 560px) { .ops-shell .ads-build .build-crops .crop { height: 90px } }
+/* ---------- Ads: campaign timeline ---------- */
+.ops-shell .ops-ads-tl { margin: 0 0 28px }
+.ops-shell .ops-ads-tl .scroll { overflow-x: auto }
+.ops-shell .ops-ads-tl .grid { position: relative; min-width: 860px; padding-top: 22px }
+.ops-shell .ops-ads-tl .months { position: absolute; top: 0; left: 0; right: 0; height: 18px; font-size: 12px; color: var(--mute) }
+.ops-shell .ops-ads-tl .months span { position: absolute; white-space: nowrap }
+.ops-shell .ops-ads-tl .today { position: absolute; top: 18px; bottom: 0; width: 1px; background: var(--pine); z-index: 2 }
+.ops-shell .ops-ads-tl .lane { position: relative; border-top: 1px solid var(--hair) }
+.ops-shell .ops-ads-tl .lane > b { position: absolute; top: 2px; left: 0; font-size: 11.5px; font-weight: 500; color: var(--mute); z-index: 1; background: var(--paper); padding-right: 6px }
+.ops-shell .ops-ads-tl .bar { position: absolute; top: 20px; height: 20px; border-radius: 4px; background: var(--sel); border: 1px solid var(--edge); color: var(--ink); font-size: 11.5px; line-height: 18px; overflow: hidden; text-decoration: none; white-space: nowrap }
+.ops-shell .ops-ads-tl .bar span { padding: 0 6px }
+.ops-shell .ops-ads-tl .bar.proposed { background: none; border-style: dashed }
+.ops-shell .ops-ads-tl .bar.open { border-right-style: dotted }
+.ops-shell .ops-ads-list { list-style: none; margin: 14px 0 0; padding: 0; display: none }
+.ops-shell .ops-ads-list li { min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--hair); display: grid; gap: 2px; font-size: 13.5px }
+.ops-shell .ops-ads-list span, .ops-shell .ops-ads-list small { color: var(--soft) }
+@media (max-width: 700px) { .ops-shell .ops-ads-tl .scroll { display: none } .ops-shell .ops-ads-list { display: block } }

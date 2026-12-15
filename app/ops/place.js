@@ -30,7 +30,7 @@ const LOADERS = {
     pods: () => import('./helpdesk/PodsView'), 'one-to-ones': () => import('./helpdesk/OneToOnesView'), ce: () => import('./helpdesk/CeView'),
   },
   // Ads: five tabs. Next steps, What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
-  ads: { live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
+  ads: { calendar: () => import('./ads/CalendarView'), live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
