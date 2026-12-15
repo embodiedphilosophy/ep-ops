@@ -4,6 +4,7 @@ import { canTarka } from '@/lib/ops/nav';
 import * as T from '@/lib/ops/tarka';
 import { fetchWebBody } from '@/lib/ops/tarkaimport';
 import { createDraft, copyHtml, connected, checkConnection } from '@/lib/ops/substack';
+import { findPastMatches, pastMatches, decidePast } from '@/lib/ops/tarkamatch';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -28,6 +29,7 @@ export async function GET(req) {
     if (sp.view === 'substack') return NextResponse.json({ rows: await T.pipeline('insubstack'), sync: (await T.getSettings()).lastSync });
     if (sp.view === 'republished') return NextResponse.json({ rows: await T.pipeline('republished') });
     if (sp.view === 'counts') return NextResponse.json(await T.counts());
+    if (sp.view === 'past') return NextResponse.json(await pastMatches());
     return NextResponse.json({ error: 'Unknown view' }, { status: 400 });
   } catch (e) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }
@@ -36,6 +38,7 @@ export async function GET(req) {
 //   queue { editor, planned_date } · unqueue · notforreuse { reason } · restore · issue { issue }
 //   shortlist · dismiss { reason, note } · ask { contact } · reply { reply: granted|declined|followed-up, note, proof } · add { url, title, author, publication, … }
 //   prep { prep, body_html?, editor?, planned_date?, before } · push · copied · pasted { link } · back
+//   past-find (look for archive articles already on Substack) · past-decide { postId, pieceId, yes }
 //   setup { vision, sources, audience } (directors) · check (directors: is the Substack sign-in good?)
 export async function POST(req) {
   const user = await currentUser();
@@ -92,6 +95,11 @@ export async function POST(req) {
       }
       case 'pasted': return NextResponse.json({ piece: await T.markInSubstack(b.id, who, b.link) });
       case 'back': return NextResponse.json({ piece: await T.backToQueue(b.id, who) });
+      case 'past-find': {
+        try { const r = await findPastMatches(); return NextResponse.json({ posts: r.posts, candidates: r.candidates }); }
+        catch (e) { return NextResponse.json({ error: `Couldn’t read Tarka’s posts on Substack: ${e.message}` }, { status: 502 }); }
+      }
+      case 'past-decide': return NextResponse.json(await decidePast(b.postId, b.pieceId, !!b.yes, who));
       case 'setup':
         if (!user.director) return NextResponse.json({ error: 'Only directors change the Tarka setup.' }, { status: 403 });
         return NextResponse.json({ settings: await T.saveSetup(b, who) });
