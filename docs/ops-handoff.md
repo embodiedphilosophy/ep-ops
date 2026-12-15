@@ -208,6 +208,10 @@ Brief: the "EP Ops · Content & Social v2" handoff (Jake, 24 Nov 2026). Phase 1 
 - **Uploads:** `lib/ops/driveupload.js` + `app/api/ops/social/upload`. The server opens a Drive resumable session as a Workspace user
   (domain-wide delegation, `DRIVE_UPLOAD_USER`, folder `SOCIAL_UPLOADS_FOLDER_ID`, scope `drive.file`); the browser sends the file
   straight to Google. Logged on the new **Upload Log** tab (made on first upload); pictures also join the Image Library.
+  **Dec 2026 fix:** `drive.file` can't write into a folder the app didn't make, so Drive answered 403 and every upload failed.
+  `withUploadFolder` (`lib/ops/driveupload.js`) now tries the chosen folder and, if Drive refuses it, uses "EP Social – Ops uploads", a
+  folder the app makes once in `DRIVE_UPLOAD_USER`'s Drive (shared read-only with the team's domain). `saveImage` (crops, template cards) does
+  the same. No Google Admin change needed; `SOCIAL_UPLOADS_FOLDER_ID` is now optional. Test: `scripts/ops-test/social-images-drive.mjs`.
   The older Make route (`/api/ops/social/image`) still serves single-picture upload and crop.
 - **Instagram sync:** `lib/ops/igsync.js`, cron `/api/ops/social-sync` hourly at :40 (runs only with `OPS_LIVE=1`). Needs `META_ACCESS_TOKEN`,
   `META_IG_USER_ID`; optional `META_APP_ID` + `META_APP_SECRET` for the token expiry check. By hand:
