@@ -18,7 +18,7 @@ export default async function PlanningView({ searchParams } = {}) {
   const d = await loadPlan(first(sp.plan), { light: true });
   const tab = ['lectures', 'meditation', 'people'].includes(first(sp.tab)) ? first(sp.tab) : 'lectures';
   if (!d.plan) return (
-    <Shell user={user} current="teachers" eyebrow="Teachers · Inbox" title="Faculty planning"
+    <Shell user={user} current="teachers" eyebrow="Teacher Outreach · Inbox" title="Faculty planning"
       desc="A year’s teachers in one place: who to invite and why, the invitations themselves, what each teacher offered, and who goes where.">
       <div className="fp-page">
         <section className="fp-card"><h2>The Attention Project 2027</h2>

@@ -41,7 +41,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
       {editor && <a className="sf-btn primary" href={href({ new: '1', t: first(sp.t) })}>+ New invitation</a>}
     </div>);
   return (
-    <Shell user={user} current="teachers" eyebrow="Teachers" title="Inbox"
+    <Shell user={user} current="teachers" eyebrow="Teacher Outreach" title="Inbox"
       desc={`Every invitation to teach, and every reply. ${counts.needs} need our reply · ${counts.waiting} waiting on them.`}>
       <div className="ib">
         {plan && (

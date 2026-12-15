@@ -11,7 +11,7 @@ export default async function RetreatsView({ searchParams }) {
   const user = await opsUser(u => canEditEvents(u));
   const sp = (await searchParams) || {}, keys = RETREAT_TABLES.map(t => t.key), t = keys.includes(first(sp.t)) ? first(sp.t) : keys[0];
   return (
-    <Shell user={user} current="programs" eyebrow="Programs" title="Retreat bookings">
+    <Shell user={user} current="programs" eyebrow="Program Design" title="Retreat bookings">
       <RetreatBookings />
       {canEditSite(user) && (
         <section className="ops-col" id="what-is-sold" style={{ marginTop: 28 }}>

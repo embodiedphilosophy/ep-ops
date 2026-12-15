@@ -96,7 +96,7 @@ export default async function ProgramPage({ params, searchParams }) {
     return [`${wd.length === 1 && all.length > 1 ? `${wd[0]}s ` : ''}${span}`, r.events[0]?.time, r.teachers].filter(Boolean).join(' · ');
   })();
   const crumb = (
-    <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Programs</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span><span aria-hidden="true">/</span></>}<span>{title}</span></nav>);
+    <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span><span aria-hidden="true">/</span></>}<span>{title}</span></nav>);
   const titleEl = r.program ? <ProgramTitle as="h1" key={`t-${r.key}`} series={r.program} title={title} saved={r.program_name} parent={r.parent} editable={editor} /> : <h1 className="ops-name">{title}</h1>;
   const lp = await landingPageOf(r, all);
   const jump = [['modules', 'Sessions'], ...(editor && r.program ? [['settings', 'For every session']] : []), ['ready', 'Is it ready?'], ['tasks', 'Tasks'],

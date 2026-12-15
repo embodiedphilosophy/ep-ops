@@ -136,7 +136,7 @@ function Prefill({ o, offs, which, setWhich, email, reload, setMsg, setErr }) {
   return (
     <section className="ob-card"><h3>Their course page draft</h3>
       {offs.length > 1 && <select aria-label="Which offering" value={which} onChange={e => setWhich(e.target.value)}>{offs.map(x => <option key={x.key} value={x.key}>{x.title}</option>)}</select>}
-      {sent ? <p className="sub">They’ve already sent this course page. Change it in <a href="/ops/teachers?view=review">Teachers → Review</a>.</p> : <>
+      {sent ? <p className="sub">They’ve already sent this course page. Change it in <a href="/ops/teachers?view=review">Teacher Outreach → Review</a>.</p> : <>
         <p className="sub">Fill in what you know; they’ll find it in place and can change it. The preview shows it once saved.</p>
         {PREFILL.map(([k, l, rows]) => <label key={k} className="ob-f"><span className="cap">{l}</span>{rows > 1 ? <textarea rows={rows} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /> : <input value={f[k]} placeholder={k === 'title' ? o.title : ''} onChange={e => setF({ ...f, [k]: e.target.value })} />}</label>)}
         <button className="chip primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : 'Save their draft'}</button>

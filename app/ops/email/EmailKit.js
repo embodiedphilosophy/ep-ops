@@ -54,7 +54,7 @@ export const EMAIL_VIEWS = [['promo', 'By launch', '/ops/campaigns?view=emails']
 export const EmailViews = ({ on }) => <nav className="ops-filters em-views" aria-label="Emails view">{EMAIL_VIEWS.map(([k, l, h]) => <a key={k} href={h} aria-current={k === on ? 'page' : undefined}>{l}</a>)}</nav>;
 // bare: the page frame shows the title (a view inside Programs), so only the Show Programming button is drawn here, with `lead` (a
 // launch's own name) beside it
-export function Layout({ children, panel, setPanel, d, title, intro, view, embedded = false, bare = false, lead = null, eyebrow = 'Programs · Emails' }) {
+export function Layout({ children, panel, setPanel, d, title, intro, view, embedded = false, bare = false, lead = null, eyebrow = 'Program Design · Emails' }) {
   return (
     <div className="soc">
       {!embedded && bare && <div className="soc-bar"><div>{lead}</div><button className="soc-btn" aria-pressed={panel} onClick={() => setPanel(!panel)}>{panel ? 'Hide' : 'Show'} Programming</button></div>}

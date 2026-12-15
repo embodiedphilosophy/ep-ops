@@ -19,7 +19,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   const hrefOf = async name => (await p.locator('.pg-name', { hasText: name }).first().getAttribute('href'));
   PE = U + await hrefOf('Practicum: sitting'); EV = decodeURIComponent(PE.split('/').pop()); PT = U + await hrefOf('Wisdom School Monthly Lecture');
   await p.goto(PG); await p.waitForSelector('.ops-tiles');
-  ck('breadcrumb starts with Programs', (await p.locator('.ops-crumb').innerText()).startsWith('Programs'));
+  ck('breadcrumb starts with Program Design', (await p.locator('.ops-crumb').innerText()).startsWith('Program Design'));
   ck('the name is the page title, in Cormorant', await p.locator('h1.ops-name').count() === 1 && /Cormorant/.test(await p.locator('h1.ops-name').evaluate(e => getComputedStyle(e).fontFamily)));
   ck('no tabs any more', await p.locator('nav[aria-label="Program tabs"]').count() === 0);
   ck('the director gets jump links to every part', (await jumpOf(p)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Landing page|Recordings|Library', await jumpOf(p));
