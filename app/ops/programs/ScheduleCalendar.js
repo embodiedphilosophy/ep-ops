@@ -96,6 +96,7 @@ export default function ScheduleCalendar({ items, today, layers, initialMode = '
       </div>
       {layers.length > 1 && (
         <div className="sc-layers" role="group" aria-label="What the calendar shows">
+          <span className="lbl">Show</span>
           {LAYERS.filter(([k]) => layers.includes(k)).map(([k, label]) => (
             <label key={k} className={`sc-layer L-${k}`}>
               <input type="checkbox" checked={!!on[k]} onChange={e => setOn(o => ({ ...o, [k]: e.target.checked }))} />
