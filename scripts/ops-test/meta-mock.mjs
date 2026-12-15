@@ -361,6 +361,11 @@ http.createServer(async (req, res) => {
     if (second === 'adimages') { const o = { hash: `hash${++counter}`, name: b.name }; objects.adimages.push(o); return send(res, 200, { images: { [b.name || 'image']: { hash: o.hash } } }); }
     if (second === 'customaudiences') return make(objects.customaudiences, 'audience');
   }
+  if (second === 'usersreplace') {   // replace the whole list; batch 1 clears it, later batches add (the Kit-to-Meta sync)
+    const data = b.payload?.data || [], valid = data.filter(r => /^[0-9a-f]{64}$/.test(r?.[0]));
+    objects.users[first] = [...((b.session?.batch_seq || 1) > 1 ? objects.users[first] || [] : []), ...valid.map(r => r[0].slice(0, 8))];
+    return send(res, 200, { audience_id: first, num_received: data.length, num_invalid_entries: data.length - valid.length, session_id: b.session?.session_id });
+  }
   if (second === 'users') {
     const data = b.payload?.data || [], valid = data.filter(r => /^[0-9a-f]{64}$/.test(r?.[0]));
     objects.users[first] = [...(objects.users[first] || []), ...valid.map(r => r[0].slice(0, 8))];

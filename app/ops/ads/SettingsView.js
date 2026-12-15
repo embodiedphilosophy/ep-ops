@@ -6,6 +6,7 @@ export const PARTS = [
   { key: 'autostart', label: 'Auto-start', hint: 'Start planned campaigns on their day', load: () => import('./AutostartView') },
   { key: 'wisdom', label: 'Wisdom drafts', hint: 'Lecture campaigns drafted ahead', load: () => import('./WisdomView') },
   { key: 'pass', label: 'Meditation Pass', hint: 'Cost per drop-in or trial, Monday ad', load: () => import('./PassView') },
+  { key: 'kit', label: 'Kit audiences', hint: 'Kit lists sent to Meta daily', load: () => import('./KitAudiencesView') },
   { key: 'members', label: 'Members', hint: 'Keep members out of new ad sets', load: () => import('./MembersView') },
   { key: 'safety', label: 'Safety net', hint: 'Hourly checks and alerts', load: () => import('./SafetyView') },
   { key: 'autonomy', label: 'Detailed controls', hint: 'The step-by-step limits', load: () => import('./AutonomyView') },
