@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const U = 'http://localhost:3100'; let bad = 0; const ck = (n, c) => { if (!c) { bad++; console.log('FAIL', n); } else console.log('ok  ', n); };
 const cookie = who => execFileSync('node', [path.join(__dirname, 'cookie.mjs'), who]).toString().trim().replace(/^ep_ops=/, '');
 const DIRECTOR = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
-const tabs = async p => (await p.locator('nav[aria-label="students views"] a').allInnerTexts()).join('|');
+const tabs = async p => (await p.locator('nav[aria-label="helpdesk views"] a').allInnerTexts()).join('|');
 const main = p => p.locator('main.ops').innerText();
 (async () => {
   const b = await chromium.launch(); const pages = [];
@@ -16,9 +16,9 @@ const main = p => p.locator('main.ops').innerText();
 
   const p = await as(DIRECTOR); await guard(p);
   await p.goto(U + '/ops/helpdesk'); await p.waitForSelector('.st-grid');
-  ck('the page is "Who needs looking after", under Students', (await p.locator('h1').innerText()).includes('Who needs looking after') && /Students/.test(await p.locator('.ops-eyebrow, .eyebrow, main.ops').first().innerText()));
+  ck('the page is "Who needs looking after", under Helpdesk', (await p.locator('h1').innerText()).includes('Who needs looking after') && /Helpdesk/.test(await p.locator('.ops-eyebrow, .eyebrow, main.ops').first().innerText()));
   ck('the director sees Overview, Support, Mentee year, Pods, One-to-ones, CE credits', (await tabs(p)) === 'Overview|Support|Mentee year|Pods|One-to-ones|CE credits');
-  ck('the Overview tab is the current one', (await p.locator('nav[aria-label="students views"] a[aria-current=page]').innerText()) === 'Overview');
+  ck('the Overview tab is the current one', (await p.locator('nav[aria-label="helpdesk views"] a[aria-current=page]').innerText()) === 'Overview');
   const card = n => p.locator(`.st-card[aria-label="${n}"]`);
   ck('Support card: needs a reply, with a count and topic chips', /Support · needs a reply/.test(await card('Support').innerText()) && (await card('Support').locator('.st-chips a').count()) >= 1);
   ck('Support card lists tickets, each opening that ticket in Support', (await card('Support').locator('.st-rows li a').count()) === 2 && /view=support&tab=reply&t=\d+/.test(await card('Support').locator('.st-rows li a').first().getAttribute('href')));
@@ -59,13 +59,13 @@ const main = p => p.locator('main.ops').innerText();
   ck('Floss’s overview has no One-to-ones link in the Mentee card, but has Partners and Surveys', await fl.locator('.st-card[aria-label="Mentee year"] a[href="/ops/helpdesk?view=one-to-ones"]').count() === 0 && await fl.locator('.st-card[aria-label="Mentee year"] a[href*="tab=partners"]').count() === 1 && await fl.locator('.st-card[aria-label="Mentee year"] h3', { hasText: 'Next one-to-ones' }).count() === 0);
   await fl.goto(U + '/ops/helpdesk?view=one-to-ones'); ck('Floss asking for One-to-ones gets the overview (directors only, as before)', /Who needs looking after/.test(await fl.locator('h1').innerText()));
   const ic = await as(cookie('ichha@example.com')); await ic.goto(U + '/ops/helpdesk'); await ic.waitForSelector('.ops-sup');
-  ck('Ichha opens on Support', /Needs a reply/.test(await main(ic)) && (await ic.locator('nav[aria-label="students views"] a[aria-current=page]').innerText()) === 'Support');
+  ck('Ichha opens on Support', /Needs a reply/.test(await main(ic)) && (await ic.locator('nav[aria-label="helpdesk views"] a[aria-current=page]').innerText()) === 'Support');
   ck('Ichha sees Overview, Support, Mentee year only', (await tabs(ic)) === 'Overview|Support|Mentee year');
   await ic.goto(U + '/ops/helpdesk?view=overview'); await ic.waitForSelector('.st-grid');
   ck('Ichha’s overview has the Support and Mentee cards, not Pods, CE or one-to-one names', await ic.locator('.st-card').count() === 2 && await ic.locator('.st-card[aria-label="Support"]').count() === 1 && await ic.locator('.st-card h3', { hasText: 'Next one-to-ones' }).count() === 0 && await ic.locator('a[href*="tab=partners"], a[href*="tab=surveys"]').count() === 0);
   await ic.goto(U + '/ops/helpdesk?view=mentee'); ck('Ichha’s Mentee year has no Surveys or Partners tab', !/Surveys|Partners/.test((await ic.locator('nav[aria-label="Mentee year"] a').allInnerTexts()).join('|')));
   await ic.goto(U + '/ops/helpdesk?view=mentee&tab=surveys'); ck('Ichha asking for Surveys gets the mentee year’s Now', /The mentee year/.test(await ic.locator('h1').innerText()));
-  for (const v of ['ce', 'pods', 'one-to-ones']) { await ic.goto(U + `/ops/helpdesk?view=${v}`); ck(`Ichha asking for ${v} gets Support (her first tab)`, (await ic.locator('nav[aria-label="students views"] a[aria-current=page]').innerText()) === 'Support'); }
+  for (const v of ['ce', 'pods', 'one-to-ones']) { await ic.goto(U + `/ops/helpdesk?view=${v}`); ck(`Ichha asking for ${v} gets Support (her first tab)`, (await ic.locator('nav[aria-label="helpdesk views"] a[aria-current=page]').innerText()) === 'Support'); }
   const te = await as(cookie('abha@example.com')); await te.goto(U + '/ops/helpdesk'); ck('a teacher is not shown Students', !new URL(te.url()).pathname.startsWith('/ops/helpdesk'));
   // phone
   const ph = await as(DIRECTOR, { width: 390, height: 800 }); await ph.goto(U + '/ops/helpdesk'); await ph.waitForSelector('.st-grid');

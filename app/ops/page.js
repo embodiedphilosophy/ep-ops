@@ -11,6 +11,7 @@ import { onboardingState } from '@/lib/teach';
 import { upcomingSocial } from '@/lib/social';
 import { teamMeetingsFor } from '@/lib/ops/teamcal';
 import { getNote } from '@/lib/ops/note';
+import { oneToOnes } from '@/lib/ops/onetoones';
 import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM, canEditEvents } from '@/lib/ops/nav';
 import { getAway, thisWeeksDuties } from '@/lib/ops/away';
 import { AwayBanner, Duties } from './today/Away';
@@ -57,6 +58,8 @@ export default async function Home({ searchParams }) {
   const viewing = user.director && sp?.person ? allTeam.find(t => t.name === sp.person) || user : user;
   const asUser = viewing === user ? user : { ...viewing, director: false };
   const own = viewing === user;
+  // A guest mentor (Mary Reilly Nichols) sees their next one-to-ones here too, with a link to the full list
+  const myO2o = user.mentor && !user.director && own ? await within(oneToOnes({ days: 45, mentorEmail: user.email })).catch(() => null) : null;
 
   let all = [], error = '';
   try { all = dedupe(await listTasks()); } catch (e) { error = e.message; }
@@ -163,6 +166,13 @@ export default async function Home({ searchParams }) {
 
       <aside className="ops-col td-side">
         <div className="td-panel"><Meetings programming={programming} team={meetings} director={user.director} stacked /></div>
+        {myO2o && (
+          <section className="td-panel" id="one-to-ones">
+            <h2>Your one-to-ones <span>{myO2o.items.length}</span></h2>
+            {myO2o.items.length === 0 ? <p className="ops-empty">Nothing booked with you yet.</p> : <ul className="ops-o2o-slots">{myO2o.items.slice(0, 4).map(x => <li key={x.uuid}>{new Date(x.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} UK · {x.name || x.email}</li>)}</ul>}
+            <p className="ops-more"><a href="/ops/helpdesk?view=one-to-ones">Summaries, Zoom links and Start as host →</a></p>
+          </section>
+        )}
         {isTeacher(user) && <p className="ops-more"><a href="/ops/staff">Contacts and your teacher guide →</a></p>}
       </aside>
       </div>
