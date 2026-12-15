@@ -69,7 +69,7 @@ export default async function FixPage({ params, searchParams }) {
             <CopyPrompt text={promptFor(fix, origin)} />
             <div className="fx-links">
               {linksFor(s).map(l => <a key={l.key} className={`chip${l.main ? ' primary' : ''}`} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
-              <a className="chip" href={handbookFor(`fix-${s.key}`, s.help || fix.title)}>What the Handbook says</a>
+              <a className="chip" href={handbookFor(`fix-${s.key}`, s.help || fix.title)}>What EP A–Z says</a>
             </div>
             <p className="hint">Not something Claude should touch? Checkouts, prices, payment links, ad budgets and emails to students wait for Jake: mark it “Needs Jake” and add a line saying why.</p>
           </section>)}

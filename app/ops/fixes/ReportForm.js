@@ -32,7 +32,7 @@ export default function ReportForm({ systems, urgencies, open: startOpen = false
         <label>The page’s address, if there is one<input type="url" value={f.page_url} onChange={set('page_url')} placeholder="https://…" /></label>
         <label>A screenshot link, if you have one<input type="url" value={f.screenshot} onChange={set('screenshot')} placeholder="A Drive or Dropbox link" /></label>
       </div>
-      {f.urgency === 'blocked' && <p className="hint fx-warn">If students can’t pay, pause any ads and emails pointing at it now (the Handbook’s break-fix playbook), then send this.</p>}
+      {f.urgency === 'blocked' && <p className="hint fx-warn">If students can’t pay, pause any ads and emails pointing at it now (the break-fix playbook in EP A–Z), then send this.</p>}
       <div className="bar"><button className="chip primary" disabled={busy}>{busy ? 'Sending…' : 'Send to be fixed'}</button>
         <button type="button" className="chip" onClick={() => { setOpen(false); setF(blank); }}>Cancel</button>{msg && <span className="hint" role="alert">{msg}</span>}</div>
     </form>);
