@@ -21,7 +21,7 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   let c = await ctx(''), p = await c.newPage();   // '' → cookie.mjs's default, the director
   await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
   let t = await p.textContent('body');
-  ok(/Who mentors when/.test(t), 'director sees who mentors when');
+  ok(/One-to-One Mentorship Windows/.test(t), 'director sees the one-to-one mentorship windows');
   ok(/Mary Reilly Nichols/.test(t) && /Jacob Kyle/.test(t), 'both mentors listed');
   ok((await p.locator('.ops-o2o-row').count()) === 4, 'director sees all four bookings');
   ok(/with Mary/.test(t), 'the guest mentor shown beside her booking');
@@ -41,7 +41,7 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   t = await p.textContent('body');
   ok(/Your one-to-ones/.test(t), 'her page title');
   ok((await p.locator('.ops-o2o-row').count()) === 1, 'she sees only her own booking');
-  ok(!/Who mentors when/.test(t), 'no rota for her');
+  ok(!/One-to-One Mentorship Windows|Add mentor/.test(t), 'no windows list or Add mentor for her');
   // Her times: a new booking page with no hours, so nothing is open and Circle says times are coming
   ok(/Your times/.test(t) && /“times coming soon”/.test(t), 'no times yet: Circle shows times coming soon');
   const rows = p.locator('.ops-hours-days li');
@@ -99,7 +99,7 @@ const log = () => fs.readFileSync(path.join(OUT, 'mock.log'), 'utf8');
   // Someone who isn't a mentor or a director
   c = await ctx(OTHER); p = await c.newPage();
   await p.goto(`${BASE}/ops/mentorship?view=one-to-ones`);
-  ok(!/Your one-to-ones|Who mentors when/.test(await p.textContent('body')), 'non-mentor staff don’t get the one-to-ones');
+  ok(!/Your one-to-ones|One-to-One Mentorship Windows/.test(await p.textContent('body')), 'non-mentor staff don’t get the one-to-ones');
   const r2 = await c.request.get(`${BASE}/api/ops/one-to-ones?start=MOCKEV1`, { maxRedirects: 0 });
   ok(!/zoom/.test(r2.headers().location || ''), 'non-mentor gets no Zoom link');
   await c.close();

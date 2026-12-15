@@ -783,6 +783,9 @@
 .ops-shell .ops-o2o-slots li { padding: 6px 0; border-bottom: 1px solid var(--hair) }
 .ops-shell .ops-o2o-with { font-weight: 400; color: var(--mute) }
 .ops-shell .ops-o2o-rota { margin-bottom: 18px }
+.ops-shell .ops-o2o-rota-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--edge) }
+.ops-shell .ops-o2o-rota-head h2 { margin: 0; padding: 0; border: 0 }
+.ops-shell .ops-o2o-rota-head .chip.ops-add-mentor { font-size: 15px; padding: 0 22px; min-height: 46px }
 /* One-to-ones: a mentor's open times */
 .ops-shell .ops-hours { display: flex; flex-direction: column; gap: 10px; margin-top: 6px }
 .ops-shell .ops-hours-tz, .ops-shell .ops-hours-add label { font-size: 13px; color: var(--soft); display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
