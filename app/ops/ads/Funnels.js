@@ -38,6 +38,7 @@ export default function Funnels() {
       <p className="sub">Each pay-what-you-can course and the offer on its thank-you page. A buyer “took the offer” when the same person bought it within 14 days of the course (the new-student price lasts 72 hours). Each funnel is split by the campaign tag on the course purchase, so an ad’s value per buyer includes the offer it led to. A group of fewer than {d.thresholds.min_group} buyers shows no numbers.</p>
       {d.read && !d.read.kit.done_at && !d.read.circle.done_at && <p className="ads-mode" role="status" data-state="first-read">Kit and Circle are read for these once a day. Until the first read is finished, the numbers below are not complete.</p>}
       {d.read?.circle.unavailable && <p className="ads-mode warn" role="status" data-state="circle-unavailable">Circle’s purchases couldn’t be listed with the current Circle key, so offers bought on Circle can’t be counted yet.{d.read.circle.note ? ` ${d.read.circle.note}` : ''}</p>}
+      {d.read?.site?.note && <p className="ads-mode warn" role="status" data-state="site-checkouts">{d.read.site.note}</p>}
       <ul className="cv-list">{d.funnels.map(f => <Funnel key={f.key} f={f} />)}</ul>
     </div>);
 }
