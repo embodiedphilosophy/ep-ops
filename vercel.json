@@ -107,6 +107,10 @@
     {
       "path": "/api/ops/bank-sync",
       "schedule": "25 * * * *"
+    },
+    {
+      "path": "/api/ops/vimeo-embed",
+      "schedule": "35 12 * * *"
     }
   ]
 }
