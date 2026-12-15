@@ -45,7 +45,9 @@ export async function GET() {
       g.sessions++; g.end = e.date; g.posts += e.posts; g.ids.push(e.id);   // a campaign started earlier on one session stays its own (found through ids)
     }
     const shown = lines.map(({ base, series, program, ...x }) => ({ ...x, title: x.sessions > 1 ? program || base : x.title }));
-    const campaigns = camps.map(c => ({ ...c.values, steps: vals(steps).filter(s => s.campaign_id === c.values.id).sort((a, b) => Number(b.step) - Number(a.step) || a.date.localeCompare(b.date)) }));
+    // A countdown whose launch day has passed is over (Jake, 15 Dec 2026: Christian Mysticism still showed): it leaves the page; its rows stay on the sheet
+    const campaigns = camps.map(c => ({ ...c.values, steps: vals(steps).filter(s => s.campaign_id === c.values.id).sort((a, b) => Number(b.step) - Number(a.step) || a.date.localeCompare(b.date)) }))
+      .filter(c => { const last = c.steps.map(s => s.date || '').sort().pop(); return !last || last >= today; });
     const owner = team.find(t => t.roles.some(r => /^creator$/i.test(r)) || /rebecka/i.test(t.name));
     return NextResponse.json({ today, events: shown, campaigns, clips: vals(clips), owner: owner?.name || '', states: STATES, clipStates: CLIP,
       canEdit: canEditSocial(user), canApprove: canApproveSocial(user) });
