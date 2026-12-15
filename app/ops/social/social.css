@@ -18,35 +18,6 @@
 .ops-shell .soc-btn.small.danger { border-color: var(--terra); color: var(--terra) }
 .ops-shell .soc-btn:disabled { opacity: .5; cursor: default }
 .ops-shell .soc-btn .n { font-size: 12px; background: var(--pine); color: var(--ground); border-radius: 10px; padding: 2px 7px }
-.ops-shell .soc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px }
-.ops-shell .soc-card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none }
-.ops-shell .soc-card b { font-size: 15px; font-weight: 600 }
-.ops-shell .soc-card span:last-child { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .soc-card.alert { background: var(--terra); border-color: var(--terra); color: #fff }
-.ops-shell .soc-card.alert .cap, .ops-shell .soc-card.alert span:last-child { color: var(--sand2) }
-.ops-shell .soc-card.dark { background: var(--pine); border-color: var(--pine); color: var(--ground) }
-.ops-shell .soc-card.dark .cap { color: var(--ochre2) }
-.ops-shell .soc-card.dark span:last-child { color: #EADDC6 }
-.ops-shell .soc-card.warnc { border-color: var(--terra) }
-.ops-shell .soc-card.warnc .cap { color: var(--terra); font-weight: 600 }
-.ops-shell .soc-card .late { color: var(--terra-d) }
-.ops-shell .soc-balance { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; padding: 16px 20px; background: var(--sand2); border-radius: 10px }
-.ops-shell .soc-balance .bar { flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px }
-.ops-shell .soc-balance .bar .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-soft) }
-.ops-shell .soc-balance .bar .top b { color: var(--ink) }
-.ops-shell .soc-balance .track { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--ground) }
-.ops-shell .soc-balance .key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px }
-.ops-shell .soc-balance .key i { display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 6px }
-.ops-shell .soc-balance .stats { display: flex; gap: 28px }
-.ops-shell .soc-balance .stat { display: flex; flex-direction: column }
-.ops-shell .soc-balance .stat .v { font-size: 26px; font-family: 'JetBrains Mono', ui-monospace, monospace }
-.ops-shell .soc-balance .stat .v small { font-size: 16px; color: var(--ink-soft) }
-.ops-shell .soc-balance .stat > span:last-child { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .soc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
-.ops-shell .soc-two .soc-card strong { font-size: 14px }
-.ops-shell .soc-two .soc-card .ru { font-size: 11px; color: var(--ink-soft) }
-.ops-shell .soc-banner { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px dashed var(--ink-soft); border-radius: 10px }
-.ops-shell .soc-banner .b { display: flex; gap: 8px; flex-wrap: wrap }
 .ops-shell .soc-panel { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px }
 .ops-shell .soc-panel .ph { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center }
 .ops-shell .soc-panel h2 { font-size: 24px }
@@ -54,128 +25,12 @@
 .ops-shell .soc-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px }
 .ops-shell .soc-cats label { display: flex; flex-direction: column; gap: 6px }
 .ops-shell .soc-cats select { min-height: 44px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; padding: 0 8px; font-size: 13px }
-.ops-shell .soc-scope { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 12px; color: var(--ink-soft) }
-.ops-shell .soc-scope label { display: flex; align-items: center; gap: 8px }
-.ops-shell .soc-scope input { width: auto; min-height: 0 }
-.ops-shell .soc-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--ink-soft) }
-.ops-shell .soc-legend span { display: flex; align-items: center; gap: 6px }
-.ops-shell .soc-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block }
-.ops-shell .soc-main { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start }
-.ops-shell .soc-main > .view { flex: 999 1 640px; min-width: 0 }
-.ops-shell .soc-weekgrid { display: grid; grid-template-columns: repeat(7, minmax(96px, 1fr)); gap: 8px }
-.ops-shell .soc-day { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
-.ops-shell .soc-day .dh { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 6px }
-.ops-shell .soc-day .dh b { font-size: 12px; font-weight: 600; text-transform: none }
-.ops-shell .soc-day .dh span { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .soc-day.today .dh b { color: var(--terra) }
-.ops-shell .soc-slot { border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line2); background: var(--card) }
-.ops-shell .soc-slot .t { font-size: 10px; font-weight: 600; text-transform: none }
-.ops-shell .soc-slot .ty { font-size: 12px; font-weight: 600; line-height: 1.25 }
-.ops-shell .soc-slot { min-height: 96px; min-width: 0; overflow: hidden }
-.ops-shell .soc-slot > * { min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto }
-.ops-shell .soc-slot .sl { display: block; font-size: 11px; line-height: 1.3 }
-.ops-shell .soc-slot .sl.in { opacity: .85 }
-.ops-shell .soc-slot .mk { align-self: flex-start; margin-top: auto; padding: 3px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; color: var(--terra-d); background: var(--card); text-decoration: none }
-.ops-shell .soc-slot .mk:hover { background: var(--terra); border-color: var(--terra); color: #fff }
-@media (max-width: 700px) { .ops-shell .soc-slot { min-height: 0 } }
-.ops-shell .soc-slot.filled-approved { background: var(--pine); border-color: var(--pine); color: var(--ground) }
-.ops-shell .soc-slot.filled-awaiting { background: var(--sand2); border-color: var(--ochre2) }
-.ops-shell .soc-slot.filled-blocked { background: #FFF7F3; border: 1px solid var(--terra); color: var(--terra-d) }
-.ops-shell .soc-slot.not-filled { border: 1.5px dashed var(--terra); background: transparent; color: var(--terra-d) }
-.ops-shell .soc-slot.missed { background: #EFE7D8; border-color: #E4D8C0; color: var(--ink-soft) }
-.ops-shell .soc-slot.open { background: transparent; border-style: dotted; color: var(--ink-soft) }
-.ops-shell .soc-post { display: flex; flex-direction: column; gap: 5px; padding: 6px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); min-width: 0 }
-.ops-shell .soc-post[draggable=true] { cursor: grab }
-.ops-shell .soc-post.proposed { border-style: dashed }
-.ops-shell .soc-post.expired { opacity: .55 }
-.ops-shell .soc-post .th { aspect-ratio: 4/5; border-radius: 5px; background: var(--sand); overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center }
-.ops-shell .soc-post .th img { width: 100%; height: 100%; object-fit: cover; display: block }
-.ops-shell .soc-post .th span { font-family: var(--serif, 'Cormorant Garamond', serif); font-style: italic; font-size: 13px; line-height: 1.1; padding: 6px }
-.ops-shell .soc-post .m { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 11px }
-.ops-shell .soc-post .dot { width: 9px; height: 9px; border-radius: 5px; flex: none }
-.ops-shell .soc-post .ti { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
-.ops-shell .soc-post .by { font-size: 10px; color: var(--ink-soft) }
-.ops-shell .soc-post .note { font-size: 11px; line-height: 1.3; color: var(--terra-d) }
-.ops-shell .soc-badge { align-self: flex-start; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #E9E3D8; color: var(--ink) }
-.ops-shell .soc-badge.Approved, .ops-shell .soc-badge.Posted { background: #4F7B5C; color: #fff }
-.ops-shell .soc-badge.Proposed { background: var(--sand2); border: 1px solid var(--ochre2) }
-.ops-shell .soc-badge.Needsedit, .ops-shell .soc-badge.Unconfirmed { background: #D99A22; color: #fff }
-.ops-shell .soc-badge.Failed, .ops-shell .soc-badge.Expired { background: var(--terra); color: #fff }
-.ops-shell .soc-badge.Manual { background: #5b6b64; color: #fff }
-.ops-shell .soc-badge.Draft { background: #fff; border: 1px solid var(--line2) }
-.ops-shell .soc-open { border: 1px dashed var(--ochre2); border-radius: 8px; padding: 14px 8px; text-align: center; font-size: 12px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 2px }
-.ops-shell .soc-tray { flex: 1 1 220px; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 14px 16px; max-width: 320px; min-width: 0; box-sizing: border-box }
-@media (max-width: 760px) { .ops-shell .soc-tray { max-width: 100%; flex-basis: 100% } }
-.ops-shell .soc-tray .hd { display: flex; justify-content: space-between; align-items: baseline; width: auto; max-height: none; overflow: visible }   /* not the one-hour email popup's .hd (ops.css), which made the calendar scroll sideways */
-.ops-shell .soc-tray h2 { font-size: 22px }
-.ops-shell .soc-tray .d { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; cursor: grab; text-decoration: none; color: inherit }
-.ops-shell .soc-tray .d .t { width: 38px; height: 48px; border-radius: 4px; background: var(--sand); overflow: hidden; flex: none }
-.ops-shell .soc-tray .d .t img { width: 100%; height: 100%; object-fit: cover; display: block }
-.ops-shell .soc-tray .d b { font-size: 12px; font-weight: 600 }
-.ops-shell .soc-tray .d small { font-size: 11px; color: var(--ink-soft) }
-.ops-shell .soc-tray .never { border-top: 1px solid var(--line2); padding-top: 12px; display: flex; flex-direction: column; gap: 8px }
-.ops-shell .soc-tray .pills { display: flex; flex-wrap: wrap; gap: 6px }
-.ops-shell .soc-tray .pills a { font-size: 11px; padding: 4px 8px; border-radius: 12px; border: 1px solid var(--line2); color: var(--ink); text-decoration: none }
-.ops-shell .soc-month { display: flex; flex-direction: column; gap: 12px }
-.ops-shell .soc-month .nav { display: flex; align-items: center; gap: 8px }
-.ops-shell .soc-month .nav button { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); cursor: pointer }
-.ops-shell .soc-month .nav h2 { font-size: 28px; min-width: 190px; text-align: center }
-.ops-shell .soc-mgrid { display: grid; grid-template-columns: repeat(7, minmax(118px, 1fr)); gap: 6px; min-width: 860px }
-.ops-shell .soc-mgrid .dow { font-size: 11px; font-weight: 600; text-transform: none; color: var(--ink-soft); padding: 0 4px }
-.ops-shell .soc-mcell { border: 1px solid var(--line2); border-radius: 8px; background: var(--card); padding: 6px 8px; min-height: 96px; display: flex; flex-direction: column; gap: 3px; text-align: left; color: inherit; cursor: pointer; font: inherit }
-.ops-shell .soc-mcell.other { opacity: .45 }
-.ops-shell .soc-mcell.today { box-shadow: inset 0 0 0 2px var(--pine) }
-.ops-shell .soc-mcell .top { display: flex; justify-content: space-between; align-items: baseline }
-.ops-shell .soc-mcell .top .big { font-family: var(--serif, 'Cormorant Garamond', serif); font-size: 30px; font-weight: 600; line-height: .8; color: var(--ochre2) }
-.ops-shell .soc-mcell .cat { font-size: 11px; color: var(--ink-soft) }
-.ops-shell .soc-mcell .it { font-size: 11px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.ops-shell .soc-table { overflow-x: auto; border: 1px solid var(--line2); border-radius: 10px; background: var(--card) }
-.ops-shell .soc-table table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px }
-.ops-shell .soc-table th { background: #EADDC6; text-align: left; padding: 10px 12px }
-.ops-shell .soc-table td { padding: 10px 12px; border-top: 1px solid var(--line2); vertical-align: top }
-.ops-shell .soc-table td a { color: var(--ink); text-decoration: none }
-.ops-shell .soc-phone { width: 360px; max-width: 100%; background: #fff; border: 1px solid var(--line2); border-radius: 24px; padding: 16px 12px }
-.ops-shell .soc-phone.feed { width: 400px; border-radius: 28px; padding: 16px 0 }
-.ops-shell .soc-phone .who { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px }
-.ops-shell .soc-phone .who i { width: 44px; height: 44px; border-radius: 22px; background: var(--pine); flex: none }
-.ops-shell .soc-phone .who b { font-size: 13px; display: block }
-.ops-shell .soc-phone .who small { font-size: 11px; color: var(--ink-soft) }
-.ops-shell .soc-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; list-style: none; margin: 0; padding: 0 }
-.ops-shell .soc-g3 li { aspect-ratio: 4/5; background: var(--sand); position: relative; overflow: hidden }
-.ops-shell .soc-g3 li.prop { outline: 2px dashed var(--ochre2); outline-offset: -2px }
-.ops-shell .soc-g3 li.out { opacity: .5 }
-.ops-shell .soc-g3 li.drag { opacity: .35 }
-.ops-shell .soc-g3 img { width: 100%; height: 100%; object-fit: cover; display: block }
-.ops-shell .soc-g3 li span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; padding: 3px 4px; background: rgba(255,255,255,.88); text-align: center }
-.ops-shell .soc-g3 li a { display: block; width: 100%; height: 100%; cursor: grab }
-.ops-shell .soc-explain { flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--ink-soft) }
-.ops-shell .soc-explain h2 { font-size: 26px; color: var(--ink) }
-.ops-shell .soc-explain p { margin: 0 }
-.ops-shell .soc-explain .run { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--terra); background: var(--card); display: flex; flex-direction: column; gap: 4px }
-.ops-shell .soc-explain .run strong { color: var(--terra-d) }
-.ops-shell .soc-stories { display: flex; gap: 12px; padding: 4px 14px 12px; border-bottom: 1px solid #EFE7D8; overflow-x: auto }
-.ops-shell .soc-stories span { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 62px; font-size: 10px; text-align: center; line-height: 1.2 }
-.ops-shell .soc-stories i { width: 52px; height: 52px; border-radius: 26px; border: 2px solid var(--ochre2); background: var(--sand); display: block }
-.ops-shell .soc-feed { max-height: 780px; overflow-y: auto }
-.ops-shell .soc-feed article.out { opacity: .5 }
-.ops-shell .soc-feed .hd { display: flex; align-items: center; gap: 8px; padding: 10px 14px }
-.ops-shell .soc-feed .hd i { width: 30px; height: 30px; border-radius: 15px; background: var(--pine); flex: none }
-.ops-shell .soc-feed .hd div { flex: 1; min-width: 0; display: flex; flex-direction: column }
-.ops-shell .soc-feed .hd b { font-size: 12px }
-.ops-shell .soc-feed .hd small { font-size: 10px; color: var(--ink-soft) }
-.ops-shell .soc-feed .media { display: block; aspect-ratio: 4/5; background: var(--sand); overflow: hidden }
-.ops-shell .soc-feed .media img { width: 100%; height: 100%; object-fit: cover; display: block }
-.ops-shell .soc-feed .body { padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 6px }
-.ops-shell .soc-feed .body p { margin: 0; font-size: 12px; line-height: 1.45 }
-.ops-shell .soc-feed .tag { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: #FFF7F3; color: var(--terra-d); border: 1px solid var(--terra) }
-.ops-shell .soc-feed .pl { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: var(--sand2) }
 .ops-shell .soc-scroll { overflow-x: auto }
 .ops-shell .ops-soc-tabs { display: flex; flex-wrap: wrap; gap: 6px 18px; border-bottom: 1px solid var(--line2); margin-bottom: 14px }
 .ops-shell .ops-soc-tabs a { padding: 8px 0; color: var(--ink-soft); text-decoration: none; font-size: 14px }
 .ops-shell .ops-soc-tabs a[aria-current=page] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--terra) }
 @media (max-width: 860px) {
   .ops-shell .soc-head h1 { font-size: 34px }
-  .ops-shell .soc-tray { max-width: none }
 }
 .ops-shell .soc-review { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start }
 .ops-shell .soc-review .main { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
@@ -212,12 +67,6 @@
 .ops-shell .ops-se-modal.page { position: static; inset: auto; z-index: auto; background: none; display: block; padding: 0; overflow: visible }
 .ops-shell .ops-se-modal.page .ops-se-comp { max-width: none; box-shadow: none; border: 1px solid var(--line2); background: var(--card) }
 .ops-shell .ops-se-modal.page .bar { position: static }
-@media (max-width: 700px) {
-  .ops-shell .soc-weekgrid { grid-template-columns: 1fr; min-width: 0 }
-  .ops-shell .soc-post { flex-direction: row; flex-wrap: wrap; align-items: center }
-  .ops-shell .soc-post .th { width: 64px; flex: none }
-  .ops-shell .soc-day .dh { border-top: 1px solid var(--line2); padding-top: 10px }
-}
 /* Card maker (template panel inside the Composer) */
 .ops-shell .ops-tpl { width: 100%; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--line2); background: var(--card); border-radius: 10px; padding: 14px 16px }
 .ops-shell .ops-tpl-head { display: flex; justify-content: space-between; align-items: center }
@@ -356,3 +205,34 @@
 .ops-shell .tw-others summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); min-height: 40px; display: flex; align-items: center }
 .ops-shell .tw-capline { display: flex; justify-content: space-between; align-items: center; gap: 8px }
 @media (max-width: 640px) { .ops-shell .tw-grid { grid-template-columns: minmax(0, 1fr) } }
+
+/* The preset week (Dec 15 2026): seven day columns, each showing its post's picture or what is missing */
+.ops-shell .sw-failed { margin: 0; padding: 10px 14px; border-radius: 8px; background: #F6E3DC; color: #83341F; font-size: 13px }
+.ops-shell .sw-failed a { color: inherit; font-weight: 600 }
+.ops-shell .sw-week { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 10px; min-width: 1000px }
+.ops-shell .sw-day { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line2); min-height: 280px }
+.ops-shell .sw-day.today { box-shadow: inset 0 3px 0 var(--terra) }
+.ops-shell .sw-day.missing, .ops-shell .sw-day.unscheduled { background: #FBF3EC; border-color: #E9C9B9 }
+.ops-shell .sw-day.missed { opacity: .65 }
+.ops-shell .sw-day .dh { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px }
+.ops-shell .sw-day .sl { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .sw-day .sl.req { color: var(--pine); font-weight: 600 }
+.ops-shell .sw-pic { display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none }
+.ops-shell .sw-pic .th { display: block; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: var(--sand) }
+.ops-shell .sw-pic .th img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .sw-pic .tx { display: block; padding: 10px; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .sw-pic.not .th { opacity: .55; outline: 2px solid var(--terra); outline-offset: -2px }
+.ops-shell .sw-pic .m { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--ink-soft) }
+.ops-shell .sw-pic .st { margin-left: auto; font-weight: 600; color: var(--pine) }
+.ops-shell .sw-pic .st.s-Proposed, .ops-shell .sw-pic .st.s-Draft, .ops-shell .sw-pic .st.s-Failed, .ops-shell .sw-pic .st.s-Expired { color: var(--terra) }
+.ops-shell .sw-miss { display: flex; flex-direction: column; gap: 8px; justify-content: flex-start; align-items: flex-start; font-size: 13px }
+.ops-shell .sw-miss .cap { color: var(--terra); font-weight: 600 }
+.ops-shell .sw-note { font-size: 12px; color: var(--terra) }
+.ops-shell .sw-note a { color: inherit }
+.ops-shell .sw-cats { display: flex; flex-wrap: wrap; gap: 12px; align-items: center }
+.ops-shell .sw-cats .sub { font-size: 12px; color: var(--ink-soft); max-width: 720px }
+/* This Week at EP as a popup over the week */
+.ops-shell .pub .ops-se-modal .tw-pop { width: min(1200px, 100%); max-width: 1200px; padding: 20px }
+.ops-shell .pub .ops-se-modal .tw-pop { position: relative }
+.ops-shell .pub .ops-se-modal .tw-pop .soc-head > .soc-act { position: absolute; top: 14px; right: 14px }
+.ops-shell .pub .ops-se-modal .tw-pop .soc-head { padding-right: 56px }

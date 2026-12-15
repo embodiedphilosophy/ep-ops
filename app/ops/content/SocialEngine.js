@@ -56,6 +56,8 @@ export const blankPost = seed => {
     ...(seed?.caption && { caption: seed.caption }), ...(seed?.image_id && { image_id: seed.image_id, image_url: '' }) };
   return { ...v, _row: null, _raw: v, _new: true, _openCard: !!seed?.openCard, _seedPic: seed?.thumb ? { preview: seed.thumb, src: seed.drive ? `/api/ops/social/image?id=${seed.drive}` : '' } : null };
 };
+// What the team reads for each status: saving schedules a post (no approval step since Dec 15 2026)
+const STATUS_WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Proposed: 'Not scheduled', Draft: 'Not scheduled', 'Needs edit': 'Not scheduled', Skip: 'Not scheduled', Expired: 'Missed', Unconfirmed: 'Checking' };
 export const KINDS = [['single', 'Single', 'IG Feed, Facebook', 'Feed single'], ['carousel', 'Carousel', 'IG Feed, Facebook', 'Carousel'], ['reel', 'Video / Reel', 'IG Reel, Facebook', 'Reel'], ['story', 'Story frame', 'IG Story', 'Story']];
 
 // One post, laid out like it will appear: the picture on one side, its words and settings on the other.
@@ -241,7 +243,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
     <div className={`ops-se-modal${page ? ' page' : ''}`} role={page ? undefined : 'dialog'} aria-modal={page ? undefined : 'true'} aria-label="Post" onClick={e => { if (!page && e.target === e.currentTarget) leave(close)(); }}>
       <div className="ops-se-comp cmp">
         <div className="top">
-          <span className={`pill s-${status.replace(/\s/g, '')}`}>{isNew ? 'New post' : status}</span>
+          <span className={`pill s-${status.replace(/\s/g, '')}`}>{isNew ? 'New post' : STATUS_WORD[status] || status}</span>
           <span className="when">{day(isNew ? vals.publish_date : p.publish_date)} · {time(isNew ? vals.publish_time_ET : p.publish_time_ET)} ET · {kindLabel(isNew ? vals : p) || p.platforms || 'Feed'}</span>
           <span className="nav">
             {!isNew && <button className="chip" disabled={!prev} onClick={leave(prev)} aria-label="Previous post">←</button>}
@@ -273,7 +275,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
                 {!dis && mode !== 'crop' && (
                   <div className="picacts">
                     {cropSrc && <button type="button" className="chip" onClick={() => { setMode('crop'); setPicMsg(''); }}>Crop</button>}
-                    <button type="button" className="chip" onClick={() => setMode(m => m === 'library' ? null : 'library')}>{mode === 'library' ? 'Close the library' : 'Swap from the library'}</button>
+                    <button type="button" className="chip" onClick={() => setMode(m => m === 'library' ? null : 'library')}>{mode === 'library' ? 'Close the library' : thumb ? 'Search the library' : 'Choose from the library'}</button>
                     <label className="chip upl">Upload a photo<input type="file" accept="image/*" onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
                   </div>)}
                 {picMsg ? <p className="hint">{picMsg}</p> : (vals.image_id !== p._raw.image_id || vals.image_url !== p._raw.image_url) && <p className="hint">New picture chosen. Save to use it.</p>}
@@ -342,27 +344,23 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
               {field('jake_notes', <textarea id="c-jake_notes" rows={2} value={vals.jake_notes || ''} disabled={dis} onChange={set('jake_notes')} placeholder="What should change?" />, 'Notes for the planner')}
             </div>
             {!isNew && (p.created_by || p.approved_by || p.updated_by) && (
-              <p className="hint by">{[p.created_by && `Added by ${p.created_by}`, p.approved_by && `approved by ${p.approved_by}`, p.updated_by && p.updated_by !== p.created_by && `last changed by ${p.updated_by}`, p.override_reason && `override: ${p.override_reason}`].filter(Boolean).join(' · ')}</p>)}
+              <p className="hint by">{[p.created_by && `Added by ${p.created_by}`, p.approved_by && `scheduled by ${p.approved_by}`, p.updated_by && p.updated_by !== p.created_by && `last changed by ${p.updated_by}`, p.override_reason && `override: ${p.override_reason}`].filter(Boolean).join(' · ')}</p>)}
             {thread}
-            {status === 'Unconfirmed' && <p className="hint">Approved, but Instagram hasn’t confirmed it went out. The hourly check marks it Posted once it finds it.</p>}
-            {status === 'Expired' && <p className="hint">This wasn’t approved before its time, so it didn’t go out. Move it to a new date and approve it, or delete it.</p>}
+            {status === 'Unconfirmed' && <p className="hint">Scheduled, but Instagram hasn’t confirmed it went out. The hourly check marks it Posted once it finds it.</p>}
+            {status === 'Expired' && <p className="hint">This wasn’t scheduled before its time, so it didn’t go out. Move it to a new date and schedule it, or delete it.</p>}
             {live && canPublish && !isNew && ['Approved', 'Manual', 'Failed'].includes(p.status) && <button type="button" className="chip primary" disabled={busy} onClick={postNow}>Post to Instagram now</button>}
-            {!live && kind !== 'single' && canPublish && <p className="hint">Approving a carousel, Reel or Story marks it “Manual”: it is ready to post by hand. Automatic posting for these starts with the next update.</p>}
+            {!live && kind !== 'single' && canPublish && <p className="hint">A carousel, Reel or Story is marked “Post by hand” when scheduled: whoever is assigned posts it. Automatic posting for these starts with the next update.</p>}
             {canEdit && isNew && (
               <div className="bar">
-                {canPublish && <button type="button" className="chip primary" disabled={busy} onClick={() => save({ status: 'Approved' })}>Add and approve</button>}
-                <button type="submit" className="chip" disabled={busy}>Add as proposed</button>
+                <button type="button" className="chip primary" disabled={busy} onClick={() => save({ status: 'Approved' })}>Schedule</button>
                 <button type="button" className="chip" onClick={leave(close)}>Cancel</button>
               </div>)}
             {canEdit && !locked && !isNew && (
               <div className="bar">
-                {!canPublish ? <span className="hint">You can edit and save. Someone who schedules posts will approve it.</span> : status !== 'Approved'
-                  ? <button type="button" className="chip primary" disabled={busy} onClick={async () => { if (await save({ status: 'Approved' })) next ? next() : close(); }}>{changed.length ? 'Save and approve' : 'Approve'}</button>
-                  : <button type="button" className="chip" disabled={busy} onClick={() => save({ status: 'Proposed' })}>Unapprove</button>}
-                <button type="submit" className={`chip${status === 'Approved' ? ' primary' : ''}`} disabled={busy || !changed.length}>{changed.length ? `Save ${changed.length} change${changed.length === 1 ? '' : 's'}` : 'No changes'}</button>
-                {canPublish && <button type="button" className="chip" disabled={busy || !String(vals.jake_notes || '').trim()} onClick={() => save({ status: 'Needs edit' })}>Request changes</button>}
-                {status !== 'Skip' ? <button type="button" className="chip" disabled={busy} onClick={() => save({ status: 'Skip' })}>Skip</button>
-                  : <button type="button" className="chip" disabled={busy} onClick={() => save({ status: 'Proposed' })}>Back to proposed</button>}
+                {!['Approved', 'Manual'].includes(status)
+                  ? <button type="button" className="chip primary" disabled={busy} onClick={async () => { if (await save({ status: 'Approved' })) close(); }}>{changed.length ? 'Save and schedule' : 'Schedule'}</button>
+                  : <button type="submit" className="chip primary" disabled={busy || !changed.length}>{changed.length ? `Save ${changed.length} change${changed.length === 1 ? '' : 's'}` : 'No changes'}</button>}
+                {['Approved', 'Manual'].includes(status) && <button type="button" className="chip" disabled={busy} onClick={() => save({ status: 'Proposed' })}>Unschedule</button>}
                 {canDelete && <button type="button" className="chip danger" disabled={busy} onClick={remove}>Delete</button>}
               </div>)}
             {msg && <p className="hint" role="status">{msg}</p>}

@@ -64,9 +64,9 @@ const plan = () => JSON.parse(execSync(`curl -s -H "Cookie: ep_ops=${C}" "http:/
     dialogs.length = 0;
     await open(editable.row);
     const was = plan().rows.find(r => r.row === editable.row).values.image_id;
-    await p.locator('button:text-is("Swap from the library")').click(); await p.waitForTimeout(900);
+    await p.locator('button:has-text("the library")').click(); await p.waitForTimeout(900);
     const pick = p.locator('.ops-se-picker .grid li button'); const k = await pick.count();
-    for (let i = 0; i < k; i++) { await pick.nth(i).click(); await p.waitForTimeout(300); if (await p.locator('text=New picture chosen').count()) break; await p.locator('button:text-is("Swap from the library")').click(); await p.waitForTimeout(600); }
+    for (let i = 0; i < k; i++) { await pick.nth(i).click(); await p.waitForTimeout(300); if (await p.locator('text=New picture chosen').count()) break; await p.locator('button:has-text("the library")').click(); await p.waitForTimeout(600); }
     await p.locator('[role=dialog] button[aria-label=Close]').click(); await p.waitForFunction(() => !location.search.includes('view=compose'), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(800);
     const now = plan().rows.find(r => r.row === editable.row).values.image_id;
     t('a picture swapped from the library is saved when leaving', (!/view=compose/.test(p.url()) && /\/ops\/publish/.test(p.url())) && now && now !== was, `${was} → ${now}`);
