@@ -28,28 +28,28 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   t('the preview shows the caption', /connective sentence/i.test(await p.locator('.phone .pcap').innerText()));
   t('guardrail checks list what is missing', /No picture or video yet|picture/i.test(await p.locator('.cmp-guard').innerText()));
   await p.selectOption('#c-pillar', 'Suggested reading'); await p.selectOption('#c-content_pillar', 'Content'); await p.selectOption('#c-assignee', { index: 1 });
-  await p.locator('.ops-se-comp button:text-is("Swap from the library")').click(); await p.waitForTimeout(900); await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(400);
+  await p.locator('.ops-se-comp button:has-text("from the library")').click(); await p.waitForTimeout(900); await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(400);
   t('the picture appears in the phone', await p.locator('.phone .frame img').count() === 1);
   await p.fill('#c-caption', 'A clean caption.'); await p.waitForTimeout(300);
   t('guardrails now pass', /✓ Picture chosen/.test(await p.locator('.cmp-guard').innerText()) && /✓ No DRAFT/.test(await p.locator('.cmp-guard').innerText()));
-  await p.locator('.ops-se-comp button:text-is("Add as proposed")').click(); await p.waitForTimeout(2500);
+  await p.locator('.ops-se-comp button:text-is("Schedule")').click(); await p.waitForTimeout(2500);
   t('saved and back on the calendar', new URL(p.url()).pathname === '/ops/publish');
   const C = ck('jacob@embodiedphilosophy.com');
   const plan = JSON.parse(execSync(`curl -s -H "Cookie: ep_ops=${C}" "http://localhost:3100/api/ops/social?view=plan"`).toString());
   const row = plan.rows.find(r => r.values.pillar === 'Suggested reading' && r.values.content_pillar === 'Content');
   t('type, pillar and assignee were saved', !!row && !!row.values.assignee, row && row.values.assignee);
+  t('saving scheduled it (no approval step)', !!row && ['Approved', 'Manual'].includes(row.values.status), row && row.values.status);
 
   // a saved post: thread, request changes, story marked posted
   await p.goto(`http://localhost:3100/ops/social/compose?row=${row.row}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
   await p.fill('.cmp-thread textarea', '@Floss can you check this?'); await p.locator('.cmp-thread button:text-is("Comment")').click(); await p.waitForTimeout(1800);
   t('a comment lands in the thread', /@Floss can you check this/.test(await p.locator('.cmp-thread').innerText()));
-  t('Request changes needs a note first', await p.locator('button:text-is("Request changes")').isDisabled());
-  await p.fill('#c-jake_notes', 'Shorter please'); t('then it is enabled', await p.locator('button:text-is("Request changes")').isEnabled());
+  t('no approval step: a scheduled post offers Unschedule, never Request changes', await p.locator('button:text-is("Unschedule")').count() === 1 && await p.locator('button:text-is("Request changes")').count() === 0);
   await p.close();
   // everyone on staff can comment; a viewer cannot edit
   p = await mk('vera@example.com');
   await p.goto(`http://localhost:3100/ops/social/compose?row=${row.row}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
-  t('a viewer can read and comment but not edit', await p.locator('.cmp-thread textarea').count() === 1 && await p.locator('button:text-is("Approve")').count() === 0 && await p.locator('#c-caption').isDisabled());
+  t('a viewer can read and comment but not edit', await p.locator('.cmp-thread textarea').count() === 1 && await p.locator('button:text-is("Schedule")').count() === 0 && await p.locator('#c-caption').isDisabled());
   await p.close();
   p = await mk('jacob@embodiedphilosophy.com', 390, 844);
   await p.goto(`http://localhost:3100/ops/social/compose?row=${row.row}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);

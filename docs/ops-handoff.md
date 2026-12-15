@@ -1654,3 +1654,14 @@ By program. Ads › Calendar could reuse the same layout rules later.
 - **This Week at EP** draws the template (cover and closing slide) even when no event is ticked (the render API allows an empty week for a
   preview only; saving still needs an event).
 - Tests: `publish-regroup.cjs`, `composer-leave.cjs`, `social-workspace.cjs`, `links.cjs` follow this.
+
+### Social is one page: the preset week (Dec 15 2026)
+`/ops/publish` is now a single page (no tabs): seven day columns, one post a day, preset by `lib/ops/socialweek.js` — Monday a yoga concept,
+Wednesday a course clip (a Reel), Sunday This Week at EP, Friday (and Tuesday, if two overlap) a promo for any course whose ad window on the
+Ads Schedule falls in the week, the other days their Day Categories ("Change the open days"). Each day shows its post's picture, or what is
+missing with a Create button. One line at the top lists posts that failed to publish. Gone: the status cards, pillar balance, feed rhythm, a week
+ahead, the month/list/grid/feed views, drafts tray, Review & approve, Published and Settings (their addresses land on the week).
+**No approval step:** saving a post schedules it (`Approved`, or `Manual` for carousels/Reels/Stories until `META_PUBLISH=live`);
+`canPublishSocial` = `canEditSocial`; the server refuses to schedule a post without its picture and caption. Today no longer lists social
+posts waiting for a yes. The composer and This Week at EP open as popups (`?view=compose…`, `?view=this-week&date=<Sunday>`); the composer's
+"Choose / Search the library" is the library search. The full Library screen is still at `?view=library` by address only. Test: `social-week.cjs`.

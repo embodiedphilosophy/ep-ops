@@ -1,25 +1,22 @@
 import Shell, { opsUser } from '../Shell';
-import { isStaff } from '@/lib/ops/nav';
-import { statusCards, planLine } from '@/lib/ops/socialcards';
+import { isStaff, canEditEvents } from '@/lib/ops/nav';
 import PublishCalendar from './PublishCalendar';
 import '../social/social.css';
-import '../email/email.css';
 import './publish.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Social — Embodied Philosophy', robots: { index: false, follow: false } };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 
-// Social › Calendar: the social posts only, with the four status cards of the Social calendar. Social › Compose (ComposeView) is this
-// page with the composer open as a popup over it.
-export default async function Page({ searchParams, compose = false } = {}) {
+// Social (Dec 15 2026): the preset week of seven posts. A post (Compose) and This Week at EP open as popups over it; their addresses
+// (?view=compose&…, ?view=this-week) open the page with that popup already open.
+export default async function Page({ searchParams, compose = false, thisWeek = false } = {}) {
   const user = await opsUser(isStaff);
   const sp = (await searchParams) || {};
-  const cards = await statusCards(user);
-  const open = compose ? { row: first(sp.row), type: first(sp.type), date: first(sp.date), seeded: !!sp.seed } : null;
+  const open = compose ? { row: first(sp.row), type: first(sp.type), date: first(sp.date), kind: first(sp.kind), seeded: !!sp.seed } : thisWeek ? { thisWeek: true, date: first(sp.date) } : null;
   return (
     <Shell user={user} current="publish">
-      <PublishCalendar compose={open} socialProps={{ cards: cards.cards, reviewCount: cards.reviewCount, dateLine: planLine() }} />
+      <PublishCalendar compose={open} canSchedule={canEditEvents(user)} />
     </Shell>
   );
 }

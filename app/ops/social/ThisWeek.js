@@ -19,8 +19,10 @@ const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Typ
 const draftOf = e => ({ title: e.title, program_name: e.program_name, module: e.module_title, date: e.date, time: String(e.time_raw || '').replace(/\s*ET$/i, ''), label: e.label, this_week: e.this_week });
 const beforeOf = e => ({ title: e.title, program_name: e.program_name, module: e.module_title, time: e.time_raw, line: e.note || '', label: e.label, this_week: e.this_week });
 
-export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
-  const [monday, setMonday] = useState(nextMonday());
+// A popup over the Social week (Dec 15 2026): `monday` is the week the carousel lists (the day after its Sunday), onClose closes it and onDone
+// runs once the post is scheduled.
+export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose, onDone }) {
+  const [monday, setMonday] = useState(first || nextMonday());
   const [events, setEvents] = useState(null);   // every event on the schedule this week: [{ …, listed, on, line }]
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -80,18 +82,18 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
     return () => clearTimeout(timer);
   }, [sig, drawable]);
 
-  // Nothing posts until someone presses a button: this makes the post (Proposed), or approves it for people who schedule
-  const create = async approve => {
+  // Nothing posts until someone presses Schedule: that makes the post, scheduled for Sunday 9:00 ET (no approval step since Dec 15 2026)
+  const create = async () => {
     setState('busy'); setErr(''); setMsg('');
     const res = await call({ export: true }), j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'Couldn’t save the slides'); setState('idle'); return; }
     const sunday = addD(monday, -1);
     const values = { publish_date: sunday, publish_time_ET: '09:00', platforms: 'IG Feed, Facebook', pillar: 'This Week at EP', format: 'Carousel', media_kind: 'carousel', template_id: 'thisweek', colourway: cw, is_standing: 'TRUE',
       slides_json: JSON.stringify(j.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), caption: caption ?? autoCaption, template_fields: JSON.stringify({ week }),
-      ...(approve && { status: 'Approved' }) };
+      status: 'Approved' };
     const r = await api({ view: 'plan', add: true, values });
     setState('idle');
-    if (r.ok) setMsg(approve ? `Approved for ${long(sunday)} at 9:00 ET. Carousels are posted by hand until automatic posting is on.` : `Saved as a proposed post for ${long(sunday)} at 9:00 ET. Review it before it goes out.`);
+    if (r.ok) { setMsg(`Scheduled for ${long(sunday)} at 9:00 ET.`); onDone?.(); }
     else setErr(r.error || 'Couldn’t add the post');
   };
 
@@ -99,8 +101,8 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
     <div className="soc">
       <header className="soc-head">
         <div><span className="eyebrow">Content · Social</span><h1>This Week at <em>EP</em></h1>
-          <p>A standing post every Sunday at 9:00 ET, built from the Master Schedule for {short(monday)} – {short(addD(monday, 6))}. {canSchedule ? 'Fix anything here and it’s saved to the Master Schedule, so the website, the newsletter and next week’s post get the fix too.' : 'Titles, dates and times come from the Master Schedule; Jacob, Irene or Floss can fix them here.'} Nothing posts until you press a button.</p></div>
-        <div className="soc-act"><a className="soc-btn" href="/ops/publish">← Calendar</a></div>
+          <p>A standing post every Sunday at 9:00 ET, built from the Master Schedule for {short(monday)} – {short(addD(monday, 6))}. {canSchedule ? 'Fix anything here and it’s saved to the Master Schedule, so the website, the newsletter and next week’s post get the fix too.' : 'Titles, dates and times come from the Master Schedule; Jacob, Irene or Floss can fix them here.'} Nothing posts until you press Schedule.</p></div>
+        <div className="soc-act">{onClose ? <button type="button" className="chip" onClick={onClose} aria-label="Close">✕</button> : <a className="soc-btn" href="/ops/publish">← Social</a>}</div>
       </header>
       <div className="soc-act">
         <button className="soc-btn small" onClick={() => setMonday(addD(monday, -7))} aria-label="Earlier week">←</button>
@@ -152,8 +154,7 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
           <div className="soc-sumbar">
             <span>{chosen.length} event{chosen.length === 1 ? '' : 's'} · {chosen.length ? chosen.length + 2 : 0} slides{blocked.length ? ` · ${blocked.length} can’t be drawn until the schedule is fixed` : ''}</span>
             <span className="soc-act">
-              {canEdit && <button className="soc-btn" disabled={!ready || state !== 'idle'} onClick={() => create(false)}>{state === 'busy' ? 'Saving…' : 'Save as a proposed post'}</button>}
-              {canPublish && <button className="soc-btn primary" disabled={!ready || state !== 'idle'} onClick={() => create(true)}>Save and approve</button>}
+              {canEdit && <button className="soc-btn primary" disabled={!ready || state !== 'idle'} onClick={create}>{state === 'busy' ? 'Scheduling…' : `Schedule for ${short(addD(monday, -1))}, 9:00 ET`}</button>}
             </span>
           </div>
         </div>
