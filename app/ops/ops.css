@@ -657,8 +657,8 @@
 /* Sidebar categories (Dec 15 2026): Programs, Marketing, Content, Support open and close; the places inside sit a step in. A closed
    category shows its counts on its heading; an open one leaves them on its places. */
 .ops-shell .ops-nav-cat { margin: 6px 0 0 }
-.ops-shell .ops-nav-cat > summary { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: var(--r-pill); list-style: none; cursor: pointer;
-  font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink-soft); user-select: none }
+.ops-shell .ops-nav-cat > summary { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border-radius: var(--r-pill); list-style: none; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: var(--ink); user-select: none }
 .ops-shell .ops-nav-cat > summary::-webkit-details-marker { display: none }
 .ops-shell .ops-nav-cat > summary::after { content: ''; width: 6px; height: 6px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s }
 .ops-shell .ops-nav-cat[open] > summary::after { transform: rotate(45deg) }
@@ -667,11 +667,18 @@
 .ops-shell .ops-nav-cat[open] > summary .ops-badge { display: none }
 .ops-shell .ops-nav-cat > summary:hover { background: var(--line-in); color: var(--ink) }
 .ops-shell .ops-nav-cat > summary:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px }
-.ops-shell .ops-nav-cat-items { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px 10px }
+.ops-shell .ops-nav-cat-items { display: flex; flex-direction: column; gap: 1px; margin: 0 0 4px 14px; padding-left: 8px; border-left: 1px solid var(--line) }
+/* the places inside a category sit a step below its heading: smaller and softer, so the heading reads as the parent */
+.ops-shell .ops-nav .ops-nav-cat-items a { height: 34px; font-size: 13px; font-weight: 500; color: var(--ink-soft) }
+.ops-shell .ops-nav .ops-nav-cat-items a:hover { color: var(--ink) }
+.ops-shell .ops-nav .ops-nav-cat-items a[aria-current=page] { color: #fff; font-weight: 600 }
+.ops-shell.pine .ops-nav .ops-nav-cat-items a { color: rgba(250, 245, 235, .78) }
+.ops-shell.pine .ops-nav .ops-nav-cat-items a[aria-current=page] { color: var(--ink) }
 @media (max-width: 900px) {
   .ops-shell .ops-nav-cat { display: flex; flex: none; align-items: center; margin: 0 }
   .ops-shell .ops-nav-cat > summary { height: 44px }
-  .ops-shell .ops-nav-cat-items { flex-direction: row; padding: 0 }
+  .ops-shell .ops-nav-cat-items { flex-direction: row; margin: 0; padding: 0; border-left: 0 }
+  .ops-shell .ops-nav .ops-nav-cat-items a { height: 44px }
 }
 
 /* Finance: a figure that is off plan gets the same weight as one that is on target */
@@ -1054,7 +1061,8 @@
 .ops-shell.pine .ops-nav + .ops-nav, .ops-shell.pine .ops-me { border-top-color: rgba(250, 245, 235, .16) }
 .ops-shell.pine .ops-nav.more a { color: rgba(250, 245, 235, .78) }
 .ops-shell.pine .ops-nav.more a[aria-current=page] { color: var(--ink) }
-.ops-shell.pine .ops-nav-cat > summary, .ops-shell.pine .ops-me small, .ops-shell.pine .ops-me small a { color: rgba(250, 245, 235, .72) }
+.ops-shell.pine .ops-nav-cat > summary { color: var(--ground) }
+.ops-shell.pine .ops-me small, .ops-shell.pine .ops-me small a { color: rgba(250, 245, 235, .72) }
 .ops-shell.pine .ops-me .av { background: var(--ochre); color: var(--pine) }
 
 /* Panels: white, rounded, a hairline shadow */
