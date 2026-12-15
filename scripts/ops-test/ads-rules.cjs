@@ -49,18 +49,29 @@ const writes = async () => (await (await fetch(`${META}/__log`)).json()).request
   await p.screenshot({ path: path.join(OUT, 'ads', 'rules-1360.png'), fullPage: true });
   ck('no page errors', p.errs.length === 0, p.errs.join(' | '));
 
+  console.log('-- what a sign-up is worth');
+  const sv = p.locator('section[aria-label="What a sign-up is worth"]');
+  ck('the panel shows the three values ($3, $2, $5)', (await sv.locator('input[type=number]').count()) === 3 && (await sv.locator('input').nth(0).inputValue()) === '3' && (await sv.locator('input').nth(1).inputValue()) === '2' && (await sv.locator('input').nth(2).inputValue()) === '5');
+  await sv.locator('input').nth(0).fill('4'); await sv.getByRole('button', { name: 'Save values' }).click();
+  await p.waitForSelector('text=the morning rules use these values from tomorrow');
+  await p.reload(); await ready(p);
+  ck('a saved value is kept ($4 a lead)', (await p.locator('section[aria-label="What a sign-up is worth"] input').nth(0).inputValue()) === '4');
+  const sbad = await fetch(U + '/api/ops/ads-rules-by', { method: 'POST', headers: { Cookie: `ep_ops=${DIRECTOR}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'values', values: { lead_cents: 999999 } }) });
+  ck('a value over $500 is refused', sbad.status === 400);
+
   console.log('-- other people');
   const rb = await as(cookie('rebecka@example.com')); await rb.goto(U + '/ops/ads?view=settings'); await ready(rb);
   ck('Rebecka (Ads role) can read it but not change it', (await rb.locator('input[name="rules-by"]:disabled').count()) === 3 && /Only directors can change this/.test(await sec(rb).innerText()) && (await rb.getByRole('button', { name: /automatic change/ }).count()) === 0);
   const fl = await as(cookie('floss@example.com')); await fl.goto(U + '/ops/ads?view=settings', { waitUntil: 'domcontentloaded' });
   ck('Floss can’t open it', (await fl.locator('section[aria-label="Who applies the morning rules"]').count()) === 0);
   const api = await fetch(U + '/api/ops/ads-rules-by', { method: 'POST', headers: { Cookie: `ep_ops=${cookie('rebecka@example.com')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'by', by: 'make' }) });
+  ck('Rebecka sees the sign-up values but can’t change them', (await rb.locator('section[aria-label="What a sign-up is worth"] input:disabled').count()) === 3);
   ck('the Ads role can’t change it through the API either', api.status === 403);
 
   console.log('-- phone, 390px');
   const ph = await as(DIRECTOR, { width: 390, height: 844 }); await ph.goto(U + '/ops/ads?view=settings'); await ready(ph);
   ck('no sideways scroll', await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  const small = await ph.$$eval('.rules-choice, .ads-rules button', els => els.filter(e => e.getBoundingClientRect().height < 44).length);
+  const small = await ph.$$eval('.rules-choice, .ads-rules button, .signup-value', els => els.filter(e => e.getBoundingClientRect().height < 44).length);
   ck('choices and buttons are at least 44px tall', small === 0, String(small));
   await ph.screenshot({ path: path.join(OUT, 'ads', 'rules-390.png'), fullPage: true });
 

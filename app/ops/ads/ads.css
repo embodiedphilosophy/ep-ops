@@ -443,6 +443,10 @@ a.lr-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ops-shell .ads-rules .rules-choice > span { display: flex; flex-direction: column; gap: 4px }
 .ops-shell .ads-rules .rules-todo { margin: 0; padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 6px }
 .ops-shell .ads-rules .rules-camps { list-style: none; margin: 0; padding: 0 }
+.ops-shell .ads-rules .signup-values { display: grid; gap: 8px; margin: 10px 0 }
+.ops-shell .ads-rules .signup-value { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid var(--line-in) }
+.ops-shell .ads-rules .signup-value .signup-amt { display: inline-flex; align-items: center; gap: 4px }
+.ops-shell .ads-rules .signup-value input { width: 88px; min-height: 40px; font-size: 16px }
 .ops-shell .ads-rules .rules-camps li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line-in) }
 .ops-shell .ads-rules .rules-camps .n { flex: 1 1 240px }
 @media (max-width: 560px) { .ops-shell .ads-rules .rules-camps li { padding: 8px 0 } .ops-shell .ads-rules .rules-camps .n { flex-basis: 100% } }

@@ -116,6 +116,9 @@ const A = await makeCampaign({ status: 'sent_paused' });
   await S.updateRow('campaigns', fresh.c.id, { status: 'live' }); await sync();
 }
 
+// The mock reports quiz leads beside sales on every ad set. Sign-ups are given no value here, so these checks test the sales rules as before; ads-rules.mjs' last section and
+// ads-conversions.mjs test sign-ups counting toward a turn-off.
+await (await import('../../lib/ops/adsconversions.js')).setConversionValues({ values: { lead_cents: 0, registration_cents: 0, trial_cents: 0 }, who: 'ops-test' });
 say('-- the morning rules, all three locks open: raise, hold and turn off as the settings say');
 const P = await makeCampaign({});   // Purchase: raise at 1.5×, off below 1.2×, after $40; $20 a day per ad set, ceiling $60
 await sync();
@@ -299,6 +302,19 @@ say('-- the page and the list read the same numbers');
   ck('digest recipients are directors and the Ads role, once each, with an address', JSON.stringify(DG.adsRecipients([{ email: 'Jacob@x.test', director: true }, { email: 'r@x.test', roles: ['Marketing', 'Ads'] }, { email: 'f@x.test', roles: ['Social'] }, { email: '', director: true }, { email: 'jacob@x.test', director: true }])) === JSON.stringify(['jacob@x.test', 'r@x.test']));
 }
 
+say('-- sign-ups count toward a turn-off (What a sign-up is worth, at the default values)');
+{
+  const CV = await import('../../lib/ops/adsconversions.js'), logged = [];
+  await CV.setConversionValues({ values: CV.DEFAULT_VALUES, who: 'ops-test', log: async (...a) => logged.push(a) });
+  ck('saving the values writes a Change Log line for each value that changed', logged.length === 3 && logged.every(l => l[1] === 'Ads settings'), JSON.stringify(logged));
+  let refused = false; try { await CV.setConversionValues({ values: { lead_cents: -1 }, who: 'ops-test' }); } catch (e) { refused = !!e.user; }
+  ck('a value below $0 is refused', refused);
+  const Q = await makeCampaign({});
+  await sync();
+  const ds = decisionsOf(await R.runMorningRules({ now: at(-3), preview: true }), Q.c), b = byPos(ds);
+  // ad set 4: 0.8× on sales, plus a lead for every $3 at $3 each = 1.8×; ad set 5: 0.4× plus a lead for every $5 = 1.0×, still under 1.2×
+  ck('ad set 4 (0.8× on sales, with leads) stays on; ad set 5 (too few leads) is still turned off', b[4]?.kind === 'hold' && /sign-ups bring it over/.test(b[4].detail) && b[5]?.kind === 'turn_off', JSON.stringify(ds.map(d => [d.adset, d.kind, d.detail])));
+}
 say('-- the token');
 {
   const all = [...out, ...answers, JSON.stringify((await j('/__log')).requests)].join('\n');

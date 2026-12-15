@@ -66,10 +66,33 @@ export default function RulesSettings() {
         {d.ops.length > 0 && <p className="sub">Built in Ops, with their own rules on their page: {d.ops.map(c => c.name).join(', ')}.</p>}
       </section>
 
+      {d.conversions && <SignupValues c={d.conversions} edit={edit} send={send} />}
+
       <section className="ads-panel" aria-label="Stop every automatic change">
         <div className="ph"><h2>Stop every automatic change</h2><span className={`ads-pill ${d.kill.on ? 'warn' : 'calm'}`}>{d.kill.on ? 'Stopped' : 'Not stopped'}</span></div>
         <p className="sub">While this is on, Ops only writes down what it would do, whatever is chosen above. It also switches itself on if too many changes are wanted in one hour.</p>
         {d.can_edit && <div><button type="button" className="soc-btn small" disabled={busy} onClick={() => send({ action: 'kill', on: !d.kill.on }, d.kill.on ? 'Automatic changes can happen again.' : 'Every automatic change is stopped.')}>{d.kill.on ? 'Let automatic changes happen again' : 'Stop every automatic change'}</button></div>}
       </section>
     </div>);
+}
+
+// What a sign-up is worth (lib/ops/adsconversions.js). Amounts are typed in dollars and saved in cents.
+function SignupValues({ c, edit, send }) {
+  const dollars = v => ((v || 0) / 100).toFixed(2).replace(/\.00$/, '');
+  const [vals, setVals] = useState(() => Object.fromEntries(c.kinds.map(k => [k.field, dollars(c[k.field])])));
+  const changed = c.kinds.some(k => Math.round(Number(vals[k.field]) * 100) !== c[k.field]);
+  const save = () => send({ action: 'values', values: Object.fromEntries(c.kinds.map(k => [k.field, Math.round(Number(vals[k.field]) * 100)])) }, 'Saved: the morning rules use these values from tomorrow.');
+  return (
+    <section className="ads-panel" aria-label="What a sign-up is worth">
+      <div className="ph"><h2>What a sign-up is worth</h2>{c.at && <span className="sub">Set by {c.by_who} · {at(c.at)}</span>}</div>
+      <p className="sub">Many people sign up first and buy later, through the emails. So an ad set that brings sign-ups but no sale yet is not turned off: each sign-up counts at the value below when the rules decide whether to turn it off. Raising a budget still needs real sales.</p>
+      <div className="signup-values">
+        {c.kinds.map(k => (
+          <label key={k.field} className="signup-value"><span>{k.what}</span>
+            <span className="signup-amt">$<input type="number" min="0" max="500" step="0.5" inputMode="decimal" value={vals[k.field]} disabled={!edit}
+              onChange={e => setVals(v => ({ ...v, [k.field]: e.target.value }))} /></span>
+          </label>))}
+      </div>
+      {edit && <div><button type="button" className="soc-btn small" disabled={!changed} onClick={save}>Save values</button></div>}
+    </section>);
 }

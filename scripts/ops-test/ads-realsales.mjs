@@ -85,6 +85,9 @@ async function setSales(made, { kit = 0, circle = 0, tag } = {}) {
 const kinds = ds => ds.filter(d => d.adset).sort((a, b) => a.adset - b.adset).map(d => d.kind).join();
 const run = async c => R.runMorningRules({ now: at(-3) });
 const mtext = async () => JSON.stringify(await (await fetch(`${META}/__log`)).json());
+// The mock reports quiz leads beside sales on every ad set. Sign-ups are given no value here, so these checks test the sales rules as before (ads-conversions.mjs and
+// ads-rules.mjs' last section test sign-ups counting toward a turn-off).
+await (await import('../../lib/ops/adsconversions.js')).setConversionValues({ values: { lead_cents: 0, registration_cents: 0, trial_cents: 0 }, who: 'ops-test' });
 await insights('kit=ok&circle=ok');
 
 say('-- matched by the campaign tag, and real sales agree with Meta: the rules raise as before');
