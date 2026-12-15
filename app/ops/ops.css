@@ -774,6 +774,28 @@
 .ops-shell .ops-o2o-row .full { background: var(--tag); border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; white-space: pre-wrap; font-size: 14px; max-width: 70ch }
 .ops-shell .ops-pill { font-size: 12.5px; font-weight: 600; white-space: nowrap; color: var(--mute) } .ops-shell .ops-pill.in { color: #3D6A4B } .ops-shell .ops-pill.soon { color: var(--soon-text) } .ops-shell .ops-pill.risk { color: #A5432A }
 @media (max-width: 860px) { .ops-shell .ops-o2o-row summary { grid-template-columns: minmax(0, 1fr) auto; } .ops-shell .ops-o2o-row summary .pv { grid-column: 1 / -1; white-space: normal } }
+/* One-to-ones: the actions under a booking, the cancel form, open times, the mentor beside the name */
+.ops-shell .ops-o2o-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; white-space: normal }
+.ops-shell .ops-o2o-acts > span { color: var(--mute); font-size: 13px }
+.ops-shell .ops-o2o-cancel { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--soft) }
+.ops-shell .ops-o2o-cancel textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--paper) }
+.ops-shell .ops-o2o-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; font: 500 12.5px var(--font-mono), monospace; color: var(--soft) }
+.ops-shell .ops-o2o-slots li { padding: 6px 0; border-bottom: 1px solid var(--hair) }
+.ops-shell .ops-o2o-with { font-weight: 400; color: var(--mute) }
+.ops-shell .ops-o2o-rota { margin-bottom: 18px }
+/* One-to-ones: a mentor's open times */
+.ops-shell .ops-hours { display: flex; flex-direction: column; gap: 10px; margin-top: 6px }
+.ops-shell .ops-hours-tz, .ops-shell .ops-hours-add label { font-size: 13px; color: var(--soft); display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.ops-shell .ops-hours-days { list-style: none; margin: 0; padding: 0 }
+.ops-shell .ops-hours-days li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair) }
+.ops-shell .ops-hours-days .d { font: 500 12.5px var(--font-mono), monospace; color: var(--soft) }
+.ops-shell .ops-hours-days .iv { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .ops-hours-days .one { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--mute) }
+.ops-shell .ops-hours-days .closed { font-size: 13px; color: var(--mute) }
+.ops-shell .ops-hours input[type=time], .ops-shell .ops-hours input[type=date], .ops-shell .ops-hours select { min-height: 36px; font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--hair); border-radius: var(--r-ctl); background: var(--paper) }
+.ops-shell .ops-hours-add, .ops-shell .ops-hours-save { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--soft) }
+.ops-shell .ops-o2o-h3 { font-family: inherit; font-size: 14px; font-weight: 600; margin: 14px 0 6px }
+@media (max-width: 860px) { .ops-shell .ops-hours-days li { grid-template-columns: minmax(0, 1fr) } }
 /* Program title being renamed (beats the generic .ops-shell input rule) */
 .ops-shell .ops-drawer .ops-title-form input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]) { width: 100%; box-sizing: border-box; font-family: var(--serif); font-size: 24px; font-weight: 600; height: auto; min-height: 44px; color: var(--ink); line-height: 1.2; padding: 6px 8px; border: 1px solid var(--accent); border-radius: var(--r-ctl); background: var(--paper) }
 

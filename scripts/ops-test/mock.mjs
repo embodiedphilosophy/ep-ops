@@ -217,7 +217,10 @@ const menteeBooks = [['month', 'starts', 'theme', 'kind', 'title', 'author', 'au
   ['1', '2026-10-21', 'The Condition of Education', 'required', 'Education’s End', 'Anthony Kronman', '', '', '', '', 'TRUE'],
   ['2', '2026-11-16', 'Modern Yoga', 'required', 'The Truth of Yoga', 'Daniel Simpson', '', 'Starts after the first immersion weekend.', '', '', 'TRUE'],
   ['2', '2026-11-16', 'Modern Yoga', 'suggested', 'Yoga Body', 'Mark Singleton', '', '', '', '', 'TRUE']];
-const tabs = { 'Mentee Step Status': stepStatus, 'Mentee Books': menteeBooks, 'Entries': kbEntries, 'Handoffs': kbHandoffs, 'catalog': [['offering_id', 'status', 'programme', 'card_label', 'kind', 'format', 'depth', 'topics', 'title', 'teachers', 'cover_url', 'price_label', 'checkout_url', 'access', 'requires', 'unlock_note', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'published_at', 'updated_at']], ...siteTabs, 'Ops Note': undefined, 'Team': team, 'Track Defaults': defaults, 'Master Schedule': schedule, 'Task Templates': templates, 'Weekly Plan': weekly, 'Image Library': imgLib,
+// Settings → Sahṛdaya Upāya → One-to-one mentors (lib/mentee/mentors.js): the guest mentor holds the next window and January
+const menteeMentors = [['mentor', 'email', 'from', 'to', 'booking_url', 'note', 'publish'],
+  ['Mary Reilly Nichols', ex('Mary'), '2026-12-01', '2027-01-31', 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', 'Guest mentor', 'TRUE']];
+const tabs = { 'Mentee Step Status': stepStatus, 'Mentee Mentors': menteeMentors, 'Mentee Books': menteeBooks, 'Entries': kbEntries, 'Handoffs': kbHandoffs, 'catalog': [['offering_id', 'status', 'programme', 'card_label', 'kind', 'format', 'depth', 'topics', 'title', 'teachers', 'cover_url', 'price_label', 'checkout_url', 'access', 'requires', 'unlock_note', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'published_at', 'updated_at']], ...siteTabs, 'Ops Note': undefined, 'Team': team, 'Track Defaults': defaults, 'Master Schedule': schedule, 'Task Templates': templates, 'Weekly Plan': weekly, 'Image Library': imgLib,
   'Post History': [['ig_media_id', 'posted_at', 'media_type', 'caption', 'permalink', 'like_count', 'comments_count', 'archived_image_id', 'pillar', 'notes'], ...Array.from({ length: 70 }, (_, i) => [`M${i}`, dayNow(-i * 3 - 1) + 'T15:00:00Z', 'IMAGE', `Post number ${i}: a verse and a painting.`, 'https://instagram.com/p/x' + i, String(200 - i), String(i % 9), '', 'Content', ''])],
   'Quote Library': [['quote_id', 'quote', 'author', 'work', 'publication', 'location', 'source_link', 'themes', 'pillar_fit', 'verified', 'added_by', 'times_used', 'last_used', 'devanagari', 'translation'],
     ['Q1', 'The Self is the light by which all is seen.', 'Kṣemarāja', 'Pratyabhijñāhṛdayam', '', '', '', 'recognition', 'Content', 'TRUE', 'Jacob', '3', '2026-09-01', '', ''],
@@ -448,7 +451,8 @@ const grid = {};
 const cgrid = {};
 const colsOf = t => (cgrid[t] ??= Math.max(26, ...(tabs[t] || []).map(r => r.length)));
 const readLog = [];
-const zoomState = { scopes: true, meetings: [] };
+const calendlyCancelled = new Set(), calendlyHours = {};
+const zoomState = { scopes: true, meetings: [{ id: 84444444444, topic: 'Sahṛdaya Upāya 1:1 (guest mentor)', type: 2, join_url: 'https://us02web.zoom.us/j/84444444444', start_url: 'https://us02web.zoom.us/s/84444444444?zak=mock' }] };
 // Gusto (lib/ops/gusto.js, GUSTO_API_BASE=$M/gusto): OAuth, contractors, contractor payment groups. Synthetic people only.
 // Every token use is checked; refresh tokens work once (as at Gusto). GUSTO CREATE / GUSTO CANCEL lines in the log are the only "payments".
 const gustoState = { access: new Set(), refresh: new Set(), groups: [], expireNext: false, contractors: [
@@ -710,7 +714,31 @@ http.createServer(async (req, res) => {
       if (p === '/calendly/users/me') return send(res, 200, { resource: { uri: 'https://api.calendly.com/users/U1' } });
       const inv = p.match(/^\/calendly\/scheduled_events\/([^/]+)\/invitees$/);
       if (inv) return send(res, 200, { collection: [inv[1] === 'MOCKEV1' ? { name: 'Maya Rose', email: 'maya@example.test', questions_and_answers: [{ question: 'What would you like to work on, discuss, or what are you struggling with?', answer: 'I keep tasking my students ("relax your belly"). I want to rewrite three cues and bring them. Also: how to choose a talk topic.', position: 0 }] } : inv[1] === 'MOCKEV2' ? { name: 'Sam Tolliver', email: 'sam@example.test', questions_and_answers: [] } : { name: 'Priya Nair', email: 'priya@example.test', questions_and_answers: [{ question: 'What would you like to work on, discuss, or what are you struggling with?', answer: 'The group for my offering: a studio has said yes but wants a different weekend.', position: 0 }] }] });
-      if (p === '/calendly/scheduled_events') return send(res, 200, { collection: [['MOCKEV1', 30], ['MOCKEV2', 54], ['MOCKEV3', 120]].map(([id, h]) => ({ uri: 'https://api.calendly.com/scheduled_events/' + id, event_type: ET, start_time: iso(h), end_time: iso(h + 0.75), location: { join_url: 'https://zoom.example/j/' + id } })) });
+      // The guest mentor's event type on the same account (Settings → One-to-one mentors), and one booking with her (MOCKEV4)
+      const GUEST = 'http://localhost:' + PORT + '/calendly/event_types/aa11bb22-guest-1to1';
+      if (p === '/calendly/event_types') return send(res, 200, { collection: [{ uri: ET, name: 'Sahṛdaya Upāya Monthly 1:1 Mentorship', scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship', active: true, duration: 45 }, { uri: GUEST, name: 'Sahṛdaya Upāya 1:1 (guest mentor)', scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', active: true, duration: 45 }] });
+      const cx = p.match(/^\/calendly\/scheduled_events\/([^/]+)\/cancellation$/);
+      if (cx && req.method === 'POST') { const b = await body(req); if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY CANCEL REFUSED', cx[1]); return send(res, 403, { title: 'Permission Denied' }); } calendlyCancelled.add(cx[1]); log('CALENDLY CANCEL', cx[1], String(b.reason || '').split('\n')[0]); return send(res, 201, { resource: { canceler_type: 'host' } }); }
+      // The guest mentor's open times (Custom hours): read, replace (every rule at once, as Calendly does), and the free times they give
+      if (p === '/calendly/event_type_availability_schedules') {
+        const et = url.searchParams.get('event_type') || '';
+        calendlyHours[et] ||= { timezone: 'Europe/London', rules: [] };   // a new booking page with no hours: nothing can be booked yet
+        if (req.method === 'GET') return send(res, 200, { collection: [{ event_type: et, availability_setting: 'host', availability_rule: calendlyHours[et] }] });
+        if (req.method === 'PATCH') {
+          if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY HOURS REFUSED'); return send(res, 403, { title: 'Permission Denied' }); }
+          const b = await body(req); calendlyHours[et] = b.availability_rule;
+          log('CALENDLY HOURS', et.split('/').pop(), b.availability_rule.timezone, b.availability_rule.rules.filter(r => r.type === 'date').map(r => r.date + ' ' + r.intervals.map(i => i.from + '-' + i.to).join(',')).join('; '), 'weekly:' + b.availability_rule.rules.filter(r => r.type === 'wday' && r.intervals.length).length);
+          return send(res, 200, { resource: { event_type: et, availability_setting: 'host', availability_rule: b.availability_rule } });
+        }
+      }
+      if (p === '/calendly/event_type_available_times') {
+        const et = url.searchParams.get('event_type') || '';
+        if (et !== GUEST) return send(res, 200, { collection: [76, 100, 124].map(h => ({ status: 'available', start_time: iso(h), scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship/x' })) });
+        const lo = url.searchParams.get('start_time') || '', hi = url.searchParams.get('end_time') || '';
+        const free = ((calendlyHours[et] || {}).rules || []).filter(r => r.type === 'date').flatMap(r => r.intervals.map(i => `${r.date}T${i.from}:00Z`)).filter(t => t >= lo.slice(0, 19) && t <= hi.slice(0, 19));
+        return send(res, 200, { collection: free.map(t => ({ status: 'available', start_time: t, scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary/x' })) });
+      }
+      if (p === '/calendly/scheduled_events') return send(res, 200, { collection: [['MOCKEV1', 30, ET], ['MOCKEV2', 54, ET], ['MOCKEV3', 120, ET], ['MOCKEV4', 72, GUEST]].filter(([id]) => !calendlyCancelled.has(id)).map(([id, h, et]) => ({ uri: 'https://api.calendly.com/scheduled_events/' + id, event_type: et, start_time: iso(h), end_time: iso(h + 0.75), location: { join_url: id === 'MOCKEV4' ? 'https://us02web.zoom.us/j/84444444444' : 'https://zoom.example/j/' + id } })) });
       return send(res, 404, {});
     }
     // Google's reads-a-minute limit: GET /__sheets429?n=5 makes the next 5 value reads answer 429 (program-busy.cjs)
