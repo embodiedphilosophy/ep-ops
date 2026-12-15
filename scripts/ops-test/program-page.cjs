@@ -31,7 +31,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   ck('"Is it ready?" and Links sit beside the sessions', await p.locator('.pg-side section[aria-label="Is it ready?"]').count() === 1 && await p.locator('.pg-side section[aria-label="Links"]').count() === 1);
   ck('tasks and who teaches are on the page', await p.locator('section#tasks').count() === 1 && await p.locator('section[aria-label="Faculty"]').count() === 1);
   ck('"Move, cancel or change everything about one session" is there for editors', await p.getByText('Move, cancel or change everything about one session').count() === 1);
-  ck('Launch, Circle, Landing page, Recordings and Library are folded and not loaded yet', await p.locator('details.pg-fold').count() === 5 && await p.locator('details.pg-fold[open]').count() === 0 && await p.locator('.pg-fold-body').count() === 0);
+  ck('Launch, Circle, Student emails, Landing page, Recordings and Library are folded and not loaded yet', await p.locator('details.pg-fold').count() === 6 && await p.locator('details.pg-fold[open]').count() === 0 && await p.locator('.pg-fold-body').count() === 0);
 
   // Edit a session right here: a faculty chip added and saved
   const li2 = p.locator('.ops-modules li').nth(1);

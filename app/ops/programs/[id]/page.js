@@ -36,6 +36,7 @@ import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
 import { Launches, LaunchTimeline } from '../../email/Launches';
 import { Media } from '../../email/Media';
+import StudentEmails from '../StudentEmails';
 import '../../social/social.css';
 import '../../email/email.css';
 
@@ -145,6 +146,9 @@ export default async function ProgramPage({ params, searchParams }) {
       {cids.length ? <CirclePanel key={`c-${r.key}`} ids={cids} />
         : <p className="ops-empty">None of this program’s sessions are taught in Circle. A session’s “Where it happens” setting (under “Move, cancel or change everything about one session”) decides that.</p>}</Fold>);
   }
+  // What the students get: the welcome email and a reminder an hour before each session, set up when the program was made (lib/ops/studentemails.js)
+  if (staff && r.program) folds.push(<Fold key="se" id="student-emails" title="Student emails" sub="The welcome email, and a reminder an hour before each session" open={tab === 'student-emails'}>
+    <StudentEmails series={r.program} /></Fold>);
   if (can.recordings) folds.push(<Fold key="rec" id="recordings" title="Recordings" sub="Replays of these sessions" open={tab === 'recordings'}><Media only={ids} /></Fold>);
   // The program's landing page: every word, picture, price and link, edited here and shown on the website (lib/ops/landing.js)
   const shared = sharedPageOf(r); // Living Room Lectures: one page for every lecture, its words edited here

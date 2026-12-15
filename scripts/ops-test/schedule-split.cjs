@@ -1,5 +1,5 @@
 // Programming split (Dec 15 2026): Master Schedule (Calendar first, Programs, All Sessions; no Year), Program Design (Needs filling in,
-// Student reminders, Replays, Retreat bookings), Teacher reminders under Teacher Outreach, and the Website group (Course Library, Landing
+// Student reminders, Retreat bookings; replays are a notice on Today), Teacher reminders under Teacher Outreach, and the Website group (Course Library, Landing
 // Pages). Older addresses land in the new places. Fresh run.sh, `source env.sh`, then: node scripts/ops-test/schedule-split.cjs
 const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), '/opt/node-tools/lib/node_modules'] }));
 const { execFileSync } = require('child_process');
@@ -26,7 +26,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/schedule?view=sessions'); ck('All Sessions tab: session by session', (await p.locator('.ol-item, .pg-table').count()) > 0);
 
   await p.goto(U + '/ops/programs');
-  ck('Program Design tabs: Needs filling in, Student reminders, Replays, Retreat bookings', (await tabs()) === 'Needs filling in|Student reminders|Replays|Retreat bookings', await tabs());
+  ck('Program Design tabs: Needs filling in, Student reminders, Retreat bookings (no Replays)', (await tabs()) === 'Needs filling in|Student reminders|Retreat bookings', await tabs());
   ck('it opens on Needs filling in', (await p.locator('h1').innerText()) === 'Needs filling in');
   const rows = await p.locator('.pg-table tbody tr:not(.pg-group)').allInnerTexts();
   ck('every program listed is missing something', rows.length > 0 && rows.every(r => /Missing/.test(r)), `${rows.length} rows`);

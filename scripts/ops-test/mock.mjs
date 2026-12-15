@@ -166,6 +166,7 @@ delete siteTabs['Site Teachers']; delete siteTabs['Site Testimonials'];
 const sheetIds = {}; let nextSheet = 5000;
 const kitDrafts = [];
 const lw = { broadcasts: [] };
+const kitSeqs = [];
 const kitTags = [{ id: 1, name: 'Navaratri 2026' }, { id: 2, name: 'Member: Wisdom School' }, { id: 3, name: 'Enrolled · Fall 2026' }];
 // Weekly Scaffolding issues relative to today: two went out (published in Kit), one never did
 const sunday = k => { const d = new Date(Date.now() + (((7 - new Date().getUTCDay()) % 7) + 7 * k) * 864e5); return d.toISOString().slice(0, 10); };
@@ -1118,6 +1119,10 @@ http.createServer(async (req, res) => {
         x.description = b.description; log('KIT DESCRIPTION SET', x.id, b.description); return send(res, 200, { broadcast: x });
       }
       if (req.method === 'GET' && /\/broadcasts\/(2\d\d)$/.test(p)) { const x = kitExtra.find(k => k.id === Number(p.split('/').pop())); return send(res, x ? 200 : 404, x ? { broadcast: x } : {}); }
+      // A program's welcome email (lib/ops/studentemails.js): a sequence, its one email, and students added to it. Logged, never sent.
+      if (req.method === 'POST' && p.endsWith('/sequences')) { const b = await body(req); const sq = { id: 700 + kitSeqs.length, ...b }; kitSeqs.push(sq); log('KIT SEQUENCE CREATED', sq.id, b.name); return send(res, 201, { sequence: sq }); }
+      { const m = p.match(/\/sequences\/(\d+)\/emails(?:\/(\d+))?$/); if (m && req.method !== 'GET') { const b = await body(req); const id = m[2] ? Number(m[2]) : 800 + kitSeqs.length; log(m[2] ? 'KIT SEQUENCE EMAIL UPDATED' : 'KIT SEQUENCE EMAIL CREATED', m[1], id, b.subject, '| published', b.published); return send(res, m[2] ? 200 : 201, { email: { id, sequence_id: Number(m[1]), ...b } }); } }
+      { const m = p.match(/\/sequences\/(\d+)\/subscribers$/); if (m && req.method === 'POST') { log('KIT ADDED TO SEQUENCE', m[1]); return send(res, 201, { subscriber: {} }); } }
       if (p.endsWith('/sequences')) return send(res, 200, { sequences: [{ id: 1, name: 'Sequence' }, { id: 2, name: 'Welcome' }], pagination: {} });
       if (p.endsWith('/segments')) return send(res, 200, { segments: [{ id: 5, name: 'Hold: Not yet welcomed' }], pagination: {} });
       if (req.method === 'PUT' && /\/broadcasts\/\d+$/.test(p)) { const b = await body(req); if (b.content_tree && process.env.MOCK_KIT_NO_TREE) { log('KIT REFUSED content_tree'); return send(res, 422, { errors: ['content_tree is not supported'] }); } if (b.content_tree) log('KIT DRAFT BLOCKS', b.content_tree.length, 'top-level blocks'); const id = Number(p.split('/').pop()); const dr = kitDrafts.find(x => x.id === id); if (dr) Object.assign(dr, b); log('KIT DRAFT UPDATED', id, b.subject, '| send_at', b.send_at, '| keys', Object.keys(b).join()); return send(res, 200, { broadcast: { id, ...(dr || b) } }); }

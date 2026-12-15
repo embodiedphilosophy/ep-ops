@@ -14,7 +14,7 @@ const LOADERS = {
   // Master Schedule and Program Design (Dec 15 2026): the programs list (programs/Index.js) in a fixed layout, or as "Needs filling in"
   schedule: { calendar: idx('schedule', 'calendar'), programs: idx('schedule', ''), sessions: idx('schedule', 'sessions') },
   programs: {
-    todo: idx('design', ''), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
+    todo: idx('design', ''), retreats: () => import('./programs/RetreatsView'),
     reminders: () => import('./publish/RemindersView'), 'email-week': () => import('./publish/WeekView'),
   },
   // Website (Dec 15 2026): the Course Library (with the member Library in Circle) and the landing pages, once Program Design › Library & pages
@@ -92,6 +92,8 @@ function movedTo(place, sp) {
   const v = first(sp.view);
   const qs = q => new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString();
   const all = () => Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)]));
+  // Replays stopped being a Program Design tab (Dec 15 2026): one that didn't post is a notice on Today
+  if (place === 'programs' && v === 'recordings') return '/ops#replays';
   if (MOVED_TO[place]?.[v]) { const [to, view] = MOVED_TO[place][v]; const q = qs({ ...all(), view }); return `/ops/${to}${q ? `?${q}` : ''}`; }
   if (place === 'programs' && !v && (LAYOUT_TO[first(sp.layout)] || first(sp.by) === 'session')) {
     const q = qs({ ...all(), layout: first(sp.layout) === 'list' ? 'list' : '', by: '', view: first(sp.by) === 'session' ? 'sessions' : LAYOUT_TO[first(sp.layout)] });   // ?layout=list keeps the plain table

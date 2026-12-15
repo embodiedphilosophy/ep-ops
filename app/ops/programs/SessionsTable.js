@@ -6,7 +6,7 @@ import HourDialog from './HourDialog';
 // reminder email is in Kit. Missing ones are set up from here in a pop-up (HourDialog.js): edited, approved, scheduled in Kit.
 const WORD = {
   scheduled: ['ok', 'Scheduled'], sent: ['ok', 'Sent'], draft: ['soon', 'Draft in Kit'], missing: ['risk', 'Not set up'],
-  blocked: ['risk', 'Can’t set up yet'], norule: ['none', 'No reminder rule'], past: ['none', 'Past'],
+  blocked: ['risk', 'Can’t set up yet'], norule: ['risk', 'Not scheduled'], past: ['none', 'Past'],
 };
 const at = iso => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : '';
 
@@ -44,7 +44,7 @@ export function HourEmail({ h, id }) {
     {s?.kit_url && <> <a href={s.kit_url} target="_blank" rel="noopener">Open in Kit</a></>}
     {s?.state === 'missing' && h.data?.canSetUp && <> <button type="button" className="chip" disabled={!!h.busy} onClick={() => h.open([id])}>Set up</button></>}
     {s?.why && <span className="sub"> · {s.why}</span>}
-    {s?.state === 'norule' && <span className="sub"> · <a href="/ops/settings?view=templates&s=reminders">Add one in Student reminders</a></span>}
+    {s?.state === 'norule' && <span className="sub"> · see the program’s Student emails</span>}
   </>);
 }
 
