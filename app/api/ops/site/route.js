@@ -5,7 +5,7 @@ import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSite, isDirectorOrGM, canAds } from '@/lib/ops/nav';
 import { checkCampaign } from '@/lib/ops/adscalendar';
 import { ensureColumns, createTab } from '@/lib/ops/store';
-import { readPlain, updatePlain, addPlain, ConflictError } from '@/lib/ops/store';
+import { readPlain, updatePlain, addPlain, removePlain, ConflictError } from '@/lib/ops/store';
 import { tableOf, typeOf, checkCell, OLD_SITE_SHEET } from '@/lib/ops/sitetables';
 import { copyTab } from '@/lib/google';
 import { revalidateTag } from 'next/cache';
@@ -39,9 +39,10 @@ export async function GET(req) {
 // POST { tab, row (omit to add a row), changes: { column: value }, before: { column: value } (the whole row as shown) }
 //      { tab, create: true } makes a missing settings tab with its headers
 //      { tab, import: true } copies a website tab over from the old EP Website sheet (once)
+//      { tab, row, remove: true, before } empties a row (tabs that take new rows only); nothing outside the sheet changes
 export async function POST(req) {
   const user = await currentUser();
-  const { tab, row, changes = {}, before = {}, create, import: body_import } = await req.json().catch(() => ({}));
+  const { tab, row, changes = {}, before = {}, create, remove, import: body_import } = await req.json().catch(() => ({}));
   const t = tableOf(tab);
   if (!t) return NextResponse.json({ error: 'Unknown tab' }, { status: 400 });
   if (!canSave(t, user)) return NextResponse.json({ error: t.scope === 'ads' ? 'Only directors and the Ads role can change the ads schedule' : t.scope === 'admin' ? 'Only directors can change settings' : t.scope === 'lead' ? 'Only directors and the person leading can change this' : 'Only Jacob, Irene and Floss can edit the website' }, { status: 403 });
@@ -59,6 +60,14 @@ export async function POST(req) {
     // A tab with a starting set (Season Readings: Fall 2026) is filled in at the moment a person asks for it to be made
     try { await createTab(t.title, t.columns, t.seed || [], { who: user.name || user.email }); refreshSite(); return NextResponse.json({ ok: true }); }
     catch (e) { return NextResponse.json({ error: e.message }, { status: 502 }); }
+  }
+  if (remove) {
+    if (!t.add || row == null) return NextResponse.json({ error: 'Rows can’t be removed from this tab' }, { status: 400 });
+    try { await removePlain(t.title, Number(row), { before, who: user.name || user.email }); refreshSite(); return NextResponse.json({ ok: true, removed: Number(row) }); }
+    catch (e) {
+      if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
+      return NextResponse.json({ error: /^Sheets|^Google/.test(e.message) ? 'Could not change the sheet. Try again shortly.' : e.message }, { status: 400 });
+    }
   }
   if (row == null && !t.add) return NextResponse.json({ error: 'Rows can’t be added to this tab' }, { status: 400 });
   const clean = {}, errors = {}, ctx = { ...before, ...changes };
