@@ -307,3 +307,8 @@
 /* The Sanskrit library on the week (Dec 15 2026) */
 .ops-shell .sw-lib { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--sand); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ops-shell .sw-term { font-weight: 600; color: var(--pine) }
+/* The view buttons' own row above the weeks: small, left-aligned, never moving with the view */
+.ops-shell .sw-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: -8px }
+.ops-shell .sw-bar .ops-kinds { margin-right: 6px }
+/* smaller on a computer; a phone keeps its 44px tap size */
+@media (min-width: 601px) { .ops-shell .sw-bar .chip, .ops-shell .sw-bar .soc-btn.small { min-height: 28px; height: 28px; line-height: 26px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 6px } }

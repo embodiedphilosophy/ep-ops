@@ -1,5 +1,7 @@
 # Translations for social posts
 
+The EP Sanskrit library (`data/sanskrit-library.json`, 254 verses tagged with its 89 concepts) is always included; files here add to it.
+
 Ops › Social makes **yoga concept**, **storytelling carousel** and **Sanskrit translation** posts from the files in this folder.
 The poster searches a concept, then a passage, and the chosen passage's Devanāgarī, IAST and translation are copied onto the
 slides exactly as they are written here. Nothing is retyped or written by a machine, so what is in these files is what goes out.
