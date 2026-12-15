@@ -236,6 +236,74 @@
 .ops-shell .pub .ops-se-modal .tw-pop { position: relative }
 .ops-shell .pub .ops-se-modal .tw-pop .soc-head > .soc-act { position: absolute; top: 14px; right: 14px }
 .ops-shell .pub .ops-se-modal .tw-pop .soc-head { padding-right: 56px }
+
+/* Two weeks at a time (Dec 15 2026), and the Grid and Feed views */
+.ops-shell .sw-wk { display: flex; flex-direction: column; gap: 10px }
+.ops-shell .sw-wk h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 24px; margin: 0 }
+.ops-shell .sw-wk h2 .mono { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .sw-wk h2 small { font-family: Inter, sans-serif; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .sw-day .sl small { text-transform: none; letter-spacing: 0; color: var(--terra) }
+.ops-shell .sw-pic .ty { font-size: 11px; color: var(--terra) }
+.ops-shell .sw-scope { display: flex; flex-direction: column; gap: 6px }
+.ops-shell .sw-scope select { min-height: 44px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; padding: 0 8px; font-size: 13px }
+.ops-shell .sw-cats .soc-cats { flex: 1 1 100% }
+.ops-shell .sw-cats select:disabled { background: var(--sand); color: var(--ink-soft) }
+.ops-shell .soc-main { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start }
+.ops-shell .soc-phone { width: 360px; max-width: 100%; background: #fff; border: 1px solid var(--line2); border-radius: 24px; padding: 16px 12px }
+.ops-shell .soc-phone.feed { width: 400px; border-radius: 28px; padding: 16px 0 }
+.ops-shell .soc-phone .who { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px }
+.ops-shell .soc-phone .who i { width: 44px; height: 44px; border-radius: 22px; background: var(--pine); flex: none }
+.ops-shell .soc-phone .who b { font-size: 13px; display: block }
+.ops-shell .soc-phone .who small { font-size: 11px; color: var(--ink-soft) }
+.ops-shell .soc-phone .fh { display: flex; justify-content: space-between; align-items: baseline; padding: 0 16px 10px }
+.ops-shell .soc-phone .fh b { font-size: 15px }
+.ops-shell .soc-phone .fh .sub, .ops-shell .soc-stories .sub { font-size: 11px; color: var(--ink-soft) }
+.ops-shell .soc-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; list-style: none; margin: 0; padding: 0 }
+.ops-shell .soc-g3 li { aspect-ratio: 4/5; background: var(--sand); position: relative; overflow: hidden }
+.ops-shell .soc-g3 li.prop { outline: 2px dashed var(--terra); outline-offset: -2px }
+.ops-shell .soc-g3 li.out { opacity: .5 }
+.ops-shell .soc-g3 li.drag { opacity: .35 }
+.ops-shell .soc-g3 img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .soc-g3 li span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; padding: 3px 4px; background: rgba(255,255,255,.88); text-align: center; color: var(--ink) }
+.ops-shell .soc-g3 li a { display: block; width: 100%; height: 100%; cursor: grab }
+.ops-shell .soc-explain { flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .soc-explain h2 { font-size: 26px; color: var(--ink); margin: 0 }
+.ops-shell .soc-explain p { margin: 0 }
+.ops-shell .soc-stories { display: flex; gap: 12px; padding: 4px 14px 12px; border-bottom: 1px solid #EFE7D8; overflow-x: auto }
+.ops-shell .soc-stories > span { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 62px; font-size: 10px; text-align: center; line-height: 1.2 }
+.ops-shell .soc-stories i { width: 52px; height: 52px; border-radius: 26px; border: 2px solid var(--terra); background: var(--sand); display: block }
+.ops-shell .soc-feed { max-height: 780px; overflow-y: auto }
+.ops-shell .soc-feed article.out { opacity: .5 }
+.ops-shell .soc-feed .hd { display: flex; align-items: center; gap: 8px; padding: 10px 14px }
+.ops-shell .soc-feed .hd i { width: 30px; height: 30px; border-radius: 15px; background: var(--pine); flex: none }
+.ops-shell .soc-feed .hd div { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.ops-shell .soc-feed .hd b { font-size: 12px }
+.ops-shell .soc-feed .hd small { font-size: 10px; color: var(--ink-soft) }
+.ops-shell .soc-feed .hd .st { font-size: 10px; color: var(--pine) }
+.ops-shell .soc-feed .hd .st.s-Proposed, .ops-shell .soc-feed .hd .st.s-Draft, .ops-shell .soc-feed .hd .st.s-Failed { color: var(--terra) }
+.ops-shell .soc-feed .media { display: block; aspect-ratio: 4/5; background: var(--sand); overflow: hidden }
+.ops-shell .soc-feed .media img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .soc-feed .body { padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .soc-feed .body p { margin: 0; font-size: 12px; line-height: 1.45 }
+.ops-shell .soc-feed .tags { display: flex; gap: 6px; flex-wrap: wrap }
+.ops-shell .soc-feed .pl { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: var(--sand2) }
+.ops-shell .sw .ops-kinds { display: flex; flex-wrap: wrap; gap: 6px }
+
+/* From the translations (Dec 15 2026): search a concept, then a passage */
+.ops-shell .cmp-card.tr-open { border-color: var(--terra); background: #FBF3EC }
+.ops-shell .tr-pan .tr-q { display: flex; gap: 6px }
+.ops-shell .tr-pan .tr-q input { flex: 1; min-height: 40px }
+.ops-shell .tr-pan .row .chip small { font-weight: 400; opacity: .8 }
+.ops-shell .tr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto }
+.ops-shell .tr-list li { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; background: #fff }
+.ops-shell .tr-list li.on { border-color: var(--terra); box-shadow: inset 3px 0 0 var(--terra) }
+.ops-shell .tr-list .src { font-size: 11px; color: var(--ink-soft) }
+.ops-shell .tr-list .dev { font-family: 'Noto Serif Devanagari', serif; font-size: 16px; line-height: 1.5 }
+.ops-shell .tr-list .iast { font-style: italic; font-size: 13px }
+.ops-shell .tr-list .en { font-size: 13px; line-height: 1.45 }
+.ops-shell .tr-chosen { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px }
+.ops-shell .tr-chosen li span { margin-right: 8px }
+
 /* The Sanskrit library on the week (Dec 15 2026) */
 .ops-shell .sw-lib { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--sand); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ops-shell .sw-term { font-weight: 600; color: var(--pine) }

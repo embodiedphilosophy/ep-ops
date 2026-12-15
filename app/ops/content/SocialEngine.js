@@ -4,6 +4,8 @@ import { VIEWS, colType, PLAN_EDITABLE, readSlides, MAX_SLIDES, MIN_SLIDES, POST
 
 import Cropper, { shrink } from './Cropper';
 import TemplatePanel from '../social/TemplatePanel';
+import TranslationPanel from '../social/TranslationPanel';
+import { TEXT_TYPES } from '@/lib/ops/socialweek';
 import { TEMPLATES } from '@/lib/ops/templates/registry';
 import { guardrails } from '@/lib/ops/socialrules';
 
@@ -67,7 +69,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const [errors, setErrors] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState(p._openCard ? 'card' : null); // null | 'library' | 'crop' | 'card'
+  const [mode, setMode] = useState(p._openCard ? 'card' : p._openTexts ? 'texts' : null); // null | 'library' | 'crop' | 'card' | 'texts' (from the translations)
   const [pic, setPic] = useState(p._seedPic || null); // { preview, src } once the picture changes here
   const [picMsg, setPicMsg] = useState('');
   const [pv, setPv] = useState('4:5'); // the phone preview's shape for a feed post
@@ -263,7 +265,11 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
             <PhonePreview size={sizeShown} kind={kind} thumb={thumb} slides={slides} caption={vals.caption} />
           </div>
           <div className="cmp-media media">
-            {mode === 'card' ? <TemplatePanel kind={kind === 'carousel' ? 'carousel' : 'single'} value={card ? { ...card, template: vals.template_id, colourway: vals.colourway } : p._openCard ? { template: 'quoteart', art: vals.image_id } : null} recent={recentColourways} useView={useView} ImagePicker={ImagePicker} onUse={useCard} onClose={() => setMode(null)} />
+            {!mode && !dis && TEXT_TYPES.includes(vals.pillar) && (
+              <div className="cmp-card tr-open"><span><b>From the translations</b><small>Search a yoga concept, then a passage: its Devanāgarī, IAST and translation become the slides, word for word.</small></span>
+                <button type="button" className="chip primary" onClick={() => { setMode('texts'); setPicMsg(''); }}>{vals.template_id === 'verse' ? 'Change the passage' : 'Search the translations'}</button></div>)}
+            {mode === 'texts' ? <TranslationPanel type={vals.pillar} value={card?.verse ? { ...card.verse, colourway: vals.colourway } : null} recent={recentColourways} onUse={useCard} onClose={() => setMode(null)} />
+              : mode === 'card' ? <TemplatePanel kind={kind === 'carousel' ? 'carousel' : 'single'} value={card ? { ...card, template: vals.template_id, colourway: vals.colourway } : p._openCard ? { template: 'quoteart', art: vals.image_id } : null} recent={recentColourways} useView={useView} ImagePicker={ImagePicker} onUse={useCard} onClose={() => setMode(null)} />
               : kind === 'single' ? (<>
                 <span className="lbl">Template</span>
                 <div className="cmp-card"><span><b>{vals.template_id ? (TEMPLATES[vals.template_id]?.name || vals.template_id) : 'No template'}</b><small>{vals.template_id ? `${vals.colourway || ''} · text locked to its source` : 'Make a card from a verified quote, an event or a teacher, or use a picture.'}</small></span>
@@ -286,7 +292,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
                 {p.post_links && <p className="ev"><a href={p.post_links.split(/\s|,/)[0]} target="_blank" rel="noopener">View the post ↗</a></p>}
               </>)
               : (<>
-                <SlidesEditor kind={kind} slides={slides} onChange={setSlides} disabled={dis} error={errors.slides_json} onTemplate={kind === 'carousel' ? () => { setMode('card'); setPicMsg(''); } : null} />
+                <SlidesEditor kind={kind} slides={slides} onChange={setSlides} disabled={dis} error={errors.slides_json} onTemplate={kind === 'carousel' ? () => { setMode(vals.template_id === 'verse' ? 'texts' : 'card'); setPicMsg(''); } : null} />
                 {kind === 'carousel' && vals.keyword && <p className="hint">Keyword <b>{vals.keyword}</b> is logged on the post, so comments can be counted and an auto-reply can key off it.</p>}
                 {kind === 'reel' && <ul className="cmp-spec"><li className="ok">Reels are vertical (9:16), up to 90 seconds, H.264 video with AAC sound.</li><li>Clip from Rebecka · edited in Descript to remove filler words.</li><li>Caption: 1–2 sentences on the clip (Floss confirms) plus the standard “extract from our recent course” footer.</li></ul>}
                 {kind === 'story' && (

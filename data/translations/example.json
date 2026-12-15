@@ -1,0 +1,8 @@
+{
+  "work": "Name of the text, with diacritics",
+  "author": "Who wrote the text",
+  "translator": "Jacob Kyle",
+  "verses": [
+    { "ref": "1.1", "devanagari": "Devanāgarī as in your edition", "iast": "IAST as in your edition", "translation": "Your translation", "concepts": ["first concept", "second concept"] }
+  ]
+}

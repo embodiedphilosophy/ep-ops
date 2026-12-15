@@ -5,7 +5,8 @@ const nextConfig = {
   // forbidden() answers 403 for places a role may not open (Staff, Business)
   experimental: { authInterrupts: true },
   // The card renderer reads its bundled fonts from disk at run time
-  outputFileTracingIncludes: { '/api/ops/social/render': ['./lib/ops/fonts/**', './public/brand/ep-mark-*.png'] },
+  // and the translations social posts are made from (data/translations)
+  outputFileTracingIncludes: { '/api/ops/social/render': ['./lib/ops/fonts/**', './public/brand/ep-mark-*.png', './data/translations/**'], '/api/ops/social/translations': ['./data/translations/**'] },
   // Every old /ops address redirects to its new home (lib/ops/redirects.js)
   async redirects() { return nextRedirects(); },
   async rewrites() {

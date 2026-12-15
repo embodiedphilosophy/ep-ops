@@ -4,7 +4,8 @@ import { canEditSocial } from '@/lib/ops/nav';
 import { readPlain, addPlain } from '@/lib/ops/store';
 import { readImage, saveImage, lh3, driveIdOf } from '@/lib/ops/socialimages';
 import { renderTemplate } from '@/lib/ops/templates/render';
-import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES } from '@/lib/ops/templates/registry';
+import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES, MAX_PASSAGES } from '@/lib/ops/templates/registry';
+import { readTranslations, creditOf } from '@/lib/ops/translations';
 import { findEvent, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
 import { todayET } from '@/lib/events';
@@ -67,6 +68,16 @@ async function build(b, t) {
     out.data = { title: clip(w.title, 80) || 'This week at Embodied Philosophy', subtitle: clip(w.subtitle, 80) || `${f(w.monday)} – ${f(sun.toISOString().slice(0, 10))}`, cta: clip(w.cta, 200) || 'Details and registration for every session are at the link in our bio.',
       events: chosen.map(e => ({ title: e.title, day: e.day, time: e.time, london: e.london, program: e.program, line: lines[e.id] ?? e.line })) };
     out.intro = clip(w.intro, 300);
+  } else if (t.id === 'verse') {
+    // Passages from data/translations, copied exactly; only the cover and closing words are typed
+    const v = b.verse || {}, ids = (Array.isArray(v.ids) ? v.ids : []).slice(0, MAX_PASSAGES);
+    if (!ids.length) throw new Bad('Choose a passage');
+    const { passages } = await readTranslations(), chosen = ids.map(id => passages.find(p => p.id === id));
+    if (chosen.some(x => !x)) throw new Bad('That passage isn’t in the translations any more. Search again.');
+    out.data = { eyebrow: clip(v.eyebrow, 40) || 'Embodied Philosophy', title: clip(v.title, 120) || chosen[0].concepts[0] || chosen[0].work, subtitle: clip(v.subtitle, 140),
+      cta: clip(v.cta, 200) || 'Study the texts with us: link in our bio.',
+      passages: chosen.map(p => ({ id: p.id, work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.translation })) };
+    out.credit = creditOf(chosen);
   } else if (t.carousel) {
     const c = b.carousel || {}, slides = Array.isArray(c.slides) ? c.slides.slice(0, MAX_CAROUSEL_SLIDES) : [];
     if (!clip(c.title, 120)) throw new Bad('Write the cover title');
@@ -105,7 +116,7 @@ export async function POST(req) {
     const stamp = Date.now().toString(36);
     for (const j of jobs) {
       const { buffer, width, height } = await renderTemplate({ ...base, size: j.size, slide: j.slide, jpeg: true });
-      const file = `${t.id}-${b.quote_id || b.event_id || b.week?.monday || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
+      const file = `${t.id}-${b.quote_id || b.event_id || b.week?.monday || b.verse?.ids?.[0] || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
       const id = await saveImage(file, buffer.toString('base64'));
       const image_id = `IMG-${String(++n).padStart(4, '0')}`;
       await addPlain('Image Library', { image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,

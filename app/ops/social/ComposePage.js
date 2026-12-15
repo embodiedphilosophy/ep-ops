@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useView, Composer, blankPost, KINDS } from '../content/SocialEngine';
+import { isThisWeekPost, TEXT_TYPES } from '@/lib/ops/socialweek';
 
 // The Composer. Social › Calendar opens it as a popup over the calendar (onClose and onOpen given, sharing the calendar's one read of
 // the Weekly Plan); anywhere else it is a page. row=N edits a post; without row it starts a new one (optionally from a picture or words
@@ -16,10 +17,14 @@ export default function ComposePage({ row, type, date, kind, concept, seeded, pl
     fetch(`/api/ops/social?${new URLSearchParams({ concept, ...(date && { week: date }) })}`).then(r => r.json()).then(j => setConceptSeed(j.concept ? { caption: j.concept.text, quote_id: j.concept.quote_id } : false)).catch(() => setConceptSeed(false));
   }, [concept, row, date]);
   useEffect(() => { if (seeded) { try { setSeed(JSON.parse(sessionStorage.getItem('ep-social-seed') || 'null')); sessionStorage.removeItem('ep-social-seed'); } catch {} } }, [seeded]);
+  // A This Week at EP post is built in its own popup (its template reads the Master Schedule): open that for its Sunday instead
+  const tw = row && data?.rows ? data.rows.find(r => r.row === Number(row) && isThisWeekPost(r.values) && /^\d{4}-\d{2}-\d{2}$/.test(r.values.publish_date || '')) : null;
+  useEffect(() => { if (tw && onOpen) onOpen({ thisWeek: true, date: tw.values.publish_date }); }, [tw?.row]);
   const popup = !!onClose;
   const wrap = el => popup ? <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="Post" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div className="ops-se-comp">{el}</div></div> : el;
   if (!data || (concept && !row && conceptSeed === null)) return wrap(<p className="ops-empty">Loading…</p>);
   if (data.error) return wrap(<p className="ops-empty">{data.error}</p>);
+  if (tw) return wrap(<p className="ops-empty">This Week at EP is built from the Master Schedule. <a href={`/ops/publish?view=this-week&date=${tw.values.publish_date}`}>Open it</a></p>);
   const posts = data.rows.map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _thumb: r.thumb, _src: r.src, _raw: r.values }));
   const recentColourways = posts.filter(x => x.colourway).sort((a, b) => (b.publish_date || '').localeCompare(a.publish_date || '')).map(x => x.colourway);
   const back = popup ? onClose : () => { window.location.href = '/ops/publish'; };
@@ -29,7 +34,7 @@ export default function ComposePage({ row, type, date, kind, concept, seeded, pl
   const nav = to => () => { if (onOpen) onOpen({ row: String(to._row) }); else window.location.href = `/ops/publish?view=compose&row=${to._row}`; };
   if (!row) {
     const p = blankPost(seed || conceptSeed || null);
-    if (type) { p.pillar = type; p._raw = { ...p._raw, pillar: type }; }
+    if (type) { p.pillar = type; p._raw = { ...p._raw, pillar: type }; p._openTexts = TEXT_TYPES.includes(type); }
     if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { p.publish_date = date; p._raw = { ...p._raw, publish_date: date }; }
     // A slot of the preset week can ask for a kind of post (a course clip is a Reel)
     const k = KINDS.find(x => x[0] === kind);

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TEMPLATES, nextColourway } from '@/lib/ops/templates/registry';
 import { CADENCES, sessionDates } from '@/lib/ops/programs';
 import { api, useView } from '../content/SocialEngine';
+import { isThisWeekPost } from '@/lib/ops/socialweek';
 
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -38,6 +39,26 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
   const [adding, setAdding] = useState(false);
   const kept = useRef({});                       // ticks and lines survive "Rebuild from schedule"
   const seq = useRef(0);
+  // The Sunday post already in the plan for this week, if there is one (the weekly planner or an earlier Schedule made it): scheduling
+  // replaces it rather than adding a second Sunday post. One that has gone out is left alone.
+  const sunday = addD(monday, -1);
+  const existing = (plan?.rows || []).find(r => r.values.publish_date === sunday && isThisWeekPost(r.values) && !['Deleted', 'Skip'].includes(r.values.status));
+  const posted = existing && ['Posted', 'Publishing', 'Unconfirmed'].includes(existing.display_status || existing.values.status);
+  // What that post was built with (its intro, titles and ticked events) comes back when it's opened again
+  const restored = useRef('');
+  useEffect(() => {
+    if (!existing || !events || restored.current === `${existing.row}:${monday}`) return;
+    restored.current = `${existing.row}:${monday}`;
+    let w = null; try { w = JSON.parse(existing.values.template_fields || 'null')?.week; } catch {}
+    if (existing.values.template_id !== 'thisweek') return;   // a placeholder from the weekly planner: build it fresh
+    if (existing.values.colourway) setCw(existing.values.colourway);
+    if (existing.values.caption) setCaption(existing.values.caption);
+    if (!w || w.monday !== monday) return;
+    if (w.intro) setIntro(w.intro); if (w.title) setTitle(w.title); if (w.subtitle) setSubtitle(w.subtitle); if (w.cta) setCta(w.cta);
+    const on = new Map((w.events || []).map(x => [x.id, x.line]));
+    setEvents(es => { (es || []).forEach(e => { kept.current[keyOf(e)] = { on: on.has(e.id), ...(on.get(e.id) != null && { line: on.get(e.id) }) }; });
+      return es && es.map(e => ({ ...e, on: on.has(e.id), line: on.get(e.id) ?? e.line })); });
+  }, [existing?.row, monday, !!events]);
   const recent = (plan?.rows || []).map(r => r.values).filter(v => v.template_id === 'thisweek').sort((a, b) => (b.publish_date || '').localeCompare(a.publish_date || '')).map(v => v.colourway);
   useEffect(() => { if (plan && !cw) setCw(nextColourway(t, recent)); }, [plan]);
 
@@ -87,11 +108,10 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
     setState('busy'); setErr(''); setMsg('');
     const res = await call({ export: true }), j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'Couldn’t save the slides'); setState('idle'); return; }
-    const sunday = addD(monday, -1);
     const values = { publish_date: sunday, publish_time_ET: '09:00', platforms: 'IG Feed, Facebook', pillar: 'This Week at EP', format: 'Carousel', media_kind: 'carousel', template_id: 'thisweek', colourway: cw, is_standing: 'TRUE',
       slides_json: JSON.stringify(j.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), caption: caption ?? autoCaption, template_fields: JSON.stringify({ week }),
       status: 'Approved' };
-    const r = await api({ view: 'plan', add: true, values });
+    const r = existing && !posted ? await api({ view: 'plan', row: existing.row, changes: values, before: existing.values }) : await api({ view: 'plan', add: true, values });
     setState('idle');
     if (r.ok) { setMsg(`Scheduled for ${long(sunday)} at 9:00 ET.`); onDone?.(); }
     else setErr(r.error || 'Couldn’t add the post');
@@ -155,6 +175,7 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
             <span>{chosen.length} event{chosen.length === 1 ? '' : 's'} · {chosen.length ? chosen.length + 2 : 0} slides{blocked.length ? ` · ${blocked.length} can’t be drawn until the schedule is fixed` : ''}</span>
             <span className="soc-act">
               {canEdit && <button className="soc-btn primary" disabled={!ready || state !== 'idle'} onClick={create}>{state === 'busy' ? 'Scheduling…' : `Schedule for ${short(addD(monday, -1))}, 9:00 ET`}</button>}
+              {existing && <span className="hint">{posted ? 'This week’s Sunday post has already gone out; scheduling adds another.' : 'This replaces the Sunday post already in the plan, so there is only one.'}</span>}
             </span>
           </div>
         </div>

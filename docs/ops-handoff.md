@@ -1673,6 +1673,22 @@ ahead, the month/list/grid/feed views, drafts tray, Review & approve, Published 
 posts waiting for a yes. The composer and This Week at EP open as popups (`?view=compose…`, `?view=this-week&date=<Sunday>`); the composer's
 "Choose / Search the library" is the library search. The full Library screen is still at `?view=library` by address only. Test: `social-week.cjs`.
 
+### Two weeks, Grid and Feed, the Sunday post, posts from the translations (Dec 15 2026, later)
+- The page always shows **two weeks** (this week and next; ← → step a week). **Weeks / Grid / Feed** switch the view: Grid is the profile
+  preview (drag a tile onto another to swap times), Feed the scroll in order with stories on top. "Change what each day is for" sets a day's
+  category every week, or **for one week only** — and for one week the presets (Mon/Wed/Sun) can be switched too (`categoryOnce` in
+  `socialweek.js`). Any post's type can still be changed in the composer.
+- **The Sunday post:** a post whose type is This Week at EP (or `template_id` `thisweek`, e.g. the weekly planner's placeholder) opens the This
+  Week at EP builder for its Sunday, never the plain composer (`postHref`, and `ComposePage` hands an old `?view=compose&row=` address over).
+  Scheduling there **replaces** that week's Sunday post instead of adding a second one, and reopening it restores its intro, titles and ticks.
+- **From the translations:** yoga concept, storytelling carousel and Sanskrit translation posts (`TEXT_TYPES`) open a search
+  (`app/ops/social/TranslationPanel.js`, API `/api/ops/social/translations`, logic `lib/ops/translations.js`) over Jacob's files in
+  `data/translations` (JSON or CSV, see its README; uploaded on GitHub, live after the redeploy). Search yoga concepts (tags on the passages;
+  "Show me others" skips what was shown), then passages (several at a time, "More passages"); up to 3 chosen passages become the `verse`
+  carousel: cover, then per passage a Sanskrit slide (Devanāgarī over IAST) and a translation slide, then the closing. The words are
+  re-read on the server by passage id, never taken from the request; the credit line (work, verse, translator) joins the caption.
+- The renderer registers each latin-ext font file as its own family ("Cormorant 2", "Inter 2"…), because Satori used only the first file of a
+  family: IAST diacritics in every template now draw in the brand fonts instead of a font fetched from Google at render time.
 ## Course spaces stay out of Circle's sidebar (15 Dec 2026)
 Members find their courses in **My Course Library** (`/c/library` in Circle, built in ep-website: My Courses at the top, then Courses / Learning Pathways / Certificate Programs, the rest shown locked), so a course no longer adds a sidebar row for everyone who buys it. Program Design's "Set up course in Circle" makes both spaces with `hide_from_sidebar: true`, and "Push to Circle" opens them to their members with `{ is_hidden: false, hide_from_sidebar: true }` (`openCourseSpace` in `lib/circle.js`). In Circle's API `is_hidden` only hides a space from logged-out visitors; the sidebar is `hide_from_sidebar`. A space made by hand in Circle has to be hidden by hand (Spaces › ⋯ › Hide from sidebar). Test: `scripts/ops-test/circle-sidebar.mjs`.
 

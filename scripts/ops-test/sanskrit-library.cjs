@@ -42,7 +42,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   // a later week so Monday is still to come
   await p.locator('button[aria-label="Later week"]').click(); await p.waitForTimeout(500);
   const mon = p.locator('.sw-day').first();
-  t('Monday names the week’s concept', /This week:/.test(await mon.innerText()), (await mon.innerText()).replace(/\s+/g, ' ').slice(0, 120));
+  t('Monday names the week’s concept', /(This|That) week:/.test(await mon.innerText()), (await mon.innerText()).replace(/\s+/g, ' ').slice(0, 120));
   const term = (await mon.locator('.sw-term').innerText().catch(() => '')).trim();
   await mon.locator('a:has-text("Create")').click(); await p.waitForTimeout(2000);
   const cap = await p.inputValue('#c-caption').catch(() => '');
