@@ -12,11 +12,11 @@ export const dynamic = 'force-dynamic';
 // POST { slug, title, order, audience, body_md, before? } → save a Handbook page (the interim lead and directors)
 export async function POST(req) {
   const user = await currentUser();
-  if (!user || !canEditHandbook(user)) return NextResponse.json({ error: 'Only the interim lead and the directors can edit the Handbook.' }, { status: 403 });
+  if (!user || !canEditHandbook(user)) return NextResponse.json({ error: 'Only the interim lead and the directors can edit EP A–Z.' }, { status: 403 });
   const f = await req.json().catch(() => ({}));
   if (!String(f.title || '').trim()) return NextResponse.json({ error: 'Give the page a title.' }, { status: 400 });
   const slug = slugify(f.slug || f.title);
-  if (!slug || RESERVED.includes(slug)) return NextResponse.json({ error: 'Pick a different title: that address is used by the Handbook itself.' }, { status: 400 });
+  if (!slug || RESERVED.includes(slug)) return NextResponse.json({ error: 'Pick a different title: that address is used by EP A–Z itself.' }, { status: 400 });
   if (!String(f.body_md || '').trim()) return NextResponse.json({ error: 'The page is empty.' }, { status: 400 });
   try { const p = await savePage({ ...f, slug }, user, f.before || null); refreshSite(); return NextResponse.json({ ok: true, slug: p.slug, updated_at: p.updated_at }); }
   catch (e) {

@@ -997,6 +997,9 @@
 .ops-shell .ops-nav.more a { color: var(--ink-soft) }
 .ops-shell .ops-nav.more a[aria-current=page] { color: #fff }
 .ops-shell .ops-nav .ops-nav-sec { color: var(--ink-soft) }
+/* A place that should stand out (EP A–Z, Dec 2026): a sand tint and semibold type, so it reads as "start here" without looking like an alert badge */
+.ops-shell .ops-nav a.nav-start:not([aria-current=page]) { background: var(--sand); font-weight: 600 }
+.ops-shell .ops-nav a.nav-start:not([aria-current=page]):hover { background: var(--line-in) }
 .ops-shell .ops-badge { border-radius: var(--r-pill); font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums }
 .ops-shell .ops-badge.n { background: var(--line-in); color: var(--ink-soft) }
 .ops-me { border-top-color: var(--line) }
@@ -1944,3 +1947,4 @@
   .ops-shell .fp-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px }
   .ops-shell .fp-steps li { flex-direction: column; align-items: flex-start }
 }
+

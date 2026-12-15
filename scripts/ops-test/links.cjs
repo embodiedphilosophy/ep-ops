@@ -113,14 +113,14 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   }
   console.log('-- the sidebar for each role');
   const places = h => [...h.matchAll(/class="ops-nav[^"]*"[^>]*>([\s\S]*?)<\/nav>/g)].flatMap(m => [...m[1].matchAll(/href="(\/ops[^"]*)"/g)].map(x => x[1]));
-  const roles = [['director', DIRECTOR, ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/handbook', '/ops/staff', '/ops/business', '/ops/settings']],
-    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/handbook']],
-    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/handbook', '/ops/staff', '/ops/settings']],
-    ['events staff (Irene)', cookie('irene@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/handbook', '/ops/staff', '/ops/settings']],
-    ['events staff (Floss)', cookie('floss@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/handbook', '/ops/settings']],
-    ['support (Ichha)', cookie('ichha@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/handbook']],
-    ['social role (Carolyn)', cookie('carolyn@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/handbook']],
-    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), ['/ops', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/handbook', '/ops/business']],
+  const roles = [['director', DIRECTOR, ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/business', '/ops/settings']],
+    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk']],
+    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Irene)', cookie('irene@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Floss)', cookie('floss@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/settings']],
+    ['support (Ichha)', cookie('ichha@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['social role (Carolyn)', cookie('carolyn@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/business']],
     ['teacher (a teacher still to onboard is sent to /teach from Today, so look from Programs)', cookie('abha@example.com'), ['/ops', '/ops/programs'], '/ops/programs']];
   for (const [name, ck, want, from] of roles) {
     const res = await get(from || '/ops', ck), html = await res.text(), got = places(html);

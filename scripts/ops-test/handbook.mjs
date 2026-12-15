@@ -36,7 +36,7 @@ fs.writeFileSync(dir + '03 Ads and promotions.md', '---\naudience: directors\n--
 const seed = args => execFileSync('node', ['--import', './scripts/ce-test/register.mjs', 'scripts/seed-handbook.mjs', dir, ...args], { env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const dry = seed([]);
 t('seed: a dry run lists the pages and writes nothing', /start-here/.test(dry) && /break-fix-playbook/.test(dry) && /ads-and-promotions\s+directors/.test(dry) && /Dry run/.test(dry) && !/Wrote/.test(dry), dry);
-t('before it is run the Handbook is empty and says so', /The Handbook is empty/.test(plain((await get('/ops/handbook', FLOSS)).text)));
+t('before it is run EP A–Z is empty and says so', /EP A–Z is empty/.test(plain((await get('/ops/handbook', FLOSS)).text)));
 const wr = seed(['--write']);
 t('seed: --write adds the three pages', /Wrote 3 pages/.test(wr), wr);
 t('seed: a second run leaves them alone', /Wrote 0 pages/.test(seed(['--write'])));
@@ -51,7 +51,7 @@ for (const [name, who_] of [['Floss', FLOSS], ['Irene', IRENE], ['Ichha', ICHHA]
   const s = plain((await get('/ops/handbook?q=quokkafinder', who_)).text);
   t(`${name} searches and finds Start here`, /1 page mentions/.test(s) && /Start here/.test(s));
 }
-t('a page for directors is hidden from Floss (list, search, address)', !/Ads and promotions/.test(plain((await get('/ops/handbook', FLOSS)).text)) && /Nothing in the Handbook mentions/.test(plain((await get('/ops/handbook?q=narwhalrule', FLOSS)).text)) && (await get('/ops/handbook/ads-and-promotions', FLOSS)).status === 404);
+t('a page for directors is hidden from Floss (list, search, address)', !/Ads and promotions/.test(plain((await get('/ops/handbook', FLOSS)).text)) && /Nothing in EP A–Z mentions/.test(plain((await get('/ops/handbook?q=narwhalrule', FLOSS)).text)) && (await get('/ops/handbook/ads-and-promotions', FLOSS)).status === 404);
 t('but Matt and Jacob read it', /Narwhalrule/.test(plain((await get('/ops/handbook/ads-and-promotions', MATT)).text)) && /Narwhalrule/.test(plain((await get('/ops/handbook/ads-and-promotions')).text)));
 t('a teacher is sent away', (await get('/ops/handbook', ABHA)).status === 307);
 t('the first page opens at the bare address, "On this page" appears on long pages', /Welcome to the team/.test(plain((await get('/ops/handbook', FLOSS)).text)));
@@ -74,5 +74,5 @@ t('the page never carries a script element or a javascript: link', !/<script>ale
 t('Matt’s edit is in the Change Log', /Handbook/.test(log()) && /Matt Bramble/.test(log()));
 const np = await post({ title: 'Health this week', order: 40, audience: 'staff', body_md: '## Green means fine\n\nAmber needs a look.' }, J);
 t('a director adds a new page and it joins the list in its place', np.status === 200 && /Health this week/.test(plain((await get('/ops/handbook', FLOSS)).text)));
-t('the sidebar has Handbook for staff, not for teachers', /href="\/ops\/handbook"/.test((await get('/ops', FLOSS)).text) && !/href="\/ops\/handbook"/.test((await get('/ops/programs', ABHA)).text));
+t('the sidebar has EP A–Z for staff, not for teachers', /href="\/ops\/handbook"/.test((await get('/ops', FLOSS)).text) && !/href="\/ops\/handbook"/.test((await get('/ops/programs', ABHA)).text));
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

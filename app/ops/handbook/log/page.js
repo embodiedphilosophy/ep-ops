@@ -34,7 +34,7 @@ export default async function LeaveLogPage({ searchParams }) {
 
   return (
     <Shell user={user} current="handbook" title="Leave log" desc={away.on ? `${away.who.split(' ')[0]} is away. Anything the team decides, runs into, or is saving for ${away.who.split(' ')[0]} goes here.` : 'Decisions made, problems met, and things saved for Jake while he is away.'}>
-      <p className="ops-meta"><a href="/ops/handbook">← Handbook</a></p>
+      <p className="ops-meta"><a href="/ops/handbook">← EP A–Z</a></p>
       {lead && <div className="ll-tabs"><a className={`chip${tab === 'log' ? ' on' : ''}`} href="/ops/handbook/log">The log</a><a className={`chip${tab === 'briefing' ? ' on' : ''}`} href="/ops/handbook/log?tab=briefing">Return briefing</a></div>}
       {tab === 'log' ? (<>
         <div className="ll-filters">

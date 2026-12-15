@@ -11,7 +11,7 @@ import Md from '../Md';
 import Editor from '../Editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Handbook — Embodied Philosophy', robots: { index: false, follow: false } };
+export const metadata = { title: 'EP A–Z — Embodied Philosophy', robots: { index: false, follow: false } };
 
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }); };
 
@@ -31,8 +31,8 @@ export default async function Handbook({ params, searchParams }) {
   const editing = canEdit && (slug === 'new' || (page && sp?.edit));
 
   const list = (
-    <nav className="hb-list" aria-label="Handbook pages">
-      <form action="/ops/handbook" className="hb-search" role="search"><input name="q" defaultValue={q} placeholder="Search the Handbook" aria-label="Search the Handbook" /></form>
+    <nav className="hb-list" aria-label="EP A–Z pages">
+      <form action="/ops/handbook" className="hb-search" role="search"><input name="q" defaultValue={q} placeholder="Search EP A–Z" aria-label="Search EP A–Z" /></form>
       <ol>{pages.map(p => <li key={p.slug}><a href={`/ops/handbook/${p.slug}`} aria-current={page?.slug === p.slug && !q ? 'page' : undefined}>{p.title}</a></li>)}
         {lead && <li><a href="/ops/handbook/health" aria-current={slug === 'health' && !q ? 'page' : undefined}>Health this week</a></li>}</ol>
       <a href="/ops/handbook/log" className="hb-more">Leave log</a>
@@ -43,7 +43,7 @@ export default async function Handbook({ params, searchParams }) {
   if (slug === 'health' && lead && !q) body = <div><h1 className="hb-title">Health this week</h1><p>The same checks as on Today. Amber and red lines say where to go and what to do.</p><Suspense fallback={<p className="ops-meta">Checking…</p>}><Health full /></Suspense></div>;
   else if (editing) body = <Editor page={page || { order: 50 }} isNew={!page} />;
   else if (results) body = (
-    <div><h2 className="hb-h">{results.length ? `${results.length} ${results.length === 1 ? 'page mentions' : 'pages mention'} “${q}”` : `Nothing in the Handbook mentions “${q}”`}</h2>
+    <div><h2 className="hb-h">{results.length ? `${results.length} ${results.length === 1 ? 'page mentions' : 'pages mention'} “${q}”` : `Nothing in EP A–Z mentions “${q}”`}</h2>
       {results.map(r => <a key={r.page.slug} className="hb-hit" href={`/ops/handbook/${r.page.slug}`}><b>{r.page.title}</b><span>{r.snippet}</span></a>)}</div>);
   else if (page) {
     const heads = outline(page.body_md);
@@ -56,12 +56,12 @@ export default async function Handbook({ params, searchParams }) {
           {canEdit && <> <a href={`/ops/handbook/${page.slug}?edit=1`}>Edit this page</a></>}</p>
       </article>);
   } else body = (
-    <div className="ops-empty"><h2 className="hb-h">The Handbook is empty</h2>
+    <div className="ops-empty"><h2 className="hb-h">EP A–Z is empty</h2>
       <p>{canEdit ? 'Add the first page, or ask for the handover pages to be loaded.' : 'Nothing has been written yet. Ask the interim lead.'}</p>
       {canEdit && <a className="chip primary" href="/ops/handbook/new">Add a page</a>}</div>);
 
   return (
-    <Shell user={user} current="handbook" title="Handbook" desc="How the team works, who decides what, and what to do when something breaks.">
+    <Shell user={user} current="handbook" title="EP A–Z" desc="Everything you need to know: how the team works, who decides what, and what to do when something breaks.">
       <div className="hb">{list}<div className="hb-body">{body}</div></div>
     </Shell>);
 }

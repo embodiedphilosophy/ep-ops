@@ -49,7 +49,7 @@ export default async function Shell({ user, current, title, titleEl, eyebrow, de
   const items = navFor(user);
   const staff = isStaff(user);
   const link = i => (
-    <a key={i.key} href={i.href} aria-current={i.key === placeOf(current) ? 'page' : undefined}>
+    <a key={i.key} href={i.href} className={i.feat ? 'nav-start' : undefined} aria-current={i.key === placeOf(current) ? 'page' : undefined}>
       {i.label}
       {staff && BADGES[i.key] ? <Suspense fallback={null}><Badge which={i.key} user={user} /></Suspense> : null}
     </a>
