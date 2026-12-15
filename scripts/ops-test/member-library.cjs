@@ -19,6 +19,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/course-library?view=circle-library');
   ck('the Member Library page opens under Website › Course Library', (await p.locator('h1').innerText()) === 'Member Library' && (await p.locator('nav.ops-nav a[aria-current=page]').innerText()).includes('Course Library'));
   ck('it explains that it reads the Course Library', /reads the Course Library/.test(await p.locator('main.ops').last().innerText()));
+  ck('before the move, the move panel shows (whichever old sheet holds the Library)', await p.locator('section[aria-label="Move the old Library sheets"]').count() === 1);
 
   // An item only for the Library, through the form
   await p.fill('#li-title', 'Tantra Learning Pathway');

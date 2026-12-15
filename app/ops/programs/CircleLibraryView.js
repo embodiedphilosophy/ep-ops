@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 // that are only in the Library (a pathway, a season's space), what each topic holds, and, once, the move off the two old sheets.
 export default async function CircleLibraryView() {
   const user = await opsUser(canEditSite);
-  const [all, order, oldItems] = await Promise.all([listOfferings().catch(() => []), readTopicOrder().catch(() => []), readPlain('Library Items', { light: true }).then(r => r.rows.length).catch(() => 0)]);
+  const [all, order, oldItems] = await Promise.all([listOfferings().catch(() => []), readTopicOrder().catch(() => []), Promise.all(['Library Items', 'Library Topics'].map(t => readPlain(t, { light: true }).then(r => r.rows.length).catch(() => 0))).then(([a, b]) => a + b)]);
   // What the Library shows: published entries not set to "website only", under their topic (or their programme, as the website does)
   const shown = all.filter(o => o.status === 'published' && o.library !== 'hide');
   const topicOf = o => o.library_topic || SITE_PROGRAMME[o.programme] || 'Courses';
@@ -24,7 +24,7 @@ export default async function CircleLibraryView() {
   return (
     <Shell user={user} current="course-library" eyebrow="Website · Course Library" title="Member Library"
       desc="What members find on the Library page in Circle. It reads the Course Library: each entry’s own page says whether it shows here, and under which topic and level.">
-      {!moved && oldItems > 0 && <MoveOldLibrary />}
+      {!moved && <MoveOldLibrary />}
       <section className="ops-col">
         <h2>Topics, in order</h2>
         <TopicOrder initial={order.length ? order : topics} />
