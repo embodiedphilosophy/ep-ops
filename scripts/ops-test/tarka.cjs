@@ -1,5 +1,5 @@
 // Tarka › Republishing (design: the "Tarka Republishing desk" canvas), against the tarka mock (:4558) and the main mock's research model.
-// Archive: import from the old site (listings incl. page 2, two categories, the -2 repost, podcast hidden by default), filters with counts,
+// Archive: import from the old site in the old theme's shape (cards in <main>, no <article>; listings incl. page 2, two categories, the -2 repost, podcast hidden by default), filters with counts,
 // full-text search, the drawer, Not for reuse needs a reason. Queue: prep, the checklist gates Push, Push makes a private draft with the
 // images uploaded (mock log). In Substack → Republished by the daily check.
 // Discover: no scan before the vision is written, Scan now (a link no search returned is dropped), dismiss needs a reason, ask permission,
@@ -47,6 +47,7 @@ const ex = n => `${n.toLowerCase()}@example.com`;   // the mock Team tab's addre
   await p.locator('.tk-rows button.r', { hasText: 'The Heart of Recognition' }).click(); await p.waitForTimeout(800);
   const dr = await p.locator('.tk-side').innerText();
   t('drawer: author, date, tags, first lines, history', /Jacob Kyle/.test(dr) && /2019/.test(dr) && /Pratyabhijñā/.test(dr) && /The opening of/.test(dr) && /Imported from the archive/.test(dr));
+  t('the old theme’s sidebar and related posts are left out; tags lose their #', !/Sidebar promo|Related:/.test(dr) && !/#Pratyabhijñā/.test(dr));
   await p.locator('.tk-side button:text-is("Not for reuse…")').click();
   await p.locator('.tk-side button:text-is("Mark not for reuse")').click(); await p.waitForTimeout(500);
   t('Not for reuse needs a reason', /Say why/.test(await p.locator('.tk-side').innerText()));

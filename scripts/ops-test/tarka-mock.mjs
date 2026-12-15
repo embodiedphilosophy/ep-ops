@@ -1,5 +1,6 @@
 // Tarka › Republishing test stand-ins on :4558 (env.sh points the app here; nothing real is ever reached):
-//   the old site's archive (category listings incl. page 2, article pages with WordPress theme markup, JSON-LD, footnotes, an embed,
+//   the old site's archive in the old theme's shape (cards in <main> linking to www.embodiedphilosophy.com, no <article>; article pages with
+//   sidebar widgets and related posts inside the body, #Tags, JSON-LD, footnotes, an embed,
 //   a lazy image, a "-2" repost, a podcast post, an article in two categories, one without an image),
 //   Tarka's Substack (/api/v1/drafts, /api/v1/image, /api/v1/archive; the sign-in cookie must be the mock one),
 //   two outside essays, and the research model for Discover's scan (TARKA_SCAN_BASE), which "finds" them.
@@ -39,9 +40,9 @@ function articlePage(a) {
 <meta property="og:title" content="${a.title} | Embodied Philosophy"><meta property="og:description" content="The first lines of ${a.title}.">
 <script type="application/ld+json">${JSON.stringify(ld)}</script><style>.x{color:red}</style></head>
 <body class="post-template-default single category-${a.cats[0]}"><header><nav><a href="${B}/about/">About</a><a href="${B}/category/yoga-philosophy/">Yoga Philosophy</a></nav></header>
-<article class="post type-post ${a.cats.map(c => 'category-' + c).join(' ')}"><h1 class="entry-title">${a.title}</h1>
+<div class="post-1 post type-post status-publish hentry ${a.cats.map(c => 'category-' + c).join(' ')}"><h1 class="entry-title">${a.title}</h1>
 <div class="entry-meta">By <a href="${B}/author/${a.aslug}/">${a.author}</a></div>
-<div class="entry-content clearfix"><div class="elementor-widget"><p style="color:#333" class="lead">The opening of <em>${a.title}</em>, with a <a href="/the-heart-of-recognition/">link</a>.</p></div>
+<div class="entry-content post-content"><div class="row"><div class="col-12 col-md-8"><div class="elementor-widget"><p style="color:#333" class="lead">The opening of <em>${a.title}</em>, with a <a href="/the-heart-of-recognition/">link</a>.</p></div>
 ${a.img ? `<figure class="wp-block-image"><img src="data:image/gif;base64,R0lGOD" data-lazy-src="/app/uploads/2019/03/${a.slug}.png" alt="A picture" class="lazy" width="800"><figcaption>A caption</figcaption></figure>` : ''}
 ${para(a.slug.startsWith('chitheads') ? 4 : 30)}
 <blockquote class="wp-block-quote"><p>A quoted verse.</p></blockquote>
@@ -49,14 +50,15 @@ ${a.embed ? '<iframe src="https://www.youtube.com/embed/abc123" width="560"></if
 ${fns}
 <div class="sharedaddy sd-sharing-enabled"><h3>Share this:</h3><ul><li><a href="https://twitter.com/share">Twitter</a></li></ul></div>
 <script>window.track=1</script><p></p>
-</div><footer class="entry-footer"><span class="tags-links">${a.tags.map(t => `<a href="${B}/tag/${t.toLowerCase()}/" rel="tag">${t}</a>`).join(', ')}</span></footer></article>
+</div><div class="col-12 col-md-4"><div class="widget-1 widget-first plume-custom-post-sidebar-widget"><p>Sidebar promo: join Wisdom School</p></div></div></div>
+<div class="related-posts-by-tag"><p>Related: another post</p></div></div><div class="post-tags">${a.tags.map(t => `<a class="post-single-tag" href="https://www.embodiedphilosophy.com/tag/${t.toLowerCase()}/">#${t}</a>`).join(' ')}</div></div>
 <aside class="widget"><a href="${B}/some-sidebar-post/">Sidebar</a></aside></body></html>`;
 }
 function listing(cat, page) {
   const here = A.filter(a => a.cats.includes(cat) && (a.page || 1) === page);
   if (!here.length && page > 1) return null;
   const next = A.some(a => a.cats.includes(cat) && (a.page || 1) === page + 1);
-  return `<!doctype html><html><body><nav><a href="${B}/about/">About</a><a href="${B}/contact/">Contact</a></nav><main>${here.map(a => `<article class="post"><h2 class="entry-title"><a href="${B}/${a.slug}/">${a.title}</a></h2><a href="${B}/author/${a.aslug}/">${a.author}</a></article>`).join('')}</main>${next ? `<a href="${B}/category/${cat}/page/${page + 1}/">Next</a>` : ''}</body></html>`;
+  return `<!doctype html><html><body><header><a href="https://www.embodiedphilosophy.com/">Home</a><a href="/chitheads/">CHITHEADS</a><a href="/articles">Articles</a></header><main class="site-main"><div class="featured-post-grid">${here.map(a => `<div class="card"><div class="post-image"><a href="https://www.embodiedphilosophy.com/${a.slug}/"><img src="/app/uploads/x.png"></a></div><a class="post-link" href="https://www.embodiedphilosophy.com/${a.slug}/">${a.title}</a> <a href="https://www.embodiedphilosophy.com/author/${a.aslug}/">${a.author}</a></div>`).join('')}</div>${next ? `<a href="https://www.embodiedphilosophy.com/category/${cat}/page/${page + 1}/">Next</a>` : ''}</main><footer><a href="https://www.embodiedphilosophy.com/privacy-policy/">Privacy</a><a href="https://www.embodiedphilosophy.com/some-footer-page/">Footer</a></footer></body></html>`;
 }
 const essay = (title, by) => `<!doctype html><html><head><title>${title}</title></head><body><header>Site</header><article><h1>${title}</h1><p class="byline">${by}</p>${para(40)}<div class="subscribe">Subscribe!</div></article></body></html>`;
 
