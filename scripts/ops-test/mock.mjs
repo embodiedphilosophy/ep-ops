@@ -451,7 +451,7 @@ const grid = {};
 const cgrid = {};
 const colsOf = t => (cgrid[t] ??= Math.max(26, ...(tabs[t] || []).map(r => r.length)));
 const readLog = [];
-const calendlyCancelled = new Set(), calendlyHours = {};
+const calendlyCancelled = new Set(), calendlyHours = {}, calendlyMade = [];
 const zoomState = { scopes: true, meetings: [{ id: 84444444444, topic: 'Sahṛdaya Upāya 1:1 (guest mentor)', type: 2, join_url: 'https://us02web.zoom.us/j/84444444444', start_url: 'https://us02web.zoom.us/s/84444444444?zak=mock' }] };
 // Gusto (lib/ops/gusto.js, GUSTO_API_BASE=$M/gusto): OAuth, contractors, contractor payment groups. Synthetic people only.
 // Every token use is checked; refresh tokens work once (as at Gusto). GUSTO CREATE / GUSTO CANCEL lines in the log are the only "payments".
@@ -716,7 +716,23 @@ http.createServer(async (req, res) => {
       if (inv) return send(res, 200, { collection: [inv[1] === 'MOCKEV1' ? { name: 'Maya Rose', email: 'maya@example.test', questions_and_answers: [{ question: 'What would you like to work on, discuss, or what are you struggling with?', answer: 'I keep tasking my students ("relax your belly"). I want to rewrite three cues and bring them. Also: how to choose a talk topic.', position: 0 }] } : inv[1] === 'MOCKEV2' ? { name: 'Sam Tolliver', email: 'sam@example.test', questions_and_answers: [] } : { name: 'Priya Nair', email: 'priya@example.test', questions_and_answers: [{ question: 'What would you like to work on, discuss, or what are you struggling with?', answer: 'The group for my offering: a studio has said yes but wants a different weekend.', position: 0 }] }] });
       // The guest mentor's event type on the same account (Settings → One-to-one mentors), and one booking with her (MOCKEV4)
       const GUEST = 'http://localhost:' + PORT + '/calendly/event_types/aa11bb22-guest-1to1';
-      if (p === '/calendly/event_types') return send(res, 200, { collection: [{ uri: ET, name: 'Sahṛdaya Upāya Monthly 1:1 Mentorship', scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship', active: true, duration: 45 }, { uri: GUEST, name: 'Sahṛdaya Upāya 1:1 (guest mentor)', scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', active: true, duration: 45 }] });
+      const types = [{ uri: ET, name: 'Sahṛdaya Upāya Monthly 1:1 Mentorship', scheduling_url: 'https://calendly.com/embodied-philosophy/sah-daya-upaya-monthly-1-1-mentorship', active: true, duration: 45, color: '#8247f5', locations: [{ kind: 'zoom_conference' }],
+        custom_questions: [{ name: 'What would you like to work on, discuss, or what are you struggling with?', type: 'text', position: 0, enabled: true, required: true, answer_choices: [], include_other: false }] },
+        { uri: GUEST, name: 'Sahṛdaya Upāya 1:1 (guest mentor)', scheduling_url: 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', active: true, duration: 45 }, ...calendlyMade];
+      // A new mentor's booking page (Settings → One-to-one mentors, a row with no link): POST makes it; MOCK_CALENDLY_NOQUESTIONS=1 refuses custom_questions (as Calendly might)
+      if (p === '/calendly/event_types' && req.method === 'POST') {
+        const b = await body(req);
+        if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY EVENT TYPE REFUSED'); return send(res, 403, { title: 'Permission Denied' }); }
+        if (b.custom_questions && process.env.MOCK_CALENDLY_NOQUESTIONS) return send(res, 400, { title: 'Invalid Argument', message: 'custom_questions is not allowed' });
+        const slug = String(b.name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const made = { uri: 'http://localhost:' + PORT + '/calendly/event_types/made-' + (calendlyMade.length + 1), name: b.name, scheduling_url: 'https://calendly.com/embodied-philosophy/' + slug, active: !!b.active, duration: b.duration, locations: b.locations, custom_questions: b.custom_questions || [] };
+        calendlyMade.push(made);
+        log('CALENDLY EVENT TYPE CREATED', b.name, 'duration:' + b.duration, 'locations:' + (b.locations || []).map(l => l.kind).join(','), 'questions:' + (b.custom_questions || []).length, 'active:' + !!b.active);
+        return send(res, 201, { resource: made });
+      }
+      const oneType = p.match(/^\/calendly\/event_types\/([^/]+)$/);
+      if (oneType) { const t = types.find(x => x.uri.endsWith('/' + oneType[1])); return t ? send(res, 200, { resource: t }) : send(res, 404, {}); }
+      if (p === '/calendly/event_types') return send(res, 200, { collection: types });
       const cx = p.match(/^\/calendly\/scheduled_events\/([^/]+)\/cancellation$/);
       if (cx && req.method === 'POST') { const b = await body(req); if (process.env.MOCK_CALENDLY_READONLY) { log('CALENDLY CANCEL REFUSED', cx[1]); return send(res, 403, { title: 'Permission Denied' }); } calendlyCancelled.add(cx[1]); log('CALENDLY CANCEL', cx[1], String(b.reason || '').split('\n')[0]); return send(res, 201, { resource: { canceler_type: 'host' } }); }
       // The guest mentor's open times (Custom hours): read, replace (every rule at once, as Calendly does), and the free times they give

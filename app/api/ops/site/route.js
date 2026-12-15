@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { makeBookingPage } from '@/lib/ops/mentorpage';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSite, isDirectorOrGM, canAds } from '@/lib/ops/nav';
@@ -69,12 +70,22 @@ export async function POST(req) {
   if (t.key === 'ads' && !Object.keys(errors).length) Object.assign(errors, checkCampaign({ ...before, ...clean }) || {});
   if (Object.keys(errors).length) return NextResponse.json({ error: 'Some fields need fixing', errors }, { status: 400 });
   const who = user.name || user.email;
+  // One-to-one mentors: a mentor saved with no booking link gets a Calendly booking page made for them (lib/ops/mentorpage.js)
+  let note = '';
+  if (t.key === 'mmentors') {
+    const after = { ...before, ...clean };
+    if (String(after.mentor || '').trim() && !String(after.booking_url || '').trim()) {
+      const page = await makeBookingPage(after.mentor);
+      note = page.note;
+      if (page.url) clean.booking_url = page.url;
+    }
+  }
   try {
     if (t.columns) await ensureColumns(t.title, Object.keys(clean).filter(c => t.columns.includes(c)));
     const result = row == null ? { added: await addPlain(t.title, clean, { who }) } : { written: await updatePlain(t.title, Number(row), clean, { before, who }) };
     refreshSite(); // the site and dashboard show it now, not in 5 minutes
     if (t.key === 'team') revalidateTag(TEAM_TAG, { expire: 0 }); // who can sign in, and as what
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, ...result, ...(note ? { note } : {}) });
   } catch (e) {
     if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
     console.error('Site save failed', tab, e.message);
