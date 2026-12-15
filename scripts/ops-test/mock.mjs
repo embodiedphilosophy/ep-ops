@@ -107,6 +107,14 @@ const schedule = [H,
     ev(sat(w), 'SSWW', `Open Session ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'ss-open-sessions', Website: 'TRUE' }),
     ev(sat(w, 1), 'SSWW', `Practicum ${k + 1}`, { ...(k ? {} : T('Jacob Kyle')), Time: '10am ET', Series: 'su-practicum', 'Zoom Link': 'https://us02web.zoom.us/j/80000000001' }),
   ]),
+  // Faculty planning (faculty-planning.cjs; MOCK_PLAN_2027=1 only, so other flows keep their counts): Wisdom School's 2027 lectures
+  // (Jan 12, then the first Tuesday) and every Monday from January to June 2027
+  ...(process.env.MOCK_PLAN_2027 ? [
+    ...['2027-01-12', '2027-02-02', '2027-03-02', '2027-04-06', '2027-05-04', '2027-06-01', '2027-07-06', '2027-08-03', '2027-09-07', '2027-10-05', '2027-11-02', '2027-12-07']
+      .map(d => ev(d, 'WSML', 'Wisdom School Monthly Lecture', { Time: '6pm ET', 'Host Label': 'Wisdom School' })),
+    ...Array.from({ length: 26 }, (_, k) => new Date(Date.UTC(2027, 0, 4 + 7 * k)).toISOString().slice(0, 10)).filter(d => d < '2027-07-01')
+      .map(d => ev(d, 'MM', 'Meditation Monday', { Time: '12pm ET' })),
+  ] : []),
 ];
 const templates = [
   ['track', 'task', 'assign_to', 'offset_days', 'details'],
