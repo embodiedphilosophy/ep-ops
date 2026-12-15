@@ -13,10 +13,10 @@ const fromHref = href => {
   if (u.origin !== window.location.origin || u.pathname !== '/ops/publish') return null;
   if (q.get('view') === 'this-week') return { thisWeek: true, date: q.get('date') || '' };
   if (q.get('view') !== 'compose') return null;
-  return { row: q.get('row') || '', type: q.get('type') || '', date: q.get('date') || '', kind: q.get('kind') || '', seeded: q.has('seed') };
+  return { row: q.get('row') || '', type: q.get('type') || '', date: q.get('date') || '', kind: q.get('kind') || '', concept: q.get('concept') || '', seeded: q.has('seed') };
 };
 const toHref = c => c.thisWeek ? `/ops/publish?${new URLSearchParams({ view: 'this-week', ...(c.date && { date: c.date }) })}`
-  : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }) })}`;
+  : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }), ...(c.concept && { concept: c.concept }) })}`;
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
 export default function PublishCalendar({ compose = null, canSchedule = false }) {

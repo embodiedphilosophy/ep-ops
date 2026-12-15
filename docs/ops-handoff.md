@@ -1671,3 +1671,15 @@ posts waiting for a yes. The composer and This Week at EP open as popups (`?view
 
 ## Course spaces stay out of Circle's sidebar (15 Dec 2026)
 Members find their courses in **My Course Library** (`/c/library` in Circle, built in ep-website: My Courses at the top, then Courses / Learning Pathways / Certificate Programs, the rest shown locked), so a course no longer adds a sidebar row for everyone who buys it. Program Design's "Set up course in Circle" makes both spaces with `hide_from_sidebar: true`, and "Push to Circle" opens them to their members with `{ is_hidden: false, hide_from_sidebar: true }` (`openCourseSpace` in `lib/circle.js`). In Circle's API `is_hidden` only hides a space from logged-out visitors; the sidebar is `hide_from_sidebar`. A space made by hand in Circle has to be hidden by hand (Spaces › ⋯ › Hide from sidebar). Test: `scripts/ops-test/circle-sidebar.mjs`.
+
+### The EP Sanskrit library (Dec 15 2026)
+`data/sanskrit-library.json` (readable copy `docs/sanskrit-library.md`): 254 verse translations (V001–V254) and 89 concepts (C001–C089),
+read by `lib/ops/sanskrit.js`. **Verses** go into the Social Engine's Quote Library with "Load the Sanskrit library" on Social (shown to editors
+while anything is missing or changed; one batch write, logged). Each verse becomes a verified row: quote = IAST, plus `devanagari` and
+`translation` columns (added on first load), which the Sanskrit verse card, the composer and the newsletter already read. The 41 verses whose
+Devanāgarī was generated from IAST put it in `devanagari_to_check` instead, so no card shows it until someone checks it and moves it across.
+Loading again only brings changed fields in step (never `verified`, a filled `devanagari` or the usage columns). Quote marks follow the
+Markdown copy (curly ’ for avagraha). **Concepts** stay in the file: Monday's yoga-concept post is the week's concept (rotating through the 85
+with verses), its Create button starts the caption with the term line and one of its verses (locked by quote_id), and "Insert a concept" in
+the composer does the same for any post. A concept's note is a draft and is never inserted. "Insert a quote or verse" now locks the post to
+the quote it inserts. To update the library: replace both files and press "Bring it up to date". Test: `sanskrit-library.cjs`.
