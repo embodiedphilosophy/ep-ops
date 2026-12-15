@@ -55,6 +55,17 @@ ck('inFunnel keeps the courses and offers', ['Embodied Anatomy', 'The Inner Sabo
 ck('inFunnel drops everything else', !['Wisdom School', 'Meditation Pass', 'SLO', 'Healing Stress', ''].some(F.inFunnel));
 const pv = await F.runFunnels({ preview: true });
 ck('a preview asks and keeps nothing', pv.preview === true && /course funnels/.test(pv.note));
+// The website's own Stripe checkouts, merged in by campaign tag (only this funnel's, only since its start day)
+const ea0 = F.FUNNELS.find(x => x.key === 'embodied-anatomy');
+const merged = F.mergeCheckouts(ea0, [{ g: 'ea-ads', n: 6, course_cents: 15000, took: 4, at_new: 3, offer_cents: 93800 }], [
+  { day: '2027-01-10', course: 'embodied-anatomy', course_cents: 7900, bump: true, bump_cents: 14700, utm_campaign: 'ea-ads' },
+  { day: '2027-01-10', course: 'embodied-anatomy', course_cents: 2700, bump: false, bump_cents: 0, utm_campaign: 'ea-ads' },
+  { day: '2027-01-11', course: 'embodied-anatomy', course_cents: 4700, bump: true, bump_cents: 14700, utm_campaign: 'ea-stripe' },
+  { day: '2026-11-01', course: 'embodied-anatomy', course_cents: 9900, bump: true, bump_cents: 14700, utm_campaign: 'ea-ads' },
+  { day: '2027-01-10', course: 'dream-yoga', course_cents: 7900, bump: true, bump_cents: 12700, utm_campaign: 'ea-ads' }]);
+const mAds = merged.find(r => r.g === 'ea-ads'), mNew = merged.find(r => r.g === 'ea-stripe');
+ck('site checkouts add to the same campaign (2 more buyers, 1 more took the bump)', mAds.n === 8 && mAds.took === 5 && mAds.at_new === 4 && mAds.offer_cents === 93800 + 14700 && mAds.course_cents === 15000 + 7900 + 2700);
+ck('a new campaign from the site gets its own row; other courses and older days are left out', mNew && mNew.n === 1 && mNew.took === 1 && merged.length === 2);
 // The shaping alone
 const sh = F.shapeFunnel(F.FUNNELS[0], [{ g: 'x', n: 20, course_cents: 2000, took: 5, at_new: 5, offer_cents: 39500 }]);
 ck('shapeFunnel: 20 buyers is "Enough to read", 25%', sh.reliability === 'enough' && sh.rate === 25 && sh.value_avg_cents === Math.round(41500 / 20));
