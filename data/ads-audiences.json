@@ -1,0 +1,92 @@
+[
+ {
+  "audience": "Quiz takers",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": "Kit tag or segment name goes in Kit name"
+ },
+ {
+  "audience": "PWYC buyers: Practice track",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "PWYC buyers: Study track",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "Course and certificate buyers",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "Meditation Resolution registrants",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "Past and cancelled members",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "Cyber Week buyers",
+  "source": "tag",
+  "kit_name": "",
+  "role": "audience",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "All members",
+  "source": "tag",
+  "kit_name": "",
+  "role": "members",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": ""
+ },
+ {
+  "audience": "The whole list",
+  "source": "list",
+  "kit_name": "",
+  "role": "exclusion",
+  "meta_audience_id": "",
+  "last_synced": "",
+  "last_count": "",
+  "note": "Uses everyone on the Kit list; no Kit name needed. Used to exclude the whole list from cold campaigns."
+ }
+]

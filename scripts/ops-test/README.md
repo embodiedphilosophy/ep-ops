@@ -30,6 +30,8 @@ before merging.
 | `ads-pass.cjs` | Ads › Settings › Meditation Pass and the Monday-ad card on Ads › Calendar as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
 | `ads-exclusions.mjs` | Members excluded from every ad set Ops builds (pure rules, the setting, a real build against the Meta mock with writes on, the sent bodies read back from `/__log`) and spend by kind on the safety net's Spending card (made-up snapshot). `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-exclusions.mjs` |
 | `ads-members.cjs` | Ads › Settings › Members as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
+| `ads-kitsync.mjs` | The Kit → Meta audience sync (`lib/ops/adskitsync.js`) with a fake Kit on the sheet mock and the Meta mock: nothing sent before approval, the dry run through the gate, a real daily replace, the shrink/empty guards, a refusal, no addresses in logs or in what Meta got. `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-kitsync.mjs` (fresh `run.sh`) |
+| `ads-kitaudiences.cjs` | Ads › Settings › Kit audiences: the Ads role reads, switches and checks but can't approve; a director approves and withdraws; phone width. Fresh `run.sh` (MOCK_META=ready), cookies minted with env.sh sourced. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Typical loop
