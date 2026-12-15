@@ -20,6 +20,7 @@ import { Suspense } from 'react';
 import { zendeskConfigured, listQueue } from '@/lib/ops/support';
 import { readinessRows, atRisk } from '@/lib/ops/readiness';
 import Shell, { opsUser } from './Shell';
+import { allTasks } from './today/AllTasks';
 import TaskList from './TaskList';
 import Note from './Note';
 import Meetings from './Meetings';
@@ -51,6 +52,20 @@ export default async function Home({ searchParams }) {
   if (isTeacher(user) && !sp?.skip) {
     const st = await onboardingState(user.email).catch(() => null);
     if (st?.needed) redirect('/teach');
+  }
+  // Today has two tabs for staff: This week (this page) and All tasks (the whole list, once its own Tasks page)
+  const tabsFor = (view, who = '') => isStaff(user) && (
+    <nav className="ops-filters ops-today-tabs" aria-label="today views">
+      <a href={who ? `/ops?person=${encodeURIComponent(who)}` : '/ops'} aria-current={view === 'week' ? 'page' : undefined}>This week</a>
+      <a href={who ? `/ops?view=tasks&who=${encodeURIComponent(who)}` : '/ops?view=tasks'} aria-current={view === 'tasks' ? 'page' : undefined}>All tasks</a>
+    </nav>);
+  if (sp?.view === 'tasks' && isStaff(user)) {
+    const v = await allTasks(user, sp);
+    return (
+      <Shell user={user} current="home" desc="The whole task list, who owns what and when it is due." eyebrow={v.eyebrow} title="All tasks" head={<>{tabsFor('tasks', user.director && sp?.who && sp.who !== 'all' ? sp.who : '')}{v.head}</>}>
+        {v.body}
+      </Shell>
+    );
   }
   const allTeam = await loadTeam().catch(() => []);
   // Directors can look at Today as any one person
@@ -101,13 +116,13 @@ export default async function Home({ searchParams }) {
   const waitN = waiting.reduce((n, w) => n + (w.count || 1), 0);
   if (decides) cards.push({ key: 'waiting', label: 'Waiting on your yes', n: waitN, detail: kindsLine(waiting) || 'Nothing is waiting', href: '#waiting' });
   const nextTask = b.thisWeek.find(t => t.due) || b.thisWeek[0];
-  const tasksHref = !isStaff(asUser) ? '#needs-you' : own ? '/ops/tasks' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`;
+  const tasksHref = !isStaff(asUser) ? '#needs-you' : own ? '/ops?view=tasks' : `/ops?view=tasks&who=${encodeURIComponent(viewing.name)}`;
   const nThisWeek = b.thisWeek.length + blocked.length;
   cards.push({ key: 'tasks', label: own ? 'Your tasks this week' : `${first}’s tasks this week`, n: nThisWeek, href: tasksHref,
     detail: nextTask ? `Next: ${clip(plain(nextTask.name), 34)}${nextTask.due ? `, ${weekday(nextTask.due)}` : ''}` : 'Nothing due this week' });
   const oldest = b.pastDue[0];
   const lateDays = oldest ? Math.round((Date.parse(todayET()) - Date.parse(oldest.due)) / 864e5) : 0;
-  cards.push({ key: 'late', label: 'Late', n: b.pastDue.length, late: b.pastDue.length > 0, tone: b.pastDue.length ? 'late' : '', href: triageOn ? '/ops/tasks?show=late' : tasksHref,
+  cards.push({ key: 'late', label: 'Late', n: b.pastDue.length, late: b.pastDue.length > 0, tone: b.pastDue.length ? 'late' : '', href: triageOn ? '/ops?view=tasks&show=late' : tasksHref,
     detail: triageOn && veryLate.length ? `${plural(veryLate.length, 'task')} a week or more late across the team` : oldest ? `Oldest: ${clip(plain(oldest.name), 28)}, ${plural(lateDays, 'day')}` : 'Nothing is late' });
   if (support) cards.push({ key: 'helpdesk', label: 'Helpdesk to answer', n: support.n, href: '/ops/helpdesk?view=support&tab=reply',
     detail: support.off ? 'Zendesk isn’t connected here yet' : support.down ? 'Zendesk didn’t answer just now' : support.n ? `Oldest asked ${ago(support.oldest)}` : 'Nobody is waiting' });
@@ -115,7 +130,7 @@ export default async function Home({ searchParams }) {
     const risk = rows.filter(atRisk);
     cards.push({ key: 'risk', label: 'Programs at risk', n: risk.length, late: risk.length > 0, tone: risk.length ? 'late' : '', href: '/ops/programs', detail: risk[0] ? clip(risk[0].title, 40) : 'Nothing at risk' });
     const unowned = all.filter(needsOwner).length;
-    cards.push({ key: 'owner', label: 'Tasks need an owner', n: unowned, late: unowned > 0, tone: unowned ? 'late' : '', href: '/ops/tasks?show=unowned', detail: unowned ? 'Hand them to someone in Tasks' : 'Every task has an owner' });
+    cards.push({ key: 'owner', label: 'Tasks need an owner', n: unowned, late: unowned > 0, tone: unowned ? 'late' : '', href: '/ops?view=tasks&show=unowned', detail: unowned ? 'Hand them to someone in All tasks' : 'Every task has an owner' });
   }
   const things = waitN + needsYou.length;
 
@@ -135,7 +150,7 @@ export default async function Home({ searchParams }) {
 
   return (
     <Shell user={user} current="home" desc={own ? (things ? `${plural(things, 'thing')} ${things === 1 ? 'needs' : 'need'} you this week.` : 'Nothing needs you this week.') : 'What needs them this week.'}
-      eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={head}>
+      eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={<>{tabsFor('week', own ? '' : viewing.name)}{head || null}</>}>
       <AwayBanner away={away} />
       <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
@@ -156,7 +171,7 @@ export default async function Home({ searchParams }) {
               <TaskList tasks={g.tasks} {...listProps} short={!!g.key} empty="" />
             </div>
           ))}
-          {later > 0 && <p className="ops-more"><a href={own ? '/ops/tasks' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
+          {later > 0 && <p className="ops-more"><a href={own ? '/ops?view=tasks' : `/ops?view=tasks&who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
           {socialLine && <p className="ops-more"><a href="/ops/publish">{socialLine} →</a></p>}
         </section>
       </section>
