@@ -1743,7 +1743,14 @@
 .ops-shell .ib-filters a { padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); text-decoration: none; background: #FFFEFA }
 .ops-shell .ib-filters a[aria-current=page] { border-color: var(--pine); background: var(--pine); color: #fff }
 .ops-shell .ib-person { display: block; margin-top: 18px; font-size: 13px }
-.ops-shell .ib-drawer .ops-invite-form { margin-top: 14px }
+.ops-shell .ib-pop { margin: auto; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--ivory); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto }
+.ops-shell .ib-pop::backdrop { background: rgba(30, 26, 20, .45) }
+.ops-shell .ib-pop-in { position: relative; padding: 24px 28px 28px }
+.ops-shell .ib-pop .close { position: absolute; top: 16px; right: 18px; width: 30px; height: 30px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center }
+.ops-shell .ib-pop h2 { font-size: 28px; line-height: 1.1; margin: 0 44px 6px 0 }
+.ops-shell .ib-pop .when { font-size: 13px; color: var(--ink-soft); margin: 0 }
+.ops-shell .ib-pop .ops-invite-form { margin-top: 16px }
+@media (max-width: 600px) { .ops-shell .ib-pop { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0 } .ops-shell .ib-pop-in { padding: 20px 18px 28px } }
 .ops-shell .ib-list { border-right: 1px solid var(--line) }
 .ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
 .ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft) }

@@ -3,7 +3,7 @@ import { loadMessages } from '@/lib/ops/inbox';
 import { loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { buildThreads, folderCounts, inFolder, FOLDERS } from '@/lib/ops/inboxthreads';
-import { Composer, Rail, SyncMailbox } from './InboxActions';
+import { Composer, Rail, SyncMailbox, InvitePop } from './InboxActions';
 import { gmailConfigured } from '@/lib/ops/gmail';
 import { loadPlan } from '@/lib/ops/facultyplan';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
@@ -13,7 +13,7 @@ import Shell, { opsUser } from '../Shell';
 // Teachers › Inbox: the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
 // replies we send from team@, and private team notes. Their tracking and what to do next sit on the right. Laid out like the other Teachers
 // tabs (the page header, chips to filter, then the list): the folders are chips, not a second sidebar. A year's faculty plan shows above the
-// list with what is waiting in it. Inviting someone opens in a drawer over the inbox (?new=1, or ?for=<offering> from Gaps and Programs).
+// list with what is waiting in it. Inviting someone opens in a pop-up over the inbox (?new=1, or ?for=<offering> from Gaps and Programs).
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'), n = Date.now(), diff = Math.floor((n - d) / 864e5);
   return diff < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : diff < 60 ? `${Math.floor(diff / 7)}w` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
@@ -105,13 +105,12 @@ export default async function InboxView({ searchParams, invite } = {}) {
         </div>
       </div>
       {drawer && (
-        <aside className="ops-drawer ib-drawer" aria-label="Invite a teacher">
-          <a className="close" href={href({ new: '', for: '', t: first(sp.t) })} aria-label="Close">×</a>
+        <InvitePop closeHref={href({ new: '', for: '', t: first(sp.t) })}>
           <h2>Invite a teacher</h2>
           <p className="when">They get an email with Yes and No. Saying yes adds them to every session of the program and sends their onboarding link.</p>
           <InviteForm offerings={drawer[1]} templates={drawer[0].map(t => t.name)} kinds={KINDS} units={FEE_UNITS} forOffering={invite.forOffering} prefill={invite.prefill} />
           <p className="ops-meta" style={{ marginTop: 16 }}>With an agreement, they read and sign it online first; it is countersigned for EP automatically and archived with the invitation. Agreements live in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
-        </aside>)}
+        </InvitePop>)}
     </Shell>);
 }
 
