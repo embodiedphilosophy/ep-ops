@@ -28,7 +28,7 @@ export default async function DirectoryView({ searchParams } = {}) {
   const cur = shown.find(c => c.key === first(sp.t)) || shown[0];
   const href = o => { const p = new URLSearchParams({ view: 'directory', ...(f !== 'all' && { f }), ...(q && { q }), ...o }); [...p].forEach(([k, v]) => !v && p.delete(k)); return `/ops/teachers?${p}`; };
   return (
-    <Shell user={user} current="teachers" eyebrow="Teachers" title="People"
+    <Shell user={user} current="teachers" eyebrow="Teacher Outreach" title="People"
       desc="One record for each teacher. Their sessions come straight from Programs, and their invitations from the Inbox."
       head={<form className="td-find" action="/ops/teachers" method="get">
         <input type="hidden" name="view" value="directory" />{f !== 'all' && <input type="hidden" name="f" value={f} />}
@@ -67,10 +67,10 @@ export default async function DirectoryView({ searchParams } = {}) {
                   </div>
                 </section>
                 <section className="td-card">
-                  <h3>Teaching, from Programs <span>Live from Programs · edit there or here, both update</span></h3>
+                  <h3>Teaching, from Program Design <span>Live from Program Design · edit there or here, both update</span></h3>
                   {cur.programs.length === 0 ? <p className="td-none">Nothing scheduled.</p> : <ul className="td-rows">{cur.programs.map(p => (
                     <li key={p.key}><span className="sf-date">{p.when}</span><span><b>{p.title}</b><small>{p.sessions} session{p.sessions === 1 ? '' : 's'}</small></span>
-                      <span className={`td-pill ${p.confirmed ? 'set' : 'hand'}`}>{p.confirmed ? 'Confirmed' : 'Added by hand'}</span><a href={p.href}>Open in Programs →</a></li>))}</ul>}
+                      <span className={`td-pill ${p.confirmed ? 'set' : 'hand'}`}>{p.confirmed ? 'Confirmed' : 'Added by hand'}</span><a href={p.href}>Open in Program Design →</a></li>))}</ul>}
                 </section>
                 <div className="td-two">
                   <section className="td-card"><h3>Onboarding &amp; materials</h3>

@@ -253,7 +253,7 @@ export default async function ProgramsIndex({ searchParams }) {
   const faculty = weekendSeries.length ? await faculty$() : [];
 
   return (
-    <Shell user={user} current="programs" desc="Everything coming up, soonest first. Open anything to edit it." eyebrow={`Programs · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
+    <Shell user={user} current="programs" desc="Everything coming up, soonest first. Open anything to edit it." eyebrow={`Program Design · next ${rangeLabel}${teacherView ? ', your events' : ''}`} title="Everything EP runs" head={head}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">

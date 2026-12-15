@@ -11,7 +11,7 @@ export const metadata = { title: 'Email calendar — Embodied Philosophy', robot
 export default async function Page() {
   const user = await opsUser(isStaff);
   return (
-    <Shell user={user} current="programs" eyebrow="Programs · Launches" title="Email calendar"
+    <Shell user={user} current="programs" eyebrow="Program Design · Launches" title="Email calendar"
       desc="Every email by the day it goes out, coloured by programme. Drag a draft to move it; scheduled emails ask first.">
       <EmailCalendar embedded />
     </Shell>);
