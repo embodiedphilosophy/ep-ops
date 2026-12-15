@@ -42,6 +42,11 @@ async function Badge({ which, user }) {
   const n = await BADGES[which](user);
   return n ? <span className="ops-badge" aria-label={`${n} need action`}>{n}</span> : null;
 }
+// A closed category's heading carries its places' counts added up, so nothing waiting is hidden by folding it away
+async function CatBadge({ keys, user }) {
+  const n = (await Promise.all(keys.map(k => BADGES[k](user)))).reduce((a, b) => a + (Number(b) || 0), 0);
+  return n ? <span className="ops-badge" aria-label={`${n} need action`}>{n}</span> : null;
+}
 // Sidebar and page header shared by every ops page. A terra count shows only when something needs action.
 // eyebrow: the small line over the page title (a date, a range, what the page covers).
 // tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views.
@@ -55,9 +60,24 @@ export default async function Shell({ user, current, title, titleEl, eyebrow, de
     </a>
   );
   const main = items.filter(i => i.group !== 'more'), more = items.filter(i => i.group === 'more');
-  // A small heading over each section of the sidebar (hidden on phones, where the menu is one row)
-  const withHeads = main.flatMap((i, n) => i.section && i.section !== main[n - 1]?.section
-    ? [<span key={`h-${i.section}`} className="ops-nav-sec" aria-hidden="true">{i.section}</span>, link(i)] : [link(i)]);
+  // Categories (Dec 15 2026): Programs, Marketing, Content, Support, each a drop-down. The one holding the page you're on starts open;
+  // a closed one shows its counts on its heading. A category with only one place you can see is just that place (a teacher sees
+  // Programs, not Programs › Programs).
+  const here = placeOf(current), cats = [];
+  for (const i of main) { const c = i.cat && cats.find(x => x.name === i.cat); if (c) c.items.push(i); else cats.push({ name: i.cat, items: [i] }); }
+  const withHeads = cats.flatMap(c => {
+    if (!c.name || c.items.length < 2) return c.items.map(link);
+    const counted = staff ? c.items.filter(i => BADGES[i.key]).map(i => i.key) : [];
+    return [
+      <details key={`c-${c.name}`} className="ops-nav-cat" open={c.items.some(i => i.key === here) || undefined}>
+        <summary>
+          <span>{c.name}</span>
+          {counted.length > 0 && <Suspense fallback={null}><CatBadge keys={counted} user={user} /></Suspense>}
+        </summary>
+        <div className="ops-nav-cat-items">{c.items.map(link)}</div>
+      </details>,
+    ];
+  });
   return (
     <div className={`ops-shell${SIDEBAR === 'pine' ? ' pine' : ''}`}>
       <aside className="ops-side">

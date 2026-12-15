@@ -36,10 +36,10 @@ export default function Live({ id, first }) {
     </li>);
   return (
     <div className="ads ads-draft ads-live">
-      <p className="crumb"><a href="/ops/ads">Ads</a> / {c.status === 'sent_paused' ? 'In Meta, paused' : 'Running'}</p>
+      <p className="crumb"><a href="/ops/ads">Performance</a> / {c.status === 'sent_paused' ? 'In Meta, paused' : 'Running'}</p>
       <div className="ads-head">
         <div><h2>{c.name}</h2>
-          <p className="sub">{c.goal} · {TYPES[c.structure]}, {d.adsets.length} ad set{d.adsets.length === 1 ? '' : 's'}, {d.ads.length} ads · {c.start_date ? `${day(c.start_date)} to ${day(c.end_date)}` : 'no dates'}{d.launch ? <> · <a href={d.launch.event_id ? `/ops/programs/${d.launch.event_id}?tab=launch&id=${d.launch.id}` : `/ops/programs?view=launches&id=${d.launch.id}`}>{d.launch.name}</a>{' · '}<a className="lr-link" href={`/ops/programs?view=launches&id=${d.launch.id}#results`}>Launch results</a></> : null} <Pill status={c.status} /></p></div>
+          <p className="sub">{c.goal} · {TYPES[c.structure]}, {d.adsets.length} ad set{d.adsets.length === 1 ? '' : 's'}, {d.ads.length} ads · {c.start_date ? `${day(c.start_date)} to ${day(c.end_date)}` : 'no dates'}{d.launch ? <> · <a href={d.launch.event_id ? `/ops/programs/${d.launch.event_id}?tab=launch&id=${d.launch.id}` : `/ops/campaigns?view=launches&id=${d.launch.id}`}>{d.launch.name}</a>{' · '}<a className="lr-link" href={`/ops/campaigns?view=launches&id=${d.launch.id}#results`}>Launch results</a></> : null} <Pill status={c.status} /></p></div>
         <div className="soc-act">
           {c.status === 'live' && <button className="soc-btn" disabled={!!busy} onClick={() => go({ action: 'pauseCampaign' }, dry ? 'Pause the campaign?\n\nThe safety switch is off, so this is a dry run: nothing is sent.' : 'Pause this campaign now?\n\nNothing more is spent until you start it again.')}>{busy === 'pauseCampaign' ? 'Pausing…' : 'Pause'}</button>}
           {c.status === 'paused' && <button className="soc-btn primary" disabled={!!busy} onClick={() => go({ action: 'resumeCampaign' }, dry ? 'Start the campaign again?\n\nThe safety switch is off, so this is a dry run: nothing is sent.' : 'Start this campaign again?\n\nIt will begin spending its daily budget.')}>{busy === 'resumeCampaign' ? 'Starting…' : 'Start again'}</button>}

@@ -42,7 +42,7 @@ export default async function Page({ searchParams }) {
   const filtered = !!(f.source || f.campaign || f.content || f.device);
   const got = await loadQuiz(f);
   const shell = children => (
-    <Shell user={user} current="quiz" eyebrow={`Practice Report quiz · last ${f.days === 365 ? 'year' : `${f.days} days`}`} title="Quiz"
+    <Shell user={user} current="quiz" eyebrow={`Marketing · Practice Report · last ${f.days === 365 ? 'year' : `${f.days} days`}`} title="Practice Report"
       desc="Where people stop, where they come from, what they buy and who they are. Visitors are browser sessions; leads are people who gave their email. Counts only, never anyone’s own answers.">
       <nav className="ops-filters qa-bar" aria-label="Period">
         {QUIZ_DAYS.map(d => <a key={d} href={link({ days: d })} aria-current={f.days === d ? 'page' : undefined}>{d === 365 ? '1 year' : `${d} days`}</a>)}

@@ -20,7 +20,7 @@ const get = (u, c = DIRECTOR) => fetch(U + u, { redirect: 'manual', headers: { C
   await fetch(M + '/__quiz?mode=ok');
   const p = await page(DIRECTOR); await p.goto(U + '/ops/quiz');
   const t = await p.locator('main.ops').innerText();
-  ck('the sidebar has Quiz, and it is the current place', (await p.locator('.ops-nav a[aria-current=page]').innerText()).trim() === 'Quiz');
+  ck('the sidebar has Practice Report (was Quiz), and it is the current place', (await p.locator('.ops-nav a[aria-current=page]').innerText()).trim() === 'Practice Report');
   ck('the six headline figures', ['Visitors', 'Started', 'Reached email', 'Leads', 'Saw an offer', 'Checkouts'].every(x => t.toUpperCase().includes(x.toUpperCase())) && /438/.test(t) && /196/.test(t));
   ck('checkouts as a share of those who saw an offer (5 of 196 → 3%)', /3% of those who saw an offer/.test(t));
   ck('where people stop: every screen, with the offers screen', (await p.locator('.qa-table').first().locator('tbody tr').count()) === 8 && /Offers \(before the report\)/.test(t));
@@ -47,9 +47,9 @@ const get = (u, c = DIRECTOR) => fetch(U + u, { redirect: 'manual', headers: { C
   // Who may see it: directors and the Ads role (Rebecka); nobody else
   for (const [who, email, may] of [['Rebecka (Ads role)', 'rebecka@example.com', true], ['Floss', 'floss@example.com', false], ['Irene', 'irene@example.com', false], ['a teacher', 'abha@example.com', false]]) {
     const o = await page(cookie(email)); await o.goto(U + '/ops/quiz');
-    const there = new URL(o.url()).pathname === '/ops/quiz' && (await o.locator('h1', { hasText: 'Quiz' }).count()) > 0;
+    const there = new URL(o.url()).pathname === '/ops/quiz' && (await o.locator('h1', { hasText: 'Practice Report' }).count()) > 0;
     ck(`${who} ${may ? 'sees' : 'is sent away from'} Quiz`, there === may, o.url());
-    ck(`${who}: the sidebar ${may ? 'has' : 'has no'} Quiz`, ((await o.locator('.ops-nav a', { hasText: /^Quiz$/ }).count()) > 0) === may);
+    ck(`${who}: the sidebar ${may ? 'has' : 'has no'} Quiz`, ((await o.locator('.ops-nav a', { hasText: /^Practice Report$/ }).count()) > 0) === may);
   }
   // The quiz site down: plain words, the page still opens
   await fetch(M + '/__quiz?mode=down'); await p.goto(U + '/ops/quiz');

@@ -10,7 +10,7 @@ import { sheetChecks } from '@/lib/ops/sheetchecks';
 import { readRange, toObjects } from '@/lib/google';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
-import { GROUPS, groupOf, groupsOf, isWeekend, programHref, launchFor, circleOf, readyOf, sections, campaignRows } from '@/lib/ops/programindex';
+import { GROUPS, groupOf, groupsOf, isWeekend, programHref, launchFor, circleOf, readyOf, sections } from '@/lib/ops/programindex';
 import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
@@ -105,7 +105,8 @@ export default async function ProgramsIndex({ searchParams }) {
   })() : [];
   const tracks = editor ? await pTracks : [];
 
-  // The rows, each with its launch, Circle state and group; campaigns come from the launches that no program claims
+  // The rows, each with its launch, Circle state and group. Launches that belong to no program (Cyber Week, the Practice Report) are
+  // campaigns: they live in Marketing › Campaigns since Dec 15 2026, not here.
   // Who is teaching each program (staff only; read only, light cached reads): invitations on file, the Teachers tab, and who has signed
   const [invites, profiles, signed] = staff ? await pWho : [[], [], new Set()];
   const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
@@ -114,16 +115,14 @@ export default async function ProgramsIndex({ searchParams }) {
   const held = staff ? (await pHeld).filter(r => r.status === 'pencilled') : [];
   // The teacher line: the same session counts as Teachers › Gaps (sessionsToFill, next 90 days), each a link there, so the two never disagree
   const gaps = staff ? sessionsToFill(fullCal.length ? fullCal : await pCal, { invites, profiles, signed, today }).tiles : null;
-  const camps = staff ? campaignRows(launches, plan, programs, today) : [];
   const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
-  const shown = chip === 'campaigns' ? [] : chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
-  const shownCamps = chip === 'all' || chip === 'campaigns' ? camps : [];
-  const count = k => k === 'all' ? programs.length + camps.length : k === 'campaigns' ? camps.length : programs.filter(r => r.groups.includes(k)).length;
+  const shown = chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
+  const count = k => k === 'all' ? programs.length : programs.filter(r => r.groups.includes(k)).length;
   const calendar = view === 'calendar';
-  const { attention, months } = sections([...shown, ...shownCamps], today);
-  const sub = r => r.campaign ? r.kind : r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
+  const { attention, months } = sections(shown, today);
+  const sub = r => r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
   const dates = r => !r.date ? 'No dates yet' : r.end_date && r.end_date !== r.date ? `${day(r.date)} – ${day(r.end_date, r.end_date.slice(0, 4) !== today.slice(0, 4))}` : day(r.date, r.date.slice(0, 4) !== today.slice(0, 4));
-  const target = r => r.campaign ? r.href : programHref(r.key);
+  const target = r => programHref(r.key);
   // The outline: every item with what it needs to unfold and be edited in place
   let outline = null, outlineFaculty = [];
   if (useOutline) {
@@ -216,14 +215,14 @@ export default async function ProgramsIndex({ searchParams }) {
   }
 
   const row = r => {
-    const rd = r.campaign ? { word: r.launch.status, cls: r.status === 'green' ? 'ok' : 'none', next: '' } : readyOf(r);
+    const rd = readyOf(r);
     return (
       <tr key={r.key}>
         <td><a className="pg-name" href={target(r)}>{r.title}</a><span className="sub">{sub(r)}</span></td>
         <td className="pg-when">{dates(r)}</td>
-        <td className="pg-fac">{r.teachers || (r.campaign ? '—' : 'To confirm')}{r.teacher && <><br /><TeacherChip t={r.teacher} /></>}</td>
+        <td className="pg-fac">{r.teachers || 'To confirm'}{r.teacher && <><br /><TeacherChip t={r.teacher} /></>}</td>
         <td><span className={`ops-status ${rd.cls}`}>{rd.word}</span>{rd.next && <span className="sub pg-next">{rd.next}</span>}{r.late > 0 && <span className="sub pg-next late">{r.late} task{r.late === 1 ? '' : 's'} late</span>}</td>
-        {staff && <td>{r.launch ? <a href={r.campaign ? r.href : `/ops/programs?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
+        {staff && <td>{r.launch ? <a href={`/ops/campaigns?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
         {staff && <td>{r.circle ? <span className={`pg-circle ${r.circle.state}`}>{r.circle.text}</span> : <span className="none">—</span>}</td>}
       </tr>);
   };
@@ -285,8 +284,8 @@ export default async function ProgramsIndex({ searchParams }) {
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {year ? <YearView rows={shown} today={today} href={target} />
         : outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
-        : shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
-        : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} editor={editor} /> : (
+        : shown.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
+        : calendar ? <MonthGrid items={shown} today={today} target={target} editor={editor} /> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
             {attention.length > 0 && <tbody><tr className="pg-group"><th colSpan={cols} scope="colgroup">Needs attention</th></tr>{attention.map(row)}</tbody>}
@@ -311,7 +310,6 @@ export default async function ProgramsIndex({ searchParams }) {
 function MonthGrid({ items, today, target, editor }) {
   const byDay = {};
   for (const r of items) {
-    if (r.campaign) { if (r.date) (byDay[r.date] ||= []).push({ r, title: r.title }); continue; }
     for (const e of r.events) (byDay[e.date] ||= []).push({ r, e, title: r.program ? r.title : e.title });
   }
   const months = [...new Set(Object.keys(byDay).map(d => d.slice(0, 7)))].sort();
@@ -327,7 +325,7 @@ function MonthGrid({ items, today, target, editor }) {
           {cells.map((d, i) => d ? (
             <div key={d} role="gridcell" className={`cell${d === today ? ' today' : ''}`}><span className="num">{Number(d.slice(8))}</span>
               {(byDay[d] || []).map((x, j) => {
-                const cls = x.r.campaign ? 'none' : { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[x.r.status];
+                const cls = { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[x.r.status];
                 return editor && x.e?.sched_id
                   ? <CalendarEvent key={x.e.sched_id} id={x.e.sched_id} date={x.e.date} track={x.e.track} title={x.title} cls={cls} href={target(x.r)} />
                   : <a key={j} href={target(x.r)} className={`ev ${cls}`} title={x.title}>{x.title}</a>;

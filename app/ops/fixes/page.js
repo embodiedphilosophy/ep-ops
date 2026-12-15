@@ -9,7 +9,7 @@ import ReportForm from './ReportForm';
 import SheetSync from './SheetSync';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Errors & Fixes — Embodied Philosophy', robots: { index: false, follow: false } };
+export const metadata = { title: 'Tech Issues — Embodied Philosophy', robots: { index: false, follow: false } };
 
 const one = v => (Array.isArray(v) ? v[0] : v) || '';
 const day = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }); };
@@ -27,7 +27,7 @@ export default async function FixesPage({ searchParams }) {
   const count = k => all.filter(SHOW[k][1]).length;
 
   return (
-    <Shell user={user} current="fixes" title="Errors & Fixes"
+    <Shell user={user} current="fixes" title="Tech Issues" eyebrow="Support"
       desc={`Something not working, or something that didn’t go through? Report it here. It goes straight onto ${fixer === 'the team' ? 'the fixer’s' : `${fixer}’s`} task list, with everything needed to fix it with Claude.`}>
       <ReportForm systems={SYSTEMS.map(s => ({ key: s.key, label: s.label }))} urgencies={URGENCIES.map(u => ({ key: u.key, label: u.label }))} open={one(sp.new) === '1'} />
       <SheetSync href={sheetUrl(FEEDBACK())} lead={lead} />

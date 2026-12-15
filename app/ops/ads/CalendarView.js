@@ -40,7 +40,7 @@ export default async function CalendarView() {
           <li key={b.row} id={`r${b.row}`} className={`ad-row k-${kindKey(b.kind)}`}><b>{b.campaign}</b><span>{b.starts || 'Running'} to {b.ends || 'evergreen'} · {kindLabel(b.kind)}{b.proposed ? ' · proposed' : ''}</span>{b.feeds && <small>Feeds: {b.feeds}</small>}</li>
         ))}</ul>
       </section>}
-      <SiteEditor only={['ads']} initial="ads" base="/ops/ads?view=calendar&" />
+      <SiteEditor only={['ads']} initial="ads" base="/ops/campaigns?view=calendar&" />
     </Shell>
   );
 }

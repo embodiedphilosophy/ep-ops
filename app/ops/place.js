@@ -4,18 +4,22 @@ import { currentUser } from '@/lib/ops/auth';
 import { viewsFor, canSupport, canEditSite, isDirectorOrGM } from '@/lib/ops/nav';
 import { oldSettingsAddress } from '@/lib/ops/settingsgroups';
 
-// One of the nine places. A place is a page with views (tabs); each view shows what the old page showed, using that page's own
+// One of the places. A place is a page with views (tabs); each view shows what the old page showed, using that page's own
 // components, data and API calls (the old page runs and its content is placed inside the one shared shell). Nothing is re-implemented.
 // Settings: the four groups are one page given the group's name (app/ops/settings/Group.js)
 const group = g => async () => { const { default: Group } = await import('./settings/Group'); return { default: p => Group({ group: g, ...p }) }; };
 const LOADERS = {
   programs: {
-    index: () => import('./programs/Index'), launches: () => import('./programs/LaunchesView'),
+    index: () => import('./programs/Index'),
     library: () => import('./programs/Library'), landing: () => import('./programs/Landing'), 'circle-library': () => import('./programs/CircleLibraryView'), recordings: () => import('./programs/Recordings'), retreats: () => import('./programs/RetreatsView'),
-    // Dec 2026, from Publish: promo emails by launch (the Content page's email tab), the email calendar, the email editor, student reminders,
-    // and (by address only) the Kit list and This week's emails
-    emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'), 'compose-email': () => import('./programs/EmailComposeView'),
-    reminders: () => import('./publish/RemindersView'), 'teacher-reminders': () => import('./teachers/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
+    // student and teacher reminders, and (by address only) This week's emails
+    reminders: () => import('./publish/RemindersView'), 'teacher-reminders': () => import('./teachers/RemindersView'), 'email-week': () => import('./publish/WeekView'),
+  },
+  // Marketing › Campaigns (Dec 15 2026): launches and their promo emails (from Programs), and the ad calendar, building ads and Next steps (from Ads)
+  campaigns: {
+    launches: () => import('./programs/LaunchesView'), emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'),
+    'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
+    calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
@@ -34,12 +38,13 @@ const LOADERS = {
     content: () => import('./mentorship/ContentView'), pods: () => import('./mentorship/PodsView'),
     surveys: () => import('./mentorship/MenteeView'), partners: () => import('./mentorship/MenteeView'),
   },
-  // Ads: five tabs. Next steps, What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
-  ads: { calendar: () => import('./ads/CalendarView'), live: () => import('./ads/LiveView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
+  // Performance (was Ads): three tabs. What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
+  ads: { live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
   tarka: { archive: () => import('./tarka/ArchiveView'), discover: () => import('./tarka/DiscoverView'), queue: () => import('./tarka/QueueView'), substack: () => import('./tarka/SubstackView'), republished: () => import('./tarka/RepublishedView'), setup: () => import('./tarka/SetupView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
+const RENAME = { campaigns: { title: 'Campaigns', eyebrow: 'Marketing' }, ads: { title: 'Performance', eyebrow: 'Marketing' } };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const ADS_OLD = { suggestions: ['next', 'suggestions'], experiments: ['next', 'experiments'], learned: ['works', 'learned'], creative: ['works', 'creative'], library: ['works', 'library'],
   insights: ['works', 'insights'], customers: ['works', 'customers'], safety: ['settings', 'safety'], autonomy: ['settings', 'autonomy'] };
@@ -55,6 +60,7 @@ function wanted(place, sp) {
   if (place === 'settings') { const o = oldSettingsAddress(sp); if (o) return { view: o.view || '', sp: { ...sp, ...o } }; }
   // Ads: the older tabs (?view=safety, ?view=learned…) open their part of the new tab, so links in alerts and emails keep working
   if (place === 'ads' && ADS_GONE[v]) return { view: ADS_GONE[v], sp: { ...sp, view: ADS_GONE[v] } };
+  if (place === 'campaigns' && ADS_OLD[v]?.[0] === 'next') return { view: 'next', sp: { ...sp, view: 'next', part: ADS_OLD[v][1] } };
   if (place === 'ads' && ADS_OLD[v]) return { view: ADS_OLD[v][0], sp: { ...sp, view: ADS_OLD[v][0], part: ADS_OLD[v][1] } };
   // Students: the older Surveys and Partners views are tabs of the Mentee year (the old Settings pages)
   // Mentorship › Surveys and Partners are the mentee year page on that part
@@ -70,9 +76,22 @@ const defaultView = (place, user, views) => views.length && ((place === 'helpdes
 const paramsFor = (place, view, sp, extra) => (place === 'publish' && (view === 'library' || view === 'published')) ? { section: view }
   : extra || {};
 
+// Views that moved to Marketing › Campaigns (Dec 15 2026). An older address (in an email, an alert, a task, a link inside another page)
+// still lands: same view and query, new path. Ads' older Suggestions and Experiments addresses are parts of Next steps.
+const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments'] };
+function movedTo(place, sp) {
+  const v = first(sp.view);
+  if (!MOVED[place]?.includes(v)) return null;
+  const q = { ...Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)])) };
+  if (place === 'ads' && ADS_OLD[v]) Object.assign(q, { view: ADS_OLD[v][0], part: ADS_OLD[v][1] });
+  return `/ops/campaigns?${new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString()}`;
+}
+
 export async function renderPlace(place, { searchParams, params } = {}) {
   const sp0 = (await searchParams) || {}, user = await currentUser();
   if (!user) redirect('/ops/login');
+  const moved = movedTo(place, sp0);
+  if (moved) redirect(moved);
   const views = viewsFor(place, user);
   // Staff is for the Director and GM: anyone else gets a 403, not a redirect
   if (place === 'staff' && !isDirectorOrGM(user)) forbidden();
@@ -82,7 +101,7 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   const mod = await LOADERS[place][view.key]();
   const props = { searchParams: Promise.resolve(sp), params: Promise.resolve(paramsFor(place, view.key, sp, await params)) };
   // the old pages that read ?tab= for their own tabs keep working: the Promo emails view is the Content page's email tab
-  if (place === 'programs' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
+  if (place === 'campaigns' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
   const el = await mod.default(props);
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
   // hidden views open by address only; a hidden view that is open lights the tab it belongs to (`under`). A hidden view whose tab the role
@@ -103,7 +122,10 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   // header's fixed tab row, so they sit in the same spot on every view
   if (el?.type === Shell) {
     const p = el.props;
-    return <Shell {...p} current={place} tabs={tabs || undefined}>{subnav}{p.children}</Shell>;
+    // Dec 15 2026: the ads views still call themselves "Ads". Under Campaigns and Performance they take the place's name, and the
+    // small line above it says which category they're in.
+    const named = RENAME[place] && (p.title === 'Ads' || p.title === 'Launches') ? { title: RENAME[place].title, eyebrow: RENAME[place].eyebrow } : {};
+    return <Shell {...p} {...named} current={place} tabs={tabs || undefined}>{subnav}{p.children}</Shell>;
   }
   return el;
 }

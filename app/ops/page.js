@@ -127,7 +127,7 @@ export default async function Home({ searchParams }) {
   const lateDays = oldest ? Math.round((Date.parse(todayET()) - Date.parse(oldest.due)) / 864e5) : 0;
   cards.push({ key: 'late', label: 'Late', n: b.pastDue.length, late: b.pastDue.length > 0, tone: b.pastDue.length ? 'late' : '', href: triageOn ? '/ops?view=tasks&show=late' : tasksHref,
     detail: triageOn && veryLate.length ? `${plural(veryLate.length, 'task')} a week or more late across the team` : oldest ? `Oldest: ${clip(plain(oldest.name), 28)}, ${plural(lateDays, 'day')}` : 'Nothing is late' });
-  if (support) cards.push({ key: 'helpdesk', label: 'Helpdesk to answer', n: support.n, href: '/ops/helpdesk?view=support&tab=reply',
+  if (support) cards.push({ key: 'helpdesk', label: 'Customer Service to answer', n: support.n, href: '/ops/helpdesk?view=support&tab=reply',
     detail: support.off ? 'Zendesk isn’t connected here yet' : support.down ? 'Zendesk didn’t answer just now' : support.n ? `Oldest asked ${ago(support.oldest)}` : 'Nobody is waiting' });
   if (triageOn) {
     const risk = rows.filter(atRisk);
