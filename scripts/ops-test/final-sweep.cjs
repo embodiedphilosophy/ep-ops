@@ -22,7 +22,7 @@ const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.
 const KEPT_FILES = ['app/forbidden.js', 'lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
 // The page list under /ops after the reorganisation. /ops/content shows Publish › Promo emails (app/ops/place.js asks it for that) and
 // sends its older ?tab= addresses on; /ops/admin sends ?t= to the right Settings section.
-const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tasks'];
+const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/content', '/ops/login', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tasks', '/ops/tarka'];
 const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|business|settings|search|login)(\/.*)?)?$/;
 
 (async () => {

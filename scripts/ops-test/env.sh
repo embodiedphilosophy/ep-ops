@@ -61,6 +61,11 @@ export SOCIAL_INGEST_SECRET=mock-ingest-secret-0123456789
 unset ANTHROPIC_API_KEY ANTHROPIC_BASE
 export ANTHROPIC_BASE=$M/anthropic ANTHROPIC_API_KEY=mock-anthropic-key-not-real ADS_TEST_BLOB=inline ADS_TEST_DB=pglite
 if [ "$MOCK_NOKEY" = 1 ]; then unset ANTHROPIC_API_KEY; fi   # ads-drafts.sh: a run with no drafting key
+# Tarka › Republishing: the old site's archive, Tarka's Substack and the scan's research model are the tarka mock (:4558), with a throwaway sign-in only it accepts.
+# MOCK_NOSUBSTACK=1: no sign-in (Push off, Copy for Substack only).
+export TARKA_ARCHIVE_ORIGIN=http://localhost:4558 TARKA_SUBSTACK_URL=http://localhost:4558 TARKA_SCAN_BASE=http://localhost:4558/anthropic TARKA_SUBSTACK_SID=mock-substack-sid-not-real TARKA_SUBSTACK_USER_ID=42
+[ "$MOCK_NOSUBSTACK" = 1 ] && unset TARKA_SUBSTACK_SID
+true
 # Ads PR 4 (the Practice Report link): never the real quiz database. REPORT_TEST_DB=pglite (MOCK_REPORT=1, ads-library.sh only) gives a synthetic quiz in an in-process Postgres;
 # otherwise the link is not connected. Inert unless set; not set in production.
 unset REPORT_DATABASE_URL REPORT_TEST_DB REPORT_TEST_SET
