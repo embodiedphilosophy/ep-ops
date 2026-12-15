@@ -20,6 +20,7 @@ import Weekends from './Weekends';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
 import TeacherChip from './TeacherChip';
+import YearView from './YearView';
 import { sharedPageOf } from '@/lib/ops/sharedpages';
 import { outlineOf, workshopTitle } from '@/lib/ops/programoutline';
 import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
@@ -78,10 +79,12 @@ export default async function ProgramsIndex({ searchParams }) {
   // a teacher keeps the table of their own sessions.
   // One switch above the list (Jake, 9 Dec 2026: two rows of view buttons were confusing): Programs (the outline), Sessions (every
   // session by day, each unfolding on its own), Calendar. ?layout=list still gives the old table (campaigns, teachers, and links).
-  const view = first(sp.layout) === 'calendar' ? 'calendar' : first(sp.layout) === 'list' ? 'list' : first(sp.layout) === 'sessions' || first(sp.by) === 'session' ? 'sessions' : '';
-  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list'].includes(view);
+  // Year (Jake, 15 Dec 2026): the coming 12 months on one timeline, a lane per school, so overlaps show (YearView.js)
+  const view = first(sp.layout) === 'year' ? 'year' : first(sp.layout) === 'calendar' ? 'calendar' : first(sp.layout) === 'list' ? 'list' : first(sp.layout) === 'sessions' || first(sp.by) === 'session' ? 'sessions' : '';
+  const useOutline = (staff || editor) && OUTLINE_CHIPS.includes(first(sp.program) || 'all') && !['calendar', 'list', 'year'].includes(view);
   const bySession = view === 'sessions';
-  const weeks = useOutline ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline ? '12 months' : rangeLabel0;
+  const year = view === 'year' && (staff || editor);
+  const weeks = useOutline || year ? Math.max(weeks0, 56) : weeks0, rangeLabel = useOutline || year ? '12 months' : rangeLabel0;
   const pLp = useOutline && editor ? readLandingPages().catch(() => ({ pages: [] })) : null, pLpRows = useOutline && editor ? landingRows().catch(() => []) : null;
   if (useOutline && editor) faculty$();
   const rows = await readinessRows(user, tasks, { teacherView, weeks }).catch(e => { error ||= e.message; return []; });
@@ -237,9 +240,10 @@ export default async function ProgramsIndex({ searchParams }) {
           <a href={href(sp, { layout: '' })} aria-current={view === '' || view === 'list' ? 'page' : undefined}>By program</a>
           <a href={href(sp, { layout: 'sessions' })} aria-current={view === 'sessions' ? 'page' : undefined}>By session</a>
         </> : <a href={href(sp, { layout: '' })} aria-current={!calendar ? 'page' : undefined}>List</a>}
+        {(staff || editor) && <a href={href(sp, { layout: 'year' })} aria-current={year ? 'page' : undefined}>Year</a>}
         <a href={href(sp, { layout: 'calendar' })} aria-current={calendar ? 'page' : undefined}>Calendar</a>
       </nav>
-      <span className="sub">{calendar ? 'Month by month' : view === 'sessions' ? 'Every session, day by day. Open one to edit it.' : outlined ? 'Soonest first. Open one to edit it.' : ''}</span>
+      <span className="sub">{year ? 'The coming 12 months side by side. Open any bar to edit it.' : calendar ? 'Month by month' : view === 'sessions' ? 'Every session, day by day. Open one to edit it.' : outlined ? 'Soonest first. Open one to edit it.' : ''}</span>
     </div>);
   const head = (<>
     {editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>}
@@ -279,7 +283,8 @@ export default async function ProgramsIndex({ searchParams }) {
       {show}
       <IdeasStrip ideas={ideas} user={user} />
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
-      {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
+      {year ? <YearView rows={shown} today={today} href={target} />
+        : outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
         : shown.length + shownCamps.length === 0 ? <p className="ops-empty pg-empty">{chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
         : calendar ? <MonthGrid items={[...shown, ...shownCamps]} today={today} target={target} editor={editor} /> : (
           <div className="pg-scroll"><table className="pg-table">
@@ -288,9 +293,9 @@ export default async function ProgramsIndex({ searchParams }) {
             {months.map(m => <tbody key={m.month}><tr className="pg-group"><th colSpan={cols} scope="colgroup">{monthName(m.month)}</th></tr>{m.rows.map(row)}</tbody>)}
           </table></div>)}
       <nav className="pg-more" aria-label="Range and older sessions">
-        {!outline && <><span>Show the next</span>
+        {!outline && !year && <><span>Show the next</span>
         {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
-        {outline && <span>The coming 12 months</span>}
+        {(outline || year) && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
