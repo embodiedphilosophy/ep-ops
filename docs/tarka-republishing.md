@@ -19,7 +19,9 @@ Brief: the "Tarka Republishing desk: design handoff" Claude Doc; design: the "Ta
   time: what staff did with each article is kept. Flags `-2` reposts. `TARKA_ARCHIVE_ORIGIN` overrides the archive address (tests).
 - **Substack** (`lib/ops/substack.js`): drafts through the editor's own endpoint (`POST /api/v1/drafts`), signed in with the staff account's
   `substack.sid` cookie. Env: `TARKA_SUBSTACK_SID` (required for Push), `TARKA_SUBSTACK_USER_ID` (byline), `TARKA_SUBSTACK_URL` (default
-  https://www.tarkajournal.com). Pictures are uploaded to Substack first (`/api/v1/image`); footnotes go across as numbered notes. Ops never
+  https://tarkajournal.substack.com, the address the substack.sid cookie works on; the custom domain is read.tarkajournal.com, and
+  www.tarkajournal.com is the old WordPress journal). The sign-in check reads `/api/v1/drafts?filter=draft&limit=1`; the public post
+  list pages by cursor (`/api/v1/archive?sort=new&limit=25&cursor=…`, answering `{ posts, nextCursor }`). Pictures are uploaded to Substack first (`/api/v1/image`); footnotes go across as numbered notes. Ops never
   publishes. A failed push leaves the piece in Queue with a terra notice; Copy for Substack always works (rich text on the clipboard).
 - **Jobs** (`vercel.json`, both behind OPS_LIVE): `/api/ops/tarka-sync` daily 14:40 UTC (drafts that went live → Republished; matched by
   draft id, or by title for pieces pasted by hand) and `/api/ops/tarka-scan` Mondays 09:25 UTC (`lib/ops/tarkascan.js`: Claude with web
