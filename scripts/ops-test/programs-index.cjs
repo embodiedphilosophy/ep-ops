@@ -23,7 +23,8 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const names = await p.locator('.pg-name').allInnerTexts();
   ck('a series is one row (its sessions are not listed one by one)', names.filter(t => /^Open Session \d$/.test(t)).length === 1, names.join(' / '));
   ck('every row has a status word in a pill', (await p.locator('.pg-table tbody tr:not(.pg-group)').count()) === (await p.locator('.pg-table .ops-status').count()));
-  ck('the chips: All, Sādhana School, Wisdom School, Meditation Pass, Sahṛdaya Upāya, Living Room Lectures, Special Events, Campaigns', (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Sādhana School|Wisdom School|Meditation Pass|Sahṛdaya Upāya|Living Room Lectures|Special Events|Campaigns');
+  // Dec 15 2026: no Campaigns chip; campaigns live in Marketing › Campaigns
+  ck('the chips: All, Sādhana School, Wisdom School, Meditation Pass, Sahṛdaya Upāya, Living Room Lectures, Special Events', (await p.locator('.pg-chips a').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim()).join('|') === 'All|Sādhana School|Wisdom School|Meditation Pass|Sahṛdaya Upāya|Living Room Lectures|Special Events');
   ck('"Add a program" is the one terra button', await p.getByRole('button', { name: 'Add a program' }).count() === 1);
   ck('no page errors', !p.errs.length, p.errs.join());
 
@@ -45,20 +46,19 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
   const rows = await p.locator('.pg-table tbody tr:not(.pg-group)').evaluateAll(trs => trs.map(t => ({ name: t.querySelector('.pg-name')?.innerText, cells: [...t.children].map(x => x.innerText.replace(/\s+/g, ' ').trim()) })));
   const camp = rows.find(r => r.name === 'Practice Report'), prog = rows.find(r => /Meditation Resolution/.test(r.name));
-  ck('the Practice Report campaign sits in the same table', !!camp, rows.map(r => r.name).join(' / '));
-  ck('its Launch column says where the launch is', camp && /Planning/.test(camp.cells[4]), camp?.cells.join(' | '));
+  ck('the Practice Report campaign is not in Programs (it lives in Marketing › Campaigns)', !camp, rows.map(r => r.name).join(' / '));
   ck('the Meditation Resolution row shows its launch (status and emails)', prog && /Planning · 0 of \d+ emails?|Planning/.test(prog.cells[4]), prog?.cells.join(' | '));
   ck('the campaign is not listed twice (a launch tied to a program shows on its row)', rows.filter(r => /Meditation Resolution/.test(r.name)).length === 1);
-  await p.goto(U + '/ops/programs?program=campaigns'); await p.waitForSelector('.pg-table');
-  ck('the Campaigns chip shows only the campaigns', (await p.locator('.pg-name').allInnerTexts()).join() === 'Practice Report', (await p.locator('.pg-name').allInnerTexts()).join());
-  await p.locator('.pg-name', { hasText: 'Practice Report' }).click(); await p.waitForURL(/view=launches&id=L\d+/);
-  ck('a campaign opens its launch board', await p.locator('[aria-label="Launch timeline"]').count() > 0 || await p.waitForSelector('[aria-label="Launch timeline"]').then(() => true));
+  // (the Campaigns list reads launches from a short cache, so open this one by its address)
+  await p.goto(U + '/ops/campaigns?view=launches&id=' + encodeURIComponent(a.id));
+  ck('the campaign opens its launch board under Campaigns', await p.locator('[aria-label="Launch timeline"]').count() > 0 || await p.waitForSelector('[aria-label="Launch timeline"]').then(() => true));
 
   // Calendar
   await p.goto(U + '/ops/programs'); await p.getByRole('link', { name: 'Calendar', exact: true }).click(); await p.waitForSelector('.pg-cal');
   ck('Calendar shows month grids with sessions as links', await p.locator('.pg-cal .ev').count() > 3);
-  const first = await p.locator('.pg-cal .ev').first().getAttribute('href');
-  ck('a calendar session links to its program', /\/ops\/programs\?(event|.*)/.test(first), first);
+  // (Dec 15 2026: campaigns left this calendar. For an editor a session is a button that opens its edit pop-up; for others a link to its program)
+  const links = await p.locator('.pg-cal a.ev').evaluateAll(as => as.map(a => a.getAttribute('href'))), buttons = await p.locator('.pg-cal button.ev').count();
+  ck('a calendar session opens its edit pop-up (editor) or links to its program', buttons > 0 || (links.length && links.every(h => /^\/ops\/programs\//.test(h))), `${buttons} buttons; ${links.join(' ')}`);
   ck('By program and Calendar switch back', await p.getByRole('link', { name: 'By program', exact: true }).count() === 1);
 
   // a row opens the program , and the older modes still work
@@ -66,7 +66,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   ck('a row opens the program page with its count cards and Is it ready?', await p.locator('.ops-tile').count() === 4 && await p.locator('section[aria-label="Is it ready?"]').count() === 1);
   for (const [show, text] of [['past', 'Add past event'], ['cancelled', 'Cancelled'], ['done', 'Recently done']]) {
     await p.goto(U + `/ops/programs?show=${show}`); await p.waitForSelector('main.ops');
-    ck(`?show=${show} still opens the old list`, (await p.locator('main.ops').innerText()).includes(text));
+    ck(`?show=${show} still opens the old list`, (await p.locator('main.ops').first().innerText()).includes(text));
   }
   const d8 = new Date(Date.now() + 8 * 864e5).toISOString().slice(0, 10); // the mock's "Monthly Lecture: Return", eight days ahead
   await p.goto(U + `/ops/events?event=${d8}-wsml`); await p.waitForSelector('h1.ops-name'); ck('/ops/events?event=… opens that session as a program page', p.url().includes(`/ops/programs/${d8}-wsml`) && /Monthly Lecture|Return/.test(await p.locator('h1.ops-name').innerText()), p.url());
@@ -74,7 +74,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
 
   // each role
   const fl = await open(as('floss@example.com')); await fl.goto(U + '/ops/programs?layout=list'); await fl.waitForSelector('.pg-table');
-  ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 8 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
+  ck('Floss sees the chips, the six columns and the add buttons', await fl.locator('.pg-chips a').count() === 7 && await fl.locator('.pg-table thead th').count() === 6 && await fl.getByRole('button', { name: 'Add a program' }).count() === 1);
   const ic = await open(as('ichha@example.com')); await ic.goto(U + '/ops/programs?layout=list'); await ic.waitForSelector('.pg-table');
   ck('Ichha sees the list but cannot add', await ic.getByRole('button', { name: 'Add a program' }).count() === 0);
   const te = await open(as('abha@example.com')); await te.goto(U + '/ops/programs'); await te.waitForSelector('main.ops');

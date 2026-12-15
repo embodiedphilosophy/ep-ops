@@ -70,7 +70,7 @@
 
 @media (max-width: 900px) {
   .ops-shell { flex-direction: column }
-  .ops-side { position: static; height: auto; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand . me" "nav nav more"; align-items: center; gap: 8px 4px; padding: 12px 16px 4px; border-right: 0; border-bottom: 1px solid var(--hair) }
+  .ops-side { position: static; height: auto; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand . me" "nav nav nav" "more more more"; align-items: center; gap: 8px 4px; padding: 12px 16px 4px; border-right: 0; border-bottom: 1px solid var(--hair) }
   .ops-brand { grid-area: brand }
   .ops-me { grid-area: me; margin: 0; padding: 0; border: 0 }
   .ops-me b { display: none }
@@ -654,8 +654,25 @@
 @media (max-width: 640px) { .ops-shell .ops-modules li { grid-template-columns: 1fr; gap: 6px } .ops-shell .ops-modules .when { flex-direction: row; gap: 8px } }
 
 /* Sidebar section headings */
-.ops-shell .ops-nav .ops-nav-sec { display: block; margin: 14px 10px 4px; font-size: 10.5px; font-weight: 700; text-transform: none; color: rgba(250, 245, 235, .55) }
-@media (max-width: 900px) { .ops-shell .ops-nav .ops-nav-sec { display: none } }
+/* Sidebar categories (Dec 15 2026): Programs, Marketing, Content, Support open and close; the places inside sit a step in. A closed
+   category shows its counts on its heading; an open one leaves them on its places. */
+.ops-shell .ops-nav-cat { margin: 6px 0 0 }
+.ops-shell .ops-nav-cat > summary { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: var(--r-pill); list-style: none; cursor: pointer;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink-soft); user-select: none }
+.ops-shell .ops-nav-cat > summary::-webkit-details-marker { display: none }
+.ops-shell .ops-nav-cat > summary::after { content: ''; width: 6px; height: 6px; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s }
+.ops-shell .ops-nav-cat[open] > summary::after { transform: rotate(45deg) }
+.ops-shell .ops-nav-cat > summary .ops-badge { margin-left: auto }
+.ops-shell .ops-nav-cat:not([open]) > summary:has(.ops-badge)::after { margin-left: 0 }
+.ops-shell .ops-nav-cat[open] > summary .ops-badge { display: none }
+.ops-shell .ops-nav-cat > summary:hover { background: var(--line-in); color: var(--ink) }
+.ops-shell .ops-nav-cat > summary:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px }
+.ops-shell .ops-nav-cat-items { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px 10px }
+@media (max-width: 900px) {
+  .ops-shell .ops-nav-cat { display: flex; flex: none; align-items: center; margin: 0 }
+  .ops-shell .ops-nav-cat > summary { height: 44px }
+  .ops-shell .ops-nav-cat-items { flex-direction: row; padding: 0 }
+}
 
 /* Finance: a figure that is off plan gets the same weight as one that is on target */
 .ops-shell .ops-kpis li.is-bad { box-shadow: inset 3px 0 0 var(--risk) }
@@ -1018,7 +1035,6 @@
 .ops-shell .ops-nav + .ops-nav { border-top-color: var(--line) }
 .ops-shell .ops-nav.more a { color: var(--ink-soft) }
 .ops-shell .ops-nav.more a[aria-current=page] { color: #fff }
-.ops-shell .ops-nav .ops-nav-sec { color: var(--ink-soft) }
 /* A place that should stand out (EP A–Z, Dec 2026): a sand tint and semibold type, so it reads as "start here" without looking like an alert badge */
 .ops-shell .ops-nav a.nav-start:not([aria-current=page]) { background: var(--sand); font-weight: 600 }
 .ops-shell .ops-nav a.nav-start:not([aria-current=page]):hover { background: var(--line-in) }
@@ -1035,7 +1051,7 @@
 .ops-shell.pine .ops-nav + .ops-nav, .ops-shell.pine .ops-me { border-top-color: rgba(250, 245, 235, .16) }
 .ops-shell.pine .ops-nav.more a { color: rgba(250, 245, 235, .78) }
 .ops-shell.pine .ops-nav.more a[aria-current=page] { color: var(--ink) }
-.ops-shell.pine .ops-nav .ops-nav-sec, .ops-shell.pine .ops-me small, .ops-shell.pine .ops-me small a { color: rgba(250, 245, 235, .72) }
+.ops-shell.pine .ops-nav-cat > summary, .ops-shell.pine .ops-me small, .ops-shell.pine .ops-me small a { color: rgba(250, 245, 235, .72) }
 .ops-shell.pine .ops-me .av { background: var(--ochre); color: var(--pine) }
 
 /* Panels: white, rounded, a hairline shadow */

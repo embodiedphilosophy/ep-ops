@@ -23,7 +23,7 @@ export default async function Overview() {
   const site = canEditSite(user);
   const [support, ce] = await Promise.all([canSupport(user) ? supportCard() : null, site ? ceCard() : null]);
   return (
-    <Shell user={user} current="helpdesk" eyebrow="Helpdesk" title="Who needs looking after"
+    <Shell user={user} current="helpdesk" eyebrow="Customer Service" title="Who needs looking after"
       desc="Student support and CE credits. Each card opens the tab where the work is done.">
       <div className="st-grid">
         {support && <SupportCard s={support} />}

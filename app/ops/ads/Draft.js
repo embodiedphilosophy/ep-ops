@@ -40,7 +40,7 @@ export default function Draft({ id }) {
   const shared = { d, c, locked, act, upd, id, setMsg, go };
   return (
     <div className="ads ads-draft">
-      <p className="crumb"><a href="/ops/ads">Ads</a> / {locked ? 'In Meta' : 'Drafts'}</p>
+      <p className="crumb"><a href="/ops/campaigns?view=campaigns">Campaigns</a> / {locked ? 'In Meta' : 'Drafts'}</p>
       <div className="ads-head">
         <div><h2>{c.name}</h2>
           <p className="sub">{c.goal} · {TYPES[c.structure]}, {adsetCount} ad set{adsetCount === 1 ? '' : 's'}, {d.ads.length} ads · {c.start_date ? `${day(c.start_date)} to ${day(c.end_date)}` : 'no dates yet'}{c.dates_follow_launch && d.launch ? ` · dates follow the launch “${d.launch.name}”` : ''} <Pill status={c.status} /></p></div>

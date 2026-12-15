@@ -25,8 +25,8 @@ export default async function FixPage({ params, searchParams }) {
   const can = { start: mayDo(fix, 'start', who), withdraw: mayDo(fix, 'withdraw', who), reopen: mayDo(fix, 'reopen', who) };
 
   return (
-    <Shell user={user} current="fixes" eyebrow={`Errors & Fixes · ${fix.id}`} title={fix.title}>
-      <p className="ops-meta"><a href="/ops/fixes">← Errors & Fixes</a></p>
+    <Shell user={user} current="fixes" eyebrow={`Tech Issues · ${fix.id}`} title={fix.title}>
+      <p className="ops-meta"><a href="/ops/fixes">← Tech Issues</a></p>
       {sp?.sent === '1' && <p className="fx-sent" role="status">Sent. It’s on {fix.fixer.split(' ')[0]}’s task list now, and you can follow it here.</p>}
       <div className="fx-grid">
         <section className="fx-card">

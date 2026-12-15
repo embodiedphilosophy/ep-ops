@@ -52,7 +52,7 @@ export default async function LeaveLogPage({ searchParams }) {
           {b.issues.length ? <ul>{b.issues.map(e => <li key={e.id}><b>{e.what}</b>{e.detail && <> — {e.detail}</>} <small>{[e.area, e.who, day(e.when)].filter(Boolean).join(' · ')}</small></li>)}</ul> : <p className="ops-empty">No open issues.</p>}
           <h2 className="hb-h">Waiting for you</h2>
           {b.waiting.length ? <ul>{b.waiting.map(e => <li key={e.id}><b>{e.what}</b>{e.detail && <> — {e.detail}</>} <small>{[e.area, e.who, day(e.when), e.days ? `${e.days} ${e.days === 1 ? 'day' : 'days'} waiting` : ''].filter(Boolean).join(' · ')}</small></li>)}</ul> : <p className="ops-empty">Nothing is waiting for you.</p>}
-          <h2 className="hb-h">Errors & Fixes</h2>
+          <h2 className="hb-h">Tech Issues</h2>
           <p>{fx.total ? `${fx.total} reported, ${fx.fixed.length} fixed, ${fx.open.length} still open, ${fx.jake.length} waiting for you.` : 'Nothing was reported.'} <a href="/ops/fixes?show=all">See them all</a></p>
           {fx.jake.length + fx.open.length > 0 && <ul>{[...fx.jake, ...fx.open].map(f => <li key={f.id}><a href={`/ops/fixes/${f.id}`}><b>{f.title}</b></a> <small>{[f.status, f.reported_by, day(String(f.reported_at).slice(0, 10))].filter(Boolean).join(' · ')}</small></li>)}</ul>}
           <h2 className="hb-h">Money spent: {money(b.total)}</h2>

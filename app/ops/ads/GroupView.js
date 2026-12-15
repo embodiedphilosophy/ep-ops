@@ -9,7 +9,7 @@ export async function groupView(view, parts, props) {
   const el = await (await part.load()).default(props);
   const nav = (
     <nav className="ads-subnav" aria-label="In this tab" key="subnav">
-      {parts.map(p => <a key={p.key} href={`/ops/ads?view=${view}${p === parts[0] ? '' : `&part=${p.key}`}`} aria-current={p === part ? 'page' : undefined}><b>{p.label}</b><span>{p.hint}</span></a>)}
+      {parts.map(p => <a key={p.key} href={`/ops/${view === 'next' ? 'campaigns' : 'ads'}?view=${view}${p === parts[0] ? '' : `&part=${p.key}`}`} aria-current={p === part ? 'page' : undefined}><b>{p.label}</b><span>{p.hint}</span></a>)}
     </nav>);
   return cloneElement(el, {}, nav, el.props.children);
 }

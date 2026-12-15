@@ -10,7 +10,8 @@ const links = html => [...html.matchAll(/<nav class="ops-nav[^"]*"[^>]*>(.*?)<\/
 const J = 'jacob@embodiedphilosophy.com', IRENE = 'irene@example.com', FLOSS = 'floss@example.com';
 
 const jh = await (await get('/ops')).text(), [jm, jmore] = links(jh);
-t('director sidebar: Today, Programs, Teachers, Tasks, Publish (Ads, Quiz), Helpdesk', ['Today', 'Programs', 'Teachers', 'Tasks', 'Publish'].every((l, i) => jm[i] === l) && jm.includes('Helpdesk') && !jm.includes('Students') && !jm.includes('People'), jm.join(','));
+// Dec 15 2026: grouped into Programs, Marketing, Content and Support; Helpdesk is Customer Service
+t('director sidebar: Today, EP A–Z, then Programs, Teachers, Mentorship, Campaigns…; Customer Service', ['Today', 'EP A–Z', 'Programs', 'Teachers', 'Mentorship', 'Campaigns'].every((l, i) => jm[i] === l) && jm.includes('Customer Service') && !jm.includes('Students') && !jm.includes('People'), jm.join(','));
 t('under the line: Staff, Business, Settings', JSON.stringify(jmore) === JSON.stringify(['Staff', 'Business', 'Settings']), jmore.join(','));
 const ih = await (await get('/ops', IRENE)).text(), [, imore] = links(ih);
 t('the GM sees Staff under the line', (imore || []).includes('Staff'), (imore || []).join(','));

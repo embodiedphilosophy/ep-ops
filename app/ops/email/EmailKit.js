@@ -45,12 +45,12 @@ function Panel({ d }) {
 export function useSide(panel) {
   const [side, setSide] = useState(null);
   useEffect(() => { fetch('/api/ops/email/plan?what=plan').then(r => r.json()).then(j => setPlanned((j.plan || []).filter(x => !x.kit_id && x.status !== 'Not needed'))).catch(() => {}); }, []);
-  const adopt = async x => { if (!confirm(`Take “${x.subject}” into the Ops plan?\n\nThen you can edit it here and drag it on the calendar. Kit is not changed.`)) return; setFail(''); try { const r = await fetch('/api/ops/email/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'adopt', kit_id: x.kit_id }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); window.location.href = `/ops/programs?view=compose-email&id=${j.id}`; } catch (e) { setFail(e.message || 'Couldn’t do that'); } };
+  const adopt = async x => { if (!confirm(`Take “${x.subject}” into the Ops plan?\n\nThen you can edit it here and drag it on the calendar. Kit is not changed.`)) return; setFail(''); try { const r = await fetch('/api/ops/email/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'adopt', kit_id: x.kit_id }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); window.location.href = `/ops/campaigns?view=compose-email&id=${j.id}`; } catch (e) { setFail(e.message || 'Couldn’t do that'); } };
   return side;
 }
 // Programs › Launch emails has two views: the promo emails by launch, and the email calendar (drag a draft to another day). The full Kit list
 // (?view=kit) is still there by address, for the tidy-up links, but isn't a tab.
-export const EMAIL_VIEWS = [['promo', 'By launch', '/ops/programs?view=emails'], ['calendar', 'Email calendar', '/ops/programs?view=email-calendar']];
+export const EMAIL_VIEWS = [['promo', 'By launch', '/ops/campaigns?view=emails'], ['calendar', 'Email calendar', '/ops/campaigns?view=email-calendar']];
 export const EmailViews = ({ on }) => <nav className="ops-filters em-views" aria-label="Emails view">{EMAIL_VIEWS.map(([k, l, h]) => <a key={k} href={h} aria-current={k === on ? 'page' : undefined}>{l}</a>)}</nav>;
 // bare: the page frame shows the title (a view inside Programs), so only the Show Programming button is drawn here, with `lead` (a
 // launch's own name) beside it
@@ -76,7 +76,7 @@ export function ThisWeek() {
       <div className="b"><span className="mono meta">{day(e.date)}{e.time ? ` · ${e.time}` : ''} · {e.id}</span><br /><Chip program={e.program} /> <b>{e.title}</b>
         {e.missing.length > 0 && <span className="chips"><span className="gchip bad">Missing in Programming: {e.missing.join(', ')}</span></span>}</div>
       <div className="em-evmails">
-        {e.planned > 0 && <span className="gchip">{e.inKit} of {e.planned} promo emails in Kit · <a href="/ops/programs?view=emails">Promo emails</a></span>}
+        {e.planned > 0 && <span className="gchip">{e.inKit} of {e.planned} promo emails in Kit · <a href="/ops/campaigns?view=emails">Promo emails</a></span>}
         {e.emails?.length ? <ul aria-label={`Emails for ${e.title}`}>{e.emails.map(m => (
           <li key={m.key}><span className="mono meta">{m.date ? day(m.date) : ''}{m.state ? ` · ${m.state}` : ''}</span> <span className="t">{m.label}</span>{' '}
             <a href={m.href} {...(m.external ? { target: '_blank', rel: 'noreferrer' } : {})}>{m.where}{m.external ? ' ↗' : ''}</a></li>))}</ul>
@@ -131,9 +131,9 @@ export function Emails() {
       {d && <>
         <div className="em-filters" role="group" aria-label="Show">{SHOWS.map(([k, l]) => <button key={k} className={`soc-btn small${show === k ? ' primary' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)}>
           {l}{k === 'unlinked' ? ` ${d.counts.unlinked}` : k === 'tidy' ? ` ${d.counts.stale + d.counts.duplicate}` : k === 'archived' ? ` ${d.counts.archived}` : ''}</button>)}
-          <input aria-label="Search emails" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />{canEdit && <a className="soc-btn small primary" href="/ops/programs?view=compose-email">New email</a>}</div>
+          <input aria-label="Search emails" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} />{canEdit && <a className="soc-btn small primary" href="/ops/campaigns?view=compose-email">New email</a>}</div>
         {planned.length > 0 && <section className="soc-panel" aria-label="Planned in Ops"><div className="ph"><h2>Planned in Ops</h2><span className="sub">Not in Kit yet</span></div>
-          <ul className="em-list">{planned.map(x => <li className="em-row" key={x.id}><div className="b"><span className="mono meta">{day(x.planned_date)} · {x.status}</span><br /><b>{x.subject || `${x.type || 'Email'} (no subject yet)`}</b></div><a className="soc-btn small" href={`/ops/programs?view=compose-email&id=${x.id}`}>Open</a></li>)}</ul></section>}
+          <ul className="em-list">{planned.map(x => <li className="em-row" key={x.id}><div className="b"><span className="mono meta">{day(x.planned_date)} · {x.status}</span><br /><b>{x.subject || `${x.type || 'Email'} (no subject yet)`}</b></div><a className="soc-btn small" href={`/ops/campaigns?view=compose-email&id=${x.id}`}>Open</a></li>)}</ul></section>}
         <section className="soc-panel" aria-label="Emails">
           {canEdit && show === 'tidy' && <div className="soc-act"><button className="soc-btn primary" disabled={!sel.size || !!busy} onClick={away}>Put away {sel.size || ''} selected</button></div>}
           {!rows.length ? <p className="ops-empty">{show === 'unlinked' ? 'Every email is matched to an event.' : 'No emails here.'}</p> : (
@@ -153,7 +153,7 @@ export function Emails() {
                       <option value="">Choose the event…</option>{d.events.map(e => <option key={e.id} value={e.id}>{day(e.date)} · {e.title} ({e.id})</option>)}</select>
                       <button className="soc-btn small" disabled={!pick[x.kit_id] || !!busy} onClick={() => attach(x)}>Attach</button></div>)}
                 </div>
-                <span className="soc-act">{canEdit && !x.archived && (x.plan_id ? <a className="soc-btn small" href={`/ops/programs?view=compose-email&id=${x.plan_id}`}>Edit in Ops</a> : x.state !== 'sent' && <button className="soc-btn small" onClick={() => adopt(x)}>Edit in Ops</button>)}<a className="soc-btn small" href={x.url} target="_blank" rel="noreferrer">Open in Kit</a>
+                <span className="soc-act">{canEdit && !x.archived && (x.plan_id ? <a className="soc-btn small" href={`/ops/campaigns?view=compose-email&id=${x.plan_id}`}>Edit in Ops</a> : x.state !== 'sent' && <button className="soc-btn small" onClick={() => adopt(x)}>Edit in Ops</button>)}<a className="soc-btn small" href={x.url} target="_blank" rel="noreferrer">Open in Kit</a>
                   {canEdit && x.archived && <button className="soc-btn small" disabled={!!busy} onClick={run('r' + x.kit_id, { action: 'restore', kit_ids: [x.kit_id], confirm: true }, 'Brought back')}>Bring back</button>}</span>
               </li>))}</ul>)}
         </section></>}
