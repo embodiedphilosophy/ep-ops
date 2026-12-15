@@ -90,6 +90,16 @@ const three = await S.syncFeedback({ today: '2026-12-15' });
 all = await fixes();
 t('ticking resolved in the sheet closes it in Ops', three.closed === 1 && all.find(f => f.id === cal.id).status === 'Fixed' && /Ticked resolved/.test(all.find(f => f.id === cal.id).notes), { three, f: all.find(f => f.id === cal.id) });
 
+// sheet → Ops: a Needs Jake row ticked, with the outcome written in the sheet, closes with that outcome and stays ticked
+const njRow = books.fb['List - Elena'].findIndex(r => r.includes(nj.id)) + 1, eh = head('List - Elena');
+put('fb', 'List - Elena', njRow - 1, 0, 'TRUE'); put('fb', 'List - Elena', njRow - 1, eh.indexOf('Status'), 'Not needed');
+put('fb', 'List - Elena', njRow - 1, eh.indexOf('What was done'), 'Members can no longer open the directory.');
+const njSync = await S.syncFeedback({ today: '2026-12-15' });
+all = await fixes();
+const njNow = all.find(f => f.id === nj.id);
+t('a ticked Needs Jake row closes in Ops, keeping the status and words written in the sheet', njSync.closed === 1 && njNow.status === 'Not needed' && /no longer open the directory/.test(njNow.notes), { njSync, njNow });
+t('…and the sheet keeps the tick and the words', at('List - Elena', njRow, 'resolved? @Jacob') === 'TRUE' && at('List - Elena', njRow, 'Status') === 'Not needed' && /no longer open/.test(at('List - Elena', njRow, 'What was done')), books.fb['List - Elena'][njRow - 1]);
+
 // a reopened fix unticks its row
 await F.changeFix(cal.id, 'reopen', {}, jake, true, {});
 t('reopened in Ops: the box is unticked and the status says New', at('List - Elena', 4, 'resolved? @Jacob') === 'FALSE' && at('List - Elena', 4, 'Status') === 'New', books.fb['List - Elena'][3]);

@@ -1,0 +1,67 @@
+/* Programs › Year (app/ops/programs/YearView.js). The school names stay in a fixed column while the year scrolls
+   sideways, so the today line never crosses them. Each school has one colour: a light fill and a deeper ink. */
+.ops-shell .pg-year { --lab: 150px; --plot: 640px; margin: 4px 0 28px }
+.ops-shell .pg-year .g-sadhana { --y-fill: #F3DDD3; --y-ink: #A5432A }
+.ops-shell .pg-year .g-sahridaya { --y-fill: #F2E6CC; --y-ink: #8A6424 }
+.ops-shell .pg-year .g-wisdom { --y-fill: #DCE6DF; --y-ink: #2F5A47 }
+.ops-shell .pg-year .g-meditation { --y-fill: #DDE3EE; --y-ink: #3E5C8A }
+.ops-shell .pg-year .g-lrl { --y-fill: #EADDE8; --y-ink: #7A4B73 }
+.ops-shell .pg-year .g-special { --y-fill: #F1DCE0; --y-ink: #9C4058 }
+.ops-shell .pg-year .g-other { --y-fill: #ECE6DA; --y-ink: #6E6658 }
+
+.ops-shell .pg-year-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 12px; font-size: 12px; color: var(--soft) }
+.ops-shell .pg-year-key i { display: inline-block; margin-right: 6px; vertical-align: -1px }
+.ops-shell .pg-year-key .k-bar { width: 22px; height: 10px; border-radius: 3px; background: var(--sand); border-left: 3px solid var(--mute) }
+.ops-shell .pg-year-key .k-dots { width: 22px; height: 10px; background: radial-gradient(circle, var(--mute) 2.5px, transparent 3px) 0 50% / 7px 10px repeat-x }
+.ops-shell .pg-year-key .k-one { width: 9px; height: 9px; background: var(--mute); transform: rotate(45deg) }
+.ops-shell .pg-year-key .k-today { width: 2px; height: 12px; background: var(--pine) }
+
+.ops-shell .pg-year-scroll { overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper) }
+.ops-shell .pg-year-grid { min-width: calc(var(--lab) + var(--plot) + 16px); position: relative }
+.ops-shell .pg-year-row { display: grid; grid-template-columns: var(--lab) minmax(var(--plot), 1fr); column-gap: 8px }
+.ops-shell .pg-year-row > .lab { position: sticky; left: 0; z-index: 4; background: var(--paper); padding: 8px 10px 8px 14px; border-right: 1px solid var(--hair); display: flex; flex-direction: column; gap: 2px }
+.ops-shell .pg-year-row > .lab b { font-size: 12.5px; font-weight: 600; color: var(--ink) }
+.ops-shell .pg-year-row > .lab small { font-size: 11px; color: var(--mute) }
+.ops-shell .pg-year-row > .plot { position: relative }
+
+/* Months along the top */
+.ops-shell .pg-year-row.head > .plot { height: 30px }
+.ops-shell .pg-year-row.head .mon { position: absolute; top: 0; bottom: 0; padding: 9px 0 0 6px; font-size: 12px; font-weight: 500; color: var(--soft); border-left: 1px solid var(--hair); box-sizing: border-box; white-space: nowrap }
+.ops-shell .pg-year-row.head .mon.newyear { border-left: 2px solid var(--mute) }
+.ops-shell .pg-year-row.head > .lab { justify-content: center }
+.ops-shell .pg-year-row.head { border-bottom: 1px solid var(--hair) }
+
+/* How busy each week is: one column per week, taller when more is on */
+.ops-shell .pg-year-row.busy { border-bottom: 1px solid var(--edge) }
+.ops-shell .pg-year-row.busy > .plot { height: 46px; margin: 6px 0 }
+.ops-shell .pg-year-row.busy .wk { position: absolute; bottom: 0; box-sizing: border-box; border: 1px solid var(--paper); border-bottom: 0; background: color-mix(in srgb, var(--pine) 28%, transparent); border-radius: 3px 3px 0 0 }
+.ops-shell .pg-year-row.busy .wk.hi { background: color-mix(in srgb, var(--pine) 70%, transparent) }
+
+/* The lanes, with every other month shaded and the today line, all behind the bars */
+.ops-shell .pg-year-body { position: relative }
+.ops-shell .pg-year-bands { position: absolute; top: 0; bottom: 0; left: calc(var(--lab) + 8px); right: 0; pointer-events: none }
+.ops-shell .pg-year-bands i { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--sand) 45%, transparent) }
+.ops-shell .pg-year-bands .today { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--pine); z-index: 3 }
+.ops-shell .pg-year-row.lane + .pg-year-row.lane { border-top: 1px solid var(--hair) }
+.ops-shell .pg-year-row.lane > .lab { border-left: 4px solid var(--y-ink); padding-left: 10px }
+
+.ops-shell .pg-year .it { display: contents; color: var(--ink); text-decoration: none }
+.ops-shell .pg-year .mark { position: absolute; z-index: 2; box-sizing: border-box }
+.ops-shell .pg-year .bar .mark { height: 22px; border-radius: 5px; background: var(--y-fill); border: 1px solid color-mix(in srgb, var(--y-ink) 30%, transparent); border-left: 3px solid var(--y-ink); overflow: hidden; white-space: nowrap; font-style: normal; font-size: 12px; line-height: 20px; padding: 0 6px }
+.ops-shell .pg-year .one .mark { width: 11px; height: 11px; margin: 5px 0 0 -5px; background: var(--y-ink); transform: rotate(45deg); border-radius: 2px }
+.ops-shell .pg-year .out { position: absolute; z-index: 3; height: 22px; line-height: 22px; font-size: 12px; white-space: nowrap }
+.ops-shell .pg-year .name small { color: var(--mute); font-size: 11px; margin-left: 4px }
+.ops-shell .pg-year .it.past .mark, .ops-shell .pg-year .it.past .out { opacity: .5 }
+.ops-shell .pg-year .bar.on .mark { box-shadow: 0 0 0 1.5px var(--y-ink) }
+.ops-shell .pg-year a.it:hover .mark { filter: brightness(.95); box-shadow: 0 0 0 2px var(--y-ink) }
+.ops-shell .pg-year a.it:hover .name { text-decoration: underline }
+
+.ops-shell .pg-year .dots { position: absolute; left: 0; right: 0; height: 26px; pointer-events: none }
+.ops-shell .pg-year .dots .name { position: absolute; top: 0; font-size: 11.5px; line-height: 13px; color: var(--soft); white-space: nowrap }
+.ops-shell .pg-year .dot { position: absolute; top: 19px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--y-ink); pointer-events: auto; z-index: 2 }
+.ops-shell .pg-year .dot.past { opacity: .4 }
+.ops-shell .pg-year .dot:hover { transform: scale(1.5) }
+
+.ops-shell .pg-year-phone { display: none; font-size: 13.5px; color: var(--soft) }
+@media (max-width: 700px) { .ops-shell .pg-year-scroll, .ops-shell .pg-year-key { display: none } .ops-shell .pg-year-phone { display: block } }
+.ops-shell .pg-year .out.over { pointer-events: none }
