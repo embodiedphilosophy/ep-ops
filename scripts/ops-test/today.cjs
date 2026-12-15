@@ -34,8 +34,8 @@ const reads = async reset => (await fetch(`${M}/__reads${reset ? '?reset=1' : ''
   const badge = Number((await p.locator('.ops-nav a[aria-current=page] .ops-badge').innerText()).trim());
   ck('Your tasks this week plus Late is the number on the sidebar badge', (await num(p, 'Your tasks this week')) + (await num(p, 'Late')) === badge);
   ck('card links: Late → Tasks (late), Students → Support’s reply list, Programs → Programs, owners → Tasks (unowned)',
-    (await card(p, 'Late').getAttribute('href')) === '/ops/tasks?show=late' && (await card(p, 'Students to answer').getAttribute('href')) === '/ops/helpdesk?view=support&tab=reply'
-    && (await card(p, 'Programs at risk').getAttribute('href')) === '/ops/programs' && (await card(p, 'Tasks need an owner').getAttribute('href')) === '/ops/tasks?show=unowned' && (await card(p, 'Your tasks this week').getAttribute('href')) === '/ops/tasks');
+    (await card(p, 'Late').getAttribute('href')) === '/ops?view=tasks&show=late' && (await card(p, 'Students to answer').getAttribute('href')) === '/ops/helpdesk?view=support&tab=reply'
+    && (await card(p, 'Programs at risk').getAttribute('href')) === '/ops/programs' && (await card(p, 'Tasks need an owner').getAttribute('href')) === '/ops?view=tasks&show=unowned' && (await card(p, 'Your tasks this week').getAttribute('href')) === '/ops?view=tasks');
   ck('Students to answer counts people with a reply waiting (the Support tab’s own list: 2 in the mock)', (await num(p, 'Students to answer')) === 2);
 
   // Waiting on your yes: one list, from every area

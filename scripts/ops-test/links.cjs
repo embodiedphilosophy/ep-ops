@@ -108,19 +108,19 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('Settings is not reachable for a teacher', (await get('/ops/settings', cookie('abha@example.com'))).status === 307);
   for (const v of ['', '?view=campaigns']) { const r = await get('/ops/ads' + v); t(`/ops/ads${v} loads`, r.status === 200, String(r.status)); }
   console.log('-- the older stubs');
-  for (const [u, to] of [['/ops/content?tab=email', '/ops/programs'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops/tasks'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
+  for (const [u, to] of [['/ops/content?tab=email', '/ops/programs'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
     let res = await get(u); const loc = res.headers.get('location'); t(`${u} → ${to}`, res.status === 307 && loc && new URL(loc, B).pathname === to, `${res.status} ${loc}`);
   }
   console.log('-- the sidebar for each role');
   const places = h => [...h.matchAll(/class="ops-nav[^"]*"[^>]*>([\s\S]*?)<\/nav>/g)].flatMap(m => [...m[1].matchAll(/href="(\/ops[^"]*)"/g)].map(x => x[1]));
-  const roles = [['director', DIRECTOR, ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/business', '/ops/settings']],
-    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk']],
-    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
-    ['events staff (Irene)', cookie('irene@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
-    ['events staff (Floss)', cookie('floss@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/settings']],
-    ['support (Ichha)', cookie('ichha@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
-    ['social role (Carolyn)', cookie('carolyn@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
-    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/business']],
+  const roles = [['director', DIRECTOR, ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/business', '/ops/settings']],
+    ['Ads role (Rebecka): Ads, but not Business or Settings', cookie('rebecka@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/youtube', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk']],
+    ['interim lead (Matt: manager + Ads): no Business', cookie('matt@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/ads', '/ops/quiz', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Irene)', cookie('irene@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/staff', '/ops/settings']],
+    ['events staff (Floss)', cookie('floss@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/settings']],
+    ['support (Ichha)', cookie('ichha@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['social role (Carolyn)', cookie('carolyn@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk']],
+    ['Payroll role (Stephanie)', cookie('stephanie@example.com'), ['/ops', '/ops/handbook', '/ops/programs', '/ops/teachers', '/ops/publish', '/ops/scaffolding', '/ops/helpdesk', '/ops/business']],
     ['teacher (a teacher still to onboard is sent to /teach from Today, so look from Programs)', cookie('abha@example.com'), ['/ops', '/ops/programs'], '/ops/programs']];
   for (const [name, ck, want, from] of roles) {
     const res = await get(from || '/ops', ck), html = await res.text(), got = places(html);
@@ -134,7 +134,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('Business is not reachable for Floss', [307, 403].includes((await get('/ops/business', cookie('floss@example.com'))).status));
   { // the interim lead (Matt): what he can and can't reach (piece 1 of the leave handoff)
     const m = cookie('matt@example.com'), st = async u => (await get(u, m)).status;
-    const reach = ['/ops/programs', '/ops/teachers', '/ops/tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/ads?view=live', '/ops/ads?view=settings&part=safety', '/ops/settings?view=team&s=duties'];
+    const reach = ['/ops/programs', '/ops/teachers', '/ops?view=tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/ads?view=live', '/ops/ads?view=settings&part=safety', '/ops/settings?view=team&s=duties'];
     for (const u of reach) t(`Matt can open ${u}`, (await st(u)) === 200, await st(u));
     for (const u of ['/ops/business', '/ops/business?view=finance', '/ops/business?view=payroll']) t(`Matt can’t open ${u} (Finance and Payroll stay with directors)`, (await st(u)) === 403, await st(u));
     const sec = h => [...h.matchAll(/class="ops-setitem">(?:<span class="g">[^<]*<\/span>)?<a href="[^"]*"[^>]*>([^<]*)/g)].map(x => x[1]);

@@ -1951,3 +1951,5 @@
   .ops-shell .fp-steps li { flex-direction: column; align-items: flex-start }
 }
 
+/* Today's two tabs (This week, All tasks) sit before the page's own controls */
+.ops-shell .ops-today-tabs { margin-right: 8px }

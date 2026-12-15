@@ -1,24 +1,20 @@
+// Today › All tasks (Dec 2026: the Tasks page became a tab of Today, so there is one place for what you do): every task in one list,
+// yours by default, everyone's for directors, by person or by event, with the same row actions. This week's slice stays Today's own tab.
+// /ops/tasks and its query strings redirect here (lib/ops/redirects.mjs).
 import { listTasks } from '@/lib/ops/taskstore';
 import { loadCalendar } from '@/lib/calendar';
 import { loadTeam, dedupe, needsOwner, visibleTo, groupByEvent, bucket } from '@/lib/ops/tasks';
 import { todayET } from '@/lib/events';
-import { isStaff } from '@/lib/ops/nav';
 import { eventOptions, staffNames } from '@/lib/ops/pickers';
-import Shell, { opsUser } from '../Shell';
 import TaskList from '../TaskList';
 import AddTask from '../AddTask';
-
-export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Tasks — Embodied Philosophy', robots: { index: false, follow: false } };
 
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['unowned', 'No owner'], ['done', 'Done']];
 
 // Every task in one list: yours by default, everyone's for directors. Today shows only this week;
 // this is the whole list, by person or by event, with the same row actions.
-export default async function Tasks({ searchParams }) {
-  const user = await opsUser(isStaff);
-  const sp = await searchParams;
+export async function allTasks(user, sp = {}) {
   const [team, cal] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => [])]);
   let all = [], error = '';
   try { all = dedupe(await listTasks()); } catch (e) { error = e.message; }
@@ -50,16 +46,17 @@ export default async function Tasks({ searchParams }) {
   const roleNames = {};
   for (const m of team) for (const r of m.roles) (roleNames[r] ||= []).push(m.name);
   const qs = extra => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ view: 'tasks' });
     for (const [k, v] of Object.entries({ who: user.director ? sp?.who : '', event: sp?.event, show: view, ...extra })) if (v) p.set(k, v);
-    return `/ops/tasks?${p}`;
+    return `/ops?${p}`;
   };
   // Open work grouped by event (like Today); finished and triage views stay one flat list
   const groups = ['open', 'late', 'blocked'].includes(view) ? groupByEvent(shown, cal) : [{ key: 'all', title: '', tasks: shown }];
   const events = eventOptions(cal);
   const head = (<>
     {user.director && (
-      <form className="ops-view" action="/ops/tasks">
+      <form className="ops-view" action="/ops">
+        <input type="hidden" name="view" value="tasks" />
         <input type="hidden" name="show" value={view} />
         <label>Person <select name="who" defaultValue={who}><option value="all">Everyone</option>{names.map(n => <option key={n}>{n}</option>)}</select></label>
         <label>Event <select name="event" defaultValue={sp?.event || ''}><option value="">Any</option>{events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select></label>
@@ -74,8 +71,8 @@ export default async function Tasks({ searchParams }) {
     </nav>
   </>);
 
-  return (
-    <Shell user={user} current="tasks" desc="The whole task list, who owns what and when it is due." eyebrow={!user.director ? 'Yours, and anything waiting on you' : who === 'all' ? 'Everyone' : who} title="Tasks" head={head}>
+  const eyebrow = !user.director ? 'Yours, and anything waiting on you' : who === 'all' ? 'Everyone' : who;
+  const body = (<>
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
       {view === 'unowned' && shown.length > 0 && <p className="ops-meta">Assign each one here. “Name the teacher” tasks close themselves once a teacher is named in Programming (Edit details, or the program’s “For every session”).</p>}
       {shown.length === 0 ? <p className="ops-empty">{view === 'done' ? 'Nothing finished recently.' : view === 'open' ? 'No open tasks.' : 'None.'}</p> : groups.map(g => (
@@ -85,6 +82,6 @@ export default async function Tasks({ searchParams }) {
             assign={view === 'unowned' ? (user.director && 'triage') : view !== 'done'} done={view === 'done'} empty="" />
         </div>
       ))}
-    </Shell>
-  );
+  </>);
+  return { eyebrow, head, body };
 }
