@@ -32,7 +32,7 @@ const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaf
 
   console.log('-- 1a. every file is imported by something');
   {
-    const files = [...walk(path.join(R, 'app')), ...walk(path.join(R, 'lib')), path.join(R, 'next.config.mjs')].filter(f => /\.(js|mjs|jsx)$/.test(f)), set = new Set(files);
+    const files = [...walk(path.join(R, 'app')), ...walk(path.join(R, 'lib')), path.join(R, 'next.config.mjs'), path.join(R, 'instrumentation.js')].filter(f => /\.(js|mjs|jsx)$/.test(f) && fs.existsSync(f)), set = new Set(files);
     const resolve = (from, spec) => { let base; if (spec.startsWith('@/')) base = path.join(R, spec.slice(2)); else if (spec.startsWith('.')) base = path.resolve(path.dirname(from), spec); else return null; for (const c of [base, base + '.js', base + '.mjs', base + '.jsx', base + '/index.js']) if (set.has(c)) return c; return null; };
     const edges = {}, dynamic = [];
     for (const f of files) {
@@ -42,8 +42,8 @@ const NEW_PLACES = /^\/ops(\/(programs|teachers|tasks|staff|publish|youtube|scaf
       edges[f] = out;
     }
     t('no import(`...${x}`) the graph cannot follow', dynamic.length === 0, dynamic.join(' | '));
-    // Next's own entry files: pages, layouts, API routes, icons, robots, loading/error files and next.config
-    const roots = files.filter(f => /(^|[\\/])app[\\/](.*[\\/])?(page|layout|route|loading|error|global-error|not-found|template|default|icon|apple-icon|robots|sitemap|opengraph-image)\.(js|mjs)$/.test(path.relative(R, f)) || /next\.config/.test(f));
+    // Next's own entry files: pages, layouts, API routes, icons, robots, loading/error files, next.config and instrumentation.js
+    const roots = files.filter(f => /(^|[\\/])app[\\/](.*[\\/])?(page|layout|route|loading|error|global-error|not-found|template|default|icon|apple-icon|robots|sitemap|opengraph-image)\.(js|mjs)$/.test(path.relative(R, f)) || /next\.config|instrumentation\.js$/.test(f));
     const seen = new Set(roots), q = [...roots];
     while (q.length) for (const x of edges[q.pop()] || []) if (!seen.has(x)) { seen.add(x); q.push(x); }
     const orphans = files.filter(f => !seen.has(f)).map(f => path.relative(R, f)).filter(f => !KEPT_FILES.includes(f));
