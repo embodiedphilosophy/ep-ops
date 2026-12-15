@@ -1,10 +1,12 @@
 import Shell, { opsUser } from '../Shell';
 import { isStaff, isDirectorOrGM } from '@/lib/ops/nav';
 import { loadFixes } from '@/lib/ops/fixes';
-import { SYSTEMS, URGENCIES, systemOf, urgencyOf, isOpenFix, pill } from '@/lib/ops/fixmath';
+import { SYSTEMS, URGENCIES, systemOf, urgencyOf, isOpenFix, pill, sheetUrl } from '@/lib/ops/fixmath';
+import { FEEDBACK } from '@/lib/ops/store';
 import { getAway } from '@/lib/ops/away';
 import { todayET } from '@/lib/events';
 import ReportForm from './ReportForm';
+import SheetSync from './SheetSync';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Errors & Fixes — Embodied Philosophy', robots: { index: false, follow: false } };
@@ -28,6 +30,7 @@ export default async function FixesPage({ searchParams }) {
     <Shell user={user} current="fixes" title="Errors & Fixes"
       desc={`Something not working, or something that didn’t go through? Report it here. It goes straight onto ${fixer === 'the team' ? 'the fixer’s' : `${fixer}’s`} task list, with everything needed to fix it with Claude.`}>
       <ReportForm systems={SYSTEMS.map(s => ({ key: s.key, label: s.label }))} urgencies={URGENCIES.map(u => ({ key: u.key, label: u.label }))} open={one(sp.new) === '1'} />
+      <SheetSync href={sheetUrl(FEEDBACK())} lead={lead} />
       <div className="ll-filters fx-filters">
         {Object.entries(SHOW).map(([k, [label]]) => <a key={k} className={`chip${show === k ? ' on' : ''}`} href={q({ show: k })} aria-current={show === k ? 'true' : undefined}>{label}{k !== 'all' && count(k) ? ` (${count(k)})` : ''}</a>)}
         <span className="sep" />
