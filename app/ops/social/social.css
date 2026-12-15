@@ -312,3 +312,8 @@
 .ops-shell .sw-bar .ops-kinds { margin-right: 6px }
 /* smaller on a computer; a phone keeps its 44px tap size */
 @media (min-width: 601px) { .ops-shell .sw-bar .chip, .ops-shell .sw-bar .soc-btn.small { min-height: 28px; height: 28px; line-height: 26px; padding: 0 10px; font-size: 12px; font-weight: 500; border-radius: 6px } }
+/* The phone preview steps through the slides a panel is drawing (Dec 15 2026) */
+.ops-shell .phone .frame { position: relative }
+.ops-shell .phone .pv-step { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 34px; border-radius: 17px; border: 0; background: rgba(250, 245, 235, .9); color: #1E1A14; font-size: 22px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center }
+.ops-shell .phone .pv-step:disabled { opacity: .3; cursor: default }
+.ops-shell .phone .pv-step.prev { left: 8px } .ops-shell .phone .pv-step.next { right: 8px }

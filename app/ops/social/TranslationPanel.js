@@ -14,7 +14,7 @@ const credit = p => [p.work, p.ref].filter(Boolean).join(' ');
 // (data/translations). Search yoga concepts (and search again, or ask for others), then search the translations for that concept;
 // choosing a passage lays its Devanāgarī, IAST and translation out as carousel slides, copied exactly. Only the cover and closing are typed.
 //   type: the post's type · value: the post's saved choices (template_fields.verse) · onUse(result) as TemplatePanel's
-export default function TranslationPanel({ type = '', value, recent = [], onUse, onClose }) {
+export default function TranslationPanel({ type = '', value, recent = [], onUse, onClose, onPreview }) {
   const conceptFirst = type !== 'Sanskrit translation';
   const [cq, setCq] = useState(value?.concept || '');
   const [concepts, setConcepts] = useState(null);     // null: not searched yet
@@ -33,6 +33,9 @@ export default function TranslationPanel({ type = '', value, recent = [], onUse,
   const [state, setState] = useState('idle');
   const [err, setErr] = useState('');
   const seq = useRef(0);
+  // The slides show in the post preview on the left (Dec 15 2026), not in a box of their own here
+  useEffect(() => { onPreview?.(previews.length ? previews : null, '4:5'); }, [previews]);
+  useEffect(() => () => onPreview?.(null), []);
 
   const findConcepts = async (more = false) => {
     setErr(''); const skip = more ? [...seenC, ...(concepts || []).map(c => c.concept)] : [];
@@ -133,9 +136,7 @@ export default function TranslationPanel({ type = '', value, recent = [], onUse,
           </div>
           <div className="grp"><span className="cap">Colourway · {cw}</span>
             <div className="row sw">{t.colourways.map(c => <button key={c[0]} type="button" className={c[0] === cw ? 'on' : ''} style={{ background: c[1] }} aria-label={c[0]} aria-pressed={c[0] === cw} onClick={() => setCw(c[0])} />)}</div></div>
-          <div className={`stage${previews.length > 1 ? ' strip' : ''}`} data-size="4:5">
-            {previews.length ? previews.map((u, i) => <img key={i} src={u} alt={`Preview slide ${i + 1}`} style={{ opacity: state === 'loading' ? .5 : 1 }} />) : <p className="hint">Drawing…</p>}
-          </div>
+          <p className="hint" role="status">{state === 'loading' || !previews.length ? 'Drawing the slides…' : `The preview on the left shows all ${previews.length} slides as they’ll be posted.`}</p>
         </>)}
         {err && <p className="hint err" role="alert">{err}</p>}
         <div className="row acts">

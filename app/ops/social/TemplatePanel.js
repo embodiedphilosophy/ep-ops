@@ -13,7 +13,7 @@ const useFacts = (what, on) => {
 // Words come from a verified quote, the Master Schedule or teacher onboarding and can't be retyped; only layout, colour, art and size are chosen.
 // Carousels have editable text. kind: 'single' | 'carousel' (which templates to offer).
 //   value: the post's saved card; onUse(result): the exported card(s)
-export default function TemplatePanel({ kind = 'single', value, recent = [], useView, ImagePicker, onUse, onClose }) {
+export default function TemplatePanel({ kind = 'single', value, recent = [], useView, ImagePicker, onUse, onClose, onPreview }) {
   const offered = Object.values(TEMPLATES).filter(x => !x.auto && !!x.carousel === (kind === 'carousel'));
   const saved = value?.template && offered.some(x => x.id === value.template) ? value : null;
   const [tpl, setTpl] = useState(saved?.template || offered[0].id);
@@ -28,6 +28,11 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
   const [teacher, setTeacher] = useState(saved?.teacher_email || '');
   const [program, setProgram] = useState(saved?.program || '');
   const [car, setCar] = useState(saved?.carousel || { title: '', subtitle: '', cta: '', keyword: '', slides: [blankSlide(false), blankSlide(false)] });
+  const [conceptId, setConceptId] = useState(saved?.concept_id || '');
+  const [withVerse, setWithVerse] = useState(!!saved?.with_verse);
+  const [cq, setCq] = useState('');
+  const [concepts, setConcepts] = useState(null);
+  const [conceptInfo, setConceptInfo] = useState(null);
   const [q, setQ] = useState('');
   const [picking, setPicking] = useState(null); // 'art' | slide index
   const [previews, setPreviews] = useState([]);
@@ -37,6 +42,16 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
   const events = useFacts('events', t.needs.includes('event'));
   const teachers = useFacts('teachers', t.needs.includes('teacher'));
   const seq = useRef(0);
+  // The Sanskrit library's concepts, for the yoga concept card (searched by term, English or Devanāgarī)
+  useEffect(() => {
+    if (!t.needs.includes('concept')) return undefined;
+    const tm = setTimeout(() => fetch(`/api/ops/social?${new URLSearchParams({ concepts: '1', q: cq })}`).then(r => r.json()).then(j => setConcepts(j.concepts || [])).catch(() => setConcepts([])), 200);
+    return () => clearTimeout(tm);
+  }, [cq, tpl]);
+  useEffect(() => { if (conceptId && !conceptInfo) fetch(`/api/ops/social?concept=${conceptId}`).then(r => r.json()).then(j => j.concept && setConceptInfo({ id: j.concept.id, line: j.concept.line })).catch(() => {}); }, [conceptId]);
+  // The card shows in the post preview on the left (Dec 15 2026), not in a box of its own here
+  useEffect(() => { onPreview?.(previews.length ? previews : null, size); }, [previews, size]);
+  useEffect(() => () => onPreview?.(null), []);
   const quotes = (data?.rows || []).filter(r => String(r.values.verified).toUpperCase() === 'TRUE');
   const chosen = quote && (quotes.find(r => r.values.quote_id === quote.quote_id)?.values || quote);
   const ev = events?.find(e => e.id === eventId), tc = teachers?.find(x => x.email === teacher);
@@ -46,6 +61,7 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
   // what is still missing before a card can be drawn, in words
   const why = (() => {
     if (t.needs.includes('quote')) { if (!quote) return 'Choose a quote to see the card.'; if (!boldOk(chosen?.quote || '', boldUse)) return 'Fix the bold phrase to see the card.'; if (t.needs.includes('art') && !art) return 'Choose art to see the card.'; }
+    if (t.needs.includes('concept') && !conceptId) return 'Choose a concept to see the card.';
     if (t.needs.includes('event')) { if (!eventId) return 'Choose an event to see the card.'; if (ev?.missing?.length) return `The Master Schedule is missing: ${ev.missing.join(', ')}. Add ${ev.missing.length === 1 ? 'it' : 'them'} in Programming.`; }
     if (t.needs.includes('teacher')) { if (!teacher) return 'Choose a teacher to see the card.'; if (tc && (!tc.has_photo || !tc.has_bio)) return `This teacher’s profile is missing: ${[!tc.has_photo && 'headshot', !tc.has_bio && 'bio'].filter(Boolean).join(', ')}.`; }
     if (t.carousel) { if (!car.title.trim()) return 'Write the cover title to see the slides.'; if (!slides.length || slides.some(s => !(s.body || '').trim() && !(tpl === 'story' && s.art))) return 'Every slide needs its words.'; if (tpl === 'story' && slides.some(s => !s.art)) return 'Every slide needs art.'; if (t.keyword && !car.keyword.trim()) return 'Add the campaign keyword.'; }
@@ -55,7 +71,7 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
 
   const pickTemplate = id => { const n = TEMPLATES[id]; setTpl(id); setCw(nextColourway(n, recent)); if (!n.sizes.includes(size)) setSize(n.sizes[0]);
     if (n.carousel) setCar(c => ({ ...c, slides: (c.slides || []).map(s => ({ ...blankSlide(id === 'story'), ...s })) })); setPreviews([]); };
-  const body = extra => ({ template: tpl, colourway: cw, size, quote_id: quote?.quote_id, art: art?.image_id, bold: boldUse, layout, event_id: eventId, teacher_email: teacher, program, carousel: t.carousel ? car : undefined, ...extra });
+  const body = extra => ({ template: tpl, colourway: cw, size, concept_id: conceptId || undefined, with_verse: withVerse || undefined, quote_id: quote?.quote_id, art: art?.image_id, bold: boldUse, layout, event_id: eventId, teacher_email: teacher, program, carousel: t.carousel ? car : undefined, ...extra });
   const call = async extra => fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(extra)) });
   const sig = JSON.stringify(body({}));
 
@@ -87,7 +103,7 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
     const mine = j.exports.find(x => x.size === size) || j.exports[0];
     setState('idle');
     onUse({ image_id: mine.image_id, image_url: mine.image_url, preview: previews[0], template_id: tpl, colourway: cw, credit: j.credit, quote: j.quote, exports: j.exports, carousel: j.carousel, keyword: j.keyword,
-      template_fields: JSON.stringify({ quote_id: quote?.quote_id || '', size, art: art?.image_id || '', bold: boldUse, layout, event_id: eventId, teacher_email: teacher, program, carousel: t.carousel ? car : undefined }) });
+      template_fields: JSON.stringify({ quote_id: quote?.quote_id || '', concept_id: conceptId || '', with_verse: withVerse, size, art: art?.image_id || '', bold: boldUse, layout, event_id: eventId, teacher_email: teacher, program, carousel: t.carousel ? car : undefined }) });
   };
   const setSlide = (i, patch) => setCar(c => ({ ...c, slides: c.slides.map((s, k) => k === i ? { ...s, ...patch } : s) }));
   const moveSlide = (i, d) => setCar(c => { const a = c.slides.slice(), j = i + d; if (j < 0 || j >= a.length) return c; a.splice(j, 0, a.splice(i, 1)[0]); return { ...c, slides: a }; });
@@ -110,6 +126,20 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
               <input placeholder="Search verified quotes by words, author, work…" value={q} onChange={e => setQ(e.target.value)} />
               <ul>{quotes.slice(0, 30).map(r => <li key={r.row}><button type="button" onClick={() => setQuote({ quote_id: r.values.quote_id })}><span className="t">“{r.values.quote}”</span><span className="s">{[r.values.author, r.values.work].filter(Boolean).join(', ')}</span></button></li>)}
                 {data && !quotes.length && <li className="hint">No verified quotes match.</li>}</ul>
+            </div>)}
+        </div>)}
+      {t.needs.includes('concept') && (
+        <div className="grp"><span className="cap">Concept · from the Sanskrit library</span>
+          {conceptId ? (
+            <div className="locked"><span className="tag">Locked</span><p>{conceptInfo?.line || conceptId}</p>
+              <label className="hint"><input type="checkbox" checked={withVerse} onChange={e => setWithVerse(e.target.checked)} /> Add one of its verses (IAST and translation)</label>
+              <button type="button" className="chip" onClick={() => { setConceptId(''); setConceptInfo(null); }}>Choose a different concept</button></div>
+          ) : (
+            <div className="pick">
+              <input placeholder="Search concepts: spanda, heart, vibration…" value={cq} onChange={e => setCq(e.target.value)} />
+              <ul>{(concepts || []).slice(0, 30).map(c => <li key={c.id}><button type="button" onClick={() => { setConceptId(c.id); setConceptInfo({ id: c.id, line: [c.iast, c.devanagari, c.rendering].join(' · ') }); }}>
+                <span className="t">{c.iast} · {c.devanagari} · <i>{c.rendering}</i></span><span className="s">{c.group} · {c.verses} verse{c.verses === 1 ? '' : 's'}</span></button></li>)}
+                {concepts && !concepts.length && <li className="hint">No concepts match.</li>}{!concepts && <li className="hint">Loading…</li>}</ul>
             </div>)}
         </div>)}
       {t.needs.includes('art') && (
@@ -164,10 +194,7 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
         {t.note && <small className="hint">{t.note}</small>}</div>
       {t.sizes.length > 1 && <div className="grp"><span className="cap">Size</span><div className="row">{SIZE_KEYS.filter(k => t.sizes.includes(k)).map(k => <button key={k} type="button" className={`chip mono${size === k ? ' on' : ''}`} aria-pressed={size === k} onClick={() => setSize(k)}>{k}</button>)}</div></div>}
 
-      <div className={`stage${previews.length > 1 ? ' strip' : ''}`} data-size={size}>
-        {!ready ? <p className="hint">{why}</p>
-          : previews.length ? previews.map((u, i) => <img key={i} src={u} alt={`Preview ${previews.length > 1 ? `slide ${i + 1}` : 'of the card'}`} style={{ opacity: state === 'loading' ? .5 : 1 }} />) : <p className="hint">Drawing…</p>}
-      </div>
+      <p className="hint" role="status">{!ready ? why : state === 'loading' || !previews.length ? 'Drawing the preview…' : previews.length > 1 ? `The preview on the left shows all ${previews.length} slides as they’ll be posted.` : 'The preview on the left shows the card as it will be posted.'}</p>
       {err && <p className="hint err" role="alert">{err}</p>}
       <ul className="fields">{t.fields.map(f => <li key={f.key}><span>{f.label}</span><span className={`tag ${f.kind}`}>{f.kind === 'locked' ? (/^Locked/.test(f.source) ? f.source : `Locked · ${f.source}`) : f.source}</span></li>)}</ul>
       <div className="row acts">

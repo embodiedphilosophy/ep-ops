@@ -110,7 +110,9 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   t('passages for the concept (the test file and the Sanskrit library)', await p.locator('.tr-list li').count() >= 2);
   t('the Sanskrit library is searched too', /Spanda|Vasugupta|Kṣemarāja/.test(await p.locator('.tr-list').innerText()));
   await p.locator('.tr-list li button:has-text("Choose")').first().click(); await p.waitForTimeout(6000);
-  t('preview: cover, Sanskrit, translation, closing', await p.locator('.tr-pan .stage img').count() === 4, String(await p.locator('.tr-pan .stage img').count()));
+  t('preview in the post preview on the left: cover, Sanskrit, translation, closing', await p.locator('.cmp-phone .dots i').count() === 4 && /^blob:/.test(await p.locator('.cmp-phone .frame img').getAttribute('src') || ''), String(await p.locator('.cmp-phone .dots i').count()));
+  await p.click('.cmp-phone button[aria-label="Next slide"]'); await p.waitForTimeout(300);
+  t('the slides can be stepped through there', /2\/4/.test(await p.locator('.cmp-phone .who').innerText()));
   await p.screenshot({ path: O + '/social-translations.png', fullPage: true });
   // Saving the slides to Drive is answered here (in this sandbox the export's own outbound call fails for every template, so the
   // credit comes from what the server would send: the drawing itself is checked by the previews above)

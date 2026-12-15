@@ -69,7 +69,9 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const [errors, setErrors] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState(p._openCard ? 'card' : null); // null | 'library' | 'crop' | 'card' | 'texts' (from the translations)
+  const [mode, setMode] = useState(p._openCard ? 'card' : null);
+  const [drawn, setDrawn] = useState(null); // { urls, size }: the card or slides the open panel is drawing, shown in the phone preview
+  const onPreview = (urls, size) => setDrawn(urls?.length ? { urls, size: size || '4:5' } : null); // null | 'library' | 'crop' | 'card' | 'texts' (from the translations)
   const [pic, setPic] = useState(p._seedPic || null); // { preview, src } once the picture changes here
   const [picMsg, setPicMsg] = useState('');
   const [pv, setPv] = useState('4:5'); // the phone preview's shape for a feed post
@@ -262,15 +264,15 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
           </div>)}
         <div className="cmp-cols">
           <div className="cmp-phone">
-            <PhonePreview size={sizeShown} kind={kind} thumb={thumb} slides={slides} caption={vals.caption} />
+            <PhonePreview size={drawn?.size || sizeShown} kind={kind} thumb={thumb} slides={slides} caption={vals.caption} live={drawn?.urls} />
           </div>
           <div className="cmp-media media">
             {/* The translations are one option among several, opened only when asked for (Dec 15 2026) */}
             {!mode && !dis && TEXT_TYPES.includes(vals.pillar) && (
               <div className="tr-opt"><button type="button" className="chip" title="Search a yoga concept, then a passage: its Devanāgarī, IAST and translation become the slides, word for word."
                 onClick={() => { setMode('texts'); setPicMsg(''); }}>{vals.template_id === 'verse' ? 'Change the passage' : 'Use a passage from the translations'}</button></div>)}
-            {mode === 'texts' ? <TranslationPanel type={vals.pillar} value={card?.verse ? { ...card.verse, colourway: vals.colourway } : null} recent={recentColourways} onUse={useCard} onClose={() => setMode(null)} />
-              : mode === 'card' ? <TemplatePanel kind={kind === 'carousel' ? 'carousel' : 'single'} value={card ? { ...card, template: vals.template_id, colourway: vals.colourway } : p._openCard ? { template: 'quoteart', art: vals.image_id } : null} recent={recentColourways} useView={useView} ImagePicker={ImagePicker} onUse={useCard} onClose={() => setMode(null)} />
+            {mode === 'texts' ? <TranslationPanel type={vals.pillar} value={card?.verse ? { ...card.verse, colourway: vals.colourway } : null} recent={recentColourways} onUse={useCard} onClose={() => setMode(null)} onPreview={onPreview} />
+              : mode === 'card' ? <TemplatePanel kind={kind === 'carousel' ? 'carousel' : 'single'} value={card ? { ...card, template: vals.template_id, colourway: vals.colourway } : p._openCard ? { template: 'quoteart', art: vals.image_id } : null} recent={recentColourways} useView={useView} ImagePicker={ImagePicker} onUse={useCard} onClose={() => setMode(null)} onPreview={onPreview} />
               : kind === 'single' ? (<>
                 <span className="lbl">Template</span>
                 <div className="cmp-card"><span><b>{vals.template_id ? (TEMPLATES[vals.template_id]?.name || vals.template_id) : 'No template'}</b><small>{vals.template_id ? `${vals.colourway || ''} · text locked to its source` : 'Make a card from a verified quote, an event or a teacher, or use a picture.'}</small></span>
@@ -391,18 +393,25 @@ function londonLabel(date, t) {
 }
 
 // The post as it will look on a phone: Instagram chrome, the picture in its real shape, the carousel dots, the caption
-function PhonePreview({ size, kind, thumb, slides, caption }) {
-  const first = kind === 'carousel' || kind === 'reel' || kind === 'story' ? (slides[0] && slideThumb(slides[0])) || thumb : thumb;
+// live: the card or slides a panel is drawing right now (not saved yet); they show here, one at a time, with ‹ › to step through
+function PhonePreview({ size, kind, thumb, slides, caption, live }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => { if (!live || at >= live.length) setAt(0); }, [live]);
+  const first = live?.length ? live[Math.min(at, live.length - 1)] : kind === 'carousel' || kind === 'reel' || kind === 'story' ? (slides[0] && slideThumb(slides[0])) || thumb : thumb;
   const ratio = { '4:5': '4 / 5', '1:1': '1 / 1', '9:16': '9 / 16' }[size];
   return (
     <div className="phone">
-      <div className="who"><i /><b>embodiedphilosophy</b><span className="mono">{kind === 'reel' ? 'Reel' : kind === 'story' ? 'Story' : size}</span></div>
+      <div className="who"><i /><b>embodiedphilosophy</b><span className="mono">{live?.length ? `Preview${live.length > 1 ? ` · ${Math.min(at, live.length - 1) + 1}/${live.length}` : ''}` : kind === 'reel' ? 'Reel' : kind === 'story' ? 'Story' : size}</span></div>
       <div className="frame" style={{ aspectRatio: ratio }}>
+        {live?.length > 1 && <>
+          <button type="button" className="pv-step prev" aria-label="Previous slide" disabled={at === 0} onClick={() => setAt(i => Math.max(0, i - 1))}>‹</button>
+          <button type="button" className="pv-step next" aria-label="Next slide" disabled={at >= live.length - 1} onClick={() => setAt(i => Math.min(live.length - 1, i + 1))}>›</button></>}
         {first ? <img src={first} alt="" referrerPolicy="no-referrer" /> : <span className="empty">{kind === 'reel' ? 'Add the video' : kind === 'carousel' ? 'Add slides' : 'Add a picture'}</span>}
         {kind === 'reel' && <span className="badge">▶ Reel</span>}
         {kind === 'story' && <span className="bar" />}
       </div>
-      {kind === 'carousel' && slides.length > 1 && <div className="dots">{slides.map((_, i) => <i key={i} className={i === 0 ? 'on' : ''} />)}</div>}
+      {live?.length > 1 ? <div className="dots">{live.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}</div>
+        : kind === 'carousel' && slides.length > 1 && <div className="dots">{slides.map((_, i) => <i key={i} className={i === 0 ? 'on' : ''} />)}</div>}
       {kind !== 'story' && <p className="pcap"><b>embodiedphilosophy</b> {String(caption || '').replace(/\s+/g, ' ').slice(0, 140) || <i>The caption shows here.</i>}</p>}
     </div>
   );
