@@ -60,7 +60,7 @@ async function build(b, t) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(w.monday || '')) throw new Bad('Which week?');
     const all = await weekEventList(w.monday, { all: true }), want = new Set((w.events || []).map(x => x.id)), lines = Object.fromEntries((w.events || []).map(x => [x.id, clip(x.line, 160)]));
     const chosen = all.filter(e => want.has(e.id));
-    if (!chosen.length) throw new Bad('Tick at least one event');
+    if (!chosen.length && b.export) throw new Bad('Tick at least one event');   // a preview with none ticked draws the template's cover and closing slide
     const bad = chosen.find(e => e.missing.length); if (bad) throw new Bad(`${bad.title || 'An event'} is missing from the Master Schedule: ${bad.missing.join(', ')}.`);
     const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     const sun = new Date(w.monday + 'T12:00:00Z'); sun.setUTCDate(sun.getUTCDate() + 6);

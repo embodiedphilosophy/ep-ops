@@ -1641,3 +1641,14 @@ on each item's full footprint (name included), so names never clip or collide, w
 School names stay in a sticky left column; the today line is pine (terra stays for late/at risk). Read only; each mark
 opens its program. The school chips filter it like the other views; campaigns are left out. Phones get a note pointing to
 By program. Ads › Calendar could reuse the same layout rules later.
+
+## Social: Calendar first, Compose as a popup (Dec 15 2026)
+- Social's tabs are **Calendar · Review and approve · This Week at EP · Library · Published · Settings**. Calendar is the home tab again: a merge on
+  Dec 15 had moved its line into Ads' views, where it was then deleted as a duplicate, so Social opened on Review and approve.
+- **Compose is not a tab.** It is a popup over the Calendar (`app/ops/publish/PublishCalendar.js`): New post, "+ Create post", a post card, a draft,
+  a "Never used yet" pill and every list/grid/feed link open it there; the address becomes `?view=compose&row=…` (shareable; Back closes it).
+  `?view=compose` from elsewhere (Review's Open, the Library's Use in a post, a launch's post link) opens the Calendar with the popup open
+  (`ComposeView` = `CalendarView` with `compose`). ✕, Escape and clicking outside save an edited post first; a new post asks; reloading warns.
+- **This Week at EP** draws the template (cover and closing slide) even when no event is ticked (the render API allows an empty week for a
+  preview only; saving still needs an event).
+- Tests: `publish-regroup.cjs`, `composer-leave.cjs`, `social-workspace.cjs`, `links.cjs` follow this.

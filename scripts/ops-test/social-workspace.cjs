@@ -19,7 +19,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   const navText = await p.locator('.ops-side').innerText();
   t('sidebar is the places', ['Today', 'Programs', 'Teachers', 'Tasks', 'Social', 'YouTube', 'Scaffolding', 'Helpdesk', 'Staff', 'Business', 'Settings'].every(x => navText.includes(x)) && !/Composer|Site copy review/.test(navText), navText.replace(/\n/g, ' '));
   const tabsText = await p.locator('nav[aria-label="publish views"]').innerText();
-  t('Publish has Calendar, Compose, Review and approve, Library and Published as tabs', ['Calendar', 'Compose', 'Review and approve', 'Library', 'Published'].every(x => tabsText.includes(x)), tabsText.replace(/\n/g, ' '));
+  t('Social has Calendar, Review and approve, Library and Published as tabs (Compose is a popup)', ['Calendar', 'Review and approve', 'Library', 'Published'].every(x => tabsText.includes(x)) && !tabsText.includes('Compose'), tabsText.replace(/\n/g, ' '));
   t('headline reads "Week of … at a glance"', /^Week of \d+ \w+ at a glance/.test((await p.locator('.soc-head h1').innerText()).trim()));
   t('four status cards', await p.locator('.soc-cards .soc-card').count() === 4);
   t('balance, rhythm, week ahead, coming up', await p.locator('.soc-balance').count() === 1 && await p.locator('.soc-two .soc-card').count() === 3);
@@ -94,11 +94,11 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   await p.locator('.soc-seg button:text-is("List")').click(); await p.waitForTimeout(500);
   t('it shows as Carousel · 4, by the author', /Carousel · 4/.test(await p.locator('.soc-table').innerText()));
   // composer page + library + old links
-  await go(p, 'social/compose?row=13'); t('composer is a page with the post in it', await p.locator('.ops-se-modal.page').count() === 1 && /\w/.test(await p.inputValue('#c-caption')));
+  await go(p, 'social/compose?row=13'); t('composer opens as a popup over the calendar with the post in it', await p.locator('.ops-se-modal[role=dialog]').count() === 1 && await p.locator('.soc-weekgrid').count() === 1 && /\w/.test(await p.inputValue('#c-caption')));
   await go(p, 'social/library'); t('library opens on Art', /Art/.test(await p.locator('.ops-soc-tabs a[aria-current=page]').innerText()));
   await p.locator('.lib-grid li button').first().click(); await p.waitForTimeout(400);
   await p.locator('button:text-is("Use in a post")').click(); await p.waitForTimeout(1800);
-  t('Use in a post opens the composer page with that picture', /view=compose/.test(p.url()) && await p.locator('.phone .frame img').count() === 1, p.url());
+  t('Use in a post opens the composer popup with that picture', /view=compose/.test(p.url()) && await p.locator('.phone .frame img').count() === 1, p.url());
   for (const [old, now] of [['content?tab=social', '/ops/publish'], ['content?tab=social&s=review', '/ops/publish?view=review'], ['content?tab=social&s=history', '/ops/publish?view=published'], ['content?tab=social&s=quotes', '/ops/publish?view=library']]) {
     await p.goto('http://localhost:3100/ops/' + old, { waitUntil: 'networkidle' }); t(`old link ${old} → ${now}`, new URL(p.url()).pathname === now.split('?')[0] && (!now.includes('view=') || p.url().includes(now.split('?')[1])), p.url());
   }

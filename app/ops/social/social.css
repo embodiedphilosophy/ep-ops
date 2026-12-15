@@ -106,7 +106,7 @@
 .ops-shell .soc-open { border: 1px dashed var(--ochre2); border-radius: 8px; padding: 14px 8px; text-align: center; font-size: 12px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 2px }
 .ops-shell .soc-tray { flex: 1 1 220px; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 14px 16px; max-width: 320px; min-width: 0; box-sizing: border-box }
 @media (max-width: 760px) { .ops-shell .soc-tray { max-width: 100%; flex-basis: 100% } }
-.ops-shell .soc-tray .hd { display: flex; justify-content: space-between; align-items: baseline }
+.ops-shell .soc-tray .hd { display: flex; justify-content: space-between; align-items: baseline; width: auto; max-height: none; overflow: visible }   /* not the one-hour email popup's .hd (ops.css), which made the calendar scroll sideways */
 .ops-shell .soc-tray h2 { font-size: 22px }
 .ops-shell .soc-tray .d { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; cursor: grab; text-decoration: none; color: inherit }
 .ops-shell .soc-tray .d .t { width: 38px; height: 48px; border-radius: 4px; background: var(--sand); overflow: hidden; flex: none }
