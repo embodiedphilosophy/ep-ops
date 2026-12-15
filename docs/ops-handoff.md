@@ -1654,3 +1654,7 @@ By program. Ads › Calendar could reuse the same layout rules later.
 - **This Week at EP** draws the template (cover and closing slide) even when no event is ticked (the render API allows an empty week for a
   preview only; saving still needs an event).
 - Tests: `publish-regroup.cjs`, `composer-leave.cjs`, `social-workspace.cjs`, `links.cjs` follow this.
+
+
+## Course spaces stay out of Circle's sidebar (15 Dec 2026)
+Members find their courses in **My Course Library** (`/c/library` in Circle, built in ep-website: My Courses at the top, then Courses / Learning Pathways / Certificate Programs, the rest shown locked), so a course no longer adds a sidebar row for everyone who buys it. Program Design's "Set up course in Circle" makes both spaces with `hide_from_sidebar: true`, and "Push to Circle" opens them to their members with `{ is_hidden: false, hide_from_sidebar: true }` (`openCourseSpace` in `lib/circle.js`). In Circle's API `is_hidden` only hides a space from logged-out visitors; the sidebar is `hide_from_sidebar`. A space made by hand in Circle has to be hidden by hand (Spaces › ⋯ › Hide from sidebar). Test: `scripts/ops-test/circle-sidebar.mjs`.
