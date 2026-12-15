@@ -16,9 +16,11 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const api = body => ctx.request.post(U + '/api/ops/library', { data: body }).then(async r => ({ status: r.status(), ...(await r.json().catch(() => ({}))) }));
   const p = await ctx.newPage(); p.on('dialog', d => d.accept());
 
-  await p.goto(U + '/ops/course-library?view=circle-library');
-  ck('the Member Library page opens under Website › Course Library', (await p.locator('h1').innerText()) === 'Member Library' && (await p.locator('nav.ops-nav a[aria-current=page]').innerText()).includes('Course Library'));
-  ck('it explains that it reads the Course Library', /reads the Course Library/.test(await p.locator('main.ops').last().innerText()));
+  await p.goto(U + '/ops/course-library?view=circle-library');   // the old Member Library address lands on the one Course Library
+  await p.waitForURL(u => !/circle-library/.test(String(u)), { timeout: 15000 }).catch(() => {});
+  ck('the old Member Library address opens the one Course Library', (await p.locator('h1').innerText()) === 'Course Library' && (await p.locator('nav.ops-nav a[aria-current=page]').innerText()).includes('Course Library'));
+  ck('the topics and Library-only items are folds under the list', await p.locator('details.ops-lib-more summary', { hasText: 'Topics in the member Library' }).count() === 1 && await p.locator('details.ops-lib-more summary', { hasText: 'only for the member Library' }).count() === 1);
+  for (const d of await p.locator('details.ops-lib-more').all()) await d.evaluate(e => { e.open = true; });
   ck('before the move, the move panel shows (whichever old sheet holds the Library)', await p.locator('section[aria-label="Move the old Library sheets"]').count() === 1);
 
   // An item only for the Library, through the form
@@ -31,7 +33,8 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   await p.waitForSelector('form.ops-edit .hint[role=status]', { timeout: 15000 }).catch(() => {});
   ck('adding says it shows in the member Library', /shows in the member Library/.test(await p.locator('form.ops-edit .hint[role=status]').innerText().catch(() => '')));
   await p.waitForTimeout(1500); await p.reload();
-  ck('it is listed under its topic', /Tantra[\s\S]*Tantra Learning Pathway[\s\S]*Library only/.test(await p.locator('main.ops').last().innerText()));
+  ck('it is in the list, in the Library under its topic and not on the website', /Not on the website[\s\S]*Tantra/.test(await p.locator('.ops-course-row', { hasText: 'Tantra Learning Pathway' }).innerText().catch(() => '')));
+  for (const d of await p.locator('details.ops-lib-more').all()) await d.evaluate(e => { e.open = true; });
   const dupe = await api({ action: 'library_add', title: 'Tantra Learning Pathway', library_topic: 'Tantra', library_url: 'https://ss.example.org/c/x' });
   ck('a double click (or the same title again) adds it once', dupe.status === 400 && /already in the Course Library/.test(dupe.error));
   const noLink = await api({ action: 'library_add', title: 'No Link Item', library_topic: 'Tantra' });
@@ -64,7 +67,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const r = await ic.request.post(U + '/api/ops/library', { data: { action: 'library_add', title: 'X', library_topic: 'Y', library_url: 'https://ss.example.org/c/y' } });
   ck('someone who can’t edit the site can’t add', r.status() === 403);
 
-  await p.setViewportSize({ width: 390, height: 844 }); await p.goto(U + '/ops/course-library?view=circle-library');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.goto(U + '/ops/course-library');
   ck('the page fits a phone', (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
   await b.close();
   console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

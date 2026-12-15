@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LIBRARY_LEVELS, LIBRARY_ACCESS } from '@/lib/ops/library';
 
-// Website › Course Library › Member Library: the topic order, an item only for the Library, and the one-time move off the old sheets.
+// Website › Course Library (the folds under the list): the topic order, an item only for the Library, and the one-time move off the old sheets.
 async function call(body) {
   const res = await fetch('/api/ops/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   const j = await res?.json().catch(() => ({}));

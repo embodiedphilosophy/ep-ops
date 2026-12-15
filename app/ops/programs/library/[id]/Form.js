@@ -233,7 +233,7 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
             </div>
             <label>Small print<input value={o.library_note || ''} onChange={e => set('library_note', e.target.value)} maxLength={300} /></label>
             <datalist id="lib-topics">{topics.map(t => <option key={t} value={t} />)}</datalist>
-            <p className="ops-help">The order of the topics is set on Course Library › Member Library.{live ? ' Changes here go to Circle when you press Update listing.' : ''}</p>
+            <p className="ops-help">The order of the topics is set at the bottom of the Course Library.{live ? ' Changes here go to Circle when you press Update listing.' : ''}</p>
           </>}
         </section>
 

@@ -19,7 +19,7 @@ export default async function Prepare({ params }) {
   const topics = [...new Set([...(await readTopicOrder().catch(() => [])), ...(await listOfferings().catch(() => [])).map(x => x.library_topic).filter(Boolean)])];
   return (
     <Shell user={user} current="library" eyebrow={o.library === 'only' ? 'Member Library item' : 'Prepare listing'} title={o.title || 'Untitled'}
-      head={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/course-library">Course Library desk</a><span aria-hidden="true">/</span><span>{o.status === 'published' ? 'Published' : 'New from Circle'}</span></nav>}>
+      head={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/course-library">Course Library</a><span aria-hidden="true">/</span><span>{o.status === 'published' ? 'Published' : 'New from Circle'}</span></nav>}>
       <Form initial={o} choices={choices} topics={topics}
         changed={{ circle: circleChanges(o).map(f => FIELD_NAMES[f] || f), onboarding: onboardingChanges(o).map(f => FIELD_NAMES[f] || f) }}
         kalighat={process.env.KALIGHAT_COVER_URL || ''} />

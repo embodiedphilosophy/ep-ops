@@ -29,44 +29,38 @@ export function AddByLink() {
   );
 }
 
-const EMPTY = { new: 'Nothing being built. A program made in Program Design gets its entry here straight away.', changed: 'Nothing has changed since you last published.', published: 'Nothing is live yet.', skipped: 'Nothing is off.' };
+const EMPTY = { all: 'Nothing here yet. A program made in Program Design gets its entry straight away.', new: 'Nothing being built.', published: 'Nothing is live yet.', changed: 'Nothing has changed since it was published.', skipped: 'Nothing is off.' };
 
-export default function Desk({ rows, tab }) {
+// The one list (Dec 15 2026): each course with where it is (website, member Library, Circle) and what's missing. A row opens its form.
+export default function CourseList({ rows, show }) {
   const [gone, setGone] = useState({}), [err, setErr] = useState('');
   async function act(action, id) {
     setErr('');
     try { await call({ action, id }); setGone(g => ({ ...g, [id]: true })); setTimeout(() => location.reload(), 300); } catch (e) { setErr(e.message); }
   }
   const shown = rows.filter(r => !gone[r.id]);
-  if (!shown.length) return <p className="ops-empty-box">{EMPTY[tab]}</p>;
+  if (!shown.length) return <p className="ops-empty-box">{EMPTY[show] || EMPTY.all}</p>;
   return (
     <>
       {err && <p className="ops-err" role="alert">{err}</p>}
-      <ul className="ops-lib-rows">
+      <ul className="ops-course-rows">
         {shown.map(r => (
-          <li key={r.id} className="ops-lib-row">
-            <span className="thumb" aria-hidden="true">{r.cover ? <img src={r.cover} alt="" width="96" height="64" loading="lazy" /> : <small>No cover yet</small>}</span>
+          <li key={r.id} className="ops-course-row">
+            <span className="thumb" aria-hidden="true">{r.cover ? <img src={r.cover} alt="" width="72" height="48" loading="lazy" /> : <small>No cover</small>}</span>
             <span className="body">
               <a className="ttl" href={`/ops/programs/library/${r.id}`}>{r.title}</a>
-              <span className="meta">
-                <span className="tag">{r.series ? 'From Program Design' : 'Linked to Circle'}</span>
-                {r.prefilled && <span className="tag-pine">Pre-filled from onboarding</span>}
-              </span>
-              <span className="mono">{r.found ? `${r.series ? 'Made' : 'Found'} ${day(r.found)}` : ''}</span>
-              {tab === 'new' && <span className="why"><span>{r.missing ? `${r.missing} thing${r.missing === 1 ? '' : 's'} missing` : 'Ready to publish'}</span></span>}
-              {tab === 'changed' && <span className="why">
-                {r.circleChanged.length > 0 && <span><b>Changed in Circle:</b> {r.circleChanged.join(', ')}</span>}
-                {r.onboardingChanged.length > 0 && <span><b>Changed in onboarding:</b> {r.onboardingChanged.join(', ')}. Not live until you press Update.</span>}
-              </span>}
-              {r.autoHidden && <span className="why"><span>Hidden on the site because it was unpublished in Circle.</span></span>}
+              <span className="sub">{[r.programme, r.bucket === 'new' && r.next ? `starts ${day(r.next + 'T12:00:00Z')}` : '', r.bucket === 'new' ? (r.missing ? `${r.missing} thing${r.missing === 1 ? '' : 's'} missing` : 'ready to publish') : ''].filter(Boolean).join(' · ')}</span>
+              {r.bucket === 'changed' && r.changed.length > 0 && <span className="sub why">Changed: {r.changed.join(', ')}</span>}
             </span>
-            <span className="pricecol mono">{r.price || 'No paywall yet'}<br /><span className="st"><i className={`sq ${r.circleStatus === 'published' ? 'green' : 'amber'}`} />{r.circleStatus === 'published' ? 'Published in Circle' : r.circleStatus === 'removed' ? 'Removed from Circle' : 'Draft in Circle'}</span></span>
-            {(tab === 'new' || tab === 'skipped') ? <span className="bar" title={`${r.done} of 9 fields`}><span className="mono">{r.done} of 9 fields</span><span className="track"><i style={{ width: `${(r.done / 9) * 100}%` }} /></span></span> : <span />}
+            <span className="where">
+              <span><small>Website</small><span className={`ops-status ${r.website.cls}`}>{r.website.word}</span></span>
+              <span><small>Member Library</small><span className={`ops-status ${r.library.cls}`}>{r.library.word}</span></span>
+              <span><small>Circle</small><span className={`ops-status ${r.circle.cls}`}>{r.circle.word}</span></span>
+            </span>
             <span className="acts">
-              {tab === 'new' && <><a className="btn primary" href={`/ops/programs/library/${r.id}`}>Fill it in</a><button className="btn ghost" onClick={() => act('skip', r.id)}>Set aside</button></>}
-              {tab === 'changed' && <><a className="btn primary" href={`/ops/programs/library/${r.id}`}>Review</a>{r.circleChanged.length > 0 && !r.onboardingChanged.length && <button className="btn ghost" onClick={() => act('seen', r.id)}>Mark as seen</button>}</>}
-              {tab === 'published' && <a className="btn ghost" href={`/ops/programs/library/${r.id}`}>Edit listing</a>}
-              {tab === 'skipped' && <button className="btn ghost" onClick={() => act('unskip', r.id)}>Bring back</button>}
+              <a className="btn primary" href={`/ops/programs/library/${r.id}`}>Open</a>
+              {r.bucket === 'new' && <button className="btn ghost" onClick={() => act('skip', r.id)}>Set aside</button>}
+              {r.bucket === 'skipped' && <button className="btn ghost" onClick={() => act('unskip', r.id)}>Bring back</button>}
             </span>
           </li>
         ))}
