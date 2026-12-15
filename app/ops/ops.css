@@ -1406,6 +1406,8 @@
 
 /* Program page on one page (Dec 2026): jump links instead of tabs, sessions to edit with Is it ready? / Links beside them,
    the rest folded underneath (app/ops/programs/[id]/page.js, Fold.js). The name chips for faculty (FacultyPicker.js). */
+.ops-shell .pg-head-row { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; width: 100% }
+.ops-shell .pg-head-row .pg-cancel-event { margin-left: auto }
 .ops-shell .pg-jump { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px }
 .ops-shell .pg-jump a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent }
 .ops-shell .pg-jump a:hover { color: var(--ink); border-bottom-color: var(--ink) }

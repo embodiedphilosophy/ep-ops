@@ -28,6 +28,7 @@ import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import { facultyNames } from '@/lib/ops/facultynames';
+import { CancelEvent } from '../../events/EventActions';
 import EventEditor from '../../events/EventEditor';
 import CirclePanel from '../../events/CirclePanel';
 import { ProgramEditor, ProgramTitle } from '../../events/ProgramEditor';
@@ -101,10 +102,15 @@ export default async function ProgramPage({ params, searchParams }) {
   const lp = await landingPageOf(r, all);
   const jump = [['modules', 'Sessions'], ...(editor && r.program ? [['settings', 'For every session']] : []), ['ready', 'Is it ready?'], ['tasks', 'Tasks'],
     ...(can.launch ? [['launch', 'Launch']] : []), ...(can.circle ? [['circle', 'Circle']] : []), ...(editor && (r.program || lp?.editable) ? [['landing', 'Landing page']] : []), ...(can.recordings ? [['recordings', 'Recordings']] : []), ...(can.library ? [['library', 'Library']] : [])];
+  // "Cancel event" sits at the top for those who edit events: the sessions still to come (all of them for a program)
+  const toCancel = editor ? all.filter(e => e.sched_id && e.date >= today).map(e => ({ id: e.sched_id, date: e.date })) : [];
   const head = (
-    <nav className="pg-jump" aria-label="On this page">
-      {jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}
-    </nav>);
+    <div className="pg-head-row">
+      <nav className="pg-jump" aria-label="On this page">
+        {jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}
+      </nav>
+      {toCancel.length > 0 && <CancelEvent sessions={toCancel} title={title} />}
+    </div>);
 
   // Everything on one page (Jake, 8 Dec 2026: the tabs hid the editing). The sessions are editable straight away; launch, Circle,
   // recordings and the library listing are folded underneath and only load when opened.

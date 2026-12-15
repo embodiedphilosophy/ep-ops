@@ -124,3 +124,26 @@ export function Restore({ id }) {
     <button className="chip" disabled={state === 'busy'} onClick={async () => { setState('busy'); const j = await post({ action: 'restore', id }); setState(j.error ? '' : 'done'); if (j.error) alert(j.error); else router.refresh(); }}>Restore</button>
   );
 }
+
+// Program page, top: "Cancel event". One session still to come → that session; several → all of them in one go (past sessions stay).
+// Each cancelled session comes off the website, reminders and the newsletter, its open tasks close, and it can be restored from
+// Programs → Cancelled.
+export function CancelEvent({ sessions = [], title = '' }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  if (!sessions.length) return null;
+  const many = sessions.length > 1;
+  const go = async () => {
+    const text = many
+      ? `Cancel “${title}”? All ${sessions.length} sessions still to come come off the website, reminders and the newsletter, and their open tasks are closed. Past sessions stay. You can restore each one from Program Design → Cancelled.`
+      : `Cancel “${title}”? It comes off the website, reminders and the newsletter, and its open tasks are closed. You can restore it from Program Design → Cancelled.`;
+    if (busy || !confirm(text)) return;
+    setBusy(true);
+    const j = await post(many ? { action: 'cancelMany', ids: sessions.map(x => x.id) } : { action: 'cancel', id: sessions[0].id });
+    setBusy(false);
+    if (j.error) { alert(j.error); return; }
+    alert(j.message);
+    router.push('/ops/programs?show=cancelled'); router.refresh();
+  };
+  return <button type="button" className="chip danger pg-cancel-event" disabled={busy} onClick={go}>{busy ? 'Cancelling…' : 'Cancel event'}</button>;
+}

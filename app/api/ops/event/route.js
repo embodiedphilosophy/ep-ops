@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isTeacher } from '@/lib/ops/nav';
-import { getRow, updateRow, nextId, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
+import { getRow, updateRow, updateRows, nextId, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { readRange, toObjects } from '@/lib/google';
 import { moveEventTasks, closeEventTasks } from '@/lib/ops/eventtasks';
@@ -69,6 +69,7 @@ export async function POST(req) {
     if (body.action === 'add') return await addEvent(body, who);
     if (body.action === 'move') return await moveEvent(body, who);
     if (body.action === 'cancel' || body.action === 'restore') return await setCancelled(body, who);
+    if (body.action === 'cancelMany') return await cancelMany(body, who);
   } catch (e) {
     if (e instanceof ConflictError) return NextResponse.json({ error: e.message, conflict: e.current }, { status: 409 });
     console.error('Event action failed', body.action, e.message);
@@ -167,6 +168,21 @@ async function moveEvent({ id, date }, who) {
   refreshSite();
   note += await followCircle([{ id, track: String(ev.track || '').toUpperCase() }]);
   return NextResponse.json({ ok: true, key: keyOf(date, ev.track), message: `Moved to ${date}.${moved ? ` ${moved} open task${moved === 1 ? '' : 's'} moved with it.` : ''}${note}` });
+}
+
+// The program page's "Cancel event" for a program with several sessions still to come: every one given, in one sheet write,
+// their open tasks closed. Each comes back one at a time from Programs → Cancelled.
+async function cancelMany({ ids }, who) {
+  const want = [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).toUpperCase()).filter(x => ID.test(x)))].slice(0, 80);
+  if (!want.length) return fail('Which sessions?');
+  const cal = await loadCalendar({ fresh: true, includeCancelled: true });
+  const evs = want.map(id => cal.find(e => e.sched_id === id)).filter(e => e && !/cancel/i.test(e.status));
+  if (!evs.length) return fail('Those sessions are already cancelled or aren’t on the Master Schedule');
+  await updateRows('schedule', evs.map(e => ({ id: e.sched_id, changes: { Status: 'Cancelled' } })), { who });
+  let closed = 0;
+  for (const e of evs) { try { closed += await closeEventTasks(e.id); } catch (err) { console.error('Closing tasks failed', e.id, err.message); } }
+  refreshSite();
+  return NextResponse.json({ ok: true, cancelled: evs.length, message: `Cancelled ${evs.length} session${evs.length === 1 ? '' : 's'}. ${evs.length === 1 ? 'It’s' : 'They’re'} off the website, reminders and the newsletter.${closed ? ` ${closed} open task${closed === 1 ? '' : 's'} closed.` : ''}` });
 }
 
 async function setCancelled({ id, action }, who) {
