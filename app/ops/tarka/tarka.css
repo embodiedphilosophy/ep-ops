@@ -103,3 +103,16 @@
   .ops-shell .tk-filters, .ops-shell .tk-queue { flex-basis: 100% }
   .ops-shell .tk-side { max-width: none }
 }
+
+/* The list sizes itself by its own width, not the window's: beside the filters (and the drawer) on a laptop the fixed columns left the title ~90px.
+   When the list is narrower than 680px, the title takes the row and category, year and words move onto the line under it. */
+.ops-shell .tk-main { container-type: inline-size }
+.ops-shell .tk-rows .t { gap: 3px }
+.ops-shell .tk-rows .t .m.x { display: none }
+@container (max-width: 680px) {
+  .ops-shell .tk-rows .hd, .ops-shell .tk-rows button.r { grid-template-columns: minmax(0, 1fr) auto; gap: 16px }
+  .ops-shell .tk-rows .hd span:nth-child(2), .ops-shell .tk-rows .hd span:nth-child(3), .ops-shell .tk-rows .hd span:nth-child(4) { display: none }
+  .ops-shell .tk-rows button.r > .m.c, .ops-shell .tk-rows button.r > .m.y, .ops-shell .tk-rows button.r > .m.w { display: none }
+  .ops-shell .tk-rows .t .m.x { display: block }
+  .ops-shell .tk-rows button.r { padding: 12px 10px }
+}

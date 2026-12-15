@@ -83,7 +83,7 @@ export function Archive({ director, imported }) {
                 <li className="hd" aria-hidden="true"><span>Title</span><span>Category</span><span>Year</span><span>Words</span><span>Status</span></li>
                 {rows.map(d => (
                   <li key={d.id}><button type="button" className="r" aria-pressed={sel === d.id} onClick={() => setSel(d.id)}>
-                    <span className="t"><b>{d.title}</b><span className="m">{d.author || 'Author unknown'}{d.repost_of && <span className="tk-flag">Possible repost</span>}{!d.image_url && <span className="tk-flag">No image</span>}</span></span>
+                    <span className="t"><b>{d.title}</b><span className="m">{d.author || 'Author unknown'}{d.repost_of && <span className="tk-flag">Possible repost</span>}{!d.image_url && <span className="tk-flag">No image</span>}</span><span className="m x">{[(d.categories || []).join(', '), year(d.published), d.word_count ? `${d.word_count.toLocaleString()} words` : ''].filter(Boolean).join(' · ')}</span></span>
                     <span className="m c">{(d.categories || []).join(', ')}</span><span className="m y">{year(d.published)}</span><span className="m w">{d.word_count ? d.word_count.toLocaleString() : ''}</span>
                     <Status s={d.status} />
                   </button></li>))}
