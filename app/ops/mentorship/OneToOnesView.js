@@ -1,6 +1,6 @@
 import { loadOpsYear } from '@/lib/ops/menteeyearops';
 import { todayET } from '@/lib/events';
-import { canMentor } from '@/lib/ops/nav';
+import { canMentor, canEditSite } from '@/lib/ops/nav';
 import { openSlots, hoursFor, windowTimes } from '@/lib/mentee/calendly';
 import { readTab } from '@/lib/mentee/content';
 import { ROWS_TAB, withOverrides } from '@/lib/mentee/monthlist';
@@ -10,6 +10,7 @@ import baseConfig from '@/data/mentee.json';
 import Shell, { opsUser } from '../Shell';
 import OneToOneActions from './OneToOneActions';
 import HoursEditor from './HoursEditor';
+import AddMentor from './AddMentor';
 
 const fmt = (iso, tz, o) => new Date(iso).toLocaleString('en-GB', { timeZone: tz, ...o });
 const when = iso => `${fmt(iso, 'Europe/London', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmt(iso, 'Europe/London', { hour: 'numeric', minute: '2-digit', hour12: true })} UK · ${fmt(iso, 'America/New_York', { hour: 'numeric', minute: '2-digit', hour12: true })} ET`;
@@ -17,7 +18,7 @@ const dayOf = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day:
 const FILTERS = [['all', 'All'], ['none', 'No summary'], ['unbooked', 'Not booked'], ['past', 'Past']];
 
 // The booked one-to-ones with what each mentee wrote to prepare (their own summary from the page, or Calendly's answer), the Zoom link,
-// Start as host and Cancel. Directors see every mentor's, with who mentors when; a guest mentor (Mary Reilly Nichols) sees only their own
+// Start as host and Cancel. Directors see every mentor's, with the one-to-one mentorship windows (and Add mentor); a guest mentor (Mary Reilly Nichols) sees only their own
 // and their open times. Times are UK and New York, as the sessions sit in UK evenings.
 export default async function OneToOnesView({ searchParams }) {
   const user = await opsUser(canMentor);
@@ -51,13 +52,13 @@ export default async function OneToOnesView({ searchParams }) {
       {y.configured && !y.error && (<>
         {all && (
           <section className="ops-col ops-o2o-rota">
-            <h2>Who mentors when</h2>
+            <div className="ops-o2o-rota-head"><h2>One-to-One Mentorship Windows</h2>{canEditSite(user) && <AddMentor />}</div>
             <ul className="ops-my-grid">
               {mentors.map(m => <li key={m.email + m.from}><span>{m.name || m.email}{m.from || m.to ? ` · ${m.from ? dayOf(m.from) : '…'} to ${m.to ? dayOf(m.to) : '…'}` : ' · the rest of the year'}</span>
                 <b>{m.eventType ? <a href={hrefOf(f, m.email)}>{y.bookings.filter(b => !b.past && b.mentor?.email === m.email).length} booked{m.from || m.to ? ' · times' : ''}</a> : 'Link not found'}</b></li>)}
             </ul>
             {missingType.length > 0 && <p className="ops-note">Ops can’t find {missingType.map(m => m.name || m.email).join(' and ')}’s booking link on EP’s Calendly, so their bookings won’t show. Check the link in Settings: it should be the event type’s own link, like calendly.com/embodied-philosophy/….</p>}
-            <p className="ops-more">{mentors.some(m => m.from || m.to) && !pick ? <>To see or set a guest mentor’s times, choose “times” beside their name. </> : null}{onDuty ? <>Next booking window: {dayOf(win.from)} to {dayOf(win.to)}, with {onDuty.name || 'Jacob Kyle'}. </> : null}Change who mentors when in <a href="/ops/mentorship?view=content\&t=mmentors">Mentorship › Content › One-to-one mentors</a>.{pick && <> Showing {mentors.find(m => m.email === pick)?.name}’s bookings. <a href={hrefOf(f, '')}>Show everyone’s</a></>}</p>
+            <p className="ops-more">{mentors.some(m => m.from || m.to) && !pick ? <>To see or set a guest mentor’s times, choose “times” beside their name. </> : null}{onDuty ? <>Next booking window: {dayOf(win.from)} to {dayOf(win.to)}, with {onDuty.name || 'Jacob Kyle'}. </> : null}Change or remove a window in <a href="/ops/mentorship?view=content\&t=mmentors">Mentorship › Content › One-to-one mentors</a>.{pick && <> Showing {mentors.find(m => m.email === pick)?.name}’s bookings. <a href={hrefOf(f, '')}>Show everyone’s</a></>}</p>
           </section>
         )}
         {editing && (
