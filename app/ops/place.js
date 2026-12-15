@@ -15,7 +15,7 @@ const LOADERS = {
     // Dec 2026, from Publish: promo emails by launch (the Content page's email tab), the email calendar, the email editor, student reminders,
     // and (by address only) the Kit list and This week's emails
     emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'), 'compose-email': () => import('./programs/EmailComposeView'),
-    reminders: () => import('./publish/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
+    reminders: () => import('./publish/RemindersView'), 'teacher-reminders': () => import('./teachers/RemindersView'), kit: () => import('./publish/EmailsView'), 'email-week': () => import('./publish/WeekView'),
   },
   teachers: { planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), reminders: () => import('./teachers/RemindersView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
@@ -78,17 +78,25 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   if (place === 'programs' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
   const el = await mod.default(props);
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
-  // hidden views open by address only; a hidden view that is open lights the tab it belongs to (`under`), if the role sees that tab
-  const shown = views.filter(v => !v.hidden), lit = view.hidden && view.under ? view.under : view.key;
+  // hidden views open by address only; a hidden view that is open lights the tab it belongs to (`under`). A hidden view whose tab the role
+  // can't see is shown as a tab of its own, so nobody loses a page they could open before.
+  const has = k => views.some(v => v.key === k && !v.hidden);
+  const shown = views.filter(v => !v.hidden || (v.under && !has(v.under))), lit = view.hidden && view.under && has(view.under) ? view.under : view.key;
   const tabs = shown.length > 1 && (
     <nav className="ops-filters" aria-label={`${place} views`}>
       {shown.map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === lit ? 'page' : undefined}>{v.label}</a>)}
+    </nav>);
+  // A tab with parts (hidden views marked `part`, under it): a row of chips at the top of the page, the tab's own page first (its `partLabel`)
+  const parent = views.find(v => v.key === lit && !v.hidden), parts = parent ? views.filter(v => v.part && v.under === parent.key) : [];
+  const subnav = parts.length > 0 && (
+    <nav className="sf-chips ops-parts" aria-label={`In ${parent.label}`} key="parts">
+      {[parent, ...parts].map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === view.key ? 'page' : undefined}>{v === parent ? parent.partLabel || parent.label : v.label}</a>)}
     </nav>);
   // Unwrap: the old page returned <Shell ...>content</Shell>. Keep its content, title and own header actions; the place's tabs go in the
   // header's fixed tab row, so they sit in the same spot on every view
   if (el?.type === Shell) {
     const p = el.props;
-    return <Shell {...p} current={place} tabs={tabs || undefined}>{p.children}</Shell>;
+    return <Shell {...p} current={place} tabs={tabs || undefined}>{subnav}{p.children}</Shell>;
   }
   return el;
 }

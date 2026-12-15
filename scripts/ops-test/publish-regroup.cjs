@@ -39,14 +39,14 @@ const DIRECTOR = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8')
   await p.goto(U + '/ops/publish?view=newsletter'); ck('the older Newsletter address lands on The Scaffolding', new URL(p.url()).pathname === '/ops/scaffolding');
 
   // Programs › Launch emails and Student reminders
-  await p.goto(U + '/ops/programs?view=emails'); await p.waitForSelector('nav.em-views');
+  await p.goto(U + '/ops/programs?view=emails'); await p.waitForSelector('nav.ops-parts');
   const pt = await tabs(p, 'programs');
-  ck('Programs shows Launch emails and Student reminders, and no hidden view', pt.includes('Launch emails') && pt.includes('Student reminders') && !/Kit|Email calendar|This week/.test(pt));
-  ck('Launch emails: By launch and Email calendar', (await p.locator('nav.em-views a').allInnerTexts()).join('|') === 'By launch|Email calendar');
+  ck('Programs shows Launches and Delivery checks, and no hidden view', pt.includes('Launches') && pt.includes('Delivery checks') && !/Kit|Email calendar|This week|Promo emails/.test(pt));
+  ck('Launches: its parts are Launches, Promo emails and Email calendar', (await p.locator('nav.ops-parts a').allInnerTexts()).join('|') === 'Launches|Promo emails|Email calendar');
   ck('Launch emails lists the promo emails by launch', /Promo emails/.test(await p.locator('main.ops').innerText()) && !/The Weekly Scaffolding/.test(await p.locator('main.ops').innerText()));
   await p.goto(U + '/ops/publish?view=promo'); ck('the older Promo emails address lands on Launch emails', p.url().includes('/ops/programs') && p.url().includes('view=emails'));
   await p.goto(U + '/ops/programs?view=email-calendar'); await p.waitForSelector('.em-grid');
-  ck('the email calendar (drag to move) is under Launch emails', await p.locator('nav.em-views a[aria-current=page]').innerText() === 'Email calendar');
+  ck('the email calendar (drag to move) is under Launch emails', await p.locator('nav.ops-parts a[aria-current=page]').innerText() === 'Email calendar');
   await p.goto(U + '/ops/publish?show=email'); await p.waitForSelector('.em-grid'); ck('the older Email calendar address lands there', p.url().includes('view=email-calendar'));
   await p.goto(U + '/ops/publish?view=compose&kind=email&date=2026-12-09'); await p.waitForSelector('.em-edit');
   ck('the email editor opens in Programs, ?date= kept', new URL(p.url()).pathname === '/ops/programs' && await p.locator('input[type=date]').first().inputValue() === '2026-12-09');

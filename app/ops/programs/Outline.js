@@ -7,6 +7,7 @@ import Weekends from './Weekends';
 import LandingEditor from './LandingEditor';
 import BuildPage from './BuildPage';
 import ConnectPage from './ConnectPage';
+import TeacherChip from './TeacherChip';
 
 // Programs › Sādhana School / Wisdom School / Special Events, laid out the way the program runs (lib/ops/programoutline.js):
 // seasons, then the weekend workshops; years, then monthly lectures, quarterly workshops and learning pathways; special events.
@@ -74,7 +75,7 @@ function Item({ it, today, faculty, editor, staff }) {
           <span className="ol-side">
             <span className={`ops-status ${it.ready.cls}`}>{it.ready.word}</span>
             {it.ready.next && <span className="sub ol-next">{it.ready.next}</span>}
-            {it.teacher && <><span className={`ops-status ${it.teacher.cls}`}>{it.teacher.label}</span><span className="sub ol-next">{it.teacher.note}</span></>}
+            <TeacherChip t={it.teacher} />
           </span>
         </summary>
         {open && (

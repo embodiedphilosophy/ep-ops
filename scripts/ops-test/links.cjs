@@ -61,7 +61,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   { const h = await (await get('/ops/publish')).text(), tabs = [...(h.match(/aria-label="publish views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Social shows only its six views', tabs.join('|') === 'Calendar|Review and approve|Compose|This Week at EP|Library|Published', tabs.join('|')); }
   { const h = await (await get('/ops/programs')).text(), tabs = [...(h.match(/aria-label="programs views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
-    t('Programs gains Launch emails and Student reminders, and no hidden view shows as a tab', tabs.includes('Launch emails') && tabs.includes('Student reminders') && !tabs.some(x => /Kit|calendar|This week|^Email$/.test(x)), tabs.join('|')); }
+    t('Programs shows four tabs: Programs, Launches, Delivery checks, Library & pages', tabs.join('|') === 'Programs|Launches|Delivery checks|Library &amp; pages', tabs.join('|')); }
   t('Floss (no YouTube role) is not shown YouTube', (await get('/ops/youtube', cookie('floss@example.com'))).status === 307);
   { const r = await get('/ops/settings?view=social-rules'); t('/ops/settings?view=social-rules loads (Rules, for a director)', r.status === 200, String(r.status)); }
   t('a teacher is not shown Publish', (await get('/ops/publish?view=compose', cookie('abha@example.com'))).status === 307);

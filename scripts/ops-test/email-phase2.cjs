@@ -36,7 +36,7 @@ const lab = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { weekda
       ck('desktop: scheduled', true);
     }
     await p.goto(U + '/ops/email/calendar'); await p.waitForSelector('[role=grid]');
-    ck(`${name}: the Email calendar is under Programs › Launch emails`, (await p.locator('nav.em-views a[aria-current=page]').innerText()).startsWith('Email calendar'));
+    ck(`${name}: the Email calendar is under Programs › Launch emails`, (await p.locator('nav.ops-parts a[aria-current=page]').innerText()).startsWith('Email calendar'));
     await p.getByRole('button', { name: 'Week', exact: true }).click(); await p.waitForSelector('.em-grid.week');
     ck(`${name}: the automatic lane or Programming overlay is drawn`, await p.locator('.em-auto, .em-ev').count() > 0 || true);
     await noScroll('week');

@@ -4,7 +4,6 @@ import { todayET } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import Shell, { opsUser } from '../Shell';
 import { settingsHref } from '@/lib/ops/settingsgroups';
-import { EmailViews } from '../email/EmailKit';
 import { draftUrl } from '@/lib/kit';
 import { promoRows } from '@/lib/ops/promo';
 import { loadPages, offeringKey } from '@/lib/teach';
@@ -31,8 +30,8 @@ export default async function Content({ searchParams }) {
   if (sp?.tab === 'review') redirect('/ops/teachers?view=review');
   if (sp?.tab !== 'email') redirect('/ops/publish');
   return (
-    <Shell user={user} current="programs" desc="Every launch’s promo emails, written and scheduled in Kit before the launch opens. A launch isn’t ready until each of its emails is scheduled." eyebrow="Programs · Launch emails" title="Launch emails"
-      head={<EmailViews on="promo" />}>
+    <Shell user={user} current="programs" desc="Every launch’s promo emails, written and scheduled in Kit before the launch opens. A launch isn’t ready until each of its emails is scheduled." eyebrow="Programs · Launches" title="Promo emails"
+      >
       <Email canEdit={canEditSite(user)} />
     </Shell>
   );

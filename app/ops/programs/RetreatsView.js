@@ -7,7 +7,7 @@ import RetreatBookings from './RetreatBookings';
 export default async function RetreatsView() {
   const user = await opsUser(u => canEditEvents(u));
   return (
-    <Shell user={user} current="programs" eyebrow="Bookings" title="Retreats">
+    <Shell user={user} current="programs" eyebrow="Programs" title="Retreat bookings">
       <RetreatBookings />
     </Shell>
   );
