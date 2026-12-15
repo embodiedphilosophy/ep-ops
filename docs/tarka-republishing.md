@@ -24,6 +24,10 @@ Brief: the "Tarka Republishing desk: design handoff" Claude Doc; design: the "Ta
 - **Jobs** (`vercel.json`, both behind OPS_LIVE): `/api/ops/tarka-sync` daily 14:40 UTC (drafts that went live → Republished; matched by
   draft id, or by title for pieces pasted by hand) and `/api/ops/tarka-scan` Mondays 09:25 UTC (`lib/ops/tarkascan.js`: Claude with web
   search, scored against the editorial vision; only addresses a real search returned are kept). "Scan now" and "Check Substack now" run them by hand.
+- **Posts from before Ops** (`lib/ops/tarkamatch.js`, Republished › Already on Tarka’s Substack?): reads every post on Tarka's Substack
+  (public list, no sign-in), matches titles against archive articles not yet republished, and lists the probable pairs. Only a person's
+  "Yes, same piece" marks the article Republished (with the post's link and date); "Not a match" is remembered. Runs with the daily check
+  and on "Look for matches now".
 - Not done: writing republished pieces back to the Tarka Operations sheet's Editorial Pipeline tab (its columns need checking first);
   sharing author contacts with Tarka Desk (the brief's open question: Ops or Tarka Desk); scoring archive articles for "best fit" (the sort
   falls back to newest); uploading the author's written OK as a file (it is pasted text or a link).
