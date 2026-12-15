@@ -1632,7 +1632,7 @@ The Programs half of the same audit. Programs had eight tabs, several of them ab
 ## Programs › Year (Dec 2026, branch `programs-year-view`)
 Jake wanted a graph like Ads › Calendar's that shows the year ahead and how programs overlap. Programs' Show switch now has
 **Year** (`/ops/programs?layout=year`, staff and editors): the coming 12 months (first of this month on), a lane per school
-(Sādhana School, Sahṛdaya Upāya, Wisdom School, Meditation Pass, Living Room Lectures, Special Events, Other; `groupOf`), and a
+(Sādhana School, Sahṛdaya Upāya, Wisdom School, Meditation Pass, Living Room Lectures, Special Events, Other; `groupOf`; sessions of a recurring track — WSML, WSQ, LRL, SSWW, MM — share one row of dots whatever their titles; plot drawn at 520px so the year fits a laptop window), and a
 "How busy" row on top counting programs on in each week (darker at 4+). The rules are pure, in `lib/ops/programyear.js`
 (test: `scripts/ops-test/programs-year.mjs`); the view is `app/ops/programs/YearView.js` + `year.css`. A program (series)
 or one event lasting several days is a bar; single-day sessions repeating under one name (3+) are a row of dots; the rest

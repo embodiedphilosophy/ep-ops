@@ -1,6 +1,6 @@
 /* Programs › Year (app/ops/programs/YearView.js). The school names stay in a fixed column while the year scrolls
    sideways, so the today line never crosses them. Each school has one colour: a light fill and a deeper ink. */
-.ops-shell .pg-year { --lab: 150px; --plot: 640px; margin: 4px 0 28px }
+.ops-shell .pg-year { --lab: 140px; --plot: 520px; margin: 4px 0 28px }
 .ops-shell .pg-year .g-sadhana { --y-fill: #F3DDD3; --y-ink: #A5432A }
 .ops-shell .pg-year .g-sahridaya { --y-fill: #F2E6CC; --y-ink: #8A6424 }
 .ops-shell .pg-year .g-wisdom { --y-fill: #DCE6DF; --y-ink: #2F5A47 }

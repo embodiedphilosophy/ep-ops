@@ -16,6 +16,7 @@ const rows = [
  { key:'L1', title:'Living Room Lecture: Bhakti', date:'2027-01-14', group:'lrl', events:[ev('2027-01-14','Living Room Lecture: Bhakti')] },
  { key:'L2', title:'Living Room Lecture: Rasa', date:'2027-02-11', group:'lrl', events:[ev('2027-02-11','Living Room Lecture: Rasa')] },
  { key:'L3', title:'Living Room Lecture: Tantra', date:'2027-03-11', group:'lrl', events:[ev('2027-03-11','Living Room Lecture: Tantra')] },
+ ...['2027-01-12','2027-02-02','2027-03-02','2027-04-06'].map((d,i)=>({ key:'W'+i, title:'Lecture '+i, date:d, track:'WSML', group:'wisdom', events:[{date:d,title:'Lecture title '+i,track:'WSML'}] })),
  { key:'O1', title:'SLBT Orientation', date:'2027-01-09', group:'sahridaya', events:[ev('2027-01-09','SLBT Orientation')] },
 ];
 const t = yearTimeline(rows, '2026-12-15', { href: r => '/x/' + r.key });
@@ -30,5 +31,6 @@ ck('a long program carries its name inside', lane('wisdom').items.find(i => /Att
 ck('no two things on a row overlap, names included', t.lanes.every(l => l.items.every(a => l.items.every(b => a === b || a.line !== b.line || a.occ[1] <= b.occ[0] || b.occ[1] <= a.occ[0]))));
 ck('every name stays inside the year', t.lanes.every(l => l.items.every(i => i.occ[0] >= -0.01 && i.occ[1] <= 100.01)));
 ck('the busiest week counts the overlap', t.busiest >= 4, String(t.busiest));
+ck('monthly lectures with their own titles share one row of dots', lane('wisdom').items.some(i => i.kind === 'dots' && i.name === 'Monthly lecture' && i.dates.length === 4 && i.dates[0].title === 'Lecture title 0'));
 ck('campaigns are left out', yearTimeline([{ campaign: true, title: 'x', date: '2027-01-01', group: 'other' }], '2026-12-15').lanes.length === 0);
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
