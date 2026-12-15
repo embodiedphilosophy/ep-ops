@@ -6,6 +6,7 @@ import { readImage, saveImage, lh3, driveIdOf } from '@/lib/ops/socialimages';
 import { renderTemplate } from '@/lib/ops/templates/render';
 import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES, MAX_PASSAGES } from '@/lib/ops/templates/registry';
 import { readTranslations, creditOf } from '@/lib/ops/translations';
+import { CONCEPTS, VERSES } from '@/lib/ops/sanskrit';
 import { findEvent, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
 import { todayET } from '@/lib/events';
@@ -56,6 +57,17 @@ async function build(b, t) {
     const sharp = (await import('sharp')).default;
     out.art = `data:image/jpeg;base64,${(await sharp(Buffer.from(await res.arrayBuffer())).resize(900, 900, { fit: 'cover' }).jpeg({ quality: 88 }).toBuffer()).toString('base64')}`;
     if (b.program) out.data.program = clip(b.program, 60);
+  } else if (t.needs.includes('concept')) {
+    // a term from the Sanskrit library, copied exactly; the verse (if wanted) is the concept's shortest one, or the one chosen
+    const c = CONCEPTS.find(x => x.id === b.concept_id);
+    if (!c) throw new Bad('Choose a concept from the Sanskrit library');
+    const mine = (c.verses || []).map(id => VERSES.find(v => v.id === id)).filter(Boolean);
+    const v = b.with_verse ? (mine.find(x => x.id === b.verse_id) || [...mine].sort((a, z) => (a.iast.length + a.translation.length) - (z.iast.length + z.translation.length))[0]) : null;
+    if (b.with_verse && !v) throw new Bad('That concept has no verse in the library yet');
+    const src = v && `${v.text}, ${v.reference}${v.translator === 'Visarga' ? ' · Visarga translation' : ` · tr. ${v.translator}`}`;
+    out.data = { term: c.iast, devanagari: c.devanagari, rendering: c.rendering, verse: v ? { iast: v.iast, translation: v.translation, source: src } : null };
+    out.credit = src || '';
+    if (v) out.quote = { quote_id: v.id, quote_text: v.iast, quote_source: [v.author, v.text].filter(Boolean).join(', ') };
   } else if (t.id === 'thisweek') {
     const w = b.week || {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(w.monday || '')) throw new Bad('Which week?');
@@ -116,7 +128,7 @@ export async function POST(req) {
     const stamp = Date.now().toString(36);
     for (const j of jobs) {
       const { buffer, width, height } = await renderTemplate({ ...base, size: j.size, slide: j.slide, jpeg: true });
-      const file = `${t.id}-${b.quote_id || b.event_id || b.week?.monday || b.verse?.ids?.[0] || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
+      const file = `${t.id}-${b.quote_id || b.concept_id || b.event_id || b.week?.monday || b.verse?.ids?.[0] || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
       const id = await saveImage(file, buffer.toString('base64'));
       const image_id = `IMG-${String(++n).padStart(4, '0')}`;
       await addPlain('Image Library', { image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,
