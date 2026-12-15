@@ -17,13 +17,20 @@ const DIRECTOR = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8')
   // Social
   await p.goto(U + '/ops/publish'); await p.waitForSelector('.soc-weekgrid');
   ck('the sidebar says Social, YouTube and Scaffolding, not Publish', (s => s.includes('Social') && s.includes('YouTube') && s.includes('Scaffolding') && !s.includes('Publish'))(await side(p)));
-  ck('Social has its six views only', (await tabs(p, 'publish')) === 'Calendar|Review and approve|Compose|This Week at EP|Library|Published');
+  ck('Social opens on Calendar; Compose is a popup, not a tab', (await tabs(p, 'publish')) === 'Calendar|Review and approve|This Week at EP|Library|Published|Settings');
   ck('the Social calendar is the full social calendar (five views, day categories, drafts tray)', await p.locator('.soc-seg button').count() === 5 && await p.locator('[aria-label="Day categories"]').count() === 1 && await p.locator('.soc-tray').count() === 1);
-  await p.goto(U + '/ops/publish?view=compose'); await p.waitForSelector('.cmp-cols');
-  ck('Compose is a social post, with no email or video switch', (await p.locator('h1').innerText()).includes('New post') && await p.locator('.pub-kinds').count() === 0);
-  await p.goto(U + '/ops/publish?view=compose&type=Practice&date=2026-12-09'); await p.waitForSelector('.cmp-cols');
+  await p.locator('a.soc-btn.primary', { hasText: 'New post' }).click(); await p.waitForSelector('[role=dialog] .cmp-cols');
+  ck('New post opens the composer as a popup over the calendar', await p.locator('.soc-weekgrid').count() === 1 && /view=compose/.test(p.url()) && await p.locator('.pub-kinds').count() === 0);
+  await p.locator('[role=dialog] button[aria-label=Close]').click(); await p.waitForTimeout(400);
+  ck('closing it leaves the calendar where it was', await p.locator('[role=dialog]').count() === 0 && new URL(p.url()).search === '');
+  await p.goto(U + '/ops/publish?view=compose'); await p.waitForSelector('[role=dialog] .cmp-cols');
+  ck('the Compose address opens the popup over the calendar', await p.locator('.soc-weekgrid').count() === 1);
+  await p.goto(U + '/ops/publish?view=compose&type=Practice&date=2026-12-09'); await p.waitForSelector('[role=dialog] .cmp-cols');
   ck('the composer’s own type= and date= still seed a new post', await p.locator('#c-pillar').inputValue() === 'Practice' && await p.locator('#c-publish_date').inputValue() === '2026-12-09');
   await p.goto(U + '/ops/publish?view=this-week'); ck('This Week at EP sits in Social', /This Week at EP/.test(await p.locator('main.ops').innerText()));
+  for (const box of await p.locator('input[aria-label^="Include "]:checked').all()) await box.uncheck().catch(() => {});
+  await p.waitForSelector('.tw-strip img', { timeout: 15000 }).catch(() => {});
+  ck('This Week at EP shows the template even with no event ticked', await p.locator('.tw-strip img').count() >= 1);
 
   // YouTube and The Scaffolding
   await p.goto(U + '/ops/youtube'); await p.waitForSelector('nav[aria-label=YouTube]');

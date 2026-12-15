@@ -46,7 +46,7 @@ export function useView(view, q = '', offset = 0, extra = '') {
     const j = await res?.json().catch(() => ({}));
     setData(res?.ok ? j : { error: j?.error || 'Couldn’t load the Social Engine' });
   };
-  useEffect(() => { setData(null); const t = setTimeout(load, q ? 300 : 0); return () => clearTimeout(t); }, [view, q, offset, extra]);
+  useEffect(() => { if (!view) return undefined; setData(null); const t = setTimeout(load, q ? 300 : 0); return () => clearTimeout(t); }, [view, q, offset, extra]);   // no view: the caller already has the data
   return [data, load];
 }
 
@@ -111,12 +111,12 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
     if (j.ok) { onSaved(); setMsg('Marked posted.'); } else setMsg(j.error || 'Couldn’t mark it posted');
   };
   const dirty = !!(isNew ? String(vals.caption || '').trim() || vals.image_id : changed.length);
-  // On the Compose page an edited post is saved before you go elsewhere (← Calendar, the sidebar, the arrows), so a change is never
+  // An edited post is saved before you go elsewhere (closing the popup, Escape, the arrows; on a page ← Calendar and the sidebar), so a change is never
   // lost by leaving without pressing Save. A new post isn't added on the way out: you're asked instead.
   const leavingRef = useRef(false);
   const leave = go => async () => {
     if (!dirty) return go();
-    if (page && !isNew) {
+    if (!isNew) {
       setMsg('Saving your changes…');
       if (!(await save())) { // stay, and bring the reason into view: it sits at the foot of the form
         setTimeout(() => document.querySelector('.ops-se-comp [role="status"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -158,9 +158,11 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   // and warn before the tab is closed or reloaded.
   const leaveRef = useRef(leave); leaveRef.current = leave;
   useEffect(() => { leavingRef.current = false; }, [vals]); // a fresh edit after a save is unsaved again
+  // (As a popup over the Calendar the popup covers those links, but closing or reloading the tab still warns.)
   useEffect(() => {
-    if (!page || !dirty) return undefined;
+    if (!dirty) return undefined;
     const warn = e => { if (leavingRef.current) return; e.preventDefault(); e.returnValue = ''; };
+    if (!page) { window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }
     const click = e => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target.closest?.('a[href]');

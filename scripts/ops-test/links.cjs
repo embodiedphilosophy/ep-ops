@@ -59,7 +59,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/campaigns?view=emails', '/ops/campaigns?view=email-calendar', '/ops/campaigns?view=compose-email',
     '/ops/programs?view=reminders', '/ops/campaigns?view=kit', '/ops/programs?view=email-week', '/ops/teachers?view=reminders', '/ops/teachers?view=reminders&problems=1']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
   { const h = await (await get('/ops/publish')).text(), tabs = [...(h.match(/aria-label="publish views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
-    t('Social shows only its six views', tabs.join('|') === 'Calendar|Review and approve|Compose|This Week at EP|Library|Published', tabs.join('|')); }
+    t('Social shows only its six views, Calendar first', tabs.join('|') === 'Calendar|Review and approve|This Week at EP|Library|Published|Settings', tabs.join('|')); }
   { const h = await (await get('/ops/programs')).text(), tabs = [...(h.match(/aria-label="programs views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Programs shows three tabs: Programs, Reminders, Library & pages (launches moved to Campaigns)', tabs.join('|') === 'Programs|Reminders|Library &amp; pages', tabs.join('|')); }
   { const h = await (await get('/ops/campaigns')).text(), tabs = [...(h.match(/aria-label="campaigns views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);

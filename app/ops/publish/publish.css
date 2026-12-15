@@ -1,16 +1,16 @@
-/* Social, and the email and video editors that came from Publish (Dec 2026): the calendar's top bar and the Compose frame. Uses the ops.css tokens. */
+/* Social, and the email and video editors that came from Publish (Dec 2026): the calendar's Compose popup and the email and video editor frames. Uses the ops.css tokens. */
 .ops-shell .pub, .ops-shell .pub-compose { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
-.ops-shell .pub-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between }
-.ops-shell .pub-new { display: inline-flex; gap: 8px; flex-wrap: wrap }
 
 .ops-shell .pub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
 .ops-shell .pub-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 
 /* Compose: three columns, details | preview | checks. The three editors keep their own markup; this only places it. */
 .ops-shell .pub-compose .soc-compose { display: flex; flex-direction: column; gap: 12px }
+/* Social › Compose is a popup over the calendar (Dec 15 2026): wide enough for the same three columns */
+.ops-shell .pub .ops-se-modal .ops-se-comp { width: min(1320px, 100%); max-width: 1320px }
 @media (min-width: 1101px) {
-  .ops-shell .pub-compose.k-post .cmp-cols { grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr) }
-  .ops-shell .pub-compose.k-post .cmp-details { order: 1 } .ops-shell .pub-compose.k-post .cmp-phone { order: 2 } .ops-shell .pub-compose.k-post .cmp-media { order: 3 }
+  .ops-shell .pub .ops-se-modal .cmp-cols { grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr) }
+  .ops-shell .pub .ops-se-modal .cmp-details { order: 1 } .ops-shell .pub .ops-se-modal .cmp-phone { order: 2 } .ops-shell .pub .ops-se-modal .cmp-media { order: 3 }
 }
 @media (min-width: 1201px) { .ops-shell .pub-compose.k-email .em-edit { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px) minmax(220px, 280px) } }
 @media (max-width: 1200px) { .ops-shell .pub-compose.k-email .em-checks { grid-column: 1 / -1 } }
@@ -22,5 +22,4 @@
 .ops-shell .pub-yt-checks { padding: 14px; border-radius: var(--r-ctl); background: var(--sand); position: sticky; top: 12px }
 @media (max-width: 1100px) { .ops-shell .pub-compose.k-video .pub-cols { grid-template-columns: minmax(0, 1fr) } .ops-shell .pub-compose.k-video .pub-cols > * { order: 0 !important } }
 
-@media (max-width: 760px) { .ops-shell .pub-bar { align-items: flex-start } }
 

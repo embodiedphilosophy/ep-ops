@@ -2,26 +2,31 @@
 import { useEffect, useState } from 'react';
 import { useView, Composer, blankPost } from '../content/SocialEngine';
 
-// The Composer as a page: /ops/publish?view=compose&row=N edits a post; without row it starts a new one
-// (optionally from a picture or words carried over from the Library or Sources, or a type or date from the Calendar).
-export default function ComposePage({ row, type, date, seeded }) {
-  const [data, reload] = useView('plan');
+// The Composer. Social › Calendar opens it as a popup over the calendar (onClose and onOpen given, sharing the calendar's one read of
+// the Weekly Plan); anywhere else it is a page. row=N edits a post; without row it starts a new one (optionally from a picture or words
+// carried over from the Library or Sources, or a type or date from the Calendar).
+export default function ComposePage({ row, type, date, seeded, plan, onClose, onOpen }) {
+  const own = useView(plan ? null : 'plan');
+  const [data, reload] = plan || own;
   const [seed, setSeed] = useState(null);
   useEffect(() => { if (seeded) { try { setSeed(JSON.parse(sessionStorage.getItem('ep-social-seed') || 'null')); sessionStorage.removeItem('ep-social-seed'); } catch {} } }, [seeded]);
-  if (!data) return <p className="ops-empty">Loading…</p>;
-  if (data.error) return <p className="ops-empty">{data.error}</p>;
+  const popup = !!onClose;
+  const wrap = el => popup ? <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="Post" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div className="ops-se-comp">{el}</div></div> : el;
+  if (!data) return wrap(<p className="ops-empty">Loading…</p>);
+  if (data.error) return wrap(<p className="ops-empty">{data.error}</p>);
   const posts = data.rows.map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _thumb: r.thumb, _src: r.src, _raw: r.values }));
   const recentColourways = posts.filter(x => x.colourway).sort((a, b) => (b.publish_date || '').localeCompare(a.publish_date || '')).map(x => x.colourway);
-  const back = () => { window.location.href = '/ops/publish?show=social'; };
+  const back = popup ? onClose : () => { window.location.href = '/ops/publish'; };
+  const added = popup ? () => { reload(); onClose(); } : back;
   const i = row ? posts.findIndex(p => p._row === Number(row)) : -1;
-  if (row && i < 0) return <p className="ops-empty">That post isn’t in the plan any more. <a href="/ops/publish?show=social">Back to the calendar</a></p>;
-  const nav = to => () => { window.location.href = `/ops/publish?view=compose&row=${to._row}`; };
+  if (row && i < 0) return wrap(<p className="ops-empty">That post isn’t in the plan any more. {popup ? <button type="button" className="soc-btn small" onClick={onClose}>Back to the calendar</button> : <a href="/ops/publish">Back to the calendar</a>}</p>);
+  const nav = to => () => { if (onOpen) onOpen({ row: String(to._row) }); else window.location.href = `/ops/publish?view=compose&row=${to._row}`; };
   if (!row) {
     const p = blankPost(seed);
     if (type) { p.pillar = type; p._raw = { ...p._raw, pillar: type }; }
     if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { p.publish_date = date; p._raw = { ...p._raw, publish_date: date }; }
-    return <Composer page recentColourways={recentColourways} team={data.team || []} key={`new-${seed ? 's' : 'n'}`} p={p} events={data.events || []} canEdit={data.canEdit} canPublish={data.canPublish} onSaved={reload} close={back} onAdded={back} />;
+    return <Composer page={!popup} recentColourways={recentColourways} team={data.team || []} key={`new-${seed ? 's' : 'n'}-${type || ''}-${date || ''}`} p={p} events={data.events || []} canEdit={data.canEdit} canPublish={data.canPublish} onSaved={reload} close={back} onAdded={added} />;
   }
-  return <Composer page recentColourways={recentColourways} team={data.team || []} key={posts[i]._row} p={posts[i]} events={data.events || []} canEdit={data.canEdit} canPublish={data.canPublish} onSaved={reload}
+  return <Composer page={!popup} recentColourways={recentColourways} team={data.team || []} key={posts[i]._row} p={posts[i]} events={data.events || []} canEdit={data.canEdit} canPublish={data.canPublish} onSaved={reload}
     prev={i > 0 ? nav(posts[i - 1]) : null} next={i < posts.length - 1 ? nav(posts[i + 1]) : null} close={back} />;
 }

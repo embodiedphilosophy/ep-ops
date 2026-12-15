@@ -58,12 +58,13 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
   const week = { monday, intro, cta, title, subtitle, events: chosen.map(e => ({ id: e.id, line: e.line })) };
   const body = extra => ({ template: 'thisweek', colourway: cw, size: '4:5', week, ...extra });
   const call = extra => fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(extra)) });
-  const ready = !!cw && chosen.length > 0 && !blocked.length;
+  const drawable = !!cw && !blocked.length;          // with nothing ticked the preview still shows the template (cover and closing slide)
+  const ready = drawable && chosen.length > 0;
   const sig = JSON.stringify(body({}));
   const autoCaption = `${intro}\n\n${chosen.map(e => `${e.day}${e.time ? ` · ${e.time}` : ''} · ${e.title}`).join('\n')}\n\nDetails and registration: link in our bio.`;
 
   useEffect(() => {
-    if (!ready) { setPreviews([]); return undefined; }
+    if (!drawable) { setPreviews([]); return undefined; }
     const my = ++seq.current; setState('loading'); setErr('');
     const timer = setTimeout(async () => {
       try {
@@ -77,7 +78,7 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
       } catch { if (my === seq.current) { setErr('Couldn’t draw the slides'); setState('idle'); } }
     }, 500);
     return () => clearTimeout(timer);
-  }, [sig, ready]);
+  }, [sig, drawable]);
 
   // Nothing posts until someone presses a button: this makes the post (Proposed), or approves it for people who schedule
   const create = async approve => {
@@ -158,7 +159,8 @@ export default function ThisWeek({ canEdit, canPublish, canSchedule }) {
         </div>
         <aside className="health" aria-label="Preview">
           <h2>The carousel</h2><span className="sub">Exactly what will be posted.</span>
-          <div className="tw-strip">{!ready ? <p className="sub">{!chosen.length ? 'Tick at least one event.' : blocked.length ? 'Fix the missing facts to see the slides.' : 'Drawing…'}</p> : previews.map((u, i) => <img key={i} src={u} alt={`Slide ${i + 1}`} style={{ opacity: state === 'loading' ? .5 : 1 }} />)}</div>
+          {drawable && !chosen.length && <p className="sub">No events ticked yet, so this is the template on its own: the cover and the closing slide. Tick an event to add its slide.</p>}
+          <div className="tw-strip">{!drawable ? <p className="sub">{blocked.length ? 'Fix the missing facts to see the slides.' : 'Drawing…'}</p> : !previews.length ? <p className="sub">Drawing…</p> : previews.map((u, i) => <img key={i} src={u} alt={`Slide ${i + 1}`} style={{ opacity: state === 'loading' ? .5 : 1 }} />)}</div>
         </aside>
       </div>
     </div>
