@@ -15,6 +15,7 @@ import { forecastFor } from '@/lib/ops/forecast';
 import { loadOpportunities } from '@/lib/ops/forecastopps';
 import { adsViewOf, floorAlert } from '@/lib/ops/floormath';
 import { nyDate } from '@/lib/ops/adssync';
+import { runAutoStart, sendStartEmail } from '@/lib/ops/adsautostart';
 
 // Every morning (vercel.json cron): the automatic rules, then the daily ad digest. Judges each running campaign whose rules a person switched on, ad set by ad set, on
 // the last 72 hours; records every decision; and changes Meta ONLY when all three locks are open (jobs live here, META_ADS_LIVE=live, and Make's Ad Agent OFF).
@@ -53,8 +54,11 @@ export async function GET(req) {
       return NextResponse.json(await runOutage({ now, reason: probe.reason, short: probe.short, team, base, preview, send: !preview && (fromCron || url.searchParams.get('outage') === 'send'), due: true }));
     }
     const sync = preview ? null : await runResultsSync({ now, adoptedMs: 40000 });   // fresh numbers first
+    // Planned campaigns whose day has come: started only if every check passes (lib/ops/adsautostart.js); otherwise held, with the reasons in an email
+    const start = await runAutoStart({ now, preview }).catch(e => (console.error('ads-rules autostart', String(e.message || e).slice(0, 120)), null));
     const run = await runMorningRules({ now, preview });
     const team = await loadTeam({ fresh: true }).catch(() => []), to = adsRecipients(team);
+    if (!preview && start?.results.length) await sendStartEmail(start, { to, base }).catch(e => console.error('ads-rules autostart email', String(e.message || e).slice(0, 120)));
     // Autonomy (lib/ops/adsautonomy.js): tell people about what the steps really did or held back, and look at what happened three days after earlier decisions (the track record)
     const auto = { alerts: (await announce(run.autonomy?.alerts || [], { now, preview, team, base }).catch(e => (console.error('ads-rules autonomy alerts', String(e.message || e).slice(0, 120)), []))).length,
       track: preview ? null : await evaluateTrackRecord({ now }).catch(e => (console.error('ads-rules track record', String(e.message || e).slice(0, 120)), null)) };
@@ -73,6 +77,6 @@ export async function GET(req) {
       try { for (const email of to) await sendEmail({ to: email, subject: mail.subject, html: mail.html }); digest.sent = true; }
       catch (e) { digest.error = 'The digest could not be sent just now'; console.error('ads digest', e.message); }
     }
-    return NextResponse.json({ ...run, floor: floor && { status: floor.view.status, alerted: floor.alerted }, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
+    return NextResponse.json({ ...run, start: start && { on: start.on, results: start.results.map(r => ({ row: r.c.row, campaign: r.c.campaign, action: r.action, reasons: r.reasons })) }, floor: floor && { status: floor.view.status, alerted: floor.alerted }, autonomy: { held: run.held || 0, tripped: !!run.autonomy?.tripped, ...auto }, sync: sync && { campaigns: sync.campaigns, rows: sync.rows, errors: sync.errors }, digest, safety: { heartbeat } });
   } catch (e) { console.error('ads-rules', e.message); return NextResponse.json({ error: 'The morning rules could not run just now' }, { status: 500 }); }
 }
