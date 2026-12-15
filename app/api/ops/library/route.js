@@ -16,6 +16,9 @@ export const maxDuration = 60;
 //   seen { id }                 clear "Changed in Circle"
 //   map { circle_id, title, access, requires, unlock_note }   the access map
 //   add_url { url }             fallback when Circle lists no courses
+//   library_add { title, library_topic, … }   an item only in the member Library
+//   library_topics { topics }   the order of the Library's topics (get_topics reads it)
+//   library_move { apply }      the old Library sheets onto the catalog (apply: false shows the plan)
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditSite(user)) return NextResponse.json({ error: 'Only Jacob, Irene, Floss and directors can change the Course Library' }, { status: 403 });
@@ -34,6 +37,10 @@ export async function POST(req) {
       case 'seen': return NextResponse.json(await A.markSeen(b.id, who));
       case 'map': return NextResponse.json(await A.setMap(b));
       case 'add_url': return NextResponse.json(await A.addByUrl(b.url, who));
+      case 'library_add': return NextResponse.json(await A.addLibraryItem(b, who));
+      case 'get_topics': return NextResponse.json(await A.getTopics());
+      case 'library_topics': return NextResponse.json(await A.saveTopics(b.topics));
+      case 'library_move': return NextResponse.json(await A.moveOldLibrary({ apply: !!b.apply }, who));
       default: return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }
   } catch (e) { return NextResponse.json({ error: e.message }, { status: 400 }); }

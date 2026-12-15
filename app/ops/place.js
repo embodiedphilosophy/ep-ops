@@ -29,9 +29,9 @@ const LOADERS = {
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
-    calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), review: () => import('./publish/ReviewView'),
-    library: () => import('./publish/LibraryView'), published: () => import('./publish/LibraryView'), 'this-week': () => import('./publish/ThisWeekView'),
-    settings: () => import('./publish/SettingsView'),
+    calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), 'this-week': () => import('./publish/ThisWeekView'),
+    library: () => import('./publish/LibraryView'), review: () => import('./publish/CalendarView'), published: () => import('./publish/CalendarView'),
+    settings: () => import('./publish/CalendarView'),
   },
   youtube: { studio: () => import('./publish/VideoView'), cut: () => import('./youtube/CutView') },
   scaffolding: { issues: () => import('./publish/NewsletterView') },
@@ -78,7 +78,7 @@ function wanted(place, sp) {
 const defaultView = (place, user, views) => views.length && ((place === 'helpdesk' && canSupport(user) && !canEditSite(user) && views.find(v => v.key === 'support'))
   || (place === 'settings' && (user.director ? views.find(v => v.key === 'templates') : views.find(v => v.key === 'website'))) || views.find(v => !v.hidden) || views[0]);
 // What the old page needs as its `params` (the social sections were one page with a section name)
-const paramsFor = (place, view, sp, extra) => (place === 'publish' && (view === 'library' || view === 'published')) ? { section: view }
+const paramsFor = (place, view, sp, extra) => (place === 'publish' && view === 'library') ? { section: view }
   : extra || {};
 
 // Views that moved to Marketing › Campaigns (Dec 15 2026). An older address (in an email, an alert, a task, a link inside another page)

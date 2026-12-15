@@ -10,6 +10,7 @@ import { driveIdOf } from '@/lib/ops/socialimages';
 import { guardrails, WEEKDAYS } from '@/lib/ops/socialrules';
 import { publishPost, publishLive } from '@/lib/ops/igpublish';
 import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstatus';
+import { toCampaign } from '@/lib/ops/adscalendar';
 
 export const dynamic = 'force-dynamic';
 const SHEET = { sheet: 'social' }, SHOW = { sheet: 'social', light: true };
@@ -69,7 +70,9 @@ export async function GET(req) {
       }
       // The grid preview: the last twelve feed posts that went out, for context beneath the upcoming ones
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
-      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values) };
+      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
+        // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
+        campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })) };
       rows = rows.filter(r => r.values.status !== 'Deleted' && ((r.values.publish_date || '9') >= from || r.values.status === 'Draft')).sort(order).map(mine);
     } else if (v.images && url.searchParams.get('pick')) {
       // The post editor's picker: only Art (no words on the picture) that may be used, newest first (uploads are added at the bottom)
@@ -189,7 +192,7 @@ export async function POST(req) {
     if (v.key === 'plan') await ensureV2();
     // Approving (= scheduling: Make or the dashboard publishes at the date and time) needs publish rights
     if (v.key === 'plan' && (Array.isArray(body.approve) || wantsApproved(body.changes || {}) || wantsApproved(body.values || {})) && !canPublishSocial(user))
-      return NextResponse.json({ error: 'Only people who schedule posts can approve them' }, { status: 403 });
+      return NextResponse.json({ error: 'Only the social team can schedule posts' }, { status: 403 });
     // Swap two posts' slots (date and time): what dragging in the grid preview does
     if (v.key === 'plan' && body.swap) {
       const [a, b] = body.swap;
@@ -361,6 +364,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Some fields need fixing', errors: { slides_json: `A carousel needs at least ${MIN_SLIDES} slides` } }, { status: 400 });
     if (v.key === 'plan') {
       const kind = out.media_kind || body.before?.media_kind;
+      // Saving schedules a post (no approval step since Dec 15 2026), so a post can only be scheduled once it has its picture and caption
+      if (out.status === 'Approved') { const g = guardrails({ ...(body.before || {}), ...out }); if (g.blocked.length) return NextResponse.json({ error: `It can’t be scheduled yet: ${g.blocked.join('; ').toLowerCase()}.` }, { status: 400 }); }
       if (out.status === 'Approved' && !autoPublishes(kind)) out.status = 'Manual';
       if (['Approved', 'Manual'].includes(out.status)) out.approved_by = who;
       out.updated_by = who; out.updated_at = now();
