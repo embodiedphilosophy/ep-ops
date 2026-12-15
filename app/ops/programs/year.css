@@ -1,6 +1,6 @@
 /* Programs › Year (app/ops/programs/YearView.js). The school names stay in a fixed column while the year scrolls
    sideways, so the today line never crosses them. Each school has one colour: a light fill and a deeper ink. */
-.ops-shell .pg-year { --lab: 168px; --plot: 920px; margin: 4px 0 28px }
+.ops-shell .pg-year { --lab: 150px; --plot: 640px; margin: 4px 0 28px }
 .ops-shell .pg-year .g-sadhana { --y-fill: #F3DDD3; --y-ink: #A5432A }
 .ops-shell .pg-year .g-sahridaya { --y-fill: #F2E6CC; --y-ink: #8A6424 }
 .ops-shell .pg-year .g-wisdom { --y-fill: #DCE6DF; --y-ink: #2F5A47 }
@@ -27,7 +27,8 @@
 /* Months along the top */
 .ops-shell .pg-year-row.head > .plot { height: 30px }
 .ops-shell .pg-year-row.head .mon { position: absolute; top: 0; bottom: 0; padding: 9px 0 0 6px; font-size: 12px; font-weight: 500; color: var(--soft); border-left: 1px solid var(--hair); box-sizing: border-box; white-space: nowrap }
-.ops-shell .pg-year-row.head .mon em { font-style: normal; color: var(--mute); font-weight: 400 }
+.ops-shell .pg-year-row.head .mon.newyear { border-left: 2px solid var(--mute) }
+.ops-shell .pg-year-row.head > .lab { justify-content: center }
 .ops-shell .pg-year-row.head { border-bottom: 1px solid var(--hair) }
 
 /* How busy each week is: one column per week, taller when more is on */
@@ -48,7 +49,7 @@
 .ops-shell .pg-year .mark { position: absolute; z-index: 2; box-sizing: border-box }
 .ops-shell .pg-year .bar .mark { height: 22px; border-radius: 5px; background: var(--y-fill); border: 1px solid color-mix(in srgb, var(--y-ink) 30%, transparent); border-left: 3px solid var(--y-ink); overflow: hidden; white-space: nowrap; font-style: normal; font-size: 12px; line-height: 20px; padding: 0 6px }
 .ops-shell .pg-year .one .mark { width: 11px; height: 11px; margin: 5px 0 0 -5px; background: var(--y-ink); transform: rotate(45deg); border-radius: 2px }
-.ops-shell .pg-year .out { position: absolute; z-index: 2; height: 22px; line-height: 22px; font-size: 12px; white-space: nowrap }
+.ops-shell .pg-year .out { position: absolute; z-index: 3; height: 22px; line-height: 22px; font-size: 12px; white-space: nowrap }
 .ops-shell .pg-year .name small { color: var(--mute); font-size: 11px; margin-left: 4px }
 .ops-shell .pg-year .it.past .mark, .ops-shell .pg-year .it.past .out { opacity: .5 }
 .ops-shell .pg-year .bar.on .mark { box-shadow: 0 0 0 1.5px var(--y-ink) }
@@ -63,3 +64,4 @@
 
 .ops-shell .pg-year-phone { display: none; font-size: 13.5px; color: var(--soft) }
 @media (max-width: 700px) { .ops-shell .pg-year-scroll, .ops-shell .pg-year-key { display: none } .ops-shell .pg-year-phone { display: block } }
+.ops-shell .pg-year .out.over { pointer-events: none }

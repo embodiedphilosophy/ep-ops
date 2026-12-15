@@ -1,6 +1,8 @@
 import { yearTimeline } from '@/lib/ops/programyear';
 import './year.css';
 
+// "Dec 2026 – Nov 2027" in the corner, so the month names along the top can stay short
+const years = t => { const f = t.months[0], l = t.months[t.months.length - 1], y = t.to.slice(0, 4); return `${f.name} ${t.from.slice(0, 4)} – ${l.name} ${y}`; };
 const word = n => `${n} program${n === 1 ? '' : 's'}`;
 
 // Programs › Year: the coming 12 months on one timeline, a lane per school, with how busy each week is along the top.
@@ -20,13 +22,13 @@ export default function YearView({ rows, today, href }) {
       <div className="pg-year-scroll">
         <div className="pg-year-grid">
           <div className="pg-year-row head">
-            <div className="lab" />
+            <div className="lab"><small>{years(t)}</small></div>
             <div className="plot">
-              {t.months.map((m, i) => <span key={m.start} className={`mon${i % 2 ? ' odd' : ''}`} style={{ left: `${m.left}%`, width: `${m.width}%` }}>{m.name}{m.year && <em> {m.year}</em>}</span>)}
+              {t.months.map(m => <span key={m.start} className={`mon${m.year && m.start !== t.from ? ' newyear' : ''}`} style={{ left: `${m.left}%`, width: `${m.width}%` }}>{m.name}</span>)}
             </div>
           </div>
           <div className="pg-year-row busy">
-            <div className="lab"><b>How busy</b><small>programs on each week</small></div>
+            <div className="lab"><b>How busy</b><small>programs each week; darker means 4+</small></div>
             <div className="plot">
               {t.weeks.map(w => <i key={w.start} className={`wk${w.count >= 4 ? ' hi' : ''}`} style={{ left: `${w.left}%`, width: `${w.width}%`, height: `${Math.round((w.count / t.busiest) * 100)}%` }}
                 title={`Week of ${w.start}: ${word(w.count)}${w.count ? ` (${w.names.join(', ')})` : ''}`} />)}
