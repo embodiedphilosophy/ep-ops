@@ -1699,6 +1699,9 @@
 .ops-shell .ib-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 230px; margin-top: 14px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
 /* Teachers › Inbox in the Teachers layout: header actions, the faculty plan's line, the extra filters, the person link, the invite drawer */
 .ops-shell .ib-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.ops-shell .ib-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px }
+.ops-shell .ib-bar > .sf-chips { margin: 0 }
+.ops-shell .ib-bar > .ib-acts { margin-left: auto }
 .ops-shell .ib-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 4px 0 14px; padding: 14px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
 .ops-shell .ib-plan:hover { border-color: var(--pine) }
 .ops-shell .ib-plan > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 200px }

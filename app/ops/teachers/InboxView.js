@@ -34,13 +34,14 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const owners = [...all.filter(t => !t.folder.archived).reduce((m, t) => m.set(t.assigned, (m.get(t.assigned) || 0) + 1), new Map())];
   const names = team.filter(m => m.name && String(m.type).toLowerCase() !== 'teacher').map(m => String(m.name).split(' ')[0]);
   const plan = planData?.plan ? planSummary(planData) : null;
-  const head = (
+  // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
+  const acts = (
     <div className="ib-acts">
       {editor && gmailConfigured() && <SyncMailbox />}
       {editor && <a className="sf-btn primary" href={href({ new: '1', t: first(sp.t) })}>+ New invitation</a>}
     </div>);
   return (
-    <Shell user={user} current="teachers" eyebrow="Teachers" title="Inbox" head={head}
+    <Shell user={user} current="teachers" eyebrow="Teachers" title="Inbox"
       desc={`Every invitation to teach, and every reply. ${counts.needs} need our reply · ${counts.waiting} waiting on them.`}>
       <div className="ib">
         {plan && (
@@ -49,9 +50,12 @@ export default async function InboxView({ searchParams, invite } = {}) {
             <span className="ib-plan-n">{plan.bits.map(([n, label, hot]) => <span key={label} className={hot && n ? 'hot' : ''}><b>{n}</b> {label}</span>)}</span>
             <span className="sf-btn">Open the plan</span>
           </a>)}
-        <nav className="sf-chips" aria-label="Folders">
-          {FOLDERS.map(([k, label]) => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{label}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
-        </nav>
+        <div className="ib-bar">
+          <nav className="sf-chips" aria-label="Folders">
+            {FOLDERS.map(([k, label]) => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{label}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
+          </nav>
+          {acts}
+        </div>
         {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
           <p className="ib-filters">
             {programs.length > 1 && <span><em>Program</em>{programs.map(n => <a key={n} href={href({ p: prog === n ? '' : n, t: '' })} aria-current={prog === n ? 'page' : undefined}>{n}</a>)}</span>}
