@@ -13,8 +13,8 @@ const short = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day:
 const dow = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
 const title = p => String(p.caption || '').split('\n').find(Boolean) || 'No caption yet';
 const WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Posted: 'Posted', Unconfirmed: 'Checking', Publishing: 'Posting', Proposed: 'Not scheduled', Draft: 'Not scheduled', 'Needs edit': 'Not scheduled', Expired: 'Missed', Failed: 'Failed' };
-const composeHref = (slot, date) => slot.key === 'thisweek' ? `/ops/publish?view=this-week&date=${date}`
-  : `/ops/publish?${new URLSearchParams({ view: 'compose', date, ...(slot.type && { type: slot.type }), ...(slot.kind && slot.kind !== 'single' && { kind: slot.kind }) })}`;
+const composeHref = (slot, date, concept) => slot.key === 'thisweek' ? `/ops/publish?view=this-week&date=${date}`
+  : `/ops/publish?${new URLSearchParams({ view: 'compose', date, ...(slot.type && { type: slot.type }), ...(slot.kind && slot.kind !== 'single' && { kind: slot.kind }), ...(slot.key === 'concept' && concept && { concept: concept.id }) })}`;
 
 // Social (Dec 15 2026): the week is preset with seven posts, one a day (lib/ops/socialweek.js). Each day shows the pictures of what is
 // scheduled, or what's missing with a button to make it. One line at the top if anything failed to publish. Saving a post schedules it.
@@ -32,6 +32,16 @@ export default function SocialCalendar({ plan }) {
   const { ready, days } = weekReady(slots, weekPosts, t);
   const failed = posts.filter(p => p.status === 'Failed' && p.publish_date >= addD(t, -14)).sort((a, b) => a.publish_date.localeCompare(b.publish_date));
   const openDays = slots.map((s, i) => [s, i]).filter(([s]) => s.key === 'open');
+  // The yoga concept of the week shown (from the Sanskrit library, rotating so none repeats until all have had a turn)
+  const concept = data?.concepts?.[start];
+  const lib = data?.sanskrit;
+  const [loading, setLoading] = useState(false);
+  const loadLib = async () => {
+    setLoading(true);
+    const j = await api({ view: 'quotes', loadSanskrit: true });
+    setLoading(false);
+    setMsg(j.ok ? `The Sanskrit library is in the Quote Library: ${j.added} verses added${j.updated ? `, ${j.updated} brought up to date` : ''}.` : j.error); reload();
+  };
   const setCat = async (weekday, category) => {
     const j = await api({ view: 'plan', dayCategory: { weekday, category, scope: 'standing', week_of: start } });
     setMsg(j.ok ? `${weekday}: ${category || 'any post'} every week.` : j.error); reload();
@@ -63,6 +73,10 @@ export default function SocialCalendar({ plan }) {
 
       {!data ? <p className="ops-empty">Loading the week…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
+        {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
+          <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
+            : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
+            {' '}<button type="button" className="soc-btn small primary" disabled={loading} onClick={loadLib}>{loading ? 'Loading…' : lib.missing === lib.total ? 'Load the Sanskrit library' : 'Bring it up to date'}</button></p>)}
         <div className="soc-scroll"><div className="sw-week">
           {slots.map((s, i) => { const d = days[i]; return (
             <section key={s.date} className={`sw-day ${d.state}${s.date === t ? ' today' : ''}`} aria-label={`${WEEKDAYS[i]} ${long(s.date)}: ${s.label}`}>
@@ -72,12 +86,12 @@ export default function SocialCalendar({ plan }) {
               {d.state === 'missing' && (
                 <div className="sw-miss">
                   <span className="cap">Missing</span>
-                  <span>{s.hint}</span>
-                  {data.canEdit && <a className="soc-btn small primary" href={composeHref(s, s.date)}>{s.key === 'thisweek' ? 'Build it' : 'Create'}</a>}
+                  <span>{s.key === 'concept' && concept ? <>This week: <b className="sw-term">{concept.line}</b></> : s.hint}</span>
+                  {data.canEdit && <a className="soc-btn small primary" href={composeHref(s, s.date, concept)}>{s.key === 'thisweek' ? 'Build it' : 'Create'}</a>}
                 </div>)}
               {d.state === 'unscheduled' && <span className="sw-note">Not scheduled yet: open it and press Schedule</span>}
               {d.state === 'missed' && !d.posts.length && <span className="sw-note">Nothing went out</span>}
-              {d.still && <span className="sw-note">The week still needs a {s.label.toLowerCase()}{data.canEdit && <> · <a href={composeHref(s, s.date)}>add one</a></>}</span>}
+              {d.still && <span className="sw-note">The week still needs a {s.label.toLowerCase()}{data.canEdit && <> · <a href={composeHref(s, s.date, concept)}>add one</a></>}</span>}
             </section>); })}
         </div></div>
 
@@ -88,7 +102,7 @@ export default function SocialCalendar({ plan }) {
               <div className="soc-cats">{openDays.map(([s, i]) => { const cur = categoryFor(s.date, cats); return (
                 <label key={i}><span className="cap">{WEEKDAYS[i]}</span>
                   <select value={cur} onChange={e => setCat(WEEKDAYS[i], e.target.value)}><option value="">Any post</option>{[...new Set([...POST_TYPES, cur].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select></label>); })}</div>
-            ) : <span className="sub">Mondays are a yoga concept, Wednesdays a course clip and Sundays This Week at EP. A course in its two-week ad window takes Friday. The other days follow their category.</span>}
+            ) : <span className="sub">Mondays are a yoga concept from the Sanskrit library (a new one each week), Wednesdays a course clip and Sundays This Week at EP. A course in its two-week ad window takes Friday. The other days follow their category.</span>}
           </section>)}
       </>}
     </div>

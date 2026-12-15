@@ -236,3 +236,6 @@
 .ops-shell .pub .ops-se-modal .tw-pop { position: relative }
 .ops-shell .pub .ops-se-modal .tw-pop .soc-head > .soc-act { position: absolute; top: 14px; right: 14px }
 .ops-shell .pub .ops-se-modal .tw-pop .soc-head { padding-right: 56px }
+/* The Sanskrit library on the week (Dec 15 2026) */
+.ops-shell .sw-lib { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--sand); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ops-shell .sw-term { font-weight: 600; color: var(--pine) }

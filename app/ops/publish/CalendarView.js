@@ -13,7 +13,7 @@ const first = v => (Array.isArray(v) ? v[0] : v) || '';
 export default async function Page({ searchParams, compose = false, thisWeek = false } = {}) {
   const user = await opsUser(isStaff);
   const sp = (await searchParams) || {};
-  const open = compose ? { row: first(sp.row), type: first(sp.type), date: first(sp.date), kind: first(sp.kind), seeded: !!sp.seed } : thisWeek ? { thisWeek: true, date: first(sp.date) } : null;
+  const open = compose ? { row: first(sp.row), type: first(sp.type), date: first(sp.date), kind: first(sp.kind), concept: first(sp.concept), seeded: !!sp.seed } : thisWeek ? { thisWeek: true, date: first(sp.date) } : null;
   return (
     <Shell user={user} current="publish">
       <PublishCalendar compose={open} canSchedule={canEditEvents(user)} />
