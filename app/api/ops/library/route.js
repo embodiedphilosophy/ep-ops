@@ -3,6 +3,8 @@ import { currentUser } from '@/lib/ops/auth';
 import { canEditSite } from '@/lib/ops/nav';
 import * as A from '@/lib/ops/libraryactions';
 import { ensureEntry } from '@/lib/ops/programentry';
+import { pushEntry, publishEntry } from '@/lib/ops/entrycircle';
+import { canEditEvents } from '@/lib/ops/nav';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -19,6 +21,8 @@ export const maxDuration = 60;
 //   library_add { title, library_topic, … }   an item only in the member Library
 //   library_topics { topics }   the order of the Library's topics (get_topics reads it)
 //   library_move { apply }      the old Library sheets onto the catalog (apply: false shows the plan)
+//   push_circle { id }          build the entry's course or space in Circle (hidden), or keep its names in step
+//   publish_circle { id }       its live sessions, lessons and spaces visible to members
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditSite(user)) return NextResponse.json({ error: 'Only Jacob, Irene, Floss and directors can change the Course Library' }, { status: 403 });
@@ -40,6 +44,9 @@ export async function POST(req) {
       case 'library_add': return NextResponse.json(await A.addLibraryItem(b, who));
       case 'get_topics': return NextResponse.json(await A.getTopics());
       case 'library_topics': return NextResponse.json(await A.saveTopics(b.topics));
+      case 'push_circle': case 'publish_circle':
+        if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can change Circle from here' }, { status: 403 });
+        return NextResponse.json(b.action === 'push_circle' ? await pushEntry(b.id, who) : await publishEntry(b.id, who));
       case 'library_move': return NextResponse.json(await A.moveOldLibrary({ apply: !!b.apply }, who));
       default: return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }
