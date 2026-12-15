@@ -3,6 +3,8 @@ import { isStaff, isDirectorOrGM } from '@/lib/ops/nav';
 import { loadLog } from '@/lib/ops/leavelog';
 import { KINDS, AREAS, briefing, money, mayClose, mayEdit } from '@/lib/ops/leavemath';
 import { getAway } from '@/lib/ops/away';
+import { loadFixes } from '@/lib/ops/fixes';
+import { fixSummary } from '@/lib/ops/fixmath';
 import { todayET } from '@/lib/events';
 import LeaveLog from './LeaveLog';
 import CopyButton from './CopyButton';
@@ -25,6 +27,9 @@ export default async function LeaveLogPage({ searchParams }) {
   const shown = all.filter(e => (!KINDS.includes(sp.kind) || e.kind === sp.kind) && (!AREAS.includes(sp.area) || e.area === sp.area) && (status === 'all' || e.status === status))
     .sort((a, b) => String(b.when).localeCompare(String(a.when))).map(e => ({ ...e, cost: lead ? e.cost : 0, can: { close: mayClose(e, who), edit: mayEdit(e, who) } }));
   const b = tab === 'briefing' ? briefing(all, today) : null;
+  // Errors & Fixes since the leave began (or everything, with no start date set) join the briefing
+  const fx = b ? fixSummary((await loadFixes()).filter(f => !away.from || String(f.reported_at).slice(0, 10) >= away.from)) : null;
+  if (b) b.text = `${b.text}\n\n${fx.text}`;
   const chip = (label, o, on) => <a key={label} className={`chip${on ? ' on' : ''}`} href={qs(sp, o)} aria-current={on ? 'true' : undefined}>{label}</a>;
 
   return (
@@ -47,6 +52,9 @@ export default async function LeaveLogPage({ searchParams }) {
           {b.issues.length ? <ul>{b.issues.map(e => <li key={e.id}><b>{e.what}</b>{e.detail && <> — {e.detail}</>} <small>{[e.area, e.who, day(e.when)].filter(Boolean).join(' · ')}</small></li>)}</ul> : <p className="ops-empty">No open issues.</p>}
           <h2 className="hb-h">Waiting for you</h2>
           {b.waiting.length ? <ul>{b.waiting.map(e => <li key={e.id}><b>{e.what}</b>{e.detail && <> — {e.detail}</>} <small>{[e.area, e.who, day(e.when), e.days ? `${e.days} ${e.days === 1 ? 'day' : 'days'} waiting` : ''].filter(Boolean).join(' · ')}</small></li>)}</ul> : <p className="ops-empty">Nothing is waiting for you.</p>}
+          <h2 className="hb-h">Errors & Fixes</h2>
+          <p>{fx.total ? `${fx.total} reported, ${fx.fixed.length} fixed, ${fx.open.length} still open, ${fx.jake.length} waiting for you.` : 'Nothing was reported.'} <a href="/ops/fixes?show=all">See them all</a></p>
+          {fx.jake.length + fx.open.length > 0 && <ul>{[...fx.jake, ...fx.open].map(f => <li key={f.id}><a href={`/ops/fixes/${f.id}`}><b>{f.title}</b></a> <small>{[f.status, f.reported_by, day(String(f.reported_at).slice(0, 10))].filter(Boolean).join(' · ')}</small></li>)}</ul>}
           <h2 className="hb-h">Money spent: {money(b.total)}</h2>
           {b.spent.length > 0 && <ul>{b.spent.map(e => <li key={e.id}>{e.what} <small>{[day(e.when), money(e.cost)].filter(Boolean).join(' · ')}</small></li>)}</ul>}
           <details className="hb-toc"><summary>The same, as plain text</summary><textarea id="ll-text" readOnly rows={14} defaultValue={b.text} style={{ width: '100%', boxSizing: 'border-box' }} /></details>

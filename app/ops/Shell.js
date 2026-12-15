@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/ops/auth';
 import { listTasks } from '@/lib/ops/taskstore';
 import { dedupe, needsYouFor } from '@/lib/ops/tasks';
-import { navFor, isTeacher, isStaff, SIDEBAR, placeOf } from '@/lib/ops/nav';
+import { navFor, isTeacher, isStaff, isDirectorOrGM, SIDEBAR, placeOf } from '@/lib/ops/nav';
 import { clockAvailable } from '@/lib/ops/hours';
 import ClockWidget from './ClockWidget';
 
@@ -33,7 +33,11 @@ const inboxCount = cache(async function inboxCount() {
 });
 // A sidebar count, drawn after the page itself: the page never waits for it (Dec 2026: the two counts read the task list and the
 // invitation inbox before every page, one after the other, so a slow sheet read held up the whole dashboard)
-const BADGES = { home: needsYouCount, teachers: () => inboxCount() };
+// Errors & Fixes: the reports still waiting, for the fixer and the directors (one light cached read)
+const fixesCount = cache(async function fixesCount() {
+  try { const { openFixCount } = await import('@/lib/ops/fixes'); return await openFixCount(); } catch { return 0; }
+});
+const BADGES = { home: needsYouCount, teachers: () => inboxCount(), fixes: u => (isDirectorOrGM(u) ? fixesCount() : 0) };
 async function Badge({ which, user }) {
   const n = await BADGES[which](user);
   return n ? <span className="ops-badge" aria-label={`${n} need action`}>{n}</span> : null;
