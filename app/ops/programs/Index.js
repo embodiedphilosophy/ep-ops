@@ -17,6 +17,10 @@ import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
+import Home from './Home';
+import { listOfferings } from '@/lib/ops/offerings';
+import { stagesOf } from '@/lib/ops/programstages';
+import { foundationOf, GENRES } from '@/lib/ops/foundation';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
 import TeacherChip from './TeacherChip';
@@ -286,6 +290,36 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
   const faculty = weekendSeries.length ? await faculty$() : [];
+
+  if (design) {
+    // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
+    const [offerings, feed] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] }))]);
+    const entryOf = r => offerings.find(o => r.program && String(o.series || '').toLowerCase() === r.program.toLowerCase());
+    const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
+    const built = shown.map(r => {
+      const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
+      const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
+      return { key: r.key, title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: o?.planned_by || '',
+        stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
+        next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
+    });
+    const pencilled = held.map(h => ({ key: h.id, title: h.name, href: pencilledHref(h.id), sub: `${h.count} session${h.count === 1 ? '' : 's'} · held, nothing public yet`, shape: '—', by: 'teacher',
+      stages: ['h', '', '', '', '', '', '', ''], next: 'Waiting on the teacher’s yes', launch: '', tentative: true, date: h.start || '' }));
+    const list = [...pencilled, ...built].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    return (
+      <Shell user={user} current="programs">
+        {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
+        {editor && <StudentEmailIssues />}
+        <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} pick={pick}
+          ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} feedHref={list[0] && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
+        <nav className="pg-more" aria-label="Older sessions">
+          {editor && <a href="/ops/programs?show=past">Past events</a>}
+          {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+          {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
+          <a href="/ops/programs?show=done">Recently done</a>
+        </nav>
+      </Shell>);
+  }
 
   return (
     <Shell user={user} current={design ? 'programs' : 'schedule'} head={head}
