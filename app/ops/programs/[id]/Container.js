@@ -5,6 +5,7 @@ import Foundation from './Foundation';
 import Mood from './Mood';
 import Words from './Words';
 import ContainerLaunch from './ContainerLaunch';
+import { NewPart, MoveEvent } from './PartsEdit';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -17,6 +18,11 @@ export default function Container({ entry, series, step, parts, attached = [], c
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`;
+  // Where an event can be moved: any part of this program, or the program itself
+  const homes = [{ key: series, title: `${entry.title || series} (no part)` }, ...parts.map(p => ({ key: p.key, title: p.title }))];
+  const Ev = ({ a, at }) => (
+    <div className="pc-part pc-ev"><span>{a.title}<br /><small>{a.kind}{a.date ? ` · ${span(a.date, a.date)}` : ''}</small></span>
+      {editor && <span className="pc-acts"><MoveEvent sid={a.sid} kind={a.kindId} current={at} options={homes} /><MomentPick mode="take" sid={a.sid} /></span>}</div>);
   return (
     <div className="pc">
       <a href="/ops/programs" className="pf-back">← Program Design</a>
@@ -27,15 +33,16 @@ export default function Container({ entry, series, step, parts, attached = [], c
       {step === 0 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
           <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Foundation, Mood board and Words.</p>
-          {parts.length === 0 && <p className="pc-none">{attached.length ? 'No programs are filed inside this one yet; the events attached to it are listed below.' : 'No parts yet. Add one below.'}</p>}
+          {parts.length === 0 && <p className="pc-none">{attached.length ? 'No parts yet. Make the parts below (for example Monthly Lectures, Weekend Seminars), then move each event into its part.' : 'No parts yet. Make one below, or add a program that already exists.'}</p>}
+          {editor && <NewPart parent={series} />}
           {parts.map(p => (
-            <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}`}>{p.title}</a><br /><small>{p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : 'no sessions found'}</small></span>
-              {editor && <PartPick mode="take" series={p.key} />}</div>))}
+            <div key={p.key} className="pc-partbox">
+              <div className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}`}>{p.title}</a><br /><small>{[p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : '', (p.events || []).length ? `${p.events.length} event${p.events.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'empty: move events in, or add sessions on its page'}</small></span>
+                {editor && <PartPick mode="take" series={p.key} />}</div>
+              {(p.events || []).map(a => <Ev key={a.sid} a={a} at={p.key} />)}</div>))}
           {attached.length > 0 && <>
-            <h3 className="pc-att">Events attached · {attached.length}</h3>
-            {attached.map(a => (
-              <div key={a.sid} className="pc-part"><span>{a.title}<br /><small>{a.kind}{a.date ? ` · ${span(a.date, a.date)}` : ''}</small></span>
-                {editor && <MomentPick mode="take" sid={a.sid} />}</div>))}
+            <h3 className="pc-att">{parts.length ? 'Not in a part yet' : 'Events attached'} · {attached.length}</h3>
+            {attached.map(a => <Ev key={a.sid} a={a} at={series} />)}
           </>}
           {editor && <PartPick mode="add" series={series} options={candidates} />}
           {editor && parts.length > 0 && <div className="pt-partline"><SaveTemplate series={series} suggest={entry.title || ''} /></div>}

@@ -328,10 +328,13 @@ async function savePartOf({ series, parent = '' }, who) {
 async function makeContainer({ name, parent = '' }, who) {
   const title = String(name || '').trim().slice(0, 120);
   if (!title) return fail('Give the program a name.');
-  const slug = containerSlug(title);
-  if (!slug) return fail('Use letters or numbers in the name.');
-  if ((await listOfferings()).some(o => String(o.series || o.offering_id).toLowerCase() === slug)) return fail('There is already a program with that name.', 409);
   const offerings = await listOfferings(), up = String(parent || '').trim().toLowerCase();
+  const taken = k => offerings.some(o => String(o.series || o.offering_id).toLowerCase() === k);
+  // A part's name only has to be new inside its program: "Monthly Lectures" can be a part of Wisdom School 2026 and of 2027
+  let slug = containerSlug(title);
+  if (!slug) return fail('Use letters or numbers in the name.');
+  if (taken(slug) && up) slug = containerSlug(`${up} ${title}`);
+  if (taken(slug)) return fail('There is already a program with that name.', 409);
   const problem = partProblem({ child: slug, parent: up, offerings });
   if (problem) return fail(problem, 409);
   const { offering } = await ensureEntry({ series: slug, title }, who);

@@ -111,11 +111,14 @@ export default async function ProgramPage({ params, searchParams }) {
     const c = await entryFor(key).catch(() => null);
     if (c?.container) {
       const offs = await listOfferings().catch(() => []), mine = offs.filter(o => keyOf(o.part_of) === keyOf(key)), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
-      const parts = mine.map(o => { const row = rows.find(x => keyOf(x.program) === keyOf(o.series)), ds = (row?.events || []).map(e => e.date).filter(Boolean).sort();
+      const parts = mine.map(o => { const row = rows.find(x => keyOf(partKey(x)) === keyOf(o.series)), ds = (row?.events || []).map(e => e.date).filter(Boolean).sort();
         return { key: o.series || o.offering_id, title: row?.title || o.title, sessions: (row?.events || []).filter(e => e.sched_id).length, launch: (row?.events || []).map(e => e.launch_date).filter(Boolean).sort()[0] || '', first: ds[0] || '', last: (row?.events || []).map(e => e.end_date || e.date).filter(Boolean).sort().pop() || '' }; });
       const under = below(key, offs), candidates = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !keyOf(o.part_of) && !under.has(keyOf(o.series)) && !partProblem({ child: o.series, parent: key, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       const evs = rows.flatMap(x => x.events || []);
-      const attached = (await listMoments().catch(() => [])).filter(m => keyOf(m.program) === keyOf(key)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return { sid: m.sid, title: e?.title || m.title || m.label || 'An event', date: e?.date || '', kind: kindLabel(m.kind) }; }).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+      const moments = await listMoments().catch(() => []);
+      const eventsOf = k => moments.filter(m => keyOf(m.program) === keyOf(k)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return { sid: m.sid, title: e?.title || m.title || m.label || 'An event', date: e?.date || '', kind: kindLabel(m.kind), kindId: m.kind || 'other' }; }).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+      const attached = eventsOf(key);
+      for (const p of parts) p.events = eventsOf(p.key);
       const stepQ = Number(first(sp.step) || 0);
       const parentOf = c.part_of ? offs.find(o => keyOf(o.series) === keyOf(c.part_of)) : null;
       const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));

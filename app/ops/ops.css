@@ -2556,6 +2556,9 @@
 .ops-shell .pc-parts h2, .ops-shell .pc-shared h2 { margin: 0; font: 600 16px var(--sans) } .ops-shell .pc-parts h2 span { color: var(--ink-soft); font-weight: 400 }
 .ops-shell .pc-note, .ops-shell .pc-none, .ops-shell .pc-shared p { margin: 0; font-size: 13px; color: var(--ink-soft) }
 .ops-shell .pc-part { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #EFEAE0; padding-top: 8px; font-size: 13.5px } .ops-shell .pc-part small { color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .pc-partbox { display: flex; flex-direction: column; gap: 6px } .ops-shell .pc-partbox .pc-ev { margin-left: 18px; border-top-style: dashed }
+.ops-shell .pc-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap } .ops-shell .pc-move select { height: 30px; border-radius: 10px; border: 1px solid #E7E0D2; background: #FFFFFF; font: 13px Inter, sans-serif; padding: 0 8px }
+.ops-shell .pc-newpart { margin: 6px 0 4px }
 .ops-shell .pc-shared .pf-next { align-self: flex-start }
 .ops-shell .pt-tpl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px } .ops-shell .pt-tpl em { color: var(--ink-soft); font-style: normal }
 .ops-shell .pt-tpl input { min-height: 34px !important; padding: 4px 8px !important; font: 13px var(--sans) !important; background: #fff !important; max-width: 260px }
