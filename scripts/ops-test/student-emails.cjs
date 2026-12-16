@@ -9,7 +9,7 @@ const post = (path, body) => fetch(U + path, { method: 'POST', headers: { 'Conte
 (async () => {
   const made = await post('/api/ops/program', { action: 'create', name: 'Browser Welcome Course', track: 'EVENT', start: '2027-03-03', count: 2, every: 'weekly', time: '6pm ET' });
   ck('making a program sets up its student emails and says what couldn’t be done', made.ok && /couldn’t be set up/.test(made.message) && /welcome email is drafted/.test(made.message));
-  const series = made.series, page = `${U}/ops/programs/${encodeURIComponent(made.key)}`;
+  const series = made.series, page = `${U}/ops/programs/${encodeURIComponent(made.key)}?view=checklist`;
   const b = await chromium.launch();
   for (const [name, vp] of [['desktop', { width: 1360, height: 1000 }], ['phone', { width: 390, height: 800 }]]) {
     const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]);

@@ -77,7 +77,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(g4.sessions[0].values['Public Title'] === 'Spanda Kārikās Close Reading: The vibration of awareness', 'part of leaves the website title alone');
 
   // 5c. One session's own course host (Modules row), the rest keep the program's
-  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions&view=checklist`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
   await p.locator('.ops-modules li').nth(1).locator('input[aria-label="Session 2 course host"]').fill('Jacob Kyle');
   await p.locator('button', { hasText: 'Save 1 session' }).click();
@@ -87,7 +87,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(g5.sessions.filter((s, i) => i !== 1).every(s => s.values['Course Host'] === 'Floss Harry'), 'the other sessions keep the program host');
   ok(!g5.shared['Course Host'], 'the program-wide host shows blank now that sessions differ');
   // 5d. One list of sessions: the Modules editor, with each session's one-hour email (no separate table above it)
-  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?tab=sessions&view=checklist`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
   ok(await p.locator('.pg-sessions').count() === 0, 'no separate sessions table above the editor');
   await p.waitForFunction(() => [...document.querySelectorAll('.ops-modules .pg-hour')].length > 0 && ![...document.querySelectorAll('.ops-modules .pg-hour')].some(x => /Checking/.test(x.innerText)), null, { timeout: 15000 });
@@ -95,7 +95,7 @@ const api = (p, body) => p.evaluate(async b => { const r = await fetch('/api/ops
   ok(/Course host: Floss Harry \(the program’s\)/.test(await p.locator('.ops-modules li').first().locator('input[aria-label="Session 1 course host"]').getAttribute('placeholder')), 'a session with no own host says whose it falls back to');
   console.log('one-hour emails:', (await p.locator('.ops-modules .pg-hour').allInnerTexts()).slice(0, 3).join(' | '));
   // 5e. Overview: set the course host for every session again from the Links card
-  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs/P-spanda-karikas-a-close-reading-2027-01?view=checklist`, { waitUntil: 'networkidle' });
   ok(/differs by session/.test(await p.locator('.pg-dl').first().innerText()), 'Overview says the host differs by session');
   await p.locator('.pg-dl button', { hasText: 'Change' }).click();
   await p.fill('.pg-host-form input', 'Floss Harry');

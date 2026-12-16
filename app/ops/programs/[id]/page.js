@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { cloneElement } from 'react';
 import { listTasks } from '@/lib/ops/taskstore';
 import { loadTeam, dedupe, visibleTo } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
@@ -6,7 +7,7 @@ import { emailsOf, todayET, zoomLinkOf } from '@/lib/events';
 import { joinUrlFor, seriesLinksOf, upcomingMeetings, inCircle } from '@/lib/ops/joinurl';
 import { readinessRows, labelOf } from '@/lib/ops/readiness';
 import { kitConfigured, tagCounts } from '@/lib/kit';
-import { isTeacher, isStaff, canEditEvents, canEditSite } from '@/lib/ops/nav';
+import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
 import { listOfferings } from '@/lib/ops/offerings';
@@ -27,6 +28,8 @@ import { sharedPageOf } from '@/lib/ops/sharedpages';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
+import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
+import { buildTree, STEPS, TAB_STEP, dayLabel } from '@/lib/ops/programtree';
 import { facultyNames } from '@/lib/ops/facultynames';
 import { CancelEvent } from '../../events/EventActions';
 import { CircleHome, MakeEntry } from '../ProgramEntry';
@@ -86,6 +89,11 @@ export default async function ProgramPage({ params, searchParams }) {
   const can = { launch: staff, recordings: staff, circle: editor, library: canEditSite(user) };
   const tab = first(sp.tab); // an older ?tab= link opens that part of the page
   const base = `/ops/programs/${encodeURIComponent(key)}`;
+  // The builder (staff): the tree is the program's front page; a step opens the part of the page that holds it. Teachers keep their own page.
+  const builder = staff && !teacherView;
+  const view = ['tree', 'connections', 'checklist'].includes(first(sp.view)) ? first(sp.view) : 'tree';
+  const stepQ = first(sp.step) !== '' ? Number(first(sp.step)) : TAB_STEP[tab];
+  const step = builder && Number.isInteger(stepQ) && stepQ >= 0 && stepQ <= 8 ? stepQ : null;
 
   // Launches tied to this program's sessions (read only), and the Email Plan for their counts
   let launch = null;
@@ -99,19 +107,29 @@ export default async function ProgramPage({ params, searchParams }) {
     const span = all.length > 1 ? `${day(all[0].date)} – ${day(all[all.length - 1].end_date || all[all.length - 1].date, all[all.length - 1].date.slice(0, 4) !== today.slice(0, 4))}` : day(r.date, r.date.slice(0, 4) !== today.slice(0, 4));
     return [`${wd.length === 1 && all.length > 1 ? `${wd[0]}s ` : ''}${span}`, r.events[0]?.time, r.teachers].filter(Boolean).join(' · ');
   })();
-  const crumb = (
-    <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span><span aria-hidden="true">/</span></>}<span>{title}</span></nav>);
   const titleEl = r.program ? <ProgramTitle as="h1" key={`t-${r.key}`} series={r.program} title={title} saved={r.program_name} parent={r.parent} editable={editor} /> : <h1 className="ops-name">{title}</h1>;
   const lp = await landingPageOf(r, all);
+  const kinds = launch?.dates?.open ? `Launches ${dayLabel(launch.dates.open, true)} · ` : '';
   const jump = [['modules', 'Sessions'], ...(editor && r.program ? [['settings', 'For every session']] : []), ['ready', 'Is it ready?'], ['tasks', 'Tasks'],
     ...(can.launch ? [['launch', 'Launch']] : []), ...(can.circle ? [['circle', 'Circle']] : []), ...(editor && (r.program || lp?.editable) ? [['landing', 'Landing page']] : []), ...(can.recordings ? [['recordings', 'Recordings']] : []), ...(can.library ? [['library', 'Library']] : [])];
   // "Cancel event" sits at the top for those who edit events: the sessions still to come (all of them for a program)
   const toCancel = editor ? all.filter(e => e.sched_id && e.date >= today).map(e => ({ id: e.sched_id, date: e.date })) : [];
+  // The builder's tree: what exists for this program, coloured from the same checks "Is it ready?" runs (nothing is written here)
+  let tree = null;
+  if (builder) {
+    const offerings = can.library ? await listOfferings().catch(() => []) : [];
+    const se = await readPlain('Program Emails', { light: true }).catch(() => null); // read only: never creates the tab
+    const mineRow = r.program && se ? se.rows.find(x => x.values.series === r.program) : null;
+    tree = buildTree({ r, all, today, lp, launch, mine: libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+      studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
+  }
+  const onTree = builder && step === null && view !== 'checklist';
+  const crumb = (
+    <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span>{!onTree && <span aria-hidden="true">/</span>}</>}{!onTree && <span>{title}</span>}</nav>);
   const head = (
     <div className="pg-head-row">
-      <nav className="pg-jump" aria-label="On this page">
-        {jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}
-      </nav>
+      {builder ? <span className="pd-count">{tree.ready} of {tree.total} pieces ready</span>
+        : <nav className="pg-jump" aria-label="On this page">{jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}</nav>}
       {toCancel.length > 0 && <CancelEvent sessions={toCancel} title={title} />}
     </div>);
 
@@ -160,16 +178,51 @@ export default async function ProgramPage({ params, searchParams }) {
       : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
-  const body = await Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
-    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} /> });
-
-  return (
+  const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
+    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} /> };
+  if (!builder) return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
-      {body}
+      {await Overview(props)}
+    </Shell>);
+
+  const bar = <div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>;
+  const desc = onTree ? `${kinds}first session ${dayLabel(r.date, true)}${r.teachers ? ` · ${r.teachers}` : ''}` : when;
+  const withRail = (node, cur) => (
+    <div className="pd-layout"><Rail base={base} steps={tree.steps} nowN={tree.nowN} current={cur} onOverview={cur === null} /><div className="pd-body">{node}</div></div>);
+  let content;
+  if (view === 'connections' && step === null) {
+    const nav = new Set(navFor(user).map(i => i.key)), has = k => nav.has(k);
+    const L = (k, name, href, line1, line2, tone = 'pine') => has(k) && { name, href, line1, line2, tone };
+    const t = n => tree.steps.find(x => x.n === n);
+    const left = [L('home', 'Today', '/ops', `${r.tasks.filter(x => !x.completed).length} open tasks`, '', 'pine'),
+      L('schedule', 'Master Schedule', '/ops/schedule', `${all.length} session${all.length === 1 ? '' : 's'}`, '', 'pine'),
+      L('teachers', 'Teacher Outreach', '/ops/teachers', r.teachers || 'No teacher yet', '', 'pine'),
+      L('programs', 'Student reminders', '/ops/programs?view=reminders', 'Welcome and one-hour reminders', '', 'pine'),
+      L('landing-pages', 'Landing Pages', '/ops/landing-pages', lp ? lp.url.replace(/^https?:\/\/(www\.)?[^/]+/, '') : 'No page yet', '', 'green'),
+      L('course-library', 'Course Library', '/ops/course-library', t(6)?.pieces.find(p => p.label === 'Library card')?.state === 'done' ? 'Library card made' : 'Library card to do', 'linked, not absorbed', 'green')].filter(Boolean);
+    const right = [L('campaigns', 'Campaigns', '/ops/campaigns', launch ? `${launch.name}${launch.status ? ` · ${launch.status}` : ''}` : 'No launch yet', '', 'terra'),
+      L('publish', 'Social Media', '/ops/publish', 'Posts wait here for approval', '', 'terra'),
+      L('ads', 'Performance', '/ops/ads', 'Ads for this program', '', 'terra'),
+      L('youtube', 'YouTube', '/ops/youtube', 'Replays and clips', '', 'terra'),
+      L('helpdesk', 'Customer Service', '/ops/helpdesk', 'Questions from students', '', 'terra'),
+      L('quiz', 'Practice Report', '/ops/quiz', 'How students practise', '', 'terra')].filter(Boolean);
+    content = <>{bar}<Connections title={title} left={left} right={right}
+      outside={[{ name: 'Kit', line: 'email' }, { name: 'Circle', line: 'community, live streams' }, { name: 'Zoom', line: 'live sessions' }, { name: 'Meta', line: 'ads' }, { name: 'Website', line: 'embodiedphilosophy.com' }]} /><ConnectionNotes /></>;
+  } else if (step !== null) {
+    content = <>{bar}{withRail(await Overview({ ...props, part: step }), step)}</>;
+  } else if (view === 'checklist') {
+    content = <>{bar}{withRail(await Overview({ ...props }), null)}</>;
+  } else {
+    content = <>{bar}{withRail(<><Tree base={base} title={title} sub={`${all.length} session${all.length === 1 ? '' : 's'}${r.teachers ? ` · ${r.teachers}` : ''}`} steps={tree.steps} /><TreeNote /></>, null)}</>;
+  }
+  return (
+    <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={desc} head={head}>
+      {content}
     </Shell>);
 }
 
-async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard }) {
+// part: undefined = the whole page in one go (teachers, anyone not using the builder, and the builder's Checklist tab); a number = that step of the builder
+async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard, part }) {
   // Enrolled = people carrying the program's Enrolled Tag in Kit (the biggest tag if there are several). Staff only; Kit is only read.
   const tagsOf = [...new Set(r.events.flatMap(e => e.enrolled_tags || []))];
   const counts = staff && kitConfigured() && tagsOf.length ? await tagCounts(tagsOf).catch(() => ({})) : {};
@@ -201,17 +254,25 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   const circle = inCircle(ev0), emails = [...new Set(r.events.flatMap(e => emailsOf(e)))];
   const registration = ev0.registration_url || lp?.checkoutUrl || '';
   const missing = r.program ? r.checks.filter(c => !c.ready).sort((a, b) => a.due.localeCompare(b.due)) : [];
+  const whole = part === undefined, num = typeof part === 'number';
+  const showTiles = whole, showEdit = whole || part === 1 || part === 2, showSide = whole || part === 1 || part === 2 || part === 6 || part === 7;
+  const showTwo = whole || part === 3;
+  const foldIds = whole ? null : { 2: ['circle'], 6: ['landing', 'library'], 7: ['launch'], 8: ['student-emails', 'recordings'] }[part] || [];
+  const shownFolds = (foldIds ? folds.filter(f => foldIds.includes(f.props.id)).map(f => cloneElement(f, { open: true, scroll: false })) : folds);
+  if (num && !STEPS[part].built) return (
+    <div className="ops-wsp pg-one"><section className="pg-card pd-soon"><div className="pg-card-head"><h2>{STEPS[part].name}</h2><span className="ops-status none">Coming soon</span></div>
+      <p className="ops-empty">This step is built in a later update. Until then, nothing is lost: what it will hold is made on the other pages, and it shows on the tree once it exists.</p></section></div>);
   return (
     <div className="ops-wsp pg-one">
-      <div className="ops-tiles" role="list">
+      {showTiles && <div className="ops-tiles" role="list">
         {cards.map(c => <div key={c.l} role="listitem" className={`ops-tile${c.late ? ' late' : ''}`}><span className="l">{c.l}</span><span className="n">{c.n}</span><span className="l sub">{c.c || ' '}</span></div>)}
-      </div>
-      <div className="pg-main">
-        <div className="pg-edit">
+      </div>}
+      {(showEdit || showSide) && <div className="pg-main">
+        {showEdit && <div className="pg-edit">
           {sessions}
-          {oneSession}
-        </div>
-        <aside className="pg-side">
+          {part !== 1 && oneSession}
+        </div>}
+        {showSide && <aside className="pg-side">
         <section id="ready" className="pg-card" aria-label="Is it ready?">
           <div className="pg-card-head"><h2>Is it ready?</h2><span className={`ops-status ${{ red: 'risk', amber: 'soon', green: 'ok', grey: 'none' }[r.status]}`}>{labelOf(r)}</span></div>
           {steps.length === 0 ? <p className="ops-empty">Nothing to check yet.</p> : (
@@ -243,9 +304,9 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
               <div className="pg-card-head"><h2>Launch: {launch.name}</h2><a href={`${base}?tab=launch&id=${launch.id}`}>Open launch</a></div>
               <LaunchTimeline id={launch.id} />
             </section>)}
-        </aside>
-      </div>
-      <div className="pg-two">
+        </aside>}
+      </div>}
+      {showTwo && <div className="pg-two">
         <section id="tasks" className="pg-card" aria-label="Tasks">
           <div className="pg-card-head"><h2>Tasks</h2><span className="sub">{r.done} of {r.total} done</span></div>
           <TaskList tasks={r.tasks.filter(t => !t.completed).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))} showWho={!teacherView} team={teamNames} roleNames={roleNames} short
@@ -253,8 +314,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
           {r.done > 0 && <details className="ops-done"><summary>Done ({r.done})</summary><TaskList tasks={r.tasks.filter(t => t.completed)} showWho={!teacherView} short done empty="" /></details>}
         </section>
         {facultyCard}
-      </div>
-      {folds}
+      </div>}
+      {shownFolds}
     </div>);
 }
 
