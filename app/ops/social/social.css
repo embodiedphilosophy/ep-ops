@@ -374,13 +374,17 @@
 
 /* The look (study view): example grid, guidelines and post types */
 .ops-shell .soc-g3.look li img { cursor: default }
-.ops-shell .fl { flex: 1 1 360px; max-width: 620px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start }
+.ops-shell .fl { flex: 1 1 360px; max-width: 760px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start }
 .ops-shell .fl section { width: 100% }
 .ops-shell .fl h2, .ops-shell .fs-card h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--ink) }
+.ops-shell .soc-phone.look { width: 430px }
+.ops-shell .fl-intro { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-soft) }
 .ops-shell .fl-rules { list-style: none; counter-reset: r; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--hair) }
-.ops-shell .fl-rules li { counter-increment: r; display: grid; grid-template-columns: 28px 150px minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--hair); font-size: 13.5px; line-height: 1.55; color: var(--ink-soft) }
-.ops-shell .fl-rules li::before { content: counter(r); font-family: var(--serif); font-size: 22px; line-height: 1.1; color: var(--accent) }
-.ops-shell .fl-rules b { color: var(--ink) }
+.ops-shell .fl-rules li { counter-increment: r; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 1px 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--ink-soft) }
+.ops-shell .fl-rules li::before { content: counter(r); grid-row: 1 / span 2; font-family: var(--serif); font-size: 20px; line-height: 1.05; color: var(--accent) }
+.ops-shell .fl-rules b { color: var(--ink); font-size: 14px }
+.ops-shell .fl-rules span { grid-column: 2 }
+.ops-shell .fl-check { margin: 12px 0 0; padding: 10px 14px; background: var(--sand); border-radius: var(--r-ctl); font-size: 13px; line-height: 1.45; color: var(--ink) }
 .ops-shell .fl-typerow { margin-top: 36px; display: flex; flex-direction: column; gap: 14px }
 .ops-shell .fl-typehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px }
 .ops-shell .fl-typehead .sub { font-size: 13px; color: var(--ink-soft); flex: 1 }
@@ -433,8 +437,6 @@
 .ops-shell .fs-stories li { grid-template-columns: 40px minmax(0, 1fr) auto 104px }
 .ops-shell .fs-stories li.none { display: block; font-size: 13px; color: var(--ink-soft); min-height: 0; padding: 12px 18px }
 @media (max-width: 700px) {
-  .ops-shell .fl-rules li { grid-template-columns: 24px minmax(0, 1fr) }
-  .ops-shell .fl-rules li span { grid-column: 2 }
   .ops-shell .fs-days li { grid-template-columns: 38px 34px minmax(0, 1fr) auto; padding: 9px 12px }
   .ops-shell .fs-days .fs-go { grid-column: 3 / -1 }
   .ops-shell .fs-stories li { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 9px 12px }

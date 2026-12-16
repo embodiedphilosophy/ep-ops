@@ -22,7 +22,9 @@ const BASE = 'http://localhost:3100';
 
   await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
   t('the page opens on the look: an example grid to study', await p.locator('.soc-g3.look li img').count() === 12);
-  t('beside it the guidelines, the post types in a row beneath', await p.locator('aside.fl h2').innerText() === 'Guidelines' && await p.locator('.fl-rules li').count() === 5 && await p.locator('.fl-typerow .fl-types li').count() === 7);
+  t('beside it the guidelines, the post types in a row beneath', await p.locator('aside.fl h2').innerText() === 'Guidelines & Best Practices' && await p.locator('.fl-rules li').count() === 8 && await p.locator('.fl-check').count() === 1 && await p.locator('.fl-typerow .fl-types li').count() === 7);
+  const [phone, gl] = await Promise.all([p.locator('.soc-phone').boundingBox(), p.locator('aside.fl').boundingBox()]);
+  t('the guidelines end level with the example grid', Math.abs((gl.y + gl.height) - (phone.y + phone.height)) <= 80, `grid ${Math.round(phone.height)} · guidelines ${Math.round(gl.height)}`);
   const ys = await p.locator('.fl-types li').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
   t('...running across, not down', new Set(ys).size === 1, ys.join(','));
   const broken = await p.evaluate(() => [...document.querySelectorAll('.soc-g3.look img, .fl-types img')].filter(i => !i.complete || !i.naturalWidth).length);

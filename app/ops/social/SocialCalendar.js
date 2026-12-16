@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api, day, time, kindLabel } from '../content/SocialEngine';
 import { isFeed, timeKey } from '@/lib/ops/socialengine';
 import { SCHEDULED, postHref, promosFor } from '@/lib/ops/socialweek';
-import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID } from '@/lib/ops/feedplan';
+import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID } from '@/lib/ops/feedplan';
 
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -196,14 +196,16 @@ function LookView({ mix, canChange, setWeights, setMsg, reload }) {
   const shown = editing ? draft : mix;
   return (<>
     <div className="soc-main">
-      <div className="soc-phone">
+      <div className="soc-phone look">
         <div className="who"><i /><span><b>embodiedphilosophy</b><small>an example of the feed</small></span></div>
         <ul className="soc-g3 look">{EXAMPLE_GRID.map(src => <li key={src}><img src={src} alt="" /></li>)}</ul>
       </div>
       <aside className="fl" aria-label="Guidelines">
         <section>
-          <h2>Guidelines</h2>
+          <h2>Guidelines &amp; Best Practices</h2>
+          <p className="fl-intro">Use this checklist when choosing, preparing, and scheduling posts.</p>
           <ol className="fl-rules">{RULES_TEXT.map(([h, b]) => <li key={h}><b>{h}</b><span>{b}</span></li>)}</ol>
+          <p className="fl-check">{RULES_CHECK}</p>
         </section>
       </aside>
     </div>
