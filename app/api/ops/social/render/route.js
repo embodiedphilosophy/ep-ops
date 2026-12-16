@@ -42,6 +42,7 @@ async function buildPainted(f, t, out) {
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
   out.art = f.art ? await addArt(f.art) : preview ? '' : need('', 'Choose the painting');
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
+  out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
   if (t.id === 'sabda') {
     const c = CONCEPTS.find(x => x.id === f.concept_id);
     if (!c) throw new Bad('Choose the term from the Sanskrit library');
