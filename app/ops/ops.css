@@ -2561,3 +2561,4 @@
 .ops-shell .pt-tpl input { min-height: 34px !important; padding: 4px 8px !important; font: 13px var(--sans) !important; background: #fff !important; max-width: 260px }
 .ops-shell .pt-tpl-btn, .ops-shell .pg-tpl-del { border: 0; background: transparent; color: var(--accent); font: 600 12.5px var(--sans); cursor: pointer; min-height: 0; padding: 0 }
 .ops-shell .pg-tpl-parts { display: flex; flex-direction: column; gap: 4px; font-size: 13px }
+.ops-shell .ib-pill.ib-step { background: #F1EBDD; border-color: #E4D9BF; color: var(--ink) }
