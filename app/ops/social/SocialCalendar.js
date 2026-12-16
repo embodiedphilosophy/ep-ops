@@ -43,7 +43,20 @@ export default function SocialCalendar({ plan }) {
     const weekPosts = posts.filter(p => p.publish_date >= mon && p.publish_date <= addD(mon, 6));
     return { mon, slots, ...weekReady(slots, weekPosts, t) };
   });
-  const failed = posts.filter(p => p.status === 'Failed' && p.publish_date >= addD(t, -14)).sort((a, b) => a.publish_date.localeCompare(b.publish_date));
+  // Failed posts dealt with here (rescheduled or dismissed) drop off the line straight away, as the sheet read is cached
+  const [handled, setHandled] = useState([]);
+  const [moving, setMoving] = useState(null); // { row, date, time } while a failed post's new slot is being picked
+  const failed = posts.filter(p => p.status === 'Failed' && !handled.includes(p._row) && p.publish_date >= addD(t, -14)).sort((a, b) => a.publish_date.localeCompare(b.publish_date));
+  const dismiss = async p => {
+    const j = await api({ view: 'plan', skip: [{ row: p._row, before: { status: 'Failed' } }] });
+    if (j.ok) setHandled(h => [...h, p._row]);
+    setMsg(j.ok ? `The ${dow(p.publish_date)} ${short(p.publish_date)} post is dismissed. It won’t go out.` : j.error); reload();
+  };
+  const reschedule = async p => {
+    const j = await api({ view: 'plan', reschedule: { row: p._row, publish_date: moving.date, publish_time_ET: moving.time } });
+    if (j.ok) { setHandled(h => [...h, p._row]); setMoving(null); }
+    setMsg(j.ok ? `Rescheduled for ${dow(moving.date)} ${short(moving.date)} at ${time(moving.time)}${j.status === 'Manual' ? ', to post by hand' : ''}.` : j.error); reload();
+  };
   const live = posts.filter(p => !gone(p) && isFeed(p));
   const openDays = weeks[0].slots.map((s, i) => [s, i]);
   // The yoga concept of each week shown (from the Sanskrit library, rotating so none repeats until all have had a turn)
@@ -103,7 +116,26 @@ export default function SocialCalendar({ plan }) {
       </header>
 
       {failed.length > 0 && (
-        <p className="sw-failed" role="alert"><b>{failed.length} post{failed.length === 1 ? '' : 's'} failed to publish:</b> {failed.map((p, i) => <span key={p._row}>{i ? ', ' : ''}<a href={`/ops/publish?view=compose&row=${p._row}`}>{dow(p.publish_date)} {short(p.publish_date)}</a></span>)}. Open one to see why and post it again.</p>)}
+        <div className="sw-failed" role="alert">
+          <b>{failed.length} post{failed.length === 1 ? '' : 's'} failed to publish</b>
+          {failed.map(p => (
+            <div key={p._row} className="fr">
+              <span className="fw"><a href={`/ops/publish?view=compose&row=${p._row}`}>{dow(p.publish_date)} {short(p.publish_date)}</a>{p._raw?.jake_notes ? <> · {String(p._raw.jake_notes).slice(0, 120)}</> : ''}</span>
+              {moving?.row === p._row ? (
+                <span className="fa">
+                  <input type="date" aria-label="New date" value={moving.date} min={t} onChange={e => setMoving({ ...moving, date: e.target.value })} />
+                  <input type="time" aria-label="New time (New York)" value={moving.time} onChange={e => setMoving({ ...moving, time: e.target.value })} />
+                  <button type="button" className="soc-btn small primary" disabled={!moving.date || !moving.time} onClick={() => reschedule(p)}>Save</button>
+                  <button type="button" className="soc-btn small" onClick={() => setMoving(null)}>Cancel</button>
+                </span>
+              ) : data?.canEdit && (
+                <span className="fa">
+                  <button type="button" className="soc-btn small" onClick={() => setMoving({ row: p._row, date: t, time: timeKey(p.publish_time_ET) === '99:99' ? '11:00' : timeKey(p.publish_time_ET) })}>Reschedule</button>
+                  <a className="soc-btn small" href={`/ops/publish?view=compose&row=${p._row}`}>Edit</a>
+                  <button type="button" className="soc-btn small" onClick={() => dismiss(p)}>Dismiss</button>
+                </span>)}
+            </div>))}
+        </div>)}
 
       {!data ? <p className="ops-empty">Loading the weeks…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
