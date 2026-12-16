@@ -193,7 +193,7 @@ export default async function ProgramPage({ params, searchParams }) {
     const plan = planOf(all), lids = (await launchRows({ light: true }).catch(() => [])).filter(l => ids.includes(String(l.event_id || '').toUpperCase())).map(l => l.id);
     planTasks = [...r.tasks, ...tasks.filter(t => lids.includes(eventIdFromTag(t.description)))];
     planNow = plan;
-    tree = buildTree({ kind: groupLabel, r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+    tree = buildTree({ part: !!parentEntry, kind: groupLabel, r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
       studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
   }
   const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
@@ -390,7 +390,7 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   const ns = tagsOf.map(t => counts[t.toLowerCase()]).filter(n => n != null), enrolled = ns.length ? Math.max(...ns) : null;
   const doors = launch?.dates?.open || '';
   const titleDue = r.checks.filter(c => c.key === 'title' && !c.ready).map(c => c.due).sort()[0] || '';
-  const titled = all.filter(e => e.module_title || (!r.program && e.public_title)).length;
+  const titled = all.filter(e => e.module_title || ((!r.program || parentEntry) && e.public_title)).length; // a weekly sit in a part (a month of Meditation Mondays) is named by its public title, not a module title
   const taught = all.filter(e => names(e.teachers).length).length;
   const teacherLate = r.checks.some(c => c.key === 'teacher' && !c.ready && c.due < today);
   const first = r.date;
