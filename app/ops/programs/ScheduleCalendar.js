@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import CalendarEvent from './CalendarEvent';
+import MoveItem from './MoveItem';
 
 // Programming › Master Schedule (Dec 15 2026): one calendar, Google Calendar style. Month, week or day, and four layers
 // that can be shown or hidden: Sessions (every program session), Meetings (the Team Meetings Google Calendar, only the
@@ -117,6 +118,7 @@ function Item({ x, timed }) {
   const tip = [x.title, x.sub, x.start && `${clock(x.start)}${x.end ? `–${clock(x.end)}` : ''} ET`].filter(Boolean).join(' · ');
   const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}`;
   if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href}>{label}{timed && x.sub && <small>{x.sub}</small>}</CalendarEvent></span>;
+  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href}>{label}{timed && x.sub && <small>{x.sub}</small>}</MoveItem></span>;
   if (x.href) return <a className={cls} href={x.href} title={tip} target={x.external ? '_blank' : undefined} rel={x.external ? 'noopener' : undefined}>{label}{timed && x.sub && <small>{x.sub}</small>}</a>;
   return <span className={cls} title={tip}>{label}{timed && x.sub && <small>{x.sub}</small>}</span>;
 }

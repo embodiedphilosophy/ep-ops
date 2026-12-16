@@ -16,6 +16,7 @@ import { eventLabel } from '@/lib/ops/socialengine';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { listTasks } from '@/lib/ops/taskstore';
 import { refreshSite } from '@/lib/ops/refresh';
+import { planMove } from '@/lib/ops/moveitems';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -113,6 +114,24 @@ export async function POST(req) {
       if (drafts) forgetKit(); refreshSite();
       if (b.draft_id) await closeDraft(String(b.draft_id), 'Created', me).catch(() => {}); // the draft it came from leaves Saved for later
       return NextResponse.json({ ok: true, id: lid, emails: made.length, drafts, tag: tag && { name: tag.name, made: tag.made } });
+    }
+    // Move a dated item from the calendar, and (mode 'all') everything else dated in its launch by the same days. 'preview' writes nothing.
+    if (b.action === 'move' || b.action === 'movePreview') {
+      const allEmails = await planRows({ light: false }), launch = b.launch ? (await launchRows()).find(x => x.id === b.launch) : null;
+      if (b.launch && !launch) return bad('No such launch', 404);
+      const mine = allEmails.filter(r => (launch ? r.values.launch_id === launch.id : r.values.id === b.ref));
+      const target = { kind: b.kind === 'step' ? 'step' : 'email', ref: b.kind === 'step' ? Number(b.ref) : String(b.ref) };
+      const plan = planMove({ emails: mine.map(r => r.values), steps: launch?.steps || [], target, date: b.date, mode: launch && b.mode === 'all' ? 'all' : 'one' });
+      if (plan.error) return bad(plan.error, 409);
+      if (b.action === 'movePreview') return NextResponse.json({ ok: true, ...plan });
+      for (const m of plan.moves.filter(x => x.kind === 'email')) { const r = mine.find(x => x.values.id === m.ref); await savePlan(r.row, r.values, { planned_date: m.to }, me); }
+      const stepMoves = plan.moves.filter(x => x.kind === 'step');
+      if (stepMoves.length && launch) {
+        const next = launch.steps.map((st, i) => { const m = stepMoves.find(x => x.ref === i); return m ? { ...st, date: m.to } : st; });
+        await saveLaunch(launch._row, { steps_json: JSON.stringify(next) }, { steps_json: launch.steps_json ?? '' }, me);
+      }
+      refreshSite();
+      return NextResponse.json({ ok: true, moved: plan.moves.length, stay: plan.stay });
     }
     const l = (await launchRows()).find(x => x.id === b.id); if (!l) return bad('No such launch', 404);
     if (b.action === 'update') {
