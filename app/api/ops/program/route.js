@@ -6,7 +6,8 @@ import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
-import { listOfferings } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
@@ -136,6 +137,8 @@ export async function POST(req) {
     if (body.action === 'foundation') return await saveFoundation(body, who);
     if (body.action === 'partof') return await savePartOf(body, who);
     if (body.action === 'container') return await makeContainer(body, who);
+    if (body.action === 'template-save') return await templateSave(body, who);
+    if (body.action === 'template-delete') { await deleteTemplate(String(body.id || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'mood') return await saveMood(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
@@ -169,7 +172,10 @@ export async function POST(req) {
 const ensureProgramCols = () => ensureColumns(TABLES.details.title, [...PROGRAM_COLS, ...PLAN_COLS], { headerRow: TABLES.details.headerRow });
 const done = (written, extra = {}) => { if (written.length) refreshSite(); return NextResponse.json({ ok: true, written: written.length, ...extra }); };
 
-async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '', launch_date = '', window = '' }, who) {
+async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '', launch_date = '', window = '', template = '', mods = null }, who) {
+  const tpl = template ? await getTemplate(String(template)) : null;
+  if (template && !tpl) return fail('That template is gone. Pick another, or start blank.');
+  if (tpl?.parts) return await createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window }, who);
   const tracks = toObjects(await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50")).map(r => String(r.track).toUpperCase()).filter(Boolean);
   const T = String(track || '').toUpperCase();
   const title = String(name || '').trim();
@@ -205,7 +211,9 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   if (copyFrom && !from.length) return fail('That earlier program has no sessions to copy');
   const old = from.length ? sharedOf(from) : {};
   for (const [k, f] of [['Time', 'Time'], ['Teachers & Hosts', 'Teachers & Hosts'], ['Teacher/Host Emails', 'Teacher/Host Emails'], ['Course Host', 'Course Host']]) if (!values[k] && old[f]) values[k] = old[f];
-  const mod = i => from[i]?.values || {};
+  if (!values.Time && tpl?.time) values.Time = tpl.time;
+  const tm = (mods || tpl?.modules || []);
+  const mod = i => from[i]?.values || (tm[i] ? { 'Module Title': tm[i].title, Summary: tm[i].summary } : {});
   // Reminder emails follow the teachers and host: their addresses from People, plus any typed for someone new
   const missing = new Set();
   if (values['Teachers & Hosts'] || values['Course Host']) {
@@ -230,6 +238,7 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   ];
   // Its Course Library entry, made now so building the program fills it in (a failure here never stops the program being made)
   const entry = await ensureEntry({ series: slug, title, track: T, teachers: values['Teachers & Hosts'], start }, who).catch(e => { console.error('Course Library entry failed', e.message); return null; });
+  if (tpl && entry?.made && entry.offering) await saveOffering({ ...entry.offering, ...tpl.foundation }).catch(e => console.error('Template Foundation failed', e.message));
   // Student emails: the Enrolled tag, the welcome email's draft and a reminder an hour before every session (lib/ops/studentemails.js).
   // A failure never stops the program being made: it is kept as a problem, shown in Program Design and tried again daily.
   const mail = await setupStudentEmails(slug, who).catch(e => { console.error('Student emails setup failed', e.message); return { failed: true }; });
@@ -485,4 +494,52 @@ async function addSession({ series, date = '' }, who) {
     mailNote = mail.failed || mail.problems?.some(p => p.id === id) ? ' Its reminder email couldn’t be scheduled yet: see Student emails.' : mail.made?.some(m => m.id === id) ? ' Its reminder email is scheduled.' : '';
   }
   return done(written, { id, date: when, message: `Added a session on ${when}.${zoomNote}${mailNote}` });
+}
+
+// A template that is a program made of parts: the program (no sessions of its own), then each part from its own dates, attached to it
+async function createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window }, who) {
+  const made = await makeContainer({ name }, who);
+  const mj = await made.json();
+  if (!made.ok) return NextResponse.json(mj, { status: made.status });
+  const slug = mj.series, title = String(name).trim();
+  const o = await entryFor(slug);
+  if (o) await saveOffering({ ...o, ...tpl.foundation });
+  const done = [];
+  for (const p of partStarts(tpl, start)) {
+    const res = await create({ name: `${title}: ${p.name}`, parent: parent || tpl.parent, track: track || tpl.track, start: p.start, count: p.count, every: p.every, time: p.time, website, course_host, window,
+      launch_date: launch_date && p.offset_days === 0 ? launch_date : '', series: seriesSlug(`${title}-${p.name}-${p.start.slice(0, 7)}`), mods: p.modules }, who);
+    const j = await res.json();
+    if (!res.ok) return fail(`Made ${title}${done.length ? ` and ${done.join(', ')}` : ''}, then stopped at ${p.name}: ${j.error}. Open ${title} to add the rest.`, res.status);
+    const r = await savePartOf({ series: j.series, parent: slug }, who);
+    if (!r.ok) return fail(`Made ${p.name}, but couldn’t attach it to ${title}. Open it and use “Part of…”.`, 502);
+    done.push(p.name);
+  }
+  return NextResponse.json({ ok: true, series: slug, key: slug, message: `Made ${title} with ${done.length} part${done.length === 1 ? '' : 's'}.` });
+}
+
+const unprefix = (t, pre) => { const m = String(t).match(/^(.*?)\s*[:·–-]\s+(.*)$/); return m && String(t).startsWith(String(pre || '')) && pre ? m[2] : t; };
+// "Save as a template": the program's shape (or, for a program made of parts, each part's), without dates, teachers or links
+async function templateSave({ series, name, note = '', replace = false }, who) {
+  const key = String(series || '').trim();
+  const entry = await entryFor(key);
+  if (!key || !entry) return fail('Which program?');
+  const offs = await listOfferings();
+  const kids = offs.filter(o => String(o.part_of || '').toLowerCase() === key.toLowerCase() && o.series);
+  const real = ss => ss.filter(x => !x.umbrella);
+  let t;
+  if (entry.container || kids.length) {
+    const parts = [];
+    for (const k of kids) { const ss = real(await sessionsOf(k.series)); if (ss.length) parts.push({ title: unprefix(k.title || k.series, entry.title), sessions: ss }); }
+    parts.sort((a, b) => a.sessions[0].date.localeCompare(b.sessions[0].date));
+    if (!parts.length) return fail('This program has no parts with sessions to copy yet.');
+    t = templateFrom({ name, note, track: parts[0].sessions[0].track, entry, parts });
+  } else {
+    const ss = real(await sessionsOf(key));
+    if (!ss.length) return fail('This program has no sessions to copy yet.');
+    t = templateFrom({ name, note, track: ss[0].track, parent: sharedOf(ss)['Parent Program'], sessions: ss, entry });
+  }
+  if (t.error) return fail(t.error);
+  if (!replace && (await listTemplates()).some(x => x.id === t.id)) return fail('There is already a template with that name.', 409);
+  await saveTemplate(t);
+  return NextResponse.json({ ok: true, id: t.id, message: `Saved as the template “${t.name}”. It is in “Start from” when you design a new program.` });
 }

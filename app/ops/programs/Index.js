@@ -18,7 +18,7 @@ import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
-import { listOfferings } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates } from '@/lib/ops/offerings';
 import { stagesOf } from '@/lib/ops/programstages';
 import { nest } from '@/lib/ops/parts';
 import { foundationOf, GENRES } from '@/lib/ops/foundation';
@@ -118,6 +118,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     return [...by.values()].filter(p => p.count > 1).sort((a, b) => b.first.localeCompare(a.first)).map(p => ({ ...p, label: `${p.name} (${p.first.slice(0, 7)}, ${p.count} sessions)` }));
   })() : [];
   const tracks = editor ? await pTracks : [];
+  const templates = editor ? await listTemplates().catch(() => []) : [];
 
   // The rows, each with its launch, Circle state and group. Launches that belong to no program (Cyber Week, the Practice Report) are
   // campaigns: they live in Marketing › Campaigns since Dec 15 2026, not here.
@@ -246,7 +247,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const cols = staff ? 6 : 4;
   // Master Schedule: one Add event (a session, a meeting or anything else). Programs are added in Program Design.
   const head = design
-    ? (editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>)
+    ? (editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} templates={templates} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>)
     : (staff || editor) && <div className="pg-add"><AddToCalendar tracks={tracks} canSession={editor} calendarId={teamCalendarId()} today={today} /></div>;
 
   // The calendar's items (Master Schedule › calendar): sessions, the team meetings this person is invited to, their own open
@@ -311,7 +312,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       <Shell user={user} current="programs">
         {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
         {editor && <StudentEmailIssues />}
-        <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} pick={pick}
+        <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} templates={templates} pick={pick}
           ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} feedHref={list[0] && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
           {editor && <a href="/ops/programs?show=past">Past events</a>}

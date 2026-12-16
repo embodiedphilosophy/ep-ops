@@ -6,6 +6,7 @@ import { WINDOWS, defaultLaunch, workStarts, weeksToLaunch } from '@/lib/ops/pla
 import { useHourEmails, HourEmail, HourBar } from '../programs/SessionsTable';
 import FacultyPicker from '../programs/FacultyPicker';
 import AskTeacher from '../programs/AskTeacher';
+import { describe, partStarts } from '@/lib/ops/programtemplates';
 
 const post = async body => {
   const res = await fetch('/api/ops/program', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -18,17 +19,19 @@ const short = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { 
 // Every session becomes its own row on the Schedule (so reminders, tasks, Circle and the website work as
 // they do today), tied together by one series name.
 // initial: an idea from Ads › Audience insights opens the form already filled in with its title, school and track ({ name, parent, track }); a person still checks it and saves it as usual
-export function AddProgram({ tracks, past = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false }) {
+export function AddProgram({ tracks, past = [], templates = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false }) {
   const router = useRouter();
   const [open, setOpen] = useState(!!initial);
-  const [f, setF] = useState({ name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
+  const [f, setF] = useState({ template: '', name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [mode0, setMode] = useState('');
+  const tpl = templates.find(x => x.id === f.template);
+  const delTpl = async () => { if (!window.confirm(`Delete the template “${tpl.name}”? Programs already made from it stay as they are.`)) return; const j = await post({ action: 'template-delete', id: tpl.id }); if (j.error) return setErr(j.error); setOpen(false); router.refresh(); };
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   if (!open) return <button className={secondary ? 'ph-btn' : label === 'Add a program' ? 'chip primary' : 'ph-btn primary'} onClick={() => setOpen(true)}>{label}</button>;
   // Who's teaching? Courses, workshops and guest lectures wait on one teacher's yes; fixed formats are set up now and filled later
-  const suggested = ['EVENT', 'SSWW'].includes(String(f.track).toUpperCase()) ? 'invite' : 'later', mode = mode0 || suggested;
+  const suggested = !tpl && ['EVENT', 'SSWW'].includes(String(f.track).toUpperCase()) ? 'invite' : 'later', mode = tpl && mode0 === 'invite' ? 'later' : mode0 || suggested;
   const n = Math.max(0, Math.min(60, Number(f.count) || 0));
   const dates = f.start && n ? sessionDates(f.start, n, f.every) : [];
   const launch = f.launch_date || (f.start ? defaultLaunch(f.start) : ''), win = Number(f.window) || 3;
@@ -42,7 +45,7 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
       if (j.error) return setErr(j.error);
       setOpen(false); router.push(`/ops/teachers?view=invitations&for=${encodeURIComponent('pencil:' + j.id)}`); router.refresh(); return;
     }
-    const j = await post({ action: 'create', ...f, launch_date: launch, window: f.window ? Number(f.window) : '', ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
+    const j = await post({ action: 'create', ...f, template: f.template || '', launch_date: launch, window: f.window ? Number(f.window) : '', ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
     setBusy(false);
     if (j.error) return setErr(j.error);
     setOpen(false); router.push(`/ops/programs/${encodeURIComponent(j.key)}?tab=sessions`); router.refresh();
@@ -51,11 +54,17 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
     <form className="ops-edit ops-add ops-program-add" onSubmit={save}>
       <p className="ops-edit-title">New program</p>
       <p className="hint">A course, certificate or season with several sessions. You’ll name each module next.</p>
-      {past.length > 0 && <div className="row"><label htmlFor="pg-from">Start from</label>
-        <select id="pg-from" autoFocus={focusFrom} value={f.copyFrom} onChange={e => { const p = past.find(x => x.series === e.target.value); setF(s => ({ ...s, copyFrom: e.target.value, ...(p ? { name: s.name || p.name, track: s.track || p.track, count: p.count } : {}) })); }}>
-          <option value="">A blank program</option>{past.map(p => <option key={p.series} value={p.series}>{p.label}</option>)}
+      {(past.length > 0 || templates.length > 0) && <div className="row"><label htmlFor="pg-from">Start from</label>
+        <select id="pg-from" autoFocus={focusFrom} value={f.template ? `tpl:${f.template}` : f.copyFrom} onChange={e => {
+          const v = e.target.value, t = v.startsWith('tpl:') ? templates.find(x => x.id === v.slice(4)) : null, p = t ? null : past.find(x => x.series === v);
+          setF(s => ({ ...s, copyFrom: p ? v : '', template: t ? t.id : '', ...(p ? { name: s.name || p.name, track: s.track || p.track, count: p.count } : {}),
+            ...(t ? { track: t.track || s.track, parent: t.parent || s.parent, count: t.count, every: t.every, time: t.time || s.time } : {}) })); }}>
+          <option value="">A blank program</option>
+          {templates.length > 0 && <optgroup label="Templates">{templates.map(t => <option key={t.id} value={`tpl:${t.id}`}>{t.name}</option>)}</optgroup>}
+          {past.length > 0 && <optgroup label="Earlier programs">{past.map(p => <option key={p.series} value={p.series}>{p.label}</option>)}</optgroup>}
         </select>
-        <span className="hint">Copies its module titles and descriptions (and teachers, emails, host and time where you leave them blank). Give it new dates below.</span></div>}
+        {tpl ? <span className="hint">{tpl.note ? `${tpl.note} ` : ''}{describe(tpl)}. Fills in the sessions, module titles and Foundation; you give it a title and dates. <button type="button" className="pg-tpl-del" onClick={delTpl}>Delete this template</button></span>
+          : <span className="hint">Copies its module titles and descriptions (and teachers, emails, host and time where you leave them blank). Give it new dates below.</span>}</div>}
       <div className="row"><label htmlFor="pg-name">Title</label><input id="pg-name" value={f.name} onChange={set('name')} placeholder="e.g. Christian Mysticism: A Learning Pathway" required maxLength={100} /></div>
       <div className="row"><label htmlFor="pg-parent">Part of</label><input id="pg-parent" list="pg-parents" value={f.parent} onChange={set('parent')} placeholder="e.g. Wisdom School (or leave blank)" maxLength={60} />
         <span className="hint">The school or program it falls under.</span></div>
@@ -64,6 +73,7 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
         <select id="pg-track" value={f.track} onChange={set('track')} required><option value="">Choose…</option>{tracks.map(t => <option key={t}>{t}</option>)}</select>
         <span className="hint">Sets the task templates and track defaults each session uses.</span></div>
       <div className="row"><label htmlFor="pg-start">First session</label><input id="pg-start" type="date" value={f.start} onChange={set('start')} required /></div>
+      {tpl?.parts ? <div className="row"><label>Parts</label><div className="pg-tpl-parts">{f.start ? partStarts(tpl, f.start).map(p => <span key={p.name}><b>{p.name}</b> · {short(p.start)} · {p.count} session{p.count === 1 ? '' : 's'}</span>) : <span>Pick the first date and each part’s dates appear here.</span>}</div></div> : <>
       <div className="row"><label htmlFor="pg-count">Sessions</label>
         <div className="inline">
           <input id="pg-count" type="number" min={1} max={60} value={f.count} onChange={set('count')} required style={{ width: 80 }} />
@@ -72,6 +82,7 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
         {dates.length > 0 && <span className="hint">{short(dates[0])} to {short(dates.at(-1))}{dates.length > 1 ? ` · ${dates.length} sessions` : ''}. You can add, move or cancel single sessions later.</span>}
       </div>
       <div className="row"><label htmlFor="pg-time">Time</label><input id="pg-time" value={f.time} onChange={set('time')} placeholder="e.g. 9am ET (blank: track default)" /></div>
+      </>}
       <div className="row"><label htmlFor="pg-launch">Launch date</label><input id="pg-launch" type="date" value={launch} max={f.start || undefined} onChange={set('launch_date')} />
         <span className="hint">The day enrolment opens and promotion starts. Playbook steps (promo emails, posts, landing page) are counted from it. Defaults to two weeks before the first session; you can change it.</span></div>
       <div className="row"><label id="pg-window-l">Planning window</label>
@@ -80,7 +91,7 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
       <fieldset className="pg-who"><legend>Who’s teaching?</legend>
         {[['invite', 'Not decided yet: invite someone first', 'For programs that depend on who teaches. The dates are held as Pencilled and nothing public is built. Their yes sets the program up.'],
           ['hand', 'Already agreed, outside Ops', 'You’ve spoken already. Add them now; Ops treats them as invited and lists what onboarding, agreement or materials are still missing. Nothing is sent until someone presses send.'],
-          ['later', 'Set it up now, teachers later', 'For fixed formats. The sessions are made now and each one shows as “Needs a teacher”.']].map(([k, title, text]) => (
+          ['later', 'Set it up now, teachers later', 'For fixed formats. The sessions are made now and each one shows as “Needs a teacher”.']].filter(([k]) => !(tpl && k === 'invite')).map(([k, title, text]) => (
           <label key={k} className={`check pg-who-opt${mode === k ? ' on' : ''}`}><input type="radio" name="pg-who" checked={mode === k} onChange={() => setMode(k)} />
             <span><b>{title}</b>{k === suggested && <em className="pg-sugg"> suggested for this kind</em>}<span className="hint">{text}</span></span></label>))}
       </fieldset>
@@ -93,7 +104,7 @@ export function AddProgram({ tracks, past = [], initial = null, label = 'Add a p
         <span className="hint">Ties the sessions together (and to the program’s Circle space and course page). Usually leave it.</span></div>
       </>}
       <div className="bar">
-        <button className="chip primary" disabled={busy || !n}>{busy ? 'Saving…' : mode === 'invite' ? 'Pencil it in and write the invitation' : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
+        <button className="chip primary" disabled={busy || !n}>{busy ? 'Saving…' : mode === 'invite' ? 'Pencil it in and write the invitation' : tpl?.parts ? `Make it with its ${tpl.parts.length} parts` : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
         <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>
         {err && <span className="hint">{err}</span>}
       </div>

@@ -1,4 +1,5 @@
 import PartPick from './PartPick';
+import SaveTemplate from './SaveTemplate';
 import Foundation from './Foundation';
 import Mood from './Mood';
 import Words from './Words';
@@ -26,6 +27,7 @@ export default function Container({ entry, series, step, parts, candidates, edit
             <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}`}>{p.title}</a><br /><small>{p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : 'no sessions found'}</small></span>
               {editor && <PartPick mode="take" series={p.key} />}</div>))}
           {editor && <PartPick mode="add" series={series} options={candidates} />}
+          {editor && parts.length > 0 && <div className="pt-partline"><SaveTemplate series={series} suggest={entry.title || ''} /></div>}
         </section>)}
       {step === 1 && <Foundation series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
