@@ -43,7 +43,12 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const plan = planData?.plan ? planSummary(planData) : null;
   // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
   const series = cur && /^series:/.test(cur.inv.offering || '') && ['accepted', 'signed'].includes(cur.inv.status) ? String(cur.inv.offering).slice(7) : '';
-  const onb = series ? await onboardingFor(series, cur.inv, user, today) : null;
+  // Each accepted program invitation in the list carries where its teacher is in the eight onboarding steps ("Step 3 of 8 · Agreement"); the same rules as the thread's own list
+  const seriesOf = t => /^series:/.test(t.inv.offering || '') && ['accepted', 'signed'].includes(t.inv.status) ? String(t.inv.offering).slice(7) : '';
+  const rrows = list.some(seriesOf) ? await readinessRows(user, [], { weeks: 104 }).catch(() => []) : [];
+  const stepTag = new Map();
+  for (const t of list) { const k = seriesOf(t); if (k) { const o = await onboardingFor(k, t.inv, user, today, rrows).catch(() => null); if (o) stepTag.set(t.id, o.now ? { text: `Step ${o.now.n} of ${o.steps.length}`, hint: `Next: ${o.now.title}` } : { text: 'Onboarding up to date', hint: 'Nothing is waiting on this teacher' }); } }
+  const onb = series ? await onboardingFor(series, cur.inv, user, today, rrows) : null;
   // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
@@ -83,7 +88,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   <span className="ib-l2">{t.subject}</span>
                   <span className="ib-l3">{t.preview}</span>
                   <span className="ib-l4"><span className="ib-code">{t.code}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">Invited</span>}
-                    {t.folder.confirmed && <span className="ib-pill ok">Confirmed</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{t.hint && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
+                    {t.folder.confirmed && <span className="ib-pill ok">Confirmed</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
                 </a>
               </li>))}</ul>
           </section>
@@ -137,8 +142,8 @@ export default async function InboxView({ searchParams, invite } = {}) {
 }
 
 // The onboarding steps for one teacher on one program, from the same rules as Program Design › Step 3 (nothing is written)
-async function onboardingFor(series, inv, user, today) {
-  const r = (await readinessRows(user, [], { weeks: 104 }).catch(() => [])).find(x => x.key === series || x.program === series);
+async function onboardingFor(series, inv, user, today, rows = null) {
+  const r = (rows || await readinessRows(user, [], { weeks: 104 }).catch(() => [])).find(x => x.key === series || x.program === series);
   if (!r) return null;
   const all = r.events || [], plan = planOf(all), entry = await entryFor(series).catch(() => null);
   const steps = stepsOf({ invite: inv, checks: r.checks, mods: modulesOf(all), launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });

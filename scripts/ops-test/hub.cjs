@@ -45,6 +45,8 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   ok(/Onboarding/.test(rail) && /Say yes and sign the agreement\s*Done/.test(rail) && /Readings for students/.test(rail), 'the thread lists the onboarding steps, the agreement done', rail);
   ok(await p.locator('.ib-rail a', { hasText: 'Set up in Program Design' }).count() === 1, 'and links back to Program Design');
   ok(await p.locator('.ib-planned .ib-pl').count() === 4 && /Planned · not sending yet/.test(await p.locator('.ib-planned').innerText()), 'four planned reminders show in the thread');
+  const tag = (await p.locator('.ib-list li[aria-current] .ib-step').allInnerTexts()).join('|');
+  ok(/^Step \d of 8$/.test(tag), 'the conversation list tags the teacher with their step of 8', tag);
   await p.screenshot({ path: __dirname + '/out/pd/hub-ours.png', fullPage: true });
   ok(errs.length === 0, 'no page errors', errs.join(' | '));
   await b.close();
