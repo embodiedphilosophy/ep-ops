@@ -19,10 +19,12 @@ class Bad extends Error { constructor(m, status = 400) { super(m); this.status =
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 
 // A picture from the Library as a data URL. Art only: reuse OK, not hidden, no words on it.
-async function artOf(imageId, library) {
+// A book cover is the exception to "no words": its title and author are printed on it, and it's meant to show (cover: true).
+async function artOf(imageId, library, { cover = false } = {}) {
   const img = library.find(r => r.values.image_id === imageId)?.values;
-  if (!img) throw new Bad('Choose a picture from the Library');
-  if (!T(img.reuse_ok) || T(img.hidden) || T(img.has_text)) throw new Bad('That picture can’t be used (it isn’t marked OK to reuse, or it has words on it)');
+  if (!img) throw new Bad(cover ? 'Upload the book cover again' : 'Choose a picture from the Library');
+  if (!T(img.reuse_ok) || T(img.hidden)) throw new Bad('That picture can’t be used (it isn’t marked OK to reuse)');
+  if (T(img.has_text) && !cover) throw new Bad('That picture has words on it, so it can’t go behind the text. Choose a painting without words.');
   const id = img.drive_file_id || driveIdOf(img.public_url);
   if (!id) throw new Bad('That picture has no file in Drive');
   const { buf } = await readImage(id);
@@ -37,12 +39,12 @@ const POS = /^\d{1,3}% \d{1,3}%$/;
 async function buildPainted(f, t, out) {
   let lib = (await readPlain('Image Library', SHOW)).rows;
   // A picture uploaded a moment ago may not be in the cached read yet: look again, fresh
-  const addArt = async id => { if (!lib.some(r => r.values.image_id === id)) lib = (await readPlain('Image Library', { sheet: 'social' })).rows; const a = await artOf(id, lib); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
+  const addArt = async (id, opts) => { if (!lib.some(r => r.values.image_id === id)) lib = (await readPlain('Image Library', { sheet: 'social' })).rows; const a = await artOf(id, lib, opts); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
   const preview = !f._export, need = (v, msg) => { if (!String(v || '').trim()) throw new Bad(msg); return String(v).trim(); };
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
   // The book post shows its own uploaded cover, not a painting
   const pic = t.id === 'shelf' ? f.cover : f.art;
-  out.art = pic ? await addArt(pic) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : 'Choose the painting');
+  out.art = pic ? await addArt(pic, { cover: t.id === 'shelf' }) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : 'Choose the painting');
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
   out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
   if (t.id === 'sabda') {
