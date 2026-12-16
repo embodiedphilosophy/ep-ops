@@ -1,0 +1,35 @@
+/* Videos (Dec 2026): this week's two slots, choosing a video, and the Reel clips */
+.ops-shell .vid-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px }
+.ops-shell .vid-slot { border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px }
+.ops-shell .vid-slot .k { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .vid-slot .v { font-family: var(--serif); font-size: 19px; line-height: 1.25 }
+.ops-shell .vid-slot.empty .v { color: var(--ink-soft) }
+.ops-shell .vid-src { display: flex; gap: 0; border: 1px solid var(--line); width: max-content; max-width: 100%; margin: 0 0 6px; flex-wrap: wrap }
+.ops-shell .vid-src button { border: 0; background: transparent; padding: 7px 14px; font: inherit; color: var(--ink-soft); cursor: pointer }
+.ops-shell .vid-src button.on { background: var(--pine); color: var(--ground) }
+.ops-shell .vid-search { display: flex; gap: 8px; margin: 8px 0 12px; max-width: 560px }
+.ops-shell .vid-search input { flex: 1; padding: 8px 10px; border: 1px solid var(--line); background: var(--panel); font: inherit }
+.ops-shell .vid-grid { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px }
+.ops-shell .vid-card { border: 1px solid var(--line); background: var(--panel); padding: 0 0 12px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .vid-card > :not(.pic) { margin-left: 12px; margin-right: 12px }
+.ops-shell .vid-card .pic { position: relative; aspect-ratio: 16 / 9; background: var(--sand); color: var(--ink-soft); display: flex; align-items: center; justify-content: center; overflow: hidden }
+.ops-shell .vid-card .pic img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .vid-card .len { position: absolute; right: 6px; bottom: 6px; background: var(--pine); color: var(--ground); font-size: 11.5px; padding: 1px 6px }
+.ops-shell .vid-card .ttl { font-weight: 600; line-height: 1.3 }
+.ops-shell .vid-card .acts, .ops-shell .vid-clips .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.ops-shell .vid-form { display: flex; flex-direction: column; gap: 8px }
+.ops-shell .vid-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .vid-form input, .ops-shell .vid-form select { padding: 6px 8px; border: 1px solid var(--line); background: var(--ground); font: inherit; color: var(--ink) }
+.ops-shell .vid-sets { display: flex; flex-direction: column; gap: 16px }
+.ops-shell .vid-set .head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start }
+.ops-shell .vid-set h2 a { color: inherit }
+.ops-shell .vid-clips { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px }
+.ops-shell .vid-clips li { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid transparent }
+.ops-shell .vid-clips li.chosen { border-color: var(--pine); background: var(--sand) }
+.ops-shell .vid-clips .frame { aspect-ratio: 9 / 16; background: var(--ink) }
+.ops-shell .vid-clips iframe { width: 100%; height: 100%; border: 0; display: block }
+.ops-shell .vid-clips .quote { font-family: var(--serif); font-style: italic; font-size: 14.5px; line-height: 1.35 }
+@media (max-width: 720px) {
+  .ops-shell .vid-week { grid-template-columns: 1fr }
+  .ops-shell .vid-clips { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

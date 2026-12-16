@@ -53,7 +53,16 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
   const editPost = open?.row && !open.full ? posts.find(p => p._row === Number(open.row)) : null;
   const editType = editPost && FEED_TYPES[typeOf(editPost)] && editPost.media_kind !== 'story' && String(editPost.template_id || '') && (FEED_TYPES[typeOf(editPost)].template === editPost.template_id || typeOf(editPost) === editPost.template_id) ? typeOf(editPost) : '';
   const makeType = open && !open.thisWeek && !open.full ? (FEED_TYPES[open.make] ? open.make : editType) : '';
-  const makeDate = editPost?.publish_date || open?.date || '';
+  // A clip sent from Videos (Dec 2026): ?make=reel&seed=1 opens the Reel maker with the clip already in Drive (sessionStorage 'ep-reel-seed'),
+  // on the date asked for or else the next day the feed plan gives to a Reel
+  const [reelSeed, setReelSeed] = useState(null);
+  useEffect(() => {
+    if (open?.make !== 'reel' || !open.seeded) return;
+    try { const v = JSON.parse(sessionStorage.getItem('ep-reel-seed') || 'null'); if (v?.video?.id) setReelSeed(v); } catch {}
+  }, [open?.make, open?.seeded]);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const nextReel = makeType === 'reel' && !open?.date && data && !data.error ? (planFeed({ posts, from: today, days: 21, weights: data.feedWeights, today }).find(d => d.planned && d.type === 'reel')?.date || '') : '';
+  const makeDate = editPost?.publish_date || open?.date || nextReel || '';
   const archOk = makeType === 'rsi' && data && !data.error && /^\d{4}-\d{2}-\d{2}$/.test(makeDate) ? archAllowed(planFeed({ posts: [...posts, ...(data.past || []).map(r => r.values)].filter(p => p._row !== editPost?._row), from: addD(makeDate, -7), days: 15, weights: data.feedWeights }), makeDate) : true;
   const sunday = open?.thisWeek && /^\d{4}-\d{2}-\d{2}$/.test(open.date || '') ? open.date : null;
   return (
@@ -61,8 +70,8 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
       {note && <p className="hint pm-done" role="status">{note}</p>}
       <SocialCalendar plan={plan} />
       {open && !open.thisWeek && makeType && data && !data.error && (
-        <PostMaker key={toHref(open)} type={makeType} date={open.date} post={editPost} canPublish={!!data.canPublish} director={!!data.director} archOk={archOk}
-          fullHref={editPost ? toHref({ row: String(editPost._row), full: true }) : null} onClose={close} onDone={m => { plan[1](); close(); setNote(m); }} />)}
+        <PostMaker key={`${toHref(open)}${reelSeed ? '-seed' : ''}${makeDate}`} type={makeType} date={makeDate} post={editPost} seed={makeType === 'reel' && !editPost ? reelSeed : null} canPublish={!!data.canPublish} director={!!data.director} archOk={archOk}
+          fullHref={editPost ? toHref({ row: String(editPost._row), full: true }) : null} onClose={close} onDone={m => { try { sessionStorage.removeItem('ep-reel-seed'); } catch {} plan[1](); close(); setNote(m); }} />)}
       {open && !open.thisWeek && !makeType && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
       {open?.thisWeek && (
         <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="This Week at EP" onClick={e => { if (e.target === e.currentTarget) close(); }}>

@@ -39,10 +39,13 @@ const thumbForm = extra => { const f = new FormData(); f.append('file', new Blob
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 300)); }); p.on('pageerror', e => { console.log('PAGE ERROR', e.message); process.exitCode = 1; });
   p.on('dialog', d => d.accept());
   await p.goto(BASE + '/ops/youtube', { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
-  ok(await p.locator('.ops-nav a', { hasText: 'YouTube' }).count() === 1, 'YouTube is in the sidebar');
+  ok(await p.locator('.ops-nav a', { hasText: 'Videos' }).count() === 1, 'Videos is in the sidebar');
+  ok(await p.locator('.vid-slot').count() === 2, 'this week’s two slots: YouTube and Instagram Reel');
+  // The Monday suggestions are one of the three sources on Choose a video
+  await p.getByRole('tab', { name: /Suggested for YouTube/ }).click(); await p.waitForTimeout(300);
   ok(await p.locator('.ops-yt-card').count() === 5, 'five proposal cards');
   await p.screenshot({ path: OUT + '/yt-week.png', fullPage: true });
-  const card1 = p.locator('.ops-yt-card', { hasText: 'Talk 1:' });
+  const card1 = p.locator('.ops-yt-card', { hasText: 'Talk 1: On Recognition' });
   await card1.getByRole('button', { name: 'Approve' }).click();
   await card1.getByLabel('Teacher').fill('Paul Muller-Ortega');
   await card1.getByLabel('Series').selectOption('Wisdom School');
@@ -51,8 +54,8 @@ const thumbForm = extra => { const f = new FormData(); f.append('file', new Blob
   ok(true, 'approve → Producing…');
   const d1 = dispatches().at(-1) || '';
   ok(/produce/.test(d1) && /"vimeo_id":"1001"/.test(d1) && /Paul Muller-Ortega/.test(d1) && /Wisdom School/.test(d1) && /token ok/.test(d1), 'produce dispatched with teacher and series');
-  await p.locator('.ops-yt-card', { hasText: 'Talk 3:' }).getByRole('button', { name: 'Skip' }).click();
-  await p.locator('.ops-yt-card', { hasText: 'Talk 3:' }).getByText('Skipped').waitFor();
+  await p.locator('.ops-yt-card', { hasText: 'Talk 3: On Recognition' }).getByRole('button', { name: 'Skip' }).click();
+  await p.locator('.ops-yt-card', { hasText: 'Talk 3: On Recognition' }).getByText('Skipped').waitFor();
   const used = (await api('GET', '/state')).json.used_vimeo_ids;
   ok(used.includes('1001') && used.includes('1003') && !used.includes('1002'), 'approved and skipped are used; untouched ones are not');
 
@@ -87,7 +90,7 @@ const thumbForm = extra => { const f = new FormData(); f.append('file', new Blob
 
   // re-cut: the worker posts /cuts again for the same proposal; staff edits survive
   await p.goto(BASE + '/ops/youtube?tab=review', { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
-  await panel.getByRole('button', { name: 'Adjust in/out' }).click();
+  await panel.getByRole('button', { name: 'Change the stretch (in and out)' }).click();
   await panel.getByLabel('In', { exact: true }).fill('0:00');
   await panel.getByLabel('Out', { exact: true }).fill('18:30');
   await panel.getByRole('button', { name: 'Re-cut', exact: true }).click();
@@ -130,7 +133,7 @@ const thumbForm = extra => { const f = new FormData(); f.append('file', new Blob
 
   // phone width
   await p.setViewportSize({ width: 390, height: 844 });
-  for (const t of ['week', 'review', 'published']) {
+  for (const t of ['choose', 'clips', 'review', 'published']) {
     await p.goto(BASE + '/ops/youtube?tab=' + t, { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(over <= 1, `phone width, ${t}: no sideways scroll (${over}px)`);

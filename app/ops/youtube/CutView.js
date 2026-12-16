@@ -22,12 +22,12 @@ export default async function Page({ searchParams } = {}) {
         <div className="soc-compose">
           <header className="soc-head">
             <div><span className="eyebrow">YouTube · Cut</span><h1>{cut ? 'Edit' : 'Choose a'} <em>video cut</em></h1><p>Cuts are made from the Vimeo talks and go to YouTube from here.</p></div>
-            <div className="soc-act"><a className="soc-btn" href="/ops/youtube">← YouTube</a></div>
+            <div className="soc-act"><a className="soc-btn" href="/ops/youtube">← Videos</a></div>
           </header>
           {!s && <p className="ops-err" role="alert">Couldn’t load the YouTube records.</p>}
           {cut ? <Cut c={cut} series={SERIES} privacy={PRIVACY} checks={cut.status === 'published' ? [] : problems(cut)} />
             : <section className="soc-panel" aria-label="Cuts"><div className="ph"><h2>Cuts</h2><span className="sub">Pick one to edit and push to YouTube.</span></div>
-              {!cuts.length ? <p className="ops-empty">No cuts yet. Approve a proposal on <a href="/ops/youtube">YouTube</a> and its cut appears here.</p>
+              {!cuts.length ? <p className="ops-empty">No cuts yet. Choose a video on <a href="/ops/youtube">Videos</a> and its cut appears here.</p>
                 : <ul className="pub-list">{cuts.map(c => <li key={c.id}><a className="soc-btn small" href={`/ops/youtube?view=cut&id=${encodeURIComponent(c.id)}`}>{c.yt_title || c.source_title || c.id}</a><span className="sub">{c.status === 'published' ? 'On YouTube' : c.status === 'review' ? 'Ready for review' : 'Being worked on'}</span></li>)}</ul>}
             </section>}
         </div>

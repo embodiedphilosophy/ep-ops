@@ -65,7 +65,7 @@ function Proposal({ p: initial, series }) {
         {p.reason && <span className="reason">{p.reason}</span>}
         {p.duration_sec ? <span className="ops-help">Full talk {hms(p.duration_sec)}. The YouTube cut is one stretch of about 15–20 minutes{p.status === 'proposed' ? ': choose it yourself when you approve, or let the pipeline pick it.' : '.'}</span> : null}
         {p.status === 'producing' && p.asked_end ? <span className="ops-help mono">Cutting {hms(p.asked_start)}–{hms(p.asked_end)} ({hms(p.asked_end - p.asked_start)})</span> : null}
-        {p.status === 'producing' && <span className="ops-help">Approved by {p.approved_by} {when(p.approved_at)}. The cut usually takes 20–40 minutes.</span>}
+        {p.status === 'producing' && <span className="ops-help">Approved by {p.approved_by} {when(p.approved_at)}. The cut usually takes about 10 minutes.</span>}
         {err && <span className="ops-err" role="alert">{err}</span>}
         {open && (
           <span className="ops-yt-approve">
@@ -82,7 +82,7 @@ function Proposal({ p: initial, series }) {
                 <a className="ops-help" href={p.link || `https://vimeo.com/${p.vimeo_id}`} target="_blank" rel="noreferrer">Watch the talk to find the stretch ↗</a>
               </span>}
             </fieldset>
-            <span className="ops-help">After the cut is made (20–40 minutes) it waits in the Review queue, where the stretch, the thumbnail and all the text can still be changed before anything goes to YouTube.</span>
+            <span className="ops-help">After the cut is made (about 10 minutes) it waits in the Review queue, where the stretch, the thumbnail and all the text can still be changed before anything goes to YouTube.</span>
             <span className="acts"><button className="btn primary" disabled={busy || !teacher.trim()} onClick={approve}>{busy ? 'Starting…' : 'Make the cut'}</button><button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></span>
           </span>
         )}
@@ -108,7 +108,7 @@ function guessSeries(p, series) {
 const CSTATUS = { review: ['green', 'Ready for review'], recutting: ['amber', 'Re-cutting…'], rethumbing: ['amber', 'New thumbnail coming…'], publishing: ['amber', 'Uploading to YouTube…'], published: ['green', 'On YouTube'] };
 
 export function Review({ cuts, series, privacy }) {
-  if (!cuts.length) return <p className="ops-empty-box">Nothing to review. Approve a proposal on This week and its cut appears here.</p>;
+  if (!cuts.length) return <p className="ops-empty-box">Nothing to review. Choose a video and press Make a YouTube cut; the cut appears here.</p>;
   return <div className="ops-yt-review">{cuts.map(c => <Cut key={c.id} c={c} series={series} privacy={privacy} />)}</div>;
 }
 
@@ -137,7 +137,7 @@ export function Cut({ c: initial, series, privacy, checks }) {
     if (s === null || e === null) return setErr('Write the in and out times like 12:30 or 1:02:15.');
     const note = e > s ? lengthNote(e - s) : '';
     if (note && !confirm(`That stretch is ${hms(e - s)}, ${note}. Re-cut anyway?`)) return;
-    act('recut', { start_sec: s, end_sec: e }, 'Re-cut started. The new cut replaces this one in 20–40 minutes; your edits stay.');
+    act('recut', { start_sec: s, end_sec: e }, 'Re-cut started. The new cut replaces this one in about 10 minutes; your edits stay.');
   }
   const len = c.end_sec - c.start_sec;
   return (
