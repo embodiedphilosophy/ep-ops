@@ -2293,3 +2293,46 @@
 .ops-shell .pf .pf-title { font-family: var(--serif) !important; font-size: 20px; font-weight: 600 }
 .ops-shell .pf .pf-line input { min-height: 20px !important }
 .ops-shell .pf .pf-title { font-size: 20px !important }
+
+/* ===== Program Design · Steps 2–3 Structure, teachers & content (board PDStructure) ===== */
+.ops-shell .ps-list { flex: 1 1 640px; min-width: 0; padding: 16px 20px }
+.ops-shell .ps-list + .pf-side { flex-basis: 320px }
+.ops-shell .ps-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px }
+.ops-shell .ps-head h2 { margin: 0; font: 600 16px var(--sans) }
+.ops-shell .ps-modes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.ops-shell .ps-modes > span { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ps-mod { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line-in); flex-wrap: wrap }
+.ops-shell .ps-n { font: 600 26px/1 var(--serif); font-variant-numeric: lining-nums; width: 28px; color: #8C8475 }
+.ops-shell .ps-n.on { color: var(--pine) }
+.ops-shell .ps-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 5px }
+.ops-shell .ps-col { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px }
+.ops-shell .ps-col .pf-lbl { margin: 0 }
+.ops-shell .ps-open.ps-col, .ops-shell .ps-col.ps-open { flex: 0 1 190px }
+.ops-shell .ps-content { flex: 0 1 210px }
+.ops-shell .ps .pf-in, .ops-shell .ps-list .pf-in { padding: 7px 11px !important; font-size: 13px }
+.ops-shell .ps-list .ps-title { font-weight: 600; font-size: 14px }
+.ops-shell .ps-list .ps-desc { color: #3D3830 }
+.ops-shell .ps-list .ps-desc::placeholder, .ops-shell .ps-list .ps-title::placeholder { color: #8C8475 }
+.ops-shell .ps-btn { text-align: left; cursor: pointer; display: block; text-decoration: none; color: var(--ink); font-family: var(--sans) }
+.ops-shell .ps-btn.ps-yes { border-color: var(--pine) !important }
+.ops-shell .ps-btn.ps-add { border-style: dashed !important; color: var(--accent); font-weight: 600 }
+.ops-shell .ps-foot { display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line-in); font-size: 13px; flex-wrap: wrap; color: var(--ink-soft) }
+.ops-shell .ps-foot .pf-add { font-size: 13px }
+.ops-shell .ps-err { color: var(--accent) }
+.ops-shell .ps-teach { display: flex; flex-direction: column; gap: 10px; font-size: 13px }
+.ops-shell .ps-teach h2 { margin: 0 }
+.ops-shell .ps-t { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.ops-shell .ps-sub { color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .ps-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap }
+.ops-shell .ps-chip.ok { background: #E3ECE6; color: var(--pine) }
+.ops-shell .ps-chip.ask { background: #F2E8D6; color: #8A6420 }
+.ops-shell .ps-btn2 { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 32px; min-height: 0; padding: 0 10px; border-radius: 9px; font: 500 12.5px var(--sans); background: var(--panel); border: 1px solid var(--line); color: var(--ink) }
+.ops-shell .ps-forget { border: 1.5px dashed var(--ochre); background: #FBF6EC; border-radius: 14px; padding: 14px 16px; font-size: 13px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ps-forget b { font-size: 14px }
+.ops-shell .ps-forget label { display: flex; gap: 6px; align-items: flex-start }
+.ops-shell .ps-forget input { margin-top: 3px }
+.ops-shell .ps-live { background: #F2E8D6; border-radius: 14px; padding: 14px 16px; font-size: 12.5px }
+.ops-shell .ps-live b { font-size: 13px }
+.ops-shell .ps-list .ps-title { font-weight: 600 !important; font-size: 14px !important }
+.ops-shell .ps-list .ps-desc { font-size: 13px !important }
+.ops-shell .ps-teach h2 { font: 600 15px var(--sans) }

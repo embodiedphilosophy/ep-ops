@@ -1,0 +1,53 @@
+// Program Design › Steps 2–3 Structure, teachers & content (board PDStructure): modules are the program's sessions; titles and
+// descriptions save, "Opens" shows days after the first, a recording link attaches, a module can be added, the easy-to-forget ticks
+// persist, phone width. Fresh run.sh (writes go to the mock).
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Add a program' }).click();
+  await p.fill('#pg-name', "The Yoga Teacher's Toolkit"); await p.selectOption('#pg-track', 'EVENT');
+  await p.fill('#pg-start', '2027-04-12'); await p.fill('#pg-count', '3');
+  await p.getByLabel('Set it up now, teachers later').check().catch(() => {});
+  await p.getByRole('button', { name: /^Add 3 sessions/ }).click();
+  await p.waitForURL(/\/ops\/programs\/P-/, { timeout: 60000 });
+  const url = p.url().split('?')[0];
+  await p.goto(url + '?step=2', { waitUntil: 'networkidle' });
+  ok(await p.locator('h1', { hasText: 'Steps 2–3 · Structure, teachers & content' }).count() === 1, 'Structure has its own screen');
+  ok(await p.locator('.ps-mod').count() === 3 && /3 modules/.test(await p.locator('.ps-head h2').innerText()), 'three sessions show as three modules');
+  const opens = await p.locator('.ps-open .ps-btn').allInnerTexts();
+  ok(opens.join('|') === 'Opens at the start|+7 days|+14 days', 'Opens reads as days after the first', opens.join('|'));
+  await p.fill('[aria-label="Module 1 title"]', 'Anatomy for the body in front of you'); await p.locator('[aria-label="Module 1 title"]').blur();
+  await p.waitForTimeout(800);
+  await p.fill('[aria-label="Module 1 description"]', 'How to see structure in real students.'); await p.locator('[aria-label="Module 1 description"]').blur();
+  await p.waitForTimeout(800);
+  await p.getByRole('button', { name: '+ Choose a recording' }).first().click();
+  await p.fill('[aria-label="Module 1 recording link"]', 'https://example.com/recording-1'); await p.locator('[aria-label="Module 1 recording link"]').blur();
+  await p.waitForTimeout(800);
+  await p.getByRole('button', { name: 'Weekly drip' }).click();
+  await p.locator('.ps-forget input').nth(1).check();
+  await p.waitForTimeout(800);
+  await p.goto(url + '?step=2', { waitUntil: 'networkidle' });
+  ok(await p.locator('[aria-label="Module 1 title"]').inputValue() === 'Anatomy for the body in front of you', 'the module title is kept');
+  ok(await p.locator('[aria-label="Module 1 description"]').inputValue() === 'How to see structure in real students.', 'the description is kept');
+  ok(await p.locator('.ps-yes').count() === 1, 'the recording shows as attached');
+  ok(await p.getByRole('button', { name: 'Weekly drip' }).getAttribute('aria-pressed') === 'true', 'how modules open is kept');
+  ok(await p.locator('.ps-forget input').nth(1).isChecked(), 'a ticked "easy to forget" line stays ticked');
+  await p.screenshot({ path: __dirname + '/out/pd/structure-ours.png', fullPage: true });
+  await p.getByRole('button', { name: '+ Add module' }).click(); await p.waitForTimeout(2500);
+  await p.goto(url + '?step=3', { waitUntil: 'networkidle' });
+  ok(await p.locator('.ps-mod').count() === 4, 'Add module makes a fourth, and step 3 shows the same screen', String(await p.locator('.ps-mod').count()));
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(url + '?step=2', { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  await m.screenshot({ path: __dirname + '/out/pd/structure-phone.png', fullPage: true });
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
