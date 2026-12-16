@@ -11,13 +11,16 @@ const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words']];
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Foundation, Mood board and Words are written once here and shared by every part.
-export default function Container({ entry, series, step, parts, candidates, editor }) {
+export default function Container({ entry, series, step, parts, candidates, parent, editor }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`;
   return (
     <div className="pc">
       <a href="/ops/programs" className="pf-back">← Program Design</a>
+      {(parent?.title || (editor && parent?.options?.length > 0)) && <div className="pt-partline">{editor
+        ? <PartPick mode="parent" series={series} current={parent.key} label={parent.title} options={parent.options} />
+        : <span>Part of <a href={`/ops/programs/${encodeURIComponent(parent.key)}`}>{parent.title}</a></span>}</div>}
       <nav className="pc-tabs" aria-label="This program">{TABS.map(([n, t]) => <a key={n} href={n ? `${base}?step=${n}` : base} aria-current={step === n ? 'page' : undefined}>{t}</a>)}</nav>
       {step === 0 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>

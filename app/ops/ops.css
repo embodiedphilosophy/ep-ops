@@ -2572,3 +2572,4 @@
 .ops-shell .tu-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 .ops-shell .tu-pick select { min-height: 34px !important; padding: 4px 8px !important; font: 13px var(--sans) !important; background: #fff !important; max-width: 240px }
 .ops-shell .tu-acts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap } .ops-shell .tu-hide { display: inline-flex; gap: 10px } .ops-shell .tu-hide em { font-style: normal; color: var(--accent); font-size: 12px }
+.ops-shell .ph-part[style*="--ph-depth"] td:first-child { padding-left: calc(26px + 22px * var(--ph-depth)) }

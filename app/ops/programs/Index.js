@@ -302,12 +302,14 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
     const [offerings, feed, moments, hiddenList] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => [])]);
     const hidden = new Set(hiddenList.map(h => h.key));
+    // who plans it is answered once, on the top program (Sādhana School), and every part under it shares that answer
+    const plannedBy = (o, all) => { const seen = new Set(); let x = o; while (x?.part_of && !seen.has(x.series)) { seen.add(x.series); const up = all.find(y => String(y.series || '').toLowerCase() === String(x.part_of).toLowerCase()); if (!up) break; x = up; } return x?.planned_by || ''; };
     const entryOf = r => offerings.find(o => r.program && String(o.series || '').toLowerCase() === r.program.toLowerCase());
     const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
     const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: ((o?.part_of && offerings.find(x => String(x.series || '').toLowerCase() === String(o.part_of).toLowerCase())) || o)?.planned_by || '',
+      return { key: r.key, sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });

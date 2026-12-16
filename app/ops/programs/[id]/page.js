@@ -38,7 +38,7 @@ import SaveTemplate from './SaveTemplate';
 import CategoryPick from '../CategoryPick';
 import { listCategories } from '@/lib/ops/offerings';
 import { categoryLabel, allCategories } from '@/lib/ops/categories';
-import { keyOf } from '@/lib/ops/parts';
+import { keyOf, below, partProblem } from '@/lib/ops/parts';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 import { stepsOf } from '@/lib/ops/onboarding';
@@ -111,11 +111,13 @@ export default async function ProgramPage({ params, searchParams }) {
       const offs = await listOfferings().catch(() => []), mine = offs.filter(o => keyOf(o.part_of) === keyOf(key)), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
       const parts = mine.map(o => { const row = rows.find(x => keyOf(x.program) === keyOf(o.series)), ds = (row?.events || []).map(e => e.date).filter(Boolean).sort();
         return { key: o.series || o.offering_id, title: row?.title || o.title, sessions: (row?.events || []).filter(e => e.sched_id).length, first: ds[0] || '', last: (row?.events || []).map(e => e.end_date || e.date).filter(Boolean).sort().pop() || '' }; });
-      const candidates = offs.filter(o => o.series && !o.container && !keyOf(o.part_of) && !offs.some(x => keyOf(x.part_of) === keyOf(o.series))).map(o => ({ key: o.series, title: o.title || o.series }));
+      const under = below(key, offs), candidates = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !keyOf(o.part_of) && !under.has(keyOf(o.series)) && !partProblem({ child: o.series, parent: key, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       const stepQ = Number(first(sp.step) || 0);
+      const parentOf = c.part_of ? offs.find(o => keyOf(o.series) === keyOf(c.part_of)) : null;
+      const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container entry={c} series={c.series || key} step={[0, 1, 4, 5].includes(stepQ) ? stepQ : 0} parts={parts} candidates={candidates} editor={editor} />
+          <Container entry={c} series={c.series || key} step={[0, 1, 4, 5].includes(stepQ) ? stepQ : 0} parts={parts} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
         </Shell>);
     }
   }
@@ -166,8 +168,8 @@ export default async function ProgramPage({ params, searchParams }) {
     own = await entryFor(r.program).catch(() => null);
     const offs0 = await listOfferings().catch(() => []);
     parentEntry = own?.part_of ? await entryFor(own.part_of).catch(() => null) : null;
-    const holds = offs0.some(o => keyOf(o.part_of) === keyOf(r.program));
-    partOpts = holds ? [] : offs0.filter(o => o.series && keyOf(o.series) !== keyOf(r.program) && !keyOf(o.part_of)).map(o => ({ key: o.series, title: o.title || o.series }));
+    const under = below(r.program, offs0);
+    partOpts = offs0.filter(o => o.series && keyOf(o.series) !== keyOf(r.program) && !under.has(keyOf(o.series)) && !partProblem({ child: r.program, parent: o.series, offerings: offs0 })).map(o => ({ key: o.series, title: o.title || o.series }));
   }
   const partLine = builder && r.program && (parentEntry || partOpts.length) ? (
     <div className="pt-partline">{editor ? <PartPick mode="parent" series={r.program} current={own?.part_of || ''} label={parentEntry?.title || ''} options={partOpts} />

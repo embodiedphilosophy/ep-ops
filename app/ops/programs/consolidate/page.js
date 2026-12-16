@@ -6,7 +6,7 @@ import { listOfferings, listMoments, listMomentKinds, listHidden, listCategories
 import { allCategories } from '@/lib/ops/categories';
 import { groupOf } from '@/lib/ops/programindex';
 import { suggest, kindLabel, hideLabel } from '@/lib/ops/moments';
-import { keyOf } from '@/lib/ops/parts';
+import { keyOf, below } from '@/lib/ops/parts';
 import { todayET } from '@/lib/events';
 import MomentPick from '../MomentPick';
 import HidePick from '../HidePick';
@@ -35,7 +35,7 @@ export default async function Tidy() {
   const uncat = rows.filter(r => !cats.by.get(r.key) && groupOf(r) === 'other' && (r.date || '') >= today).sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 60);
   const entry = k => offs.find(o => keyOf(o.series) === keyOf(k));
   const mine = rows.filter(r => r.program && !entry(r.program)?.container).slice(0, 60);
-  const canHold = targets.filter(t => !keyOf(entry(t.key)?.part_of));
+  const canHold = targets;
   const Item = ({ r, sid, hint }) => (
     <li className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small>{hint && <em>Suggested: {hint.why}</em>}</div>
       <div className="tu-acts"><MomentPick sid={sid} options={targets} kinds={kinds} program={hint?.series || ''} kind={hint?.kind || 'other'} /><HidePick k={r.key} title={r.title} /></div></li>);
@@ -50,7 +50,7 @@ export default async function Tidy() {
           <p className="tu-note">For example a month of Meditation Mondays belongs to the Meditation Pass. A part shares its program’s Foundation, Mood board and Words.</p>
           <ul>{mine.map(r => (
             <li key={r.key} className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small></div>
-              <div className="tu-acts"><PartPick mode="parent" series={r.program} current={entry(r.program)?.part_of || ''} label={entry(entry(r.program)?.part_of)?.title || ''} options={canHold.filter(t => keyOf(t.key) !== keyOf(r.program))} /><HidePick k={r.key} title={r.title} /></div></li>))}</ul></section>
+              <div className="tu-acts"><PartPick mode="parent" series={r.program} current={entry(r.program)?.part_of || ''} label={entry(entry(r.program)?.part_of)?.title || ''} options={canHold.filter(t => keyOf(t.key) !== keyOf(r.program) && !below(r.program, offs).has(keyOf(t.key)))} /><HidePick k={r.key} title={r.title} /></div></li>))}</ul></section>
         <section className="pf-panel tu-sec"><h2>What kind of program is each one? <span>· {uncat.length} without a category</span></h2>
           <p className="tu-note">A category such as Special Events groups independent programs of the same kind. It is saved in Ops only; the website and the Master Schedule sheet are not changed. You can also set it on any program’s own page.</p>
           {uncat.length === 0 ? <p className="tu-none">Everything has a category.</p> : <ul>{uncat.map(r => (
