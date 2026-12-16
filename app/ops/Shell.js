@@ -79,7 +79,7 @@ export default async function Shell({ user, current, title, titleEl, eyebrow, de
     ];
   });
   return (
-    <div className={`ops-shell${SIDEBAR === 'pine' ? ' pine' : ''}`}>
+    <div className={`ops-shell${SIDEBAR === 'pine' ? ' pine' : ''}${here === 'programs' ? ' pd' : ''}`}>
       <aside className="ops-side">
         <a href="/ops" className="ops-brand"><img src={`/brand/ep-wordmark-${SIDEBAR === 'pine' ? 'white' : 'black'}.png`} alt="Embodied Philosophy" width={184} height={45} /></a>
         {items.length > 1 && <form action="/ops/search" className="ops-search" role="search"><input name="q" placeholder="Search" aria-label="Search the dashboard" /></form>}

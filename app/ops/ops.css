@@ -2594,3 +2594,13 @@
 .ops-shell .ops-head:has(.pd-headside) h1.ops-name { line-height: 1.1 }
 .ops-shell .pd-headside { display: flex; align-items: center; gap: 8px }
 .ops-shell .pd-tools { margin-top: 20px }
+
+/* Program Design only (Shell adds .pd on this place): the page colour and sidebar sizes of the design boards. Every other Ops page keeps its own look. */
+.ops-shell.pd { --ground: #FAF5EB }
+.ops-shell.pd .ops-nav a { height: 34px; padding: 0 10px; font-size: 14px }
+.ops-shell.pd .ops-nav-cat { margin: 0 }
+.ops-shell.pd .ops-nav-cat > summary { height: 34px; font-weight: 600 }
+.ops-shell.pd .ops-nav-cat-items { margin: 0; padding-left: 0; border-left: 0; gap: 0 }
+.ops-shell.pd .ops-nav .ops-nav-cat-items a { height: 30px; font-size: 13px; margin-left: 12px; color: #5A5346 }
+.ops-shell.pd .ops-nav .ops-nav-cat-items a[aria-current=page] { color: #fff }
+.ops-shell.pd .ops-nav a[aria-current=page] { background: #20302A }
