@@ -6,8 +6,8 @@ import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
-import { momentProblem, kindLabel, kindIdFor } from '@/lib/ops/moments';
-import { listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { HIDE, momentProblem, kindLabel, kindIdFor } from '@/lib/ops/moments';
+import { listHidden, saveHidden, deleteHidden, listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
 import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -138,6 +138,13 @@ export async function POST(req) {
     if (body.action === 'foundation') return await saveFoundation(body, who);
     if (body.action === 'partof') return await savePartOf(body, who);
     if (body.action === 'container') return await makeContainer(body, who);
+    if (body.action === 'hide') {
+      const key = String(body.key || '').trim(), reason = String(body.reason || '');
+      if (!key || !HIDE.some(x => x[0] === reason)) return fail('Pick why: not a program, or cancelled.');
+      await saveHidden(key, reason, who, String(body.title || '').slice(0, 160));
+      return NextResponse.json({ ok: true });
+    }
+    if (body.action === 'unhide') { await deleteHidden(String(body.key || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'moment') return await attachEvent(body, who);
     if (body.action === 'unmoment') { await deleteMoment(String(body.sid || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'template-save') return await templateSave(body, who);
