@@ -1746,3 +1746,13 @@ Jake set the Instagram grid's aesthetic (design canvas "EP feed aesthetic") and 
 Never a backlog. **Off by default**: with `TEACHER_ONBOARD_REMINDERS` unset the job only lists what it would send (`onboardReminders.due` in its answer).
 Set `TEACHER_ONBOARD_REMINDERS=on` in Vercel to send. Each email is logged in Neon (`ops_onboard_reminders`) so it goes out once; with no database nothing is sent.
 Test: `scripts/ops-test/onboardreminders.mjs` (pure) and `hub.cjs` (the thread).
+
+#### Link in bio (Dec 16 2026)
+- The page is `embodiedphilosophy.com/links` (ep-website, `app/links`), drawn from this app's public, read-only `GET /api/links`
+  (`lib/ops/linkinbio.js` rules, `lib/ops/linkinbiodata.js` reads): buttons, then the grid of feed posts that have gone out
+  (Posted, or Manual once their time has passed; never stories or This Week at EP), newest first.
+- Each picture opens the post's `link` column ("Where it leads" in the guided pop-up). Empty: a course post opens its event's
+  `registration_url` (else /events), any other its Instagram permalink (else the profile).
+- Pictures: `GET /api/links/image/<post_id>`, only for posts on the grid (never an arbitrary Drive id).
+- Buttons: Rules tab `linkbio_buttons` (JSON), edited on the Instagram Feed look ("Link in bio" card), editors and approvers.
+- Test: `node scripts/ops-test/linkinbio.mjs` and `social-feed.cjs`.

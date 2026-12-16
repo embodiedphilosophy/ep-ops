@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
 import { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
+import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
 
 // The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
 // asking for one thing at a time: the term, the painting, a line… with the real card drawn beside it as it fills in, then the caption,
@@ -170,19 +171,28 @@ function LabelStep({ f, set, type }) {
 }
 const LABEL = ['The words on the card', LabelStep, () => true];
 
+// Where the picture leads from the link in bio page (the post's link). Empty: a course post opens its course's page, any other the post itself.
+function LinkStep({ f, set, type }) {
+  const v = f._link || '';
+  return (<label className="pm-field"><span className="cap">Where it leads from the link in bio</span>
+    <input type="url" inputMode="url" value={v} placeholder={type === 'course' ? 'Empty: the course’s registration page' : 'https://embodiedphilosophy.com/…'} onChange={e => set({ _link: e.target.value.trim() })} autoFocus />
+    <span className="sub">This post’s picture appears again on {BIO_ADDRESS}; tapping it opens this link. {type === 'course' ? 'Leave it empty to send people to the course’s registration page.' : 'Leave it empty and it opens the post on Instagram.'}{v && !/^https:\/\/\S+$/.test(v) ? <b className="pm-warn"> Start the link with https://</b> : null}</span></label>);
+}
+const LINK = ['Where it leads', LinkStep, f => !f._link || /^https:\/\/\S+$/.test(f._link)];
+
 // Each type's steps: [title, Step, ready(f)]
 const PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '').trim()];
 const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') && /^\d{2}:\d{2}$/.test(f._time || '')];
 const STEPS = {
-  darsana: [PAINTING, CAPTION, WHEN],
-  sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, WHEN],
-  reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, WHEN],
+  darsana: [PAINTING, CAPTION, LINK, WHEN],
+  sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
+  reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, LINK, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Choose the painting for its cover', PaintingStep, f => !!f.art], ['A line from the book', QuoteStep, () => true],
-    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], LABEL, CAPTION, WHEN],
-  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, WHEN],
-  rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, WHEN],
-  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, WHEN],
+    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
+  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
+  rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
+  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
 const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
@@ -196,12 +206,12 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [f, setF] = useState(() => {
     if (example) return { ...(example.fields || {}), _caption: example.caption || '', _captionTouched: !!example.custom };
     let saved = {}; try { saved = JSON.parse(post?.template_fields || '{}'); } catch {}
-    return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', ...(editing && { _captionTouched: true }) };
+    return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', _link: post?.link || '', ...(editing && { _captionTouched: true }) };
   });
-  const [step, setStep] = useState(editing && !example ? (STEPS[type] || []).length - 2 : 0);
+  const [step, setStep] = useState(editing && !example ? Math.max(0, (STEPS[type] || []).indexOf(CAPTION)) : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
-  const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st[1] !== VideoStep));
+  const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st !== LINK && st[1] !== VideoStep));
   const [title, Step, ready] = steps[step] || [];
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const fields = useMemo(() => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), [f]);
@@ -245,7 +255,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
         template_fields: JSON.stringify(keepable({ ...fields, _caption: f._caption, ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) })),
-        quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', status: canPublish ? 'Approved' : 'Proposed' };
+        quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', link: f._link || '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
         : await api({ view: 'plan', add: true, values });
