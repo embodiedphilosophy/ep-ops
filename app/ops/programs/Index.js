@@ -284,6 +284,14 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}` });
         }
       }
+      // Program Design's launch dates (the day promotion begins), one per program, so the calendar and the program's page agree
+      const seenLaunch = new Set();
+      for (const r of shown) {
+        const d = r.events.map(e => e.launch_date).find(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')));
+        if (!d || seenLaunch.has(r.key)) continue;
+        seenLaunch.add(r.key);
+        calItems.push({ id: `pd-${r.key}-launch`, layer: 'launches', date: d, title: `Launch: ${r.title}`, sub: 'Promotion begins · Program Design', href: target(r) });
+      }
       for (const p of plan) {
         const d = String(p.planned_date || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
