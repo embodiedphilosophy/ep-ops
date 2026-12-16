@@ -380,7 +380,7 @@
 .ops-shell .soc-phone.look { width: 430px }
 .ops-shell .fl-intro { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-soft) }
 .ops-shell .fl-rules { list-style: none; counter-reset: r; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--hair) }
-.ops-shell .fl-rules li { counter-increment: r; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 1px 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--ink-soft) }
+.ops-shell .fl-rules li { counter-increment: r; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 3px 12px; padding: 13px 0; border-bottom: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--ink-soft) }
 .ops-shell .fl-rules li::before { content: counter(r); grid-row: 1 / span 2; font-family: var(--serif); font-size: 20px; line-height: 1.05; color: var(--accent) }
 .ops-shell .fl-rules b { color: var(--ink); font-size: 14px }
 .ops-shell .fl-rules span { grid-column: 2 }
