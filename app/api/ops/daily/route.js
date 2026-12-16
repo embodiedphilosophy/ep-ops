@@ -11,6 +11,10 @@ import { circleConfigured } from '@/lib/circle';
 import { refreshSite } from '@/lib/ops/refresh';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
 import { joinUrlFor, seriesLinksOf } from '@/lib/ops/joinurl';
+import { runOnboardReminders } from '@/lib/ops/onboardreminders';
+import { loadInvites } from '@/lib/ops/faculty';
+import { readinessRows } from '@/lib/ops/readiness';
+import { entryFor } from '@/lib/ops/programentry';
 import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
 import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
 import { emailBook } from '@/lib/ops/teacheremails';
@@ -201,6 +205,13 @@ export async function GET(req) {
       out.pagesLive = [...(out.pagesLive || []), p.title];
     }
   } catch (e) { out.errors.push('Course pages: ' + e.message); }
+
+  // 5b) Teacher onboarding reminders: 3 days before, on the day, 3 and 7 days late (TEACHER_ONBOARD_REMINDERS=on to send; otherwise only listed)
+  try {
+    out.onboardReminders = await runOnboardReminders({ today, base, readiness: await readinessRows(null, [], { weeks: 104 }), invites: await loadInvites({ light: false }),
+      team: await loadTeam(), entryOf: entryFor });
+    out.errors.push(...out.onboardReminders.errors);
+  } catch (e) { out.errors.push('Onboarding reminders: ' + e.message); }
 
   // 6) The mentee year: reminder emails to mentees (MENTEE_NUDGES=on; `dry` only lists them) and, on Mondays, a few lines for Jacob
   let yearLines = [];

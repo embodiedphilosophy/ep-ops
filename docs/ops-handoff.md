@@ -1715,3 +1715,10 @@ Jake set the Instagram grid's aesthetic (design canvas "EP feed aesthetic") and 
 - **Templates** `darsana`, `sabda`, `rsi`, `reelcover`, `shelf`, `upadesa`, `course` (`lib/ops/templates/painted.js`, registered with `painted: true`); the render route builds them from `fields` (`buildPainted`): art only from the Library, Sanskrit from the library, the cover line must be words from the translation, a book line only from a verified Quote Library row, course facts from the Master Schedule.
 - **Stories**: This Week at EP now saves as Stories (`media_kind: story`), and course promo windows are listed as stories in the guide.
 - Tests: `scripts/ops-test/social-feed.cjs` (fresh `run.sh`; the picture export is answered in the browser because the mock Drive has no real pictures). `social-week.cjs` (the preset week) was removed. Already failing before this change, untouched: `composer.cjs` (comment thread) and `publish-regroup.cjs` (`.soc-weekgrid`).
+
+## Teacher onboarding reminders (Program Design › Step 3, Teacher Outreach thread)
+`lib/ops/onboardreminders.js`, run by the daily job (step 5b). For each teacher who said yes to a whole program, every open, trackable onboarding step
+(`lib/ops/onboarding.js`) gets four emails on the exact day: 3 days before its due date, on it, 3 days late (copy to Floss), 7 days late (to Floss and Jake).
+Never a backlog. **Off by default**: with `TEACHER_ONBOARD_REMINDERS` unset the job only lists what it would send (`onboardReminders.due` in its answer).
+Set `TEACHER_ONBOARD_REMINDERS=on` in Vercel to send. Each email is logged in Neon (`ops_onboard_reminders`) so it goes out once; with no database nothing is sent.
+Test: `scripts/ops-test/onboardreminders.mjs` (pure) and `hub.cjs` (the thread).
