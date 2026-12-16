@@ -126,7 +126,7 @@ export default function SocialCalendar({ plan }) {
         </div>)}
 
       {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
-      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} canChange={!!data?.canCategory} setWeights={setWeights} setMsg={setMsg} reload={reload} onSchedule={() => setStage('schedule')} />
+      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} canChange={!!data?.canCategory} setWeights={setWeights} setMsg={setMsg} reload={reload} />
         : !data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
@@ -183,7 +183,7 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
 const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' : n === 1 ? 'Once a week' : `${n} times a week`;
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
-function LookView({ mix, canChange, setWeights, setMsg, reload, onSchedule }) {
+function LookView({ mix, canChange, setWeights, setMsg, reload }) {
   // The mix (how often each type comes round) is changed on the post type cards: editors and approvers only
   const [editing, setEditing] = useState(false), [draft, setDraft] = useState(mix), [saving, setSaving] = useState(false);
   const step = (k, by) => setDraft(d => ({ ...d, [k]: Math.max(0, Math.min(7, (Number(d[k]) || 0) + by)) }));
@@ -205,7 +205,6 @@ function LookView({ mix, canChange, setWeights, setMsg, reload, onSchedule }) {
           <h2>Guidelines</h2>
           <ol className="fl-rules">{RULES_TEXT.map(([h, b]) => <li key={h}><b>{h}</b><span>{b}</span></li>)}</ol>
         </section>
-        <button type="button" className="soc-btn primary" onClick={onSchedule}>Schedule posts</button>
       </aside>
     </div>
     <section className="fl-typerow" aria-label="Post types">
