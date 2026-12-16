@@ -135,7 +135,8 @@ const BASE = 'http://localhost:3100';
   await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(800);
   t('then the painting', (await p.locator('.pm-step h3').innerText()).startsWith('Choose the painting'));
   // A picture can be uploaded right there (saved to the Image Library); the save is answered here, as the mock Drive has no real pictures
-  await p.route('**/api/ops/social/image', route => route.request().method() === 'POST' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, image_id: 'IMG-0999', image_url: 'https://lh3.googleusercontent.com/d/TESTUPLOADabcdefghijklmnop' }) }) : route.continue());
+  const ups = [];
+  await p.route('**/api/ops/social/image', route => route.request().method() === 'POST' && ups.push(JSON.parse(route.request().postData() || '{}').kind) ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, image_id: 'IMG-0999', image_url: 'https://lh3.googleusercontent.com/d/TESTUPLOADabcdefghijklmnop' }) }) : route.continue());
   t('the painting step has an upload button', await p.locator('.pm-upload label:has-text("Upload a picture")').count() === 1);
   await p.setInputFiles('.pm-upload input[type=file]', __dirname + '/out/social-feed-look.png').catch(() => {});
   await p.waitForTimeout(1500);
@@ -165,6 +166,26 @@ const BASE = 'http://localhost:3100';
   t('...with no picture data in what is kept (only a short link)', !/data:/.test(add?.values.template_fields || '') && (add?.values.template_fields || '').length < 3000, String((add?.values.template_fields || '').length));
   t('...and its answers kept for editing, the label too', JSON.parse(add?.values.template_fields || '{}').concept_id?.length > 0 && JSON.parse(add?.values.template_fields || '{}').label === 'Śabda · Word of the week');
   t('the pop-up closes with a note', await p.locator('.pm').count() === 0 && /Scheduled for|Saved for/.test(await p.locator('.pm-done').innerText().catch(() => '')));
+
+  // The book post: its own cover uploaded (kept as a book cover, not a painting), and every heading on its slides can be changed
+  await p.goto(`${BASE}/ops/publish?view=compose&make=shelf&date=${date}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1200);
+  await p.locator('.pm-step input').first().fill('A Test Book'); await p.locator('.pm-step input').nth(1).fill('A. Author');
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  t('book: then the cover is uploaded, not drawn', (await p.locator('.pm-step h3').innerText()) === 'Upload the book cover' && await p.locator('.ops-se-picker').count() === 0 && await p.locator('.pm-foot button:has-text("Next")').isDisabled());
+  await p.setInputFiles('.pm-upload input[type=file]', __dirname + '/out/social-feed-look.png').catch(() => {}); await p.waitForTimeout(1500);
+  t('book: the cover is saved as a book cover', ups.at(-1) === 'cover' && /thumb\?id=TESTUPLOAD/.test(await p.locator('.pm-chosen img').getAttribute('src').catch(() => '')) && !(await p.locator('.pm-foot button:has-text("Next")').isDisabled()), ups.join(','));
+  await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click();
+  await p.locator('.pm-step textarea').fill('Because it opens the heart of the teaching to anyone who reads slowly.');
+  await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(800);
+  await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(400);
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  const vals = await p.locator('.pm-step input').evaluateAll(a => a.map(i => i.value));
+  t('book: every heading on the slides can be changed', (await p.locator('.pm-step h3').innerText()) === 'The words on the slides' && vals.join('|') === 'On the shelf|Why we return to it|Read with us|Link in bio', vals.join('|'));
+  await p.locator('.pm-step input').first().fill('The Shelf'); await p.locator('.pm-step input').nth(1).fill('Why it stays with us');
+  await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click();
+  sent.length = 0; await p.locator('.pm-foot .primary').click(); await p.waitForTimeout(2500);
+  const bk = JSON.parse(sent.find(x => x.add)?.values.template_fields || '{}');
+  t('book: saved with its cover and its headings', bk.cover === 'IMG-0999' && bk.label === 'The Shelf' && bk.whyHead === 'Why it stays with us' && !bk.art, JSON.stringify(bk).slice(0, 200));
 
   // A carousel type at phone width: the steps and the preview stack
   const ph = await b.newContext({ viewport: { width: 390, height: 844 } }); await ph.addCookies([{ name: 'ep_ops', value: C, domain: 'localhost', path: '/' }]);

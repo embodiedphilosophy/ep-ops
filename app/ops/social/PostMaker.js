@@ -178,14 +178,50 @@ function WhenStep({ f, set }) {
 }
 
 // The small label at the top of the card: its default words, which can be changed (an empty box keeps the default)
+// A post type renamed on the Template View gives its cards its new name as their default label.
 const LABELS = { sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
-function LabelStep({ f, set, type }) {
-  const def = LABELS[type]?.(f) || '';
+const labelDefault = (type, f, renamed) => (renamed && type !== 'course' ? renamed : LABELS[type]?.(f) || '');
+function LabelStep({ f, set, type, renamed }) {
+  const def = labelDefault(type, f, renamed);
   return (<label className="pm-field"><span className="cap">The words at the top of the card</span>
     <input value={f.label ?? def} maxLength={48} placeholder={type === 'course' ? 'New course · the course’s month' : def} onChange={e => set({ label: e.target.value })} autoFocus />
     <span className="sub">{type === 'course' ? 'Leave it empty for “New course” and the month. ' : ''}Keep it short: a series name, a word or two. {f.label != null && f.label !== def && <button type="button" className="pm-linkbtn" onClick={() => set({ label: undefined })}>Back to “{def || 'New course · month'}”</button>}</span></label>);
 }
 const LABEL = ['The words on the card', LabelStep, () => true];
+
+// The book post: every heading on its slides can be changed (an empty box keeps the default)
+const SHELF_WORDS = [['label', 'At the top of the cover', 48], ['whyHead', 'The heading on the “why” slide', 40, 'Why we return to it'], ['endLine', 'The line on the last slide', 30, 'Read with us'], ['endStep', 'Beside it', 20, 'Link in bio']];
+function ShelfWordsStep({ f, set, renamed }) {
+  return (<>{SHELF_WORDS.map(([k, cap, max, d], i) => { const def = k === 'label' ? labelDefault('shelf', f, renamed) : d; return (
+    <label key={k} className="pm-field"><span className="cap">{cap}</span>
+      <input value={f[k] ?? def} maxLength={max} onChange={e => set({ [k]: e.target.value })} autoFocus={!i} />
+      {f[k] != null && f[k] !== def && <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ [k]: undefined })}>Back to “{def}”</button></span>}</label>); })}</>);
+}
+
+// The book's own cover, uploaded (a photo or scan of the front, words and all). It is kept in the Image Library as a book cover,
+// so it never turns up among the paintings.
+function CoverStep({ f, set }) {
+  const [up, setUp] = useState(''), [busy, setBusy] = useState(false);
+  const upload = async file => {
+    if (!file) return;
+    setBusy(true); setUp('');
+    try {
+      const sh = await shrink(file);
+      const r = await fetch('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'cover', name: file.name, data: sh.data }) }).catch(() => null);
+      const j = await r?.json().catch(() => ({})) || {};
+      if (!r?.ok) throw new Error(j.error || 'Couldn’t save the cover. Try again.');
+      const driveId = (String(j.image_url || '').match(/\/d\/([\w-]{20,})/) || [])[1];
+      set({ cover: j.image_id, coverThumb: driveId ? `/api/ops/social/thumb?id=${driveId}` : '' });
+      setUp('The cover is uploaded.');
+    } catch (e) { setUp(e.message); } finally { setBusy(false); }
+  };
+  return (<>
+    <div className="pm-upload"><label className={`soc-btn small${busy ? ' busy' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />{busy ? 'Uploading…' : f.cover ? 'Upload a different cover' : 'Upload the book cover'}</label>
+      <span className="sub">The front cover, straight on, as large as you have it (the publisher’s image is best). The title and author go under it on the card.</span></div>
+    {up && <p className="pm-note" role="status">{up}</p>}
+    {f.cover && <div className="pm-chosen"><img src={f.coverThumb} alt="" referrerPolicy="no-referrer" /><span>This cover goes on the first slide.</span></div>}
+  </>);
+}
 
 // Where the picture leads from the link in bio page (the post's link). Empty: a course post opens its course's page, any other the post itself.
 function LinkStep({ f, set, type }) {
@@ -204,8 +240,8 @@ const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, LINK, WHEN],
-  shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Choose the painting for its cover', PaintingStep, f => !!f.art], ['A line from the book', QuoteStep, () => true],
-    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
+  shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ['A line from the book', QuoteStep, () => true],
+    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio” (you can change those words next)." />, f => !!f.art2], ['The words on the slides', ShelfWordsStep, () => true], CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
@@ -230,7 +266,9 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st !== LINK && st[1] !== VideoStep));
   const [title, Step, ready] = steps[step] || [];
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
-  const fields = useMemo(() => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), [f]);
+  const renamed = names[type]?.name || '';
+  const fields = useMemo(() => ({ ...(renamed && type !== 'course' && f.label == null && { label: renamed }),
+    ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) }), [f, renamed]);
   // What is kept with a post or example: its answers and the short labels that show them again, never embedded picture data
   const keepable = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !(typeof v === 'string' && (v.startsWith('data:') || v.length > 4000))));
   const key = JSON.stringify(fields);
@@ -297,7 +335,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} type={type} /></div>
+            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
