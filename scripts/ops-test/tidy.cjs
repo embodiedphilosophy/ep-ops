@@ -14,7 +14,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   ok(await p.getByRole('link', { name: 'Tidy up programs' }).count() === 1, 'the front page links to Tidy up programs');
   const before = (await p.locator('tr', { hasText: 'Enrollment opens — Winter 2027' }).count());
   await p.getByRole('link', { name: 'Tidy up programs' }).click(); await p.waitForLoadState('networkidle');
-  const row = p.locator('.tu-row', { hasText: 'Enrollment opens — Winter 2027' });
+  const row = p.locator('.tu-sec', { hasText: 'Probably belong to a program' }).locator('.tu-row', { hasText: 'Enrollment opens — Winter 2027' });
   ok(await row.count() === 1 && /Suggested: Enrollment opens before/.test(await row.innerText()), 'Enrollment opens is suggested for the season it opens', await p.locator('main.ops').innerText().then(t => t.slice(0, 300)));
   ok(await row.locator('select[aria-label="Which program it belongs to"]').inputValue() === 'ss-winter-2027', 'with that season already chosen');
   await p.screenshot({ path: __dirname + '/out/pd/tidy-ours.png', fullPage: true });
@@ -31,7 +31,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
   await p.locator('.tu-sec', { hasText: 'Already attached' }).getByRole('button', { name: /Take out/ }).click(); await p.waitForTimeout(1500);
   await p.reload({ waitUntil: 'networkidle' });
-  ok(await p.locator('.tu-row', { hasText: 'Enrollment opens — Winter 2027' }).count() === 1, 'taking it out puts it back on its own');
+  ok(await p.locator('.tu-sec', { hasText: 'Probably belong to a program' }).locator('.tu-row', { hasText: 'Enrollment opens — Winter 2027' }).count() === 1, 'taking it out puts it back on its own');
   // a program and an event type that are not in the lists yet are added on the spot, and kept for next time
   const r2 = p.locator('.tu-row', { hasText: 'Meditation Resolution 2027' });
   await r2.locator('select[aria-label="Which program it belongs to"]').selectOption({ label: '+ A new program…' });
