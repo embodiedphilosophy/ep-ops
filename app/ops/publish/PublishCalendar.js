@@ -70,7 +70,7 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
       {note && <p className="hint pm-done" role="status">{note}</p>}
       <SocialCalendar plan={plan} />
       {open && !open.thisWeek && makeType && data && !data.error && (
-        <PostMaker key={`${toHref(open)}${reelSeed ? '-seed' : ''}${makeDate}`} type={makeType} date={makeDate} post={editPost} seed={makeType === 'reel' && !editPost ? reelSeed : null} canPublish={!!data.canPublish} director={!!data.director} archOk={archOk}
+        <PostMaker key={`${toHref(open)}${reelSeed ? '-seed' : ''}${makeDate}`} type={makeType} date={makeDate} post={editPost} seed={makeType === 'reel' && !editPost ? reelSeed : null} canPublish={!!data.canPublish} director={!!data.director} archOk={archOk} names={data.feedNames || {}}
           fullHref={editPost ? toHref({ row: String(editPost._row), full: true }) : null} onClose={close} onDone={m => { try { sessionStorage.removeItem('ep-reel-seed'); } catch {} plan[1](); close(); setNote(m); }} />)}
       {open && !open.thisWeek && !makeType && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
       {open?.thisWeek && (

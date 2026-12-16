@@ -1,9 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { api, day, time, kindLabel } from '../content/SocialEngine';
 import { isFeed, timeKey } from '@/lib/ops/socialengine';
 import { SCHEDULED, postHref, promosFor } from '@/lib/ops/socialweek';
-import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID, examplesOf } from '@/lib/ops/feedplan';
+import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID, examplesOf, typesWith } from '@/lib/ops/feedplan';
 import PostMaker from './PostMaker';
 
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -19,6 +19,8 @@ const WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Posted: 'Posted', 
 const MODES = [['grid', 'Grid'], ['weeks', 'Weeks'], ['feed', 'Feed']];
 const WEEKS = 2; // always at least this week and the next
 // The guided pop-up for a planned day (PostMaker, opened by PublishCalendar)
+// The post types with any renames (Rules tab), for every part of the page
+const Types = createContext(FEED_TYPES);
 export const makeHref = (type, date) => `/ops/publish?${new URLSearchParams({ view: 'compose', make: type, date })}`;
 
 // Social (Dec 16 2026): the painted feed. The page opens on the look: an example grid to study, with the guidelines and the seven post
@@ -36,6 +38,8 @@ export default function SocialCalendar({ plan }) {
     .map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _thumb: r.thumb, _raw: r.values })) : [];
   // The mix just saved here shows straight away (the sheet read is cached for a while)
   const [weights, setWeights] = useState(null);
+  const [names, setNames] = useState(null);
+  const TY = typesWith(names || data?.feedNames || {});
   const mix = weights || data?.feedWeights || DEFAULT_WEIGHTS;
   const ahead = data && !data.error ? planFeed({ posts, from: t, days: 14, weights: mix, today: t }) : [];
   const weeks = Array.from({ length: WEEKS }, (_, i) => addD(start, 7 * i)).map(mon => ({ mon, days: data && !data.error ? planFeed({ posts, from: mon, days: 7, weights: mix, today: t }) : [] }));
@@ -75,7 +79,7 @@ export default function SocialCalendar({ plan }) {
       <h2>{w.mon === monOf(t) ? 'This week' : w.mon === addD(monOf(t), 7) ? 'Next week' : 'Week of'} <span className="mono">{short(w.mon)} – {short(addD(w.mon, 6))}</span>
         <small>{w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length} of 7 scheduled</small></h2>
       <div className="soc-scroll"><div className="sw-week">
-        {w.days.map(d => { const T = FEED_TYPES[d.type], made = d.posts.length > 0; return (
+        {w.days.map(d => { const T = TY[d.type], made = d.posts.length > 0; return (
           <section key={d.date} className={`sw-day ${made ? (d.posts.some(p => SCHEDULED.includes(p.status)) ? 'done' : 'unscheduled') : d.missed ? 'missed' : 'missing'}${d.date === t ? ' today' : ''}`} aria-label={`${long(d.date)}: ${T ? T.name : 'nothing'}`}>
             <div className="dh"><b>{dow(d.date)}</b><span className="mono">{short(d.date)}</span></div>
             <span className={`sl${T?.wordy ? ' req' : ''}`}>{T ? `${T.name} · ${T.plain}` : made ? 'A post from before the feed rules' : 'Nothing went out'}</span>
@@ -91,6 +95,7 @@ export default function SocialCalendar({ plan }) {
     </section>);
 
   return (
+    <Types.Provider value={TY}>
     <div className="soc sw">
       <header className="soc-head">
         <div>
@@ -127,7 +132,7 @@ export default function SocialCalendar({ plan }) {
         </div>)}
 
       {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
-      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} examples={data && !data.error && data.feedExamples ? data.feedExamples : examplesOf([])} canChange={!!data?.canCategory} director={!!data?.director} setWeights={setWeights} setMsg={setMsg} reload={reload} />
+      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} examples={data && !data.error && data.feedExamples ? data.feedExamples : examplesOf([])} canChange={!!data?.canCategory} director={!!data?.director} setWeights={setWeights} setMsg={setMsg} reload={reload} names={names || data?.feedNames || {}} setNames={setNames} />
         : !data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
@@ -148,12 +153,14 @@ export default function SocialCalendar({ plan }) {
         {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} /></FeedView>}
       </>}
     </div>
+    </Types.Provider>
   );
 }
 
 // How the profile will look: the newest feed posts, three across, with the planned days not yet made in their places (dashed, with
 // their type). Drag one made tile onto another to swap their times.
 function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
+  const FT = useContext(Types);
   const [drag, setDrag] = useState(null);
   const planned = ahead.filter(d => d.planned && d.type && d.date <= addD(monOf(t), 13)).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
   const feed = [...live, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 21);
@@ -167,8 +174,8 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
       <div className="soc-phone">
         <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first, to {short(addD(monOf(t), 13))}</small></span></div>
         <ul className="soc-g3">{feed.map(p => p._plan ? (
-          <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FEED_TYPES[p.type].name} post`}>
-            <span className="pt"><i style={{ background: FEED_TYPES[p.type].colour }} />{FEED_TYPES[p.type].name}<small>{FEED_TYPES[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
+          <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FT[p.type].name} post`}>
+            <span className="pt"><i style={{ background: FT[p.type].colour }} />{FT[p.type].name}<small>{FT[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
         ) : (
           <li key={p._row} className={`${SCHEDULED.includes(p.status) ? '' : 'prop'}${out(p) ? ' out' : ''}${drag === p._row ? ' drag' : ''}`} draggable={canEdit && !out(p)}
             onDragStart={() => setDrag(p._row)} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag != null) e.preventDefault(); }} onDrop={() => { swap(feed.find(x => x._row === drag), p); setDrag(null); }}>
@@ -184,7 +191,8 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
 const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' : n === 1 ? 'Once a week' : `${n} times a week`;
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
-function LookView({ mix, examples: loaded, canChange, director, setWeights, setMsg, reload }) {
+function LookView({ mix, examples: loaded, canChange, director, setWeights, setMsg, reload, names, setNames }) {
+  const FT = useContext(Types);
   // Post types open their example post in a pop-up; editors and approvers can remake an example in the guided pop-up, or reset it
   const [open, setOpen] = useState(null), [making, setMaking] = useState(null), [saved, setSaved] = useState(null);
   const examples = saved || loaded;
@@ -217,7 +225,7 @@ function LookView({ mix, examples: loaded, canChange, director, setWeights, setM
       <div className="fl-typehead"><div className="fl-typetitle"><h2>Post Types</h2><span className="sub">{editing ? `${weeklyTotal(shown)} posts a week. A half means every other week; at most half the posts can carry words.` : 'Click to see an Example Post'}</span></div>
         {canChange && (editing ? <span className="fl-typeact"><button type="button" className="soc-btn small primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save the mix'}</button><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(false); }}>Cancel</button></span>
           : <button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(true); }}>Change the mix</button>)}</div>
-      <div className="soc-scroll"><ul className="fl-types">{TYPE_KEYS.map(k => { const T = FEED_TYPES[k]; return (
+      <div className="soc-scroll"><ul className="fl-types">{TYPE_KEYS.map(k => { const T = FT[k]; return (
         <li key={k}><button type="button" className="fl-open" onClick={() => setOpen(k)} aria-label={`See an example ${T.name} post`}>
           <img src={examples[k].slides[0].src} alt="" referrerPolicy="no-referrer" />
           <b>{T.name}</b><span className="pl">{T.plain}</span>
@@ -225,22 +233,32 @@ function LookView({ mix, examples: loaded, canChange, director, setWeights, setM
           <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span>{editing ? <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${T.name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${T.name}`} onClick={() => step(k, 0.5)}>+</button></span> : <span>{often(mix[k])}</span>}</span></li>); })}</ul></div>
     </section>
     {open && !making && <ExamplePost type={open} example={examples[open]} canChange={canChange} onClose={() => setOpen(null)} onEdit={() => setMaking(open)}
-      onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FEED_TYPES[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}
-    {making && <PostMaker type={making} example={examples[making]} canPublish director={director} onClose={() => setMaking(null)}
+      onRename={async (name, plain, reset) => { const j = await api({ view: 'plan', feedName: { type: open, name, plain, ...(reset && { reset: true }) } }); if (j.ok) { setNames(j.names); setMsg(reset ? 'The original name is back.' : `Renamed: ${name}.`); reload(); } else setMsg(j.error); return j.ok; }}
+      onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FT[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}
+    {making && <PostMaker type={making} example={examples[making]} names={names} canPublish director={director} onClose={() => setMaking(null)}
       onDone={(m, ex) => { if (ex) setSaved(ex); setMaking(null); setMsg(m); reload(); }} />}
   </>);
 }
 
 // One type's example post, as it would read on Instagram: the pictures (a carousel steps through its slides) and the caption
-function ExamplePost({ type, example, canChange, onClose, onEdit, onReset }) {
-  const T = FEED_TYPES[type], n = example.slides.length;
+function ExamplePost({ type, example, canChange, onClose, onEdit, onReset, onRename }) {
+  const T = useContext(Types)[type], n = example.slides.length;
+  const [renaming, setRenaming] = useState(null); // { name, plain } while renaming
   const [i, setI] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const tall = type === 'reel' && !example.custom ? ' tall' : '';
   return (
     <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`Example ${T.name} post`} onClick={e => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') setI(Math.max(0, i - 1)); }}>
       <div className="ops-se-comp ex-pop">
-        <header className="ex-head"><div><span className="eyebrow">Example post</span><h2>{T.name} <small>{T.plain}</small></h2></div>
+        <header className="ex-head">{renaming ? (
+          <form className="ex-rename" onSubmit={async e => { e.preventDefault(); if (await onRename(renaming.name.trim(), renaming.plain.trim())) setRenaming(null); }}>
+            <span className="eyebrow">Rename this post type</span>
+            <label><span>Name</span><input value={renaming.name} maxLength={40} required autoFocus onChange={e => setRenaming({ ...renaming, name: e.target.value })} /></label>
+            <label><span>Short description</span><input value={renaming.plain} maxLength={60} onChange={e => setRenaming({ ...renaming, plain: e.target.value })} /></label>
+            <span className="ex-act"><button type="submit" className="soc-btn small primary">Save the name</button><button type="button" className="soc-btn small" onClick={() => setRenaming(null)}>Cancel</button>
+              {T.renamed && <button type="button" className="soc-btn small" onClick={async () => { if (await onRename('', '', true)) setRenaming(null); }}>Use the original name</button>}</span>
+          </form>)
+          : <div><span className="eyebrow">Example post</span><h2>{T.name} <small>{T.plain}</small></h2>{canChange && <button type="button" className="ex-renamebtn" onClick={() => setRenaming({ name: T.name, plain: T.plain })}>Rename</button>}</div>}
           <button type="button" className="soc-btn small" onClick={onClose} autoFocus>Close</button></header>
         <article className="ex-post">
           <div className="who"><i /><b>embodiedphilosophy</b>{n > 1 && <span className="mono">{i + 1} / {n}</span>}</div>
@@ -268,6 +286,7 @@ const dnum = d => new Date(d + 'T12:00:00Z').getUTCDate();
 
 // Beside the grid and the feed while scheduling: this week and next as a list by week, and the stories
 function ScheduleSide({ ahead, t, data, posts }) {
+  const FT = useContext(Types);
   const sunday = addD(monOf(t), 6) >= t ? addD(monOf(t), 6) : addD(monOf(t), 13);
   const tw = posts.find(p => p.template_id === 'thisweek' && p.publish_date === sunday && !gone(p));
   const promos = promosFor(monOf(t), data.campaigns || []);
@@ -281,7 +300,7 @@ function ScheduleSide({ ahead, t, data, posts }) {
         <section key={w.mon} className="fs-card">
           <header><h2>{w.mon === monOf(t) ? 'This week' : 'Next week'}</h2><span>{short(w.days[w.days.length - 1].date)} – {short(w.days[0].date)}</span>
             <span className="fs-count">{todo ? `${todo} to make` : 'All made'} · {ready} scheduled</span></header>
-          <ol className="fs-days">{w.days.map(d => { const T = FEED_TYPES[d.type], p = d.posts[0]; return (
+          <ol className="fs-days">{w.days.map(d => { const T = FT[d.type], p = d.posts[0]; return (
             <li key={d.date} className={`${d.date === t ? 'today' : ''}${d.missed ? ' past' : ''}`}>
               <span className="fs-date"><b>{dnum(d.date)}</b><small>{dow(d.date)}</small></span>
               <span className="fs-thumb">{p?._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : T && !p ? <img src={T.example} alt="" className="ex" /> : null}</span>

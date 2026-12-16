@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
-import { FEED_TYPES } from '@/lib/ops/feedplan';
+import { typesWith } from '@/lib/ops/feedplan';
 
 // The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
 // asking for one thing at a time: the term, the painting, a line… with the real card drawn beside it as it fills in, then the caption,
@@ -160,8 +160,8 @@ const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.aut
 
 // With `example` (the look's Post types), the same steps make that type's example post instead: no video, no day, and saving keeps
 // the pictures and caption as the example (Rules tab) rather than scheduling a post.
-export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null }) {
-  const T = FEED_TYPES[type];
+export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null, names = {} }) {
+  const T = typesWith(names)[type];
   const editing = !!post;
   const [f, setF] = useState(() => {
     if (example) return { ...(example.fields || {}), _caption: example.caption || '', _captionTouched: !!example.custom };

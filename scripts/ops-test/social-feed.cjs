@@ -56,6 +56,19 @@ const BASE = 'http://localhost:3100';
   await p.locator('.ex-pop button:has-text("Yes, reset it")').click(); await p.waitForTimeout(2500);
   t('an example can go back to the original', sent.some(x => x.feedExample?.reset && x.feedExample.type === 'darsana'));
   if (await p.locator('.ex-pop').count()) await p.locator('.ex-pop button:has-text("Close")').click();
+  // Renaming a type: from its example pop-up; the new name shows on its card
+  await p.locator('.fl-open[aria-label^="See an example Ṛṣi"]').click(); await p.waitForTimeout(400);
+  await p.locator('.ex-pop .ex-renamebtn').click();
+  await p.locator('.ex-rename input').first().fill('Great Teachers');
+  await p.locator('.ex-rename input').nth(1).fill('Sages, ancient and modern');
+  await p.locator('.ex-rename button:has-text("Save the name")').click(); await p.waitForTimeout(2500);
+  const ren = sent.find(x => x.feedName);
+  t('renaming a type sends the new name', ren && ren.feedName.type === 'rsi' && ren.feedName.name === 'Great Teachers', JSON.stringify(ren?.feedName));
+  t('...and the pop-up and card show it', /Great Teachers/.test(await p.locator('.ex-pop h2').innerText()) && /Great Teachers/.test(await p.locator('.fl-types').innerText()));
+  await p.locator('.ex-pop .ex-renamebtn').click();
+  await p.locator('.ex-rename button:has-text("Use the original name")').click(); await p.waitForTimeout(2500);
+  t('the original name can come back', sent.some(x => x.feedName?.reset && x.feedName.type === 'rsi') && /Ṛṣi/.test(await p.locator('.ex-pop h2').innerText()));
+  await p.locator('.ex-pop button:has-text("Close")').click();
 
   await p.locator('.soc-head button:has-text("Schedule posts")').click(); await p.waitForTimeout(800);
   t('Schedule posts moves to the grid', await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
