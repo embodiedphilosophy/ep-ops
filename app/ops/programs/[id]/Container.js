@@ -1,4 +1,5 @@
 import PartPick from './PartPick';
+import MomentPick from '../MomentPick';
 import SaveTemplate from './SaveTemplate';
 import Foundation from './Foundation';
 import Mood from './Mood';
@@ -12,7 +13,7 @@ const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words'], 
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Foundation, Mood board and Words are written once here and shared by every part.
-export default function Container({ entry, series, step, parts, candidates, parent, editor }) {
+export default function Container({ entry, series, step, parts, attached = [], candidates, parent, editor }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`;
@@ -26,10 +27,16 @@ export default function Container({ entry, series, step, parts, candidates, pare
       {step === 0 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
           <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Foundation, Mood board and Words.</p>
-          {parts.length === 0 && <p className="pc-none">No parts yet. Add one below.</p>}
+          {parts.length === 0 && <p className="pc-none">{attached.length ? 'No programs are filed inside this one yet; the events attached to it are listed below.' : 'No parts yet. Add one below.'}</p>}
           {parts.map(p => (
             <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}`}>{p.title}</a><br /><small>{p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : 'no sessions found'}</small></span>
               {editor && <PartPick mode="take" series={p.key} />}</div>))}
+          {attached.length > 0 && <>
+            <h3 className="pc-att">Events attached · {attached.length}</h3>
+            {attached.map(a => (
+              <div key={a.sid} className="pc-part"><span>{a.title}<br /><small>{a.kind}{a.date ? ` · ${span(a.date, a.date)}` : ''}</small></span>
+                {editor && <MomentPick mode="take" sid={a.sid} />}</div>))}
+          </>}
           {editor && <PartPick mode="add" series={series} options={candidates} />}
           {editor && parts.length > 0 && <div className="pt-partline"><SaveTemplate series={series} suggest={entry.title || ''} /></div>}
         </section>)}
