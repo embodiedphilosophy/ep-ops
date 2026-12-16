@@ -11,7 +11,7 @@ const post = async body => {
 // mode "take": take one part back out. Only the link changes; sessions, dates and teachers stay exactly where they are.
 export default function PartPick({ mode, series, current = '', options = [], label = '' }) {
   const router = useRouter();
-  const [v, setV] = useState(current), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const [v, setV] = useState(current), [name, setName] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const run = async body => {
     setBusy(true); setMsg('');
     const r = await post(body); setBusy(false);
@@ -23,6 +23,13 @@ export default function PartPick({ mode, series, current = '', options = [], lab
       <button type="button" className="ph-sbtn" disabled={busy || !v} onClick={() => run({ action: 'partof', series: v, parent: series })}>Add</button>{msg && <span role="alert">{msg}</span>}</div>);
   return (
     <div className="pt-partof"><span>{current ? <>Part of <b>{label}</b></> : 'On its own'}</span>
-      <select aria-label="Which program this is a part of" value={v} onChange={e => setV(e.target.value)}><option value="">On its own</option>{options.map(o => <option key={o.key} value={o.key}>Part of {o.title}</option>)}</select>
-      <button type="button" className="ph-sbtn" disabled={busy || v === current} onClick={() => run({ action: 'partof', series, parent: v })}>Save</button>{msg && <span role="alert">{msg}</span>}</div>);
+      <select aria-label="Which program this is a part of" value={v} onChange={e => setV(e.target.value)}><option value="">On its own</option>{options.map(o => <option key={o.key} value={o.key}>Part of {o.title}</option>)}<option value="__new__">+ A new program…</option></select>
+      {v === '__new__' && <input aria-label="Name of the new program" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Wisdom School 2026" maxLength={120} />}
+      <button type="button" className="ph-sbtn" disabled={busy || (v === '__new__' ? !name.trim() : v === current)} onClick={async () => {
+        if (v !== '__new__') return run({ action: 'partof', series, parent: v });
+        setBusy(true); setMsg('');
+        const made = await post({ action: 'container', name });
+        if (!made.ok || !made.j.series) { setBusy(false); return setMsg(made.j.error || 'Couldn’t make it.'); }
+        setBusy(false); run({ action: 'partof', series, parent: made.j.series });
+      }}>Save</button>{msg && <span role="alert">{msg}</span>}</div>);
 }
