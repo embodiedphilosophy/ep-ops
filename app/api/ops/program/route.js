@@ -6,8 +6,8 @@ import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
-import { momentProblem } from '@/lib/ops/moments';
-import { listMoments, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { momentProblem, kindLabel, kindIdFor } from '@/lib/ops/moments';
+import { listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
 import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -549,14 +549,28 @@ async function templateSave({ series, name, note = '', replace = false }, who) {
 
 // Tidy up: an event that belongs to a program (Enrollment opens, a launch day) is attached to it on purpose. Only a note in the dashboard's own
 // database changes; the event, its date, teachers, emails and Circle event stay as they are.
-async function attachEvent({ sid, program, kind }, who) {
+async function attachEvent({ sid, program, kind, new_program = '', new_kind = '' }, who) {
   const key = String(sid || '').trim();
   const cal = await loadCalendar({ fresh: true });
   const e = key ? cal.find(x => x.sched_id === key && !/cancel/i.test(x.status || '')) : null;
   if (!e) return fail('That event isn’t on the Master Schedule.');
+  if (e.series) return fail('This is already a session of a program.', 409);
+  // A type that isn't in the list yet is added to it (and kept for next time); the same goes for a program that isn't there yet (a program with
+  // no sessions of its own, which parts and events can then belong to)
+  const label = String(new_kind || '').trim().slice(0, 40);
+  let custom = await listMomentKinds(), k = kind;
+  if (label) { k = kindIdFor(label); if (!custom.some(x => x[0] === k)) { await saveMomentKind(k, label, who); custom = [...custom, [k, label]]; } }
+  let prog = String(program || '').trim();
+  const name = String(new_program || '').trim();
+  if (name) {
+    const made = await makeContainer({ name }, who);
+    const mj = await made.json();
+    if (!made.ok) return NextResponse.json(mj, { status: made.status });
+    prog = mj.series;
+  }
   const programs = [...(await listOfferings()).filter(o => o.series).map(o => ({ series: o.series })), ...cal.filter(x => x.series).map(x => ({ series: x.series }))];
-  const problem = momentProblem({ program, kind, programs, isSession: !!e.series });
+  const problem = momentProblem({ program: prog, kind: k, programs, isSession: false, custom });
   if (problem) return fail(problem, 409);
-  await saveMoment({ sid: key, program: String(program).trim(), kind, who, title: e.title || '' });
+  await saveMoment({ sid: key, program: prog, kind: k, label: kindLabel(k, custom), who, title: e.title || '' });
   return NextResponse.json({ ok: true });
 }
