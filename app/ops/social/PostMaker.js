@@ -100,16 +100,32 @@ function QuoteStep({ f, set }) {
   </>);
 }
 
+// The video: a clip from the library (Reel clips from Videos arrive there with a caption in the teacher's words) or a new upload
 function VideoStep({ f, set }) {
-  const [pct, setPct] = useState(null), [msg, setMsg] = useState('');
+  const [pct, setPct] = useState(null), [msg, setMsg] = useState(''), [list, setList] = useState(null);
+  useEffect(() => { json('/api/ops/social?view=videos').then(j => setList((j.rows || []).map(r => r.values).filter(v => v.drive_file_id && String(v.retired).toUpperCase() !== 'TRUE'))); }, []);
   const pick = async file => {
     if (!file) return; setMsg(''); setPct(0);
     try { const r = await driveUpload(file, 'reel', setPct); set({ video: { id: r.id, image_id: r.image_id || '', name: file.name } }); setMsg(r.warn.join(' ')); }
     catch (e) { setMsg(e.message); } finally { setPct(null); }
   };
+  // Choosing a clip brings its drafted caption, unless a caption has already been written
+  const choose = v => set({ video: { id: v.drive_file_id, image_id: '', name: v.title || v.file_name }, ...(v.caption && !f._captionTouched && { _caption: v.caption }) });
+  const clips = (list || []).filter(v => v.source === 'Reel clip'), others = (list || []).filter(v => v.source !== 'Reel clip');
+  const row = v => (
+    <li key={v.drive_file_id}><button type="button" className={f.video?.id === v.drive_file_id ? 'on' : ''} aria-pressed={f.video?.id === v.drive_file_id} onClick={() => choose(v)}>
+      <span className="pm-vthumb">{v.picture ? <img src={v.picture} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>▶</i>}</span>
+      <span><b>{v.title || v.file_name}</b>
+        {v.caption && <span className="pm-vquote">{String(v.caption).split('\n')[0].slice(0, 110)}{String(v.caption).split('\n')[0].length > 110 ? '…' : ''}</span>}
+        <span className="cap">{[v.teacher, v.duration && `${Math.round(v.duration)} sec`, String(v.created_at || '').slice(0, 10)].filter(Boolean).join(' · ')}</span></span>
+    </button></li>);
   return (<>
     {f.video && <p className="pm-chosen">The video “{f.video.name}” is in Drive.</p>}
-    <label className="pm-drop"><input type="file" accept="video/mp4,video/quicktime" onChange={e => pick(e.target.files?.[0])} />{pct != null ? `Uploading… ${pct}%` : f.video ? 'Choose a different video' : 'Choose the video (MP4, vertical 9:16, up to 90 seconds)'}</label>
+    {list === null ? <p className="pm-note" role="status">Loading the clip library…</p> : list.length > 0 && <>
+      <p className="pm-note">From the library{clips.length ? ': Reel clips from Videos come with a caption in the teacher’s words' : ''}</p>
+      <ul className="pm-list pm-videos">{clips.slice(0, 24).map(row)}{others.slice(0, 12).map(row)}</ul>
+    </>}
+    <label className="pm-drop"><input type="file" accept="video/mp4,video/quicktime" onChange={e => pick(e.target.files?.[0])} />{pct != null ? `Uploading… ${pct}%` : f.video ? 'Or upload a different video' : 'Or upload a video (MP4, vertical 9:16, up to 90 seconds)'}</label>
     {msg && <p className="pm-note warn" role="status">{msg}</p>}
   </>);
 }
@@ -206,7 +222,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [f, setF] = useState(() => {
     if (example) return { ...(example.fields || {}), _caption: example.caption || '', _captionTouched: !!example.custom };
     let saved = {}; try { saved = JSON.parse(post?.template_fields || '{}'); } catch {}
-    return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', _link: post?.link || '', ...(editing && { _captionTouched: true }) };
+    return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? seed?._caption ?? '', _link: post?.link || '', ...(editing && { _captionTouched: true }) };
   });
   const [step, setStep] = useState(editing && !example ? Math.max(0, (STEPS[type] || []).indexOf(CAPTION)) : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

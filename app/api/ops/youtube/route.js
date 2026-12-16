@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canYouTube } from '@/lib/ops/nav';
 import * as Y from '@/lib/ops/youtube';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;   // copying a Reel clip to Drive
+export const maxDuration = 300;   // copying Reel clips to Drive
 
 // GET ?videos=recent | ?q=<search>: Vimeo videos for the Videos page
 export async function GET(req) {
@@ -25,9 +25,12 @@ export async function GET(req) {
 //   recut { id, start_sec, end_sec }   fires "produce" with the new in/out
 //   publish { id, changes }            saves, checks, then fires "publish"
 //   youtube { vimeo_id, teacher, series, start_sec, end_sec }   any Vimeo video → a YouTube cut (Videos page)
-//   clips { vimeo_id }                 fires "clips": Reel clips from that video
+//   clips { vimeo_id, teacher }        fires "clips": Reel clips from that video (the teacher signs the library captions)
 //   clips-retry { id }                 fires "clips" again for a set that failed or seems stuck
 //   reel { id, index }                 copies that clip to Drive for the Instagram Feed's Reel → { video: { id, name } }
+//   clip-captions { id, index, lines } corrected captions (one string per line) → fires "recaption" for that clip
+//   clips-teacher { id, teacher }      who is speaking in a set; then its clips go to the Social library
+//   clips-library { id }               sends a set's clips to the Social library again (after a failure)
 export async function POST(req) {
   const user = await currentUser();
   if (!canYouTube(user)) return NextResponse.json({ error: 'Only directors and the media team can use YouTube' }, { status: 403 });
@@ -44,8 +47,16 @@ export async function POST(req) {
       case 'recut': return NextResponse.json({ cut: await Y.recut(b.id, b, who) });
       case 'publish': return NextResponse.json({ cut: await Y.publish(b.id, b.changes, who) });
       case 'youtube': return NextResponse.json({ proposal: await Y.cutForYouTube(b.vimeo_id, b, who) });
-      case 'clips': return NextResponse.json({ set: await Y.requestClips(b.vimeo_id, who) });
+      case 'clips': return NextResponse.json({ set: await Y.requestClips(b.vimeo_id, who, b.teacher) });
       case 'clips-retry': return NextResponse.json({ set: await Y.retryClips(b.id, who) });
+      case 'clips-teacher': case 'clips-library': {
+        const set = b.action === 'clips-teacher' ? await Y.setClipsTeacher(b.id, b.teacher, who) : await Y.getClipSet(b.id);
+        if (!set) throw new Error('Those clips are gone');
+        const origin = new URL(req.url).origin;
+        after(() => Y.pushToLibrary(b.id, origin).catch(e => console.error('Clips to library', e.message)));
+        return NextResponse.json({ set: { ...set, library: set.status === 'ready' ? 'sending' : set.library } });
+      }
+      case 'clip-captions': return NextResponse.json({ set: await Y.recaptionClip(b.id, b.index, b.lines, who) });
       case 'reel': return NextResponse.json({ video: await Y.clipToDrive(b.id, b.index, who, new URL(req.url).origin) });
       default: return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }

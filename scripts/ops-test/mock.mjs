@@ -933,6 +933,20 @@ http.createServer(async (req, res) => {
     // the website's cache refresh after a dashboard save (lib/ops/refresh.js): logged, nothing is refreshed
     if (p === '/site/api/revalidate') { log('SITE REVALIDATE', req.method, req.headers['x-revalidate-secret'] === 'mock-secret' ? 'secret ok' : 'secret WRONG'); return send(res, 200, { ok: true }); }
     if (p === '/site/api/revalidate-courses') { log('SITE REVALIDATE-COURSES', req.method, req.headers['x-revalidate-secret'] === 'mock-secret' ? 'secret ok' : 'secret WRONG'); return send(res, 200, { ok: true }); }
+    // Vimeo, read only (only with MOCK_VIMEO=1 in env.sh: VIMEO_API_BASE=$M/vimeo): two course videos for Videos and its Reel clips
+    if (p.startsWith('/vimeo/') && req.method === 'GET') {
+      const vids = [['77001', 'Christian Mysticism: Body, Silence and the Heart', 3900], ['77002', 'The Radical Body', 3300]].map(([id, name, d]) => ({
+        uri: '/videos/' + id, name, duration: d, link: 'https://vimeo.com/' + id, created_time: '2026-12-10T18:00:00+00:00', pictures: { base_link: '' } }));
+      if (p === '/vimeo/me/videos') return send(res, 200, { data: vids });
+      const v = vids.find(x => p === '/vimeo' + x.uri);
+      if (v) return send(res, 200, v);
+      // Any other video is a finished Reel clip: a small MP4 to download (served below) and a picture
+      const clip = p.match(/^\/vimeo\/videos\/(\d+)$/);
+      if (clip) return send(res, 200, { uri: '/videos/' + clip[1], download: [{ link: `http://localhost:4555/vimeo-file/${clip[1]}.mp4`, type: 'video/mp4', width: 1080, height: 1920 }],
+        pictures: { base_link: `http://localhost:4555/img/kalighat.png` } });
+      return send(res, 404, { error: 'mock: no such video' });
+    }
+    if (p.startsWith('/vimeo-file/')) { log('VIMEO DOWNLOAD', p); res.writeHead(200, { 'Content-Type': 'video/mp4' }); return res.end(Buffer.alloc(2048, 1)); }
     // GitHub repository_dispatch for the YouTube pipeline (GITHUB_API_BASE=$M/github): logged, nothing runs
     if (p.startsWith('/github/repos/') && p.endsWith('/dispatches') && req.method === 'POST') {
       const b = await body(req);

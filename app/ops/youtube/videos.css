@@ -33,3 +33,19 @@
   .ops-shell .vid-week { grid-template-columns: 1fr }
   .ops-shell .vid-clips { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+.ops-shell .vid-clips li.editing { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(150px, 210px) 1fr; column-gap: 18px; row-gap: 6px; align-items: start }
+.ops-shell .vid-clips li.editing > * { grid-column: 2 }
+.ops-shell .vid-clips li.editing > .frame { grid-column: 1; grid-row: 1 / span 8 }
+.ops-shell .vid-caps { display: flex; flex-direction: column; gap: 10px }
+.ops-shell .vid-caps ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto }
+.ops-shell .vid-caps li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center }
+.ops-shell .vid-caps li .mono { font-size: 12px; color: var(--muted, #6b6259) }
+.ops-shell .vid-caps input { width: 100%; min-width: 0 }
+@media (max-width: 640px) {
+  .ops-shell .vid-clips li.editing { display: flex; flex-direction: column }
+  .ops-shell .vid-clips li.editing > .frame { max-width: 220px }
+}
+.ops-shell .vid-teacher { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 10px 0 0 }
+.ops-shell .vid-teacher label { display: flex; flex-direction: column; gap: 4px; font-size: 13px }
+.ops-shell .vid-teacher .ops-help { flex-basis: 100% }
+.ops-shell .vid-lib { margin: 8px 0 0 }
