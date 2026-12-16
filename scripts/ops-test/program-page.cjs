@@ -22,7 +22,7 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   ck('breadcrumb starts with Program Design', (await p.locator('.ops-crumb').innerText()).startsWith('Program Design'));
   ck('the name is the page title, in Cormorant', await p.locator('h1.ops-name').count() === 1 && /Cormorant/.test(await p.locator('h1.ops-name').evaluate(e => getComputedStyle(e).fontFamily)));
   ck('no tabs any more', await p.locator('nav[aria-label="Program tabs"]').count() === 0);
-  ck('the director gets the Tree, Connections and Checklist tabs and the step rail (no jump links)', await p.locator('.pd-seg a').count() === 3 && await p.locator('.pd-rail a').count() >= 6 && await p.locator('.pg-jump').count() === 0);
+  ck('the director gets the Tree, Connections, Timeline and Checklist tabs and the step rail (no jump links)', await p.locator('.pd-seg a').count() === 4 && await p.locator('.pd-rail a').count() >= 6 && await p.locator('.pg-jump').count() === 0);
   ck('Program Design is the lit place in the sidebar', (await p.locator('.ops-nav a[aria-current=page]').innerText()).includes('Program Design'));
   ck('four count cards', await p.locator('.ops-tile').count() === 4);
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });

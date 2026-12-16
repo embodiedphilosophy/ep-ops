@@ -7,6 +7,8 @@ import { canEditEvents, isTeacher } from '@/lib/ops/nav';
 import { readRows, updateRows, nextIds, ensureColumns, TABLES, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { FIELDS, check } from '@/lib/ops/eventfields';
+import { PLAN_COLS, WINDOWS, defaultLaunch, daysBetween } from '@/lib/ops/plan';
+import { launchRows, shiftLaunch } from '@/lib/ops/launchtasks';
 import { PROGRAM_COLS, CADENCES, SHARED, sessionDates, nextDate, publicTitle, seriesSlug, sessionName, hostLabelOf } from '@/lib/ops/programs';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
@@ -123,6 +125,7 @@ export async function POST(req) {
   const who = user.name || user.email;
   try {
     if (body.action === 'create') return await create(body, who);
+    if (body.action === 'plan') return await savePlan(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
     if (body.action === 'shared') return await saveShared(body, who);
     if (body.action === 'ask') {
@@ -150,10 +153,10 @@ export async function POST(req) {
   }
 }
 
-const ensureProgramCols = () => ensureColumns(TABLES.details.title, PROGRAM_COLS, { headerRow: TABLES.details.headerRow });
+const ensureProgramCols = () => ensureColumns(TABLES.details.title, [...PROGRAM_COLS, ...PLAN_COLS], { headerRow: TABLES.details.headerRow });
 const done = (written, extra = {}) => { if (written.length) refreshSite(); return NextResponse.json({ ok: true, written: written.length, ...extra }); };
 
-async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '' }, who) {
+async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '', launch_date = '', window = '' }, who) {
   const tracks = toObjects(await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50")).map(r => String(r.track).toUpperCase()).filter(Boolean);
   const T = String(track || '').toUpperCase();
   const title = String(name || '').trim();
@@ -166,6 +169,11 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   if (start < todayET()) return fail('The first session needs a date from today on');
   if (!Number.isInteger(n) || n < 1 || n > 60) return fail('Number of sessions: 1 to 60');
   if (!CADENCES.some(c => c.value === every)) return fail('Pick how often it meets');
+  const win = window === '' || window == null ? '' : Number(window);
+  if (win !== '' && !WINDOWS.includes(win)) return fail('Planning window: 1, 3, 6 or 12 months');
+  const launch = launch_date ? String(launch_date) : defaultLaunch(start);
+  if (!DATE.test(launch) || isNaN(Date.parse(launch))) return fail('Pick the day promotion starts');
+  if (launch > start) return fail('Promotion starts on or before the first session');
   const slug = seriesSlug(series || `${title}-${start.slice(0, 7)}`);
   if (!slug) return fail('Give the program a series name');
   const values = {};
@@ -202,7 +210,7 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
       Date: dates[i], Track: T, Event: sessionName(title, i + 1), 'Teachers & Hosts': values['Teachers & Hosts'], Time: values.Time, Status: 'Not started',
     } })), { who, create: true, dates: ['Date'] })),
     ...(await updateRows('details', ids.map((id, i) => ({ id, changes: {
-      Series: slug, 'Program Name': title, ...(parentName ? { 'Parent Program': parentName } : {}), ...(hostLabelOf(parentName) && !values['Host Label'] ? { 'Host Label': hostLabelOf(parentName) } : {}), 'Public Title': publicTitle(title, mod(i)['Module Title']), 'Teacher/Host Emails': values['Teacher/Host Emails'],
+      Series: slug, 'Program Name': title, 'Start Date': start, 'Launch Date': launch, ...(win ? { 'Plan Window': String(win) } : {}), ...(parentName ? { 'Parent Program': parentName } : {}), ...(hostLabelOf(parentName) && !values['Host Label'] ? { 'Host Label': hostLabelOf(parentName) } : {}), 'Public Title': publicTitle(title, mod(i)['Module Title']), 'Teacher/Host Emails': values['Teacher/Host Emails'],
       'Course Host': values['Course Host'], Website: website ? 'TRUE' : 'FALSE',
       ...(mod(i)['Module Title'] ? { 'Module Title': mod(i)['Module Title'] } : {}), ...(mod(i).Summary ? { Summary: mod(i).Summary } : {}),
     } })), { who, create: true })),
@@ -214,6 +222,38 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   const mail = await setupStudentEmails(slug, who).catch(e => { console.error('Student emails setup failed', e.message); return { failed: true }; });
   const mailNote = mail.failed ? ' The student emails couldn’t be set up just now: press “Set up again” under Student emails on the program page.' : mail.message ? ` ${mail.message}` : '';
   return done(written, { series: slug, key: `P-${slug}`, problems: mail.problems?.length || (mail.failed ? 1 : 0), message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}${entry?.made ? ' Its Course Library entry is made: fill it in from the program page.' : ''}${mailNote}` });
+}
+
+// { action: 'plan', series, launch_date, window, before: { launch_date, window }, confirm? }
+// Saves the program's Launch date and planning window on every session row. Moving the Launch date moves the launch's open tasks by
+// the same number of days (done ones stay done). If that leaves any less than 3 days away, they are listed first and nothing is saved
+// until the person confirms (confirm: true). The Start date is the first session, changed in Structure, not here.
+async function savePlan({ series, launch_date, window, before = {}, confirm = false }, who) {
+  if (!series) return fail('Which program?');
+  const sessions = await sessionsOf(series);
+  if (!sessions.length) return fail('No sessions with that series on the Schedule', 404);
+  const det = Object.fromEntries((await readRows('details')).map(r => [r.id, r.fields]));
+  const now = { launch_date: String(det[sessions[0].id]?.['Launch Date'] || '').trim(), window: String(det[sessions[0].id]?.['Plan Window'] || '').trim() };
+  const start = sessions[0].date, was = now.launch_date || defaultLaunch(start);
+  if ('launch_date' in before && String(before.launch_date ?? '') !== now.launch_date) return fail('Someone else changed the plan since you opened it. Reload and try again.', 409);
+  const launch = launch_date || was, win = window === '' || window == null ? '' : Number(window);
+  if (!DATE.test(launch) || isNaN(Date.parse(launch))) return fail('Pick the day promotion starts');
+  if (launch > start) return fail('Promotion starts on or before the first session');
+  if (win !== '' && !WINDOWS.includes(win)) return fail('Planning window: 1, 3, 6 or 12 months');
+  const shift = daysBetween(was, launch);
+  const ids = sessions.map(s => s.id);
+  const mine = (await launchRows()).filter(l => ids.includes(String(l.event_id || '').toUpperCase()) && !/^done$/i.test(l.status || ''));
+  let near = [], moved = 0;
+  if (shift) {
+    for (const l of mine) { const p = await shiftLaunch(l, shift, { apply: false, who }); near.push(...p.near); }
+    if (near.length && !confirm) return NextResponse.json({ needsConfirm: true, near, message: `${near.length} task${near.length === 1 ? ' would be' : 's would be'} less than 3 days away after this move. Check them, then confirm.` });
+  }
+  // Tasks first, then the sheet: a failure half-way leaves the Launch date as it was, and trying again gives the same answer
+  if (shift) for (const l of mine) moved += (await shiftLaunch(l, shift, { apply: true, who })).moved.length;
+  await ensureProgramCols();
+  const changes = { 'Start Date': start, 'Launch Date': launch, 'Plan Window': win ? String(win) : '' };
+  const written = await updateRows('details', ids.map(id => ({ id, changes })), { who, create: true });
+  return done(written, { message: `Saved.${shift ? ` ${moved} open task${moved === 1 ? '' : 's'} moved ${Math.abs(shift)} day${Math.abs(shift) === 1 ? '' : 's'} ${shift > 0 ? 'later' : 'earlier'}.` : ''}` });
 }
 
 async function saveModules({ series, ids: idList, name = '', modules = [], before = {} }, who, teacher = null) {

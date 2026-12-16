@@ -1139,6 +1139,17 @@ http.createServer(async (req, res) => {
       return send(res, 200, {});
     }
     if (p.startsWith('/calendar/v3/')) return send(res, 200, { items: meetings });
+    // MOCK_TASKS=1: made-up tasks for the Open Sessions program (no call to Motion), so the Plan's timeline has something to draw
+    if (process.env.MOCK_TASKS && req.method === 'GET' && p.startsWith('/motion/workspaces')) return send(res, 200, { workspaces: [{ id: 'mock-ws' }] });
+    if (process.env.MOCK_TASKS && req.method === 'GET' && p.startsWith('/motion/tasks')) {
+      const mine = ['2026-12-19-ssww']; // the first Open Session's calendar ID (date-track), as the daily job tags its tasks
+      const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10) + 'T17:00:00.000Z';
+      const rows = [['Say yes and sign the agreement', 'Teacher', -20, true], ['Bio and headshot', 'Teacher', -9, true], ['Your offering: title and summary', 'Teacher', -3, false], ['Create the Circle course', 'Course Host', 6, false],
+        ['Promo emails #1–#4', 'Marketing', 11, false], ['Approve the plan and the price', 'Director', -14, true], ['Library entry and /lp page', 'Floss Harry', 20, false]];
+      rows.push(['Collect the teacher’s promo blurbs', 'Marketing', 1, false]); // a launch step's task (L001), due tomorrow
+      const tasks = rows.map(([name, who, d, done], i) => ({ id: `mock-${i}`, name: `${name} — Open Session 1 (2026-12-19)`, description: `[ep:${name.startsWith('Collect') ? 'L001' : mine[0]}:${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}:${who.toLowerCase().replace(/[^a-z]+/g, '-')}]`, dueDate: day(d), completed: done, labels: [{ name: who }] }));
+      return send(res, 200, { tasks, meta: {} });
+    }
     if (p.startsWith('/motion/')) {
       if (req.method !== 'GET') { log('BLOCKED motion', req.method, p, (await body(req).catch(() => ({})))?.name || ''); return send(res, 403, { error: 'writes blocked in local test' }); }
       const r = await fetch('https://api.usemotion.com/v1' + p.slice('/motion'.length) + url.search, { headers: { 'X-API-Key': req.headers['x-api-key'] } });
