@@ -2373,3 +2373,50 @@
 .ops-shell .ph-fits a { font-weight: 600; min-height: 0 }
 .ops-shell .ph-table td a { text-decoration: underline; text-underline-offset: 2px }
 .ops-shell .ph .ph-th h2, .ops-shell .ph-ideas h2 { font-family: var(--sans) }
+
+/* ===== Program Design · Step 6 Pages, checkout and after-purchase (board PDPages) ===== */
+.ops-shell .pp { display: flex; flex-direction: column; gap: 16px; margin-top: 16px }
+.ops-shell .pp-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: stretch }
+.ops-shell .pp-card, .ops-shell .pp-lp { padding: 14px 16px !important; display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.ops-shell .pp-card { flex: 1 1 250px }
+.ops-shell .pp-lp { flex: 2 1 460px }
+.ops-shell .pp-hd { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.ops-shell .pp-hd h2, .ops-shell .pp-buy h2 { margin: 0; font: 600 15px var(--sans) }
+.ops-shell .pp-hd span { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .pp-lib { border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.ops-shell .pp-cover { height: 120px; background: linear-gradient(135deg, #C9B79C, #8E9C8A) center / cover }
+.ops-shell .pp-lib > div:last-child { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px }
+.ops-shell .pp-meta { font-size: 11.5px; color: #6E6658 }
+.ops-shell .pp-lib b { font: 600 19px/1.1 var(--serif); font-variant-numeric: lining-nums }
+.ops-shell .pp-sm { font-size: 12.5px }
+.ops-shell .pp-price { font-size: 12.5px; font-weight: 600; color: var(--accent) }
+.ops-shell .pp-note { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .pp-lp-body { display: flex; gap: 12px; flex-wrap: wrap }
+.ops-shell .pp-secs { flex: 0 0 190px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px }
+.ops-shell .pp-secs > b { color: var(--ink-soft) }
+.ops-shell .pp-sec { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; color: #8C8475; box-shadow: var(--shadow) }
+.ops-shell .pp-sec.done { border-color: var(--pine); color: var(--ink) }
+.ops-shell .pp-prev { flex: 1 1 220px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 12px; background: var(--side) }
+.ops-shell .pp-hero { background: var(--pine); color: #fff; padding: 22px 18px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .pp-hero > span:first-child { font-size: 11px; letter-spacing: .06em; color: #D9B26A; font-weight: 600 }
+.ops-shell .pp-hero b { font: 600 26px/1.05 var(--serif); font-variant-numeric: lining-nums }
+.ops-shell .pp-cta { align-self: flex-start; background: var(--accent); border-radius: 8px; padding: 6px 10px; font-weight: 600 }
+.ops-shell .pp-prev-b { padding: 12px 18px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .pp-gap { margin-top: 4px }
+.ops-shell .pp-mute { color: #8C8475 }
+.ops-shell .pp-chips { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px }
+.ops-shell .pp-chip { border: 1.5px dashed var(--ochre); background: #FBF6EC; border-radius: 999px; padding: 5px 10px; color: var(--ink); text-decoration: none; min-height: 0 }
+.ops-shell .pp-chip.done { border-style: solid; border-color: var(--pine) }
+.ops-shell .pp-buy { padding: 14px 18px !important }
+.ops-shell .pp-buy h2 { margin-bottom: 10px }
+.ops-shell .pp-flow { display: flex; align-items: stretch; flex-wrap: wrap; font-size: 12.5px }
+.ops-shell .pp-step { display: flex; align-items: center }
+.ops-shell .pp-step i { width: 10px; height: 1.5px; background: #D6CDBB }
+.ops-shell .pp-step:last-child i { display: none }
+.ops-shell .pp-node { width: 134px; min-height: 78px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; box-shadow: var(--shadow) }
+.ops-shell .pp-node b { font-size: 13.5px }
+.ops-shell .pp-node span { color: var(--ink-soft) }
+.ops-shell .pp-node.done { border-color: var(--pine) }
+.ops-shell .pp-node.soon { border: 1.5px dashed var(--ochre); background: #FBF6EC }
+.ops-shell .pp-buy .pp-note { display: block; margin-top: 10px; font-size: 12.5px }
+.ops-shell .pp-edit { font-size: 13px; color: var(--ink-soft); margin: 4px 0 0 }

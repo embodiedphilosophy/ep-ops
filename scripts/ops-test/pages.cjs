@@ -1,0 +1,41 @@
+// Program Design › Step 6 Pages, checkout and after-purchase (board PDPages): the Library card from Foundation, the landing page's
+// sections, the buying flow, and the existing editors still below. Fresh run.sh.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Design a new program' }).click();
+  await p.fill('#pg-name', "The Yoga Teacher's Toolkit"); await p.selectOption('#pg-track', 'EVENT');
+  await p.fill('#pg-start', '2027-04-12'); await p.fill('#pg-count', '3');
+  await p.getByLabel('Set it up now, teachers later').check().catch(() => {});
+  await p.getByRole('button', { name: /^Add 3 sessions/ }).click();
+  await p.waitForURL(/\/ops\/programs\/P-/, { timeout: 60000 });
+  const url = p.url().split('?')[0];
+  await p.goto(url + '?step=1', { waitUntil: 'networkidle' });
+  await p.fill('#pf-short', 'Six workshops on anatomy and sequencing.'); await p.locator('#pf-short').blur();
+  await p.getByRole('button', { name: 'Pay what you can' }).click(); await p.getByRole('button', { name: 'Self-paced' }).click();
+  await p.getByRole('button', { name: 'Sādhana School' }).click(); await p.waitForTimeout(800);
+  await p.goto(url + '?step=6', { waitUntil: 'networkidle' });
+  ok(await p.locator('h1', { hasText: 'Step 6 · Pages, checkout and after-purchase' }).count() === 1, 'Pages has its own screen');
+  const card = await p.locator('.pp-card').innerText();
+  ok(/Sādhana School · 3 modules · self-paced/.test(card) && /Six workshops on anatomy/.test(card) && /Pay what you can/.test(card), 'the Library card is filled from Foundation', card);
+  ok(await p.locator('.pp-sec').count() === 10, 'the landing page lists its ten sections');
+  const flow = (await p.locator('.pp-flow').innerText()).replace(/\s+/g, ' ');
+  ok(/Checkout.*Order bump.*Thank-you page.*Circle access.*Kit tag.*Welcome emails.*Receipt and refund policy/.test(flow), 'the buying flow has the board’s seven steps', flow);
+  ok(await p.locator('.pp-node.soon').count() === 3, 'the three planned steps are marked as planned');
+  ok(await p.locator('#landing, #library').count() >= 1, 'the landing page and Course Library editors are still here');
+  await p.screenshot({ path: __dirname + '/out/pd/pages-ours.png', fullPage: true });
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(url + '?step=6', { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  await m.screenshot({ path: __dirname + '/out/pd/pages-phone.png', fullPage: true });
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
