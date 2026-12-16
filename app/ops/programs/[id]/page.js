@@ -29,6 +29,10 @@ import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
+import { Plan } from './Plan';
+import { planOf } from '@/lib/ops/plan';
+import { launchRows } from '@/lib/ops/launchtasks';
+import { eventIdFromTag } from '@/lib/ops/tasks';
 import { buildTree, STEPS, TAB_STEP, dayLabel } from '@/lib/ops/programtree';
 import { facultyNames } from '@/lib/ops/facultynames';
 import { CancelEvent } from '../../events/EventActions';
@@ -91,7 +95,7 @@ export default async function ProgramPage({ params, searchParams }) {
   const base = `/ops/programs/${encodeURIComponent(key)}`;
   // The builder (staff): the tree is the program's front page; a step opens the part of the page that holds it. Teachers keep their own page.
   const builder = staff && !teacherView;
-  const view = ['tree', 'connections', 'checklist'].includes(first(sp.view)) ? first(sp.view) : 'tree';
+  const view = ['tree', 'connections', 'timeline', 'checklist'].includes(first(sp.view)) ? first(sp.view) : 'tree';
   const stepQ = first(sp.step) !== '' ? Number(first(sp.step)) : TAB_STEP[tab];
   const step = builder && Number.isInteger(stepQ) && stepQ >= 0 && stepQ <= 8 ? stepQ : null;
 
@@ -115,15 +119,19 @@ export default async function ProgramPage({ params, searchParams }) {
   // "Cancel event" sits at the top for those who edit events: the sessions still to come (all of them for a program)
   const toCancel = editor ? all.filter(e => e.sched_id && e.date >= today).map(e => ({ id: e.sched_id, date: e.date })) : [];
   // The builder's tree: what exists for this program, coloured from the same checks "Is it ready?" runs (nothing is written here)
-  let tree = null;
+  let tree = null, planTasks = [], planNow = null;
   if (builder) {
     const offerings = can.library ? await listOfferings().catch(() => []) : [];
     const se = await readPlain('Program Emails', { light: true }).catch(() => null); // read only: never creates the tab
     const mineRow = r.program && se ? se.rows.find(x => x.values.series === r.program) : null;
-    tree = buildTree({ r, all, today, lp, launch, mine: libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+    // The Plan: Start date (first session), Launch date and window, and every task of the program, the launch's task steps included
+    const plan = planOf(all), lids = (await launchRows({ light: true }).catch(() => [])).filter(l => ids.includes(String(l.event_id || '').toUpperCase())).map(l => l.id);
+    planTasks = [...r.tasks, ...tasks.filter(t => lids.includes(eventIdFromTag(t.description)))];
+    planNow = plan;
+    tree = buildTree({ r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
       studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
   }
-  const onTree = builder && step === null && view !== 'checklist';
+  const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
   const crumb = (
     <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span>{!onTree && <span aria-hidden="true">/</span>}</>}{!onTree && <span>{title}</span>}</nav>);
   const head = (
@@ -208,6 +216,8 @@ export default async function ProgramPage({ params, searchParams }) {
       L('quiz', 'Practice Report', '/ops/quiz', 'How students practise', '', 'terra')].filter(Boolean);
     content = <>{bar}<Connections title={title} left={left} right={right}
       outside={[{ name: 'Kit', line: 'email' }, { name: 'Circle', line: 'community, live streams' }, { name: 'Zoom', line: 'live sessions' }, { name: 'Meta', line: 'ads' }, { name: 'Website', line: 'embodiedphilosophy.com' }]} /><ConnectionNotes /></>;
+  } else if (step === 0 || (step === null && view === 'timeline')) {
+    content = <>{bar}{withRail(planNow ? <Plan series={r.program} plan={planNow} tasks={planTasks} today={today} editable={editor && !!r.program} teachers={r.teachers} /> : <p className="ops-empty">This program has no sessions yet.</p>, step === 0 ? 0 : null)}</>;
   } else if (step !== null) {
     content = <>{bar}{withRail(await Overview({ ...props, part: step }), step)}</>;
   } else if (view === 'checklist') {

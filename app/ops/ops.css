@@ -2147,7 +2147,8 @@
 /* ===== Program Design: the tree, Connections and the step rail (EP Ops 2 boards C, D) ===== */
 .ops-shell .pd-seg { display: inline-flex; background: var(--sand); border-radius: 12px; padding: 4px; gap: 2px }
 .ops-shell .pd-seg a { padding: 6px 12px; border-radius: 9px; font-size: 13px; color: var(--ink); text-decoration: none; min-height: 0 }
-.ops-shell .pd-seg a.on { background: var(--panel); font-weight: 600 }
+.ops-shell .pd-seg a.on, .ops-shell .pd-seg button.on { background: var(--panel); font-weight: 600 }
+.ops-shell .pd-seg button { padding: 6px 12px; border-radius: 9px; font-size: 13px; border: 0; background: transparent; color: var(--ink); min-height: 0; cursor: pointer }
 .ops-shell .pd-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px }
 .ops-shell .pd-legend { display: flex; gap: 14px; font-size: 12.5px; flex-wrap: wrap; color: var(--ink-soft) }
 .ops-shell .pd-legend .g { color: var(--pine) } .ops-shell .pd-legend .o { color: var(--ochre) } .ops-shell .pd-legend .n { color: #B5AC9B }
@@ -2209,3 +2210,26 @@
 @media (max-width: 760px) { .ops-shell .pd-layout { flex-direction: column; align-items: stretch } .ops-shell .pd-rail { position: static; flex-basis: auto; width: 100% } }
 
 .ops-shell .pd-rail a, .ops-shell .pd-rail a:hover, .ops-shell .pd-rail a[aria-current] { text-decoration: none }
+
+/* ===== Program Design: the Plan (EP Ops 2 board 37) and the new rows of Add a program (board 36) ===== */
+.ops-shell .pd-plan { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px }
+.ops-shell .pd-plan-set { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px }
+.ops-shell .pd-plan-edit { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; font-size: 13px }
+.ops-shell .pd-near { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--accent) }
+.ops-shell .pd-gantt-wrap { overflow-x: auto }
+.ops-shell .pd-gantt { position: relative; padding-top: 18px; padding-right: 40px; box-sizing: content-box }
+.ops-shell .pd-weeks { display: flex; height: 22px; align-items: flex-end; font-size: 11px; color: var(--ink-soft) }
+.ops-shell .pd-wk { width: 34px; flex: none; white-space: nowrap; border-left: 1px solid #EFEAE0; padding-left: 3px; box-sizing: border-box }
+.ops-shell .pd-lab { width: 250px; flex: none; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px }
+.ops-shell .pd-owner { font-size: 12px; font-weight: 600; padding: 8px 0 2px; border-top: 1px solid #EFEAE0 }
+.ops-shell .pd-row { display: flex; align-items: center; height: 26px }
+.ops-shell .pd-track { position: relative; height: 26px; background: repeating-linear-gradient(90deg, transparent 0 33px, #F3EFE6 33px 34px) }
+.ops-shell .pd-bar-task { position: absolute; top: 5px; height: 16px; border-radius: 999px; background: #E9DCC5 }
+.ops-shell .pd-bar-task.done { background: var(--pine) } .ops-shell .pd-bar-task.late { background: var(--accent) }
+.ops-shell .pd-line { position: absolute; top: 14px; bottom: 0; border-left: 2px solid var(--ochre) }
+.ops-shell .pd-line i { position: absolute; left: 4px; top: -14px; font-style: normal; font-size: 11px; font-weight: 700; color: #8A6420; white-space: nowrap }
+.ops-shell .pd-line.launch { border-color: var(--accent) } .ops-shell .pd-line.launch i { color: var(--accent) }
+.ops-shell .pd-line.first { border-left-style: dashed; border-color: var(--pine) } .ops-shell .pd-line.first i { color: var(--pine) }
+.ops-shell .pd-key { display: flex; gap: 14px; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .pd-key i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: #E9DCC5 }
+.ops-shell .pd-key i.done { background: var(--pine) } .ops-shell .pd-key i.late { background: var(--accent) }

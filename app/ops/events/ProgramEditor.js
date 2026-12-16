@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { CADENCES, PARENTS, sessionDates, seriesSlug } from '@/lib/ops/programs';
+import { WINDOWS, defaultLaunch, workStarts, weeksToLaunch } from '@/lib/ops/plan';
 import { useHourEmails, HourEmail, HourBar } from '../programs/SessionsTable';
 import FacultyPicker from '../programs/FacultyPicker';
 import AskTeacher from '../programs/AskTeacher';
@@ -20,7 +21,7 @@ const short = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { 
 export function AddProgram({ tracks, past = [], initial = null }) {
   const router = useRouter();
   const [open, setOpen] = useState(!!initial);
-  const [f, setF] = useState({ name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '' });
+  const [f, setF] = useState({ name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [mode0, setMode] = useState('');
@@ -30,6 +31,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
   const suggested = ['EVENT', 'SSWW'].includes(String(f.track).toUpperCase()) ? 'invite' : 'later', mode = mode0 || suggested;
   const n = Math.max(0, Math.min(60, Number(f.count) || 0));
   const dates = f.start && n ? sessionDates(f.start, n, f.every) : [];
+  const launch = f.launch_date || (f.start ? defaultLaunch(f.start) : ''), win = Number(f.window) || 3;
   const slug = seriesSlug(f.series || (f.name && f.start ? `${f.name}-${f.start.slice(0, 7)}` : ''));
   const save = async e => {
     e.preventDefault(); setBusy(true); setErr('');
@@ -40,7 +42,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
       if (j.error) return setErr(j.error);
       setOpen(false); router.push(`/ops/teachers?view=invitations&for=${encodeURIComponent('pencil:' + j.id)}`); router.refresh(); return;
     }
-    const j = await post({ action: 'create', ...f, ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
+    const j = await post({ action: 'create', ...f, launch_date: launch, window: f.window ? Number(f.window) : '', ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
     setBusy(false);
     if (j.error) return setErr(j.error);
     setOpen(false); router.push(`/ops/programs/${encodeURIComponent(j.key)}?tab=sessions`); router.refresh();
@@ -70,6 +72,11 @@ export function AddProgram({ tracks, past = [], initial = null }) {
         {dates.length > 0 && <span className="hint">{short(dates[0])} to {short(dates.at(-1))}{dates.length > 1 ? ` · ${dates.length} sessions` : ''}. You can add, move or cancel single sessions later.</span>}
       </div>
       <div className="row"><label htmlFor="pg-time">Time</label><input id="pg-time" value={f.time} onChange={set('time')} placeholder="e.g. 9am ET (blank: track default)" /></div>
+      <div className="row"><label htmlFor="pg-launch">Launch date</label><input id="pg-launch" type="date" value={launch} max={f.start || undefined} onChange={set('launch_date')} />
+        <span className="hint">The day enrolment opens and promotion starts. Playbook steps (promo emails, posts, landing page) are counted from it. Defaults to two weeks before the first session; you can change it.</span></div>
+      <div className="row"><label id="pg-window-l">Planning window</label>
+        <div className="pd-seg" role="group" aria-labelledby="pg-window-l">{WINDOWS.map(w => <button key={w} type="button" className={Number(f.window) === w ? 'on' : undefined} aria-pressed={Number(f.window) === w} onClick={() => setF(s => ({ ...s, window: s.window === String(w) ? '' : String(w) }))}>{w} month{w === 1 ? '' : 's'}</button>)}</div>
+        <span className="hint">{launch ? `Work starts ${short(workStarts(launch, win))} · ${weeksToLaunch(launch, win)} weeks to launch. ` : ''}Picks which task templates the plan uses. Leave it blank to use every template, as before.</span></div>
       <fieldset className="pg-who"><legend>Who’s teaching?</legend>
         {[['invite', 'Not decided yet: invite someone first', 'For programs that depend on who teaches. The dates are held as Pencilled and nothing public is built. Their yes sets the program up.'],
           ['hand', 'Already agreed, outside Ops', 'You’ve spoken already. Add them now; Ops treats them as invited and lists what onboarding, agreement or materials are still missing. Nothing is sent until someone presses send.'],

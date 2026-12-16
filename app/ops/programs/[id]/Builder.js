@@ -3,7 +3,7 @@
 import { railNote } from '@/lib/ops/programtree';
 
 export function ViewTabs({ base, view }) {
-  const tabs = [['tree', 'Tree'], ['connections', 'Connections'], ['checklist', 'Checklist']];
+  const tabs = [['tree', 'Tree'], ['connections', 'Connections'], ['timeline', 'Timeline'], ['checklist', 'Checklist']];
   return (
     <div className="pd-seg" role="tablist" aria-label="View">
       {tabs.map(([k, l]) => <a key={k} role="tab" href={`${base}?view=${k}`} className={view === k ? 'on' : undefined} aria-selected={view === k}>{l}</a>)}
