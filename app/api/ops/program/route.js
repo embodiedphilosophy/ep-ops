@@ -5,6 +5,8 @@ import { foundationChanges } from '@/lib/ops/foundation';
 import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
+import { partProblem, containerSlug } from '@/lib/ops/parts';
+import { listOfferings } from '@/lib/ops/offerings';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
@@ -132,6 +134,8 @@ export async function POST(req) {
     if (body.action === 'create') return await create(body, who);
     if (body.action === 'plan') return await savePlan(body, who);
     if (body.action === 'foundation') return await saveFoundation(body, who);
+    if (body.action === 'partof') return await savePartOf(body, who);
+    if (body.action === 'container') return await makeContainer(body, who);
     if (body.action === 'mood') return await saveMood(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
@@ -249,6 +253,32 @@ async function saveFoundation({ series, changes = {}, before = '' }, who) {
   if (have && before && have.updated_at && have.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
   const saved = await saveOffering({ ...o, ...c, history: [{ at: new Date().toISOString(), who, what: 'Changed the Foundation in Program Design' }, ...(o.history || [])].slice(0, 30) });
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });
+}
+
+// Programs and their parts: a program says which program it is a part of (empty = on its own). Only the link on its Course Library entry changes.
+async function savePartOf({ series, parent = '' }, who) {
+  const key = String(series || '').trim();
+  if (!key) return fail('Which program?');
+  const offerings = await listOfferings();
+  const problem = partProblem({ child: key, parent, offerings });
+  if (problem) return fail(problem, 409);
+  const have = await entryFor(key);
+  const o = have || (await ensureEntry({ series: key, title: key }, who)).offering;
+  const up = String(parent || '').trim().toLowerCase();
+  const name = up ? (offerings.find(x => String(x.series || x.offering_id).toLowerCase() === up)?.title || up) : '';
+  await saveOffering({ ...o, part_of: up, history: [{ at: new Date().toISOString(), who, what: up ? `Made a part of ${name} in Program Design` : 'Taken out of its program in Program Design' }, ...(o.history || [])].slice(0, 30) });
+  return NextResponse.json({ ok: true });
+}
+// A program with no sessions of its own, that only holds parts (Meditation Pass, Wisdom School)
+async function makeContainer({ name }, who) {
+  const title = String(name || '').trim().slice(0, 120);
+  if (!title) return fail('Give the program a name.');
+  const slug = containerSlug(title);
+  if (!slug) return fail('Use letters or numbers in the name.');
+  if ((await listOfferings()).some(o => String(o.series || o.offering_id).toLowerCase() === slug)) return fail('There is already a program with that name.', 409);
+  const { offering } = await ensureEntry({ series: slug, title }, who);
+  await saveOffering({ ...offering, container: true });
+  return NextResponse.json({ ok: true, series: slug });
 }
 
 // Step 4: the mood board's tiles, kept on the program's Course Library entry (nothing is posted or sent from here)
