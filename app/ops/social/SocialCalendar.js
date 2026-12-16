@@ -284,7 +284,7 @@ function LookView({ mix, examples: loaded, canChange, director, setWeights, setM
     </section>
     <LinkInBio buttons={linkButtons} canChange={canChange} setMsg={setMsg} />
     {open && !making && <ExamplePost type={open} example={examples[open]} canChange={canChange} onClose={() => setOpen(null)} onEdit={() => setMaking(open)}
-      onRename={async (name, plain, reset) => { const j = await api({ view: 'plan', feedName: { type: open, name, plain, ...(reset && { reset: true }) } }); if (j.ok) { setNames(j.names); setMsg(reset ? 'The original name is back.' : `Renamed: ${name}.`); reload(); } else setMsg(j.error); return j.ok; }}
+      onRename={async (name, plain, reset) => { const j = await api({ view: 'plan', feedName: { type: open, name, plain, ...(reset && { reset: true }) } }); if (j.ok) { setNames(j.names); setMsg(reset ? 'The original name is back.' : `Renamed: ${name}.`); reload(); return true; } return j.error || 'Couldn’t save the name. Try again in a minute.'; }}
       onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FT[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}
     {making && <PostMaker type={making} example={examples[making]} names={names} onRenamed={setNames} canPublish director={director} onClose={() => setMaking(null)}
       onDone={(m, ex) => { if (ex) setSaved(ex); setMaking(null); setMsg(m); reload(); }} />}
@@ -302,12 +302,13 @@ function ExamplePost({ type, example, canChange, onClose, onEdit, onReset, onRen
     <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`Example ${T.name} post`} onClick={e => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') setI(Math.max(0, i - 1)); }}>
       <div className="ops-se-comp ex-pop">
         <header className="ex-head">{renaming ? (
-          <form className="ex-rename" onSubmit={async e => { e.preventDefault(); if (await onRename(renaming.name.trim(), renaming.plain.trim())) setRenaming(null); }}>
+          <form className="ex-rename" onSubmit={async e => { e.preventDefault(); const r = await onRename(renaming.name.trim(), renaming.plain.trim()); if (r === true) setRenaming(null); else setRenaming({ ...renaming, error: r }); }}>
             <span className="eyebrow">Rename this post type</span>
             <label><span>Name</span><input value={renaming.name} maxLength={40} required autoFocus onChange={e => setRenaming({ ...renaming, name: e.target.value })} /></label>
             <label><span>Short description</span><input value={renaming.plain} maxLength={60} onChange={e => setRenaming({ ...renaming, plain: e.target.value })} /></label>
             <span className="ex-act"><button type="submit" className="soc-btn small primary">Save the name</button><button type="button" className="soc-btn small" onClick={() => setRenaming(null)}>Cancel</button>
-              {T.renamed && <button type="button" className="soc-btn small" onClick={async () => { if (await onRename('', '', true)) setRenaming(null); }}>Use the original name</button>}</span>
+              {T.renamed && <button type="button" className="soc-btn small" onClick={async () => { const r = await onRename('', '', true); if (r === true) setRenaming(null); else setRenaming({ ...renaming, error: r }); }}>Use the original name</button>}</span>
+            {renaming.error && <span className="sub" role="alert">{renaming.error}</span>}
           </form>)
           : <div><span className="eyebrow">Example post</span><h2>{T.name} <small>{T.plain}</small></h2>{canChange && <button type="button" className="ex-renamebtn" onClick={() => setRenaming({ name: T.name, plain: T.plain })}>Rename</button>}</div>}
           <button type="button" className="soc-btn small" onClick={onClose} autoFocus>Close</button></header>
