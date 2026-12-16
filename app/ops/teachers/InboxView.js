@@ -9,6 +9,11 @@ import { loadPlan } from '@/lib/ops/facultyplan';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { InviteForm } from '../staff/Invitations';
 import Shell, { opsUser } from '../Shell';
+import { readinessRows } from '@/lib/ops/readiness';
+import { entryFor } from '@/lib/ops/programentry';
+import { planOf } from '@/lib/ops/plan';
+import { modulesOf } from '@/lib/ops/structure';
+import { stepsOf, remindersOf } from '@/lib/ops/onboarding';
 
 // Teachers › Inbox: the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
 // replies we send from team@, and private team notes. Their tracking and what to do next sit on the right. Laid out like the other Teachers
@@ -34,6 +39,9 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const owners = [...all.filter(t => !t.folder.archived).reduce((m, t) => m.set(t.assigned, (m.get(t.assigned) || 0) + 1), new Map())];
   const names = team.filter(m => m.name && String(m.type).toLowerCase() !== 'teacher').map(m => String(m.name).split(' ')[0]);
   const plan = planData?.plan ? planSummary(planData) : null;
+  // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
+  const series = cur && /^series:/.test(cur.inv.offering || '') && ['accepted', 'signed'].includes(cur.inv.status) ? String(cur.inv.offering).slice(7) : '';
+  const onb = series ? await onboardingFor(series, cur.inv, user, today) : null;
   // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
@@ -93,11 +101,23 @@ export default async function InboxView({ searchParams, invite } = {}) {
                         <dl><dt>Program</dt><dd>{cur.inv.offering_title}</dd><dt>Sessions</dt><dd>{String(cur.inv.dates || '').split(',').map(d => d.trim()).filter(Boolean).map(d => /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : d).join(' · ') || '—'}</dd>
                           <dt>Honorarium</dt><dd>{cur.inv.fee ? `$${cur.inv.fee} ${cur.inv.fee_unit === 'flat' ? 'for the whole offering' : 'per session'}` : 'To be agreed'}</dd></dl></div>)}
                   </div>))}
+                {onb?.now && (
+                  <div className="ib-planned" aria-label="Planned messages">
+                    <b>Planned · not sending yet</b>
+                    {onb.rem.map(x => <div key={x.when} className="ib-pl"><span>{x.when}</span><small>{stamp(`${x.on}T12:00:00Z`)}</small></div>)}
+                    <small>Reminders for “{onb.now.title}”. They show here first; nothing goes out until sending is switched on.</small>
+                  </div>)}
                 <Composer thread={cur.id} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
               </article>
               <aside className="ib-rail" aria-label="Where this stands">
                 <h4>Where this stands</h4>
                 <ol className="ib-steps">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{s.when && <small>{s.when}</small>}{s.next && <small>next</small>}</span></li>)}</ol>
+                {onb && (
+                  <>
+                    <h4 className="ib-lab">Onboarding</h4>
+                    <ol className="ib-steps">{onb.steps.map(x => <li key={x.key} className={x.kind === 'done' ? 'done' : x.now ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.kind === 'done' ? 'Done' : x.kind === 'soon' ? 'Coming soon' : `Due ${stamp(`${x.due}T12:00:00Z`)}${x.late ? ` · ${x.late} day${x.late === 1 ? '' : 's'} late` : ''}`}</small></span></li>)}</ol>
+                    <a className="ib-person" href={`/ops/programs/${encodeURIComponent(series)}?step=3`}>Set up in Program Design →</a>
+                  </>)}
                 <Rail thread={cur.id} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
                 <a className="ib-person" href={`/ops/teachers?view=directory&t=${encodeURIComponent(String(cur.email).toLowerCase())}`}>Their record in People →</a>
               </aside>
@@ -112,6 +132,16 @@ export default async function InboxView({ searchParams, invite } = {}) {
           <p className="ops-meta" style={{ marginTop: 16 }}>With an agreement, they read and sign it online first; it is countersigned for EP automatically and archived with the invitation. Agreements live in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
         </InvitePop>)}
     </Shell>);
+}
+
+// The onboarding steps for one teacher on one program, from the same rules as Program Design › Step 3 (nothing is written)
+async function onboardingFor(series, inv, user, today) {
+  const r = (await readinessRows(user, [], { weeks: 104 }).catch(() => [])).find(x => x.key === series || x.program === series);
+  if (!r) return null;
+  const all = r.events || [], plan = planOf(all), entry = await entryFor(series).catch(() => null);
+  const steps = stepsOf({ invite: inv, checks: r.checks, mods: modulesOf(all), launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });
+  const now = steps.find(x => x.now);
+  return now ? { steps, now, rem: remindersOf(now.due) } : { steps, now: null, rem: [] };
 }
 
 // The faculty plan's line in the inbox: what is waiting in it, as the plan itself counts it

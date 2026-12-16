@@ -2481,3 +2481,8 @@
 .ops-shell .pt-who a { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; text-decoration: none; color: var(--ink); min-height: 0 }
 .ops-shell .pt-who a.on { background: var(--pine); border-color: var(--pine); color: #fff }
 .ops-shell .pt-note { margin: 0 }
+
+/* Teacher Outreach › Inbox: a thread's planned onboarding reminders */
+.ops-shell .ib-planned { margin: 14px 0; border: 1.5px dashed var(--ochre); background: #FBF6EC; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.ops-shell .ib-pl { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #EFEAE0; padding-top: 6px }
+.ops-shell .ib-planned small, .ops-shell .ib-pl small { font-size: 12px; color: var(--ink-soft) }
