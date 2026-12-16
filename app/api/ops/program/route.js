@@ -3,6 +3,7 @@ import { ensureEntry, entryFor } from '@/lib/ops/programentry';
 import { saveOffering } from '@/lib/ops/offerings';
 import { foundationChanges } from '@/lib/ops/foundation';
 import { onboardChanges } from '@/lib/ops/onboarding';
+import { wordsChanges } from '@/lib/ops/words';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
 import { currentUser } from '@/lib/ops/auth';
@@ -130,6 +131,7 @@ export async function POST(req) {
     if (body.action === 'create') return await create(body, who);
     if (body.action === 'plan') return await savePlan(body, who);
     if (body.action === 'foundation') return await saveFoundation(body, who);
+    if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
     if (body.action === 'shared') return await saveShared(body, who);
@@ -244,6 +246,18 @@ async function saveFoundation({ series, changes = {}, before = '' }, who) {
   const o = have || (await ensureEntry({ series: key, title: changes.title || key }, who)).offering;
   if (have && before && have.updated_at && have.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
   const saved = await saveOffering({ ...o, ...c, history: [{ at: new Date().toISOString(), who, what: 'Changed the Foundation in Program Design' }, ...(o.history || [])].slice(0, 30) });
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at });
+}
+
+// Step 5: the positioning, voice and written pieces, kept on the program's Course Library entry (nothing is posted or sent from here)
+async function saveWords({ series, changes = {}, before = '' }, who) {
+  const key = String(series || '').trim();
+  if (!key) return fail('Which program?');
+  const c = wordsChanges(changes);
+  const have = await entryFor(key);
+  const o = have || (await ensureEntry({ series: key, title: key }, who)).offering;
+  if (have && before && have.updated_at && have.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
+  const saved = await saveOffering({ ...o, ...c, history: [{ at: new Date().toISOString(), who, what: 'Changed the words in Program Design' }, ...(o.history || [])].slice(0, 30) });
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });
 }
 
