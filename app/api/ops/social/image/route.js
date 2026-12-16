@@ -12,13 +12,24 @@ const SHOW = { sheet: 'social', light: true };
 const MAX = 4_000_000; // base64 characters (~3 MB picture); the screen shrinks pictures before sending
 
 // GET ?id=<Drive file id>  the full-size picture, for the crop tool. Only pictures the Social Engine uses.
+// A fresh read of the Image Library, shared for a minute so a page of new pictures costs one read, not one each
+let fresh = { at: 0, rows: [] };
+async function freshLibrary() {
+  if (Date.now() - fresh.at < 60000) return fresh.rows;
+  fresh = { at: Date.now(), rows: (await readPlain('Image Library', { sheet: 'social' })).rows };
+  return fresh.rows;
+}
+
 export async function GET(req) {
   const user = await currentUser();
   if (!isStaff(user)) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   const id = new URL(req.url).searchParams.get('id') || '';
   if (!DRIVE_ID.test(id)) return NextResponse.json({ error: 'Unknown picture' }, { status: 400 });
   const [lib, plan] = await Promise.all([readPlain('Image Library', SHOW), readPlain('Weekly Plan', SHOW)]);
-  const known = lib.rows.some(r => r.values.drive_file_id === id || driveIdOf(r.values.public_url) === id) || plan.rows.some(r => driveIdOf(r.values.image_url) === id);
+  const has = rows => rows.some(r => r.values.drive_file_id === id || driveIdOf(r.values.public_url) === id);
+  let known = has(lib.rows) || plan.rows.some(r => driveIdOf(r.values.image_url) === id);
+  // A picture saved a moment ago (a new example's slides) may not be in the cached read yet: check the sheet itself, once a minute at most
+  if (!known) known = has(await freshLibrary());
   if (!known) return NextResponse.json({ error: 'Not a Social Engine picture' }, { status: 404 });
   try {
     const { buf, type } = await readImage(id);
