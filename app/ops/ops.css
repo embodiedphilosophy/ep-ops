@@ -2506,3 +2506,34 @@
 .ops-shell .pw-x { border: 0; background: transparent; font-size: 18px; color: var(--ink-soft); cursor: pointer; min-height: 0; padding: 0 4px }
 .ops-shell .pw-add { align-self: flex-start; border: 1.5px dashed var(--ochre); background: #FBF6EC; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; min-height: 0; color: var(--ink) }
 .ops-shell .pw-none, .ops-shell .pw-note, .ops-shell .pw-msg { margin: 0; font-size: 12.5px; color: var(--ink-soft) }
+
+/* Program Design · Step 4 Mood board (board PDStory, left panel) */
+.ops-shell .pk { padding: 16px 18px !important; display: flex; flex-direction: column; gap: 12px }
+.ops-shell .pk-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap }
+.ops-shell .pk-hd h2 { margin: 0; font: 600 16px var(--sans) }
+.ops-shell .pk-ready { border: 1px solid #20302A; background: #20302A; color: #fff; border-radius: 10px; padding: 7px 14px; font: 600 13px var(--sans); cursor: pointer; min-height: 0 }
+.ops-shell .pk-ready.on { background: #fff; color: #20302A }
+.ops-shell .pk-grid { columns: 3 140px; column-gap: 10px }
+.ops-shell .pk-tile { display: block; width: 100%; box-sizing: border-box; break-inside: avoid; margin: 0 0 10px; height: 150px; border-radius: 12px; border: 2px solid transparent; background: #E9DCC5 center / cover no-repeat; position: relative; cursor: pointer; padding: 0; min-height: 0 }
+.ops-shell .pk-tile:nth-child(3n+1) { height: 180px } .ops-shell .pk-tile:nth-child(3n+2) { height: 120px }
+.ops-shell .pk-tile.on { border-color: var(--accent) }
+.ops-shell .pk-tile span { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); background: rgba(255,255,255,.88); border-radius: 999px; padding: 2px 8px; font-size: 11.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ops-shell .pk-tile i { position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 12px var(--sans); display: inline-flex; align-items: center; justify-content: center }
+.ops-shell .pk-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.ops-shell .pk-edit .pf-in { flex: 1 1 200px; width: auto }
+.ops-shell .pk-x, .ops-shell .pk-btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 12px; font: 600 13px var(--sans); cursor: pointer; min-height: 0; color: var(--ink) }
+.ops-shell .pk-drop { border: 1.5px dashed var(--dashed, #D6CDBB); border-radius: 12px; padding: 14px; text-align: center; font-size: 13px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 10px }
+.ops-shell .pk-drop.over { background: #FBF6EC; border-color: var(--ochre) }
+.ops-shell .pk-link { border: 0; background: transparent; color: var(--accent); font: 700 13px var(--sans); cursor: pointer; padding: 0; min-height: 0 }
+.ops-shell .pk-paste { display: flex; gap: 8px; flex-wrap: wrap }
+.ops-shell .pk-paste .pf-in { flex: 1 1 220px; width: auto }
+.ops-shell .pk-lib { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .pk-libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px }
+.ops-shell .pk-li { aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--line); background: #E9DCC5 center / cover no-repeat; cursor: pointer; min-height: 0; padding: 0 }
+.ops-shell .pk-col, .ops-shell .pk-pal { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px }
+.ops-shell .pk-sw { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); display: inline-block; padding: 0; cursor: pointer; min-height: 0 }
+.ops-shell .pk-col input[type=color] { width: 36px !important; min-height: 28px !important; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 8px; background: #fff !important }
+.ops-shell .pk-sizes { font-size: 12.5px; background: #FBF9F4; border: 1px solid #EFEAE0; border-radius: 10px; padding: 10px 12px }
+.ops-shell .pk-warn { color: var(--accent); font-weight: 600 }
+.ops-shell .pk-none, .ops-shell .pk-mute, .ops-shell .pk-msg { margin: 0; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pk-sizes .miss { background: #F4E6C8; color: #6B4A12; border-radius: 999px; padding: 1px 8px; font: 700 10.5px var(--sans); letter-spacing: .04em }

@@ -31,6 +31,8 @@ import Fold from '../Fold';
 import Promotion from './Promotion';
 import Onboarding from './Onboarding';
 import Words from './Words';
+import Mood from './Mood';
+import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 import { stepsOf } from '@/lib/ops/onboarding';
 import { loadInvites } from '@/lib/ops/faculty';
@@ -254,6 +256,13 @@ export default async function ProgramPage({ params, searchParams }) {
         <div className="ops-wsp pg-one">{edit}</div>
       </div>
     </>, 6)}</>;
+  } else if (step === 4 && r.program) {
+    const entry = await entryFor(r.program);
+    content = <>{bar}{withRail(<>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board</h1></div>
+        <a className="pf-next" href={`${base}?step=5`}>Next: words →</a></div>
+      <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />
+    </>, 4)}</>;
   } else if (step === 5 && r.program) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
