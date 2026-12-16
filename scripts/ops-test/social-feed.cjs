@@ -91,6 +91,17 @@ const BASE = 'http://localhost:3100';
 
   await p.locator('.soc-head button:has-text("Schedule posts")').click(); await p.waitForTimeout(800);
   t('Schedule posts moves to the grid', await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
+  t('the views run Grid, Feed, Week, Month', (await p.locator('.sw-bar .ops-kinds button').allInnerTexts()).join('|') === 'Grid|Feed|Week|Month');
+  await p.locator('.sw-bar .ops-kinds button:text-is("Month")').click(); await p.waitForTimeout(600);
+  const thisMonth = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'America/New_York' });
+  t('Month shows this month as a calendar, Monday first', (await p.locator('.sm h2').innerText()).startsWith(thisMonth) && await p.locator('.sm-day').count() >= 28 && (await p.locator('.sm-dow').first().textContent()) === 'Mon' && await p.locator('.sm-day.today').count() === 1, [await p.locator('.sm h2').innerText(), thisMonth, await p.locator('.sm-day').count(), await p.locator('.sm-dow').first().innerText(), await p.locator('.sm-day.today').count()].join(' / '));
+  t('...with the days still to make and the days made', await p.locator('.sm-plan, .sm-post').count() > 0, String(await p.locator('.sm-plan, .sm-post').count()));
+  await p.locator('.sw-bar button[aria-label="Later month"]').click(); await p.waitForTimeout(500);
+  t('the arrow moves to the next month, its days all to make', !(await p.locator('.sm h2').innerText()).startsWith(thisMonth) && await p.locator('.sm-day:not(.out) a.sm-plan').count() >= 15 && await p.locator('.sm-day.today').count() === 0, String(await p.locator('.sm-day:not(.out) a.sm-plan').count()));
+  t('...and a planned day opens its pop-up', /make=\w+&date=\d{4}-\d{2}-\d{2}/.test(await p.locator('.sm-day:not(.out) a.sm-plan').first().getAttribute('href')));
+  await p.locator('.sw-bar button:has-text("This month")').click(); await p.waitForTimeout(300);
+  t('This month comes back', (await p.locator('.sm h2').innerText()).startsWith(thisMonth));
+  await p.locator('.sw-bar .ops-kinds button:text-is("Grid")').click(); await p.waitForTimeout(400);
   t('...without the guidelines and types', await p.locator('aside.fl').count() === 0 && await p.locator('.fl-typerow').count() === 0 && await p.locator('aside.fs').count() === 1);
   const days = await p.locator('.fs-days li').count();
   const want = await p.evaluate(() => { const t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), d = new Date(t + 'T12:00:00Z'); return 14 - ((d.getUTCDay() + 6) % 7); });
@@ -114,7 +125,7 @@ const BASE = 'http://localhost:3100';
   t('the mix is no longer in the schedule list', await p.locator('aside.fs h2:has-text("The mix")').count() === 0);
 
   // The mix lives on the post type cards (the look): change it, save it (Rules tab)
-  await p.locator('.soc-head button:has-text("See the look")').click(); await p.waitForTimeout(500);
+  await p.locator('.soc-head button:has-text("Template View")').click(); await p.waitForTimeout(500);
   await p.locator('.fl-typehead button:has-text("Change the mix")').click();
   await p.locator('.fl-types button[aria-label="More Reel"]').click();
   await p.locator('.fl-typehead button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
@@ -179,6 +190,8 @@ const BASE = 'http://localhost:3100';
   await q.screenshot({ path: `${O}/social-feed-phone-look.png`, fullPage: true });
   await q.locator('.soc-head button:has-text("Schedule posts")').click(); await q.waitForTimeout(800);
   t('phone: the grid and the weeks stack', await q.locator('aside.fs').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
+  await q.locator('.sw-bar .ops-kinds button:text-is("Month")').click(); await q.waitForTimeout(500);
+  t('phone: the month scrolls inside its box, not the page', await q.locator('.sm-cal').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
   await q.screenshot({ path: `${O}/social-feed-phone-grid.png`, fullPage: true });
 
   t('no page errors', errs.length === 0, errs.join(' | '));
