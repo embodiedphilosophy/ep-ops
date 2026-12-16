@@ -4,6 +4,7 @@ import { api, ImagePicker, driveUpload, day } from '../content/SocialEngine';
 import Cropper, { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
 import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
+import { useStills, bestStill } from './stills';
 
 // The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
 // asking for one thing at a time: the term, the painting, a line… with the real card drawn beside it as it fills in, then the caption,
@@ -92,11 +93,11 @@ function VideoStep({ f, set }) {
   useEffect(() => { json('/api/ops/social?view=videos').then(j => setList((j.rows || []).map(r => r.values).filter(v => v.drive_file_id && String(v.retired).toUpperCase() !== 'TRUE'))); }, []);
   const pick = async file => {
     if (!file) return; setMsg(''); setPct(0);
-    try { const r = await driveUpload(file, 'reel', setPct); set({ video: { id: r.id, image_id: r.image_id || '', name: file.name } }); setMsg(r.warn.join(' ')); }
+    try { const r = await driveUpload(file, 'reel', setPct); set({ video: { id: r.id, image_id: r.image_id || '', name: file.name }, _still: '', _stillAt: null }); setMsg(r.warn.join(' ')); }
     catch (e) { setMsg(e.message); } finally { setPct(null); }
   };
   // Choosing a clip brings its drafted caption, unless a caption has already been written
-  const choose = v => set({ video: { id: v.drive_file_id, image_id: '', name: v.title || v.file_name }, ...(v.caption && !f._captionTouched && { _caption: v.caption }) });
+  const choose = v => set({ video: { id: v.drive_file_id, image_id: '', name: v.title || v.file_name }, ...(f.video?.id !== v.drive_file_id && { _still: '', _stillAt: null }), ...(v.caption && !f._captionTouched && { _caption: v.caption }) });
   const clips = (list || []).filter(v => v.source === 'Reel clip'), others = (list || []).filter(v => v.source !== 'Reel clip');
   const row = v => (
     <li key={v.drive_file_id}><button type="button" className={f.video?.id === v.drive_file_id ? 'on' : ''} aria-pressed={f.video?.id === v.drive_file_id} onClick={() => choose(v)}>
@@ -113,6 +114,60 @@ function VideoStep({ f, set }) {
     </>}
     <label className="pm-drop"><input type="file" accept="video/mp4,video/quicktime" onChange={e => pick(e.target.files?.[0])} />{pct != null ? `Uploading… ${pct}%` : f.video ? 'Or upload a different video' : 'Or upload a video (MP4, vertical 9:16, up to 90 seconds)'}</label>
     {msg && <p className="pm-note warn" role="status">{msg}</p>}
+  </>);
+}
+
+// A Reel's cover: a still from its own video (drawn in the browser from the clip, the clearest one chosen to start with), or a painting
+const at = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function ReelCoverStep({ f, set, stills }) {
+  const { stills: list = [], busy, error, more } = stills || {};
+  const painting = ch => set({ ...ch, ...(ch.art && { _still: '', _stillAt: null }) });
+  if (!f.video?.id) return <PaintingStep f={f} set={set} />;
+  return (<>
+    <p className="pm-note">A still from the clip makes the clearest cover: the teacher, mid-thought. Pick one, or use a painting instead.</p>
+    <div className="pm-stills" role="group" aria-label="Stills from the video">
+      {list.map(s => <button key={s.t} type="button" className={f._still === s.url ? 'on' : ''} aria-pressed={f._still === s.url} onClick={() => set({ _still: s.url, _stillAt: s.t, art: '', artThumb: '' })}>
+        <img src={s.url} alt={`Still at ${at(s.t)}`} /><span>{at(s.t)}</span></button>)}
+      {busy && Array.from({ length: list.length ? 3 : 6 }, (_, i) => <span key={`w${i}`} className="pm-still-wait" aria-hidden="true" />)}
+    </div>
+    {busy ? <p className="pm-note" role="status">Finding stills in the video…</p>
+      : error ? <p className="pm-note warn" role="status">{error}</p>
+      : list.length > 0 && <div className="pm-row"><button type="button" className="soc-btn small" onClick={more}>Show more stills</button><span className="cap">From other moments in the clip</span></div>}
+    <details className="pm-or" open={!!f.art}>
+      <summary>Or use a painting</summary>
+      <PaintingStep f={f} set={painting} />
+    </details>
+  </>);
+}
+
+// The cover words: typed, or picked from suggestions drawn from the clip's description (the teacher's words)
+function CoverWordsStep({ f, set }) {
+  const [opts, setOpts] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const source = String(f._caption || '').trim(), v = f.title || '';
+  const load = async (avoid = []) => {
+    setBusy(true); setMsg('');
+    const j = await json('/api/ops/social/coverwords', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caption: source, title: f.video?.name || '', avoid }) });
+    setBusy(false);
+    if (j.error) { setMsg(j.error); return; }
+    const got = j.options || [];
+    setOpts(o => avoid.length ? [...(o || []), ...got.filter(x => !(o || []).includes(x))] : got);
+    if (avoid.length && !got.length) setMsg('No new ideas from the description. Type your own above.');
+  };
+  useEffect(() => { if (source) load(); else setOpts([]); }, []);
+  return (<>
+    <label className="pm-field"><span className="cap">Cover words</span>
+      <input value={v} maxLength={40} placeholder="e.g. The branching heart" onChange={e => set({ title: e.target.value })} autoFocus />
+      <span className="sub">Three words, four at most · {v.length} of 40{words(v) > 4 ? <b className="pm-warn"> That’s more than four words</b> : null}</span></label>
+    <div className="pm-sugg">
+      <span className="cap">{source ? 'Suggested from the description' : 'Suggestions come from the clip’s description. This video has none yet, so type your own.'}</span>
+      {source && <div className="pm-row" role="group" aria-label="Suggested cover words">
+        {(opts || []).map(o => <button key={o} type="button" className={`chip${v === o ? ' on' : ''}`} aria-pressed={v === o} onClick={() => set({ title: o })}>{o}</button>)}
+        {opts === null || busy ? <span className="cap" role="status">Finding words…</span>
+          : <button type="button" className="pm-linkbtn" onClick={() => load(opts)}>More suggestions</button>}
+      </div>}
+      {source && opts && !opts.length && !busy && <span className="cap">Nothing short enough in the description. Type your own above.</span>}
+      {msg && <span className="cap" role="status">{msg}</span>}
+    </div>
   </>);
 }
 
@@ -253,7 +308,7 @@ const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._d
 const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
-  reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, LINK, WHEN],
+  reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover', ReelCoverStep, f => !!f.art || !!f._still], ['Name it in three words', CoverWordsStep, f => words(f.title) <= 4], CAPTION, LINK, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ...SHELF_STEPS,
     ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
@@ -280,27 +335,34 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
   const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st !== LINK && st[1] !== VideoStep));
   const [title, Step, ready] = steps[step] || [];
+  // A Reel's cover stills, drawn from its video as soon as there is one; the clearest becomes the cover until another is chosen
+  const stills = useStills(type === 'reel' && !example ? f.video?.id : '');
+  useEffect(() => {
+    if (f.art || f._still || !stills.stills.length) return;
+    const b = bestStill(stills.stills); if (b) setF(x => (x.art || x._still ? x : { ...x, _still: b.url, _stillAt: b.t }));
+  }, [stills.stills]);
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const renamed = names[type]?.name || '';
   const fields = useMemo(() => ({ ...(renamed && type !== 'course' && f.label == null && { label: renamed }),
     ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) }), [f, renamed]);
   // What is kept with a post or example: its answers and the short labels that show them again, never embedded picture data
   const keepable = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !(typeof v === 'string' && (v.startsWith('data:') || v.length > 4000))));
-  const key = JSON.stringify(fields);
+  const key = JSON.stringify(fields), fieldsNow = fields;
   // The live preview: the real card, drawn on the server, redrawn a moment after each change
   const last = useRef('');
   useEffect(() => {
     if (!tpl) return undefined;
-    const want = `${key}|${slide}|${colourway}`, tm = setTimeout(async () => {
+    const still = type === 'reel' && !f.art ? f._still || '' : '';
+    const want = `${key}|${slide}|${colourway}|${still.length}:${still.slice(-40)}`, tm = setTimeout(async () => {
       last.current = want;
-      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, slide }) }).catch(() => null);
+      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, slide, ...(still && { still }) }) }).catch(() => null);
       if (last.current !== want) return;
       if (!r?.ok) { const j = await r?.json().catch(() => ({})); setErr(j?.error && !/Choose the term|Choose the passage|Choose the course/.test(j.error) ? j.error : ''); setImg(''); return; }
       setErr(''); setSlides(Number(r.headers.get('X-Slides')) || 1); setCredit(decodeURIComponent(r.headers.get('X-Credit') || ''));
       const url = URL.createObjectURL(await r.blob()); setImg(old => { if (old) URL.revokeObjectURL(old); return url; });
     }, 350);
     return () => clearTimeout(tm);
-  }, [key, slide, colourway]);
+  }, [key, slide, colourway, f._still, f.art]);
   useEffect(() => { if (slide >= slides) setSlide(Math.max(0, slides - 1)); }, [slides]);
   useEffect(() => { const k = e => { if (e.key === 'Escape' && !busy) onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [busy]);
 
@@ -308,6 +370,16 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const save = async () => {
     setBusy(true); setErr('');
     try {
+      // A still chosen as a Reel's cover is saved to the Library now (hidden there: it belongs to this Reel), and becomes its art
+      let fields = fieldsNow;
+      if (type === 'reel' && !f.art && f._still) {
+        const up = await json('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'still', name: `reel-cover-${String(f.video?.name || 'still').slice(0, 40)}`, data: f._still.split(',')[1] }) });
+        if (!up.image_id) throw new Error(up.error || 'Couldn’t save the cover still. Try again.');
+        const driveId = (String(up.image_url || '').match(/\/d\/([\w-]{20,})/) || [])[1];
+        const ch = { art: up.image_id, artThumb: driveId ? `/api/ops/social/thumb?id=${driveId}` : '', pos: '50% 50%', stillAt: f._stillAt ?? '' };
+        setF(x => ({ ...x, ...ch, _still: '' }));
+        fields = { ...fieldsNow, art: ch.art, pos: ch.pos, stillAt: ch.stillAt };
+      }
       const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true }) }).catch(() => null);
       const j = await r?.json().catch(() => ({})) || {};
       if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
@@ -323,7 +395,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
-        template_fields: JSON.stringify(keepable({ ...fields, _caption: f._caption, ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) })),
+        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
         quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', link: f._link || '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
@@ -365,7 +437,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} /></div>
+            <div className="pm-body"><Step f={f} set={set} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
