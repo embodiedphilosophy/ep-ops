@@ -171,6 +171,7 @@ export async function POST(req) {
     if (body.action === 'template-save') return await templateSave(body, who);
     if (body.action === 'template-delete') { await deleteTemplate(String(body.id || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'mood') return await saveMood(body, who);
+    if (body.action === 'launch-date') return await saveContainerLaunch(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
@@ -322,6 +323,18 @@ async function makeContainer({ name, parent = '' }, who) {
   const { offering } = await ensureEntry({ series: slug, title }, who);
   await saveOffering({ ...offering, container: true, ...(up ? { part_of: up, history: [{ at: new Date().toISOString(), who, what: `Made a part of ${offerings.find(x => String(x.series || x.offering_id).toLowerCase() === up)?.title || up} in Program Design` }, ...(offering.history || [])].slice(0, 30) } : {}) });
   return NextResponse.json({ ok: true, series: slug });
+}
+
+// A program made of parts promotes as a whole on its own launch date (each part has its own too, in its own Promotion step). Kept on the entry; the sheet is not touched.
+async function saveContainerLaunch({ series, launch_date = '', before = '' }, who) {
+  const key = String(series || '').trim(), d = String(launch_date || '').trim();
+  if (!key) return fail('Which program?');
+  if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick a date.');
+  const o = await entryFor(key);
+  if (!o?.container) return fail('Only a program made of parts has its own launch date here. A program with sessions sets its launch date in its own Promotion step.', 409);
+  if (before !== undefined && o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
+  const saved = await saveOffering({ ...o, launch_date: d, history: [{ at: new Date().toISOString(), who, what: d ? `Set the launch date to ${d} in Program Design` : 'Cleared the launch date in Program Design' }, ...(o.history || [])].slice(0, 30) });
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at });
 }
 
 // Step 4: the mood board's tiles, kept on the program's Course Library entry (nothing is posted or sent from here)

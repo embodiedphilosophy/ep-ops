@@ -3,11 +3,12 @@ import SaveTemplate from './SaveTemplate';
 import Foundation from './Foundation';
 import Mood from './Mood';
 import Words from './Words';
+import ContainerLaunch from './ContainerLaunch';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 
-const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words']];
+const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words'], [7, 'Promotion']];
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Foundation, Mood board and Words are written once here and shared by every part.
@@ -31,6 +32,14 @@ export default function Container({ entry, series, step, parts, candidates, pare
               {editor && <PartPick mode="take" series={p.key} />}</div>))}
           {editor && <PartPick mode="add" series={series} options={candidates} />}
           {editor && parts.length > 0 && <div className="pt-partline"><SaveTemplate series={series} suggest={entry.title || ''} /></div>}
+        </section>)}
+      {step === 7 && (
+        <section className="pf-panel pc-promo"><h2>Promotion</h2>
+          <p className="pc-note">{entry.title || series} is promoted as a whole on its own launch date. Each part below is promoted on its own too, in that part’s Promotion step, and the calendar shows both.</p>
+          <ContainerLaunch series={series} current={entry.launch_date || ''} updated={entry.updated_at || ''} editable={editor} />
+          <h3>Parts</h3>
+          {parts.length === 0 ? <p className="pc-none">No parts yet.</p> : parts.map(p => (
+            <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}?step=7`}>{p.title}</a><br /><small>{p.launch ? `Launch ${span(p.launch)}` : 'No launch date yet'}{p.first ? ` · starts ${span(p.first)}` : ''}</small></span></div>))}
         </section>)}
       {step === 1 && <Foundation series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
