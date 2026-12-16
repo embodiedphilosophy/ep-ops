@@ -284,6 +284,16 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}` });
         }
       }
+      // The rest of each launch's steps (social posts, landing page, tasks, ads); its emails are already here from the Email Plan
+      const STEP = { social: 'Post', page: 'Page', task: 'Task', ads: 'Ad' };
+      for (const l of launches) {
+        if (/cancel/i.test(l.status || '')) continue;
+        (l.steps || []).forEach((st, i) => {
+          if (!STEP[st.type] || !/^\d{4}-\d{2}-\d{2}$/.test(String(st.date || ''))) return;
+          calItems.push({ id: `ls-${l.id}-${i}`, layer: 'launches', date: st.date, time: st.time || '', title: `${STEP[st.type]}: ${st.step || st.type}`, sub: [nameOf(l.id), st.done ? 'Done' : ''].filter(Boolean).join(' · '),
+            href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}`, done: !!st.done });
+        });
+      }
       // Program Design's launch dates (the day promotion begins), one per program, so the calendar and the program's page agree
       const seenLaunch = new Set();
       for (const r of shown) {
