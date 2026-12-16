@@ -1,0 +1,83 @@
+// Social (Dec 16 2026): the painted feed. The page opens on the grid with the planned days in it and the guide beside it (rules, next two
+// weeks, stories, the mix); each planned day opens the guided pop-up for its type, one question at a time. Mock only, fresh run.sh.
+// The mock's Drive serves no real pictures, so the step that saves the finished pictures (render with export) is answered here in the
+// browser; the post itself is saved through the real API into the mock sheet.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const O = __dirname + '/out';
+const C = fs.readFileSync(O + '/cookie.txt', 'utf8').trim();
+let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, x); if (!ok) fails++; };
+const BASE = 'http://localhost:3100';
+(async () => {
+  const b = await chromium.launch(), errs = [], sent = [];
+  const c = await b.newContext({ viewport: { width: 1440, height: 1000 } }); await c.addCookies([{ name: 'ep_ops', value: C, domain: 'localhost', path: '/' }]);
+  const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/api/ops/social/render', async route => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    if (!body.export) return route.continue();
+    const n = { shelf: 4, upadesa: 4, course: 4 }[body.template] || 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, credit: 'Painting: test credit', exports: Array.from({ length: n }, (_, i) => ({ slide: i, image_id: `IMG-90${i}`, image_url: `https://lh3.googleusercontent.com/d/TESTDRIVEFILE${i}abcdefghijklmnop`, drive_file_id: `TESTDRIVEFILE${i}abcdefghijklmnop` })) }) });
+  });
+  p.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/ops/social')) sent.push(JSON.parse(r.postData() || '{}')); });
+
+  await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  t('the page opens on the grid', await p.locator('.soc-g3').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
+  t('the guide is beside it', await p.locator('aside.fg').count() === 1 && await p.locator('.fg-rules li').count() === 5);
+  const days = await p.locator('.fg-days li').count();
+  t('the next two weeks: 14 days, every day to make has its type', days === 14 && await p.locator('.fg-days li.todo .ty i').count() === await p.locator('.fg-days li.todo').count(), String(days));
+  t('planned days show in the grid', await p.locator('.soc-g3 li.plan').count() >= 1, String(await p.locator('.soc-g3 li.plan').count()));
+  t('stories are listed beside the grid', await p.locator('.fg-stories li').count() >= 1);
+  await p.screenshot({ path: `${O}/social-feed-grid.png`, fullPage: true });
+
+  // The mix: change it, save it (Rules tab), the guide follows
+  await p.locator('.fg button:has-text("Change the mix")').click();
+  await p.locator('.fg-mix button[aria-label="More Reel"]').click();
+  await p.locator('.fg button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
+  const w = sent.find(x => x.feedWeights);
+  t('saving the mix sends the weights', w && w.feedWeights.reel === 1.5, JSON.stringify(w?.feedWeights));
+  t('the mix shows the new number', /1\.5 a week/.test(await p.locator('.fg-mix').innerText()));
+
+  // A Śabda day: the guided pop-up, one step at a time
+  const date = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 20); return d.toISOString().slice(0, 10); });
+  await p.goto(`${BASE}/ops/publish?view=compose&make=sabda&date=${date}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  t('the pop-up opens for its type', await p.locator('.pm h2').innerText().then(s => s.startsWith('Śabda')).catch(() => false));
+  t('it asks one thing first: the term', (await p.locator('.pm-step h3').innerText()) === 'Choose the term' && await p.locator('.pm-step input, .pm-step textarea').count() === 1);
+  t('Next waits for an answer', await p.locator('.pm-foot button:has-text("Next")').isDisabled());
+  await p.fill('.pm-search', 'vibration'); await p.waitForTimeout(800);
+  await p.locator('.pm-list button').first().click(); await p.waitForTimeout(1500);
+  t('the card is drawn as it fills in', await p.locator('.pm-preview img').count() === 1);
+  await p.screenshot({ path: `${O}/social-feed-term.png` });
+  await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(800);
+  t('then the painting', (await p.locator('.pm-step h3').innerText()).startsWith('Choose the painting'));
+  await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(500);
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  t('then the ground', (await p.locator('.pm-step h3').innerText()) === 'Choose the ground');
+  await p.locator('.pm-choices button:has(b:text-is("Ivory"))').click();
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  t('the caption starts filled in from the library', (await p.locator('.pm-step textarea').inputValue()).length > 5);
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  t('the day is the planned day', await p.locator('.pm-when input[type=date]').inputValue() === date);
+  await p.screenshot({ path: `${O}/social-feed-when.png` });
+  await p.locator('.pm-foot .primary').click(); await p.waitForTimeout(3000);
+  const add = sent.find(x => x.add);
+  t('scheduling saves the post', add && add.values.template_id === 'sabda' && add.values.publish_date === date && add.values.colourway === 'Ivory' && add.values.media_kind === 'single', JSON.stringify(add?.values || {}).slice(0, 200));
+  t('...with the credit at the end of the caption', /Painting: test credit$/.test(add?.values.caption || ''));
+  t('...and its answers kept for editing', JSON.parse(add?.values.template_fields || '{}').concept_id?.length > 0);
+  t('the pop-up closes with a note', await p.locator('.pm').count() === 0 && /Scheduled for|Saved for/.test(await p.locator('.pm-done').innerText().catch(() => '')));
+
+  // A carousel type at phone width: the steps and the preview stack
+  const ph = await b.newContext({ viewport: { width: 390, height: 844 } }); await ph.addCookies([{ name: 'ep_ops', value: C, domain: 'localhost', path: '/' }]);
+  const q = await ph.newPage(); q.on('pageerror', e => errs.push(e.message));
+  await q.goto(`${BASE}/ops/publish?view=compose&make=shelf&date=${date}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500);
+  t('phone: the pop-up opens', await q.locator('.pm h3').innerText() === 'The book');
+  const over = await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  t('phone: nothing runs off the side', over <= 2, String(over));
+  await q.screenshot({ path: `${O}/social-feed-phone.png`, fullPage: false });
+  await q.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500);
+  t('phone: the grid and guide stack', await q.locator('aside.fg').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
+  await q.screenshot({ path: `${O}/social-feed-phone-grid.png`, fullPage: true });
+
+  t('no page errors', errs.length === 0, errs.join(' | '));
+  await b.close();
+  console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
+})();

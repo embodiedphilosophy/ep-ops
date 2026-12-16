@@ -103,12 +103,13 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
     return () => clearTimeout(timer);
   }, [sig, drawable]);
 
-  // Nothing posts until someone presses Schedule: that makes the post, scheduled for Sunday 9:00 ET (no approval step since Dec 15 2026)
+  // Nothing posts until someone presses Schedule: that makes the post, scheduled for Sunday 9:00 ET (no approval step since Dec 15 2026).
+  // Since Dec 16 2026 it goes out as Stories (its slides as frames), so the grid stays the painted feed's
   const create = async () => {
     setState('busy'); setErr(''); setMsg('');
     const res = await call({ export: true }), j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'Couldn’t save the slides'); setState('idle'); return; }
-    const values = { publish_date: sunday, publish_time_ET: '09:00', platforms: 'IG Feed, Facebook', pillar: 'This Week at EP', format: 'Carousel', media_kind: 'carousel', template_id: 'thisweek', colourway: cw, is_standing: 'TRUE',
+    const values = { publish_date: sunday, publish_time_ET: '09:00', platforms: 'IG Story', pillar: 'This Week at EP', format: 'Story', media_kind: 'story', template_id: 'thisweek', colourway: cw, is_standing: 'TRUE',
       slides_json: JSON.stringify(j.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), caption: caption ?? autoCaption, template_fields: JSON.stringify({ week }),
       status: 'Approved' };
     const r = existing && !posted ? await api({ view: 'plan', row: existing.row, changes: values, before: existing.values }) : await api({ view: 'plan', add: true, values });

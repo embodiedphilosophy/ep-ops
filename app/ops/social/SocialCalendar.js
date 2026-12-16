@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { api, day, time, kindLabel } from '../content/SocialEngine';
-import { POST_TYPES, isFeed, timeKey } from '@/lib/ops/socialengine';
-import { WEEKDAYS, categoryFor } from '@/lib/ops/socialrules';
-import { weekSlots, weekReady, SCHEDULED, postHref, categoryOnce } from '@/lib/ops/socialweek';
+import { isFeed, timeKey } from '@/lib/ops/socialengine';
+import { SCHEDULED, postHref, promosFor } from '@/lib/ops/socialweek';
+import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, weeklyTotal, DEFAULT_WEIGHTS } from '@/lib/ops/feedplan';
 
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -15,34 +15,28 @@ const title = p => String(p.caption || '').split('\n').find(Boolean) || 'No capt
 const gone = p => ['Deleted', 'Skip'].includes(p.status);
 const out = p => ['Posted', 'Manual'].includes(p.status);
 const WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Posted: 'Posted', Unconfirmed: 'Checking', Publishing: 'Posting', Proposed: 'Not scheduled', Draft: 'Not scheduled', 'Needs edit': 'Not scheduled', Expired: 'Missed', Failed: 'Failed' };
-const composeHref = (slot, date, concept) => slot.key === 'thisweek' ? `/ops/publish?view=this-week&date=${date}`
-  : `/ops/publish?${new URLSearchParams({ view: 'compose', date, ...(slot.type && { type: slot.type }), ...(slot.kind && slot.kind !== 'single' && { kind: slot.kind }), ...(slot.key === 'concept' && concept && { concept: concept.id }) })}`;
-const PRESET = ['Yoga concept', '', 'Course clip', '', '', '', 'This Week at EP'];
-const MODES = [['weeks', 'Weeks'], ['grid', 'Grid'], ['feed', 'Feed']];
+const MODES = [['grid', 'Grid'], ['weeks', 'Weeks'], ['feed', 'Feed']];
 const WEEKS = 2; // always at least this week and the next
+// The guided pop-up for a planned day (PostMaker, opened by PublishCalendar)
+export const makeHref = (type, date) => `/ops/publish?${new URLSearchParams({ view: 'compose', make: type, date })}`;
 
-// Social (Dec 15 2026): each week is preset with seven posts, one a day (lib/ops/socialweek.js), and the page always shows two weeks.
-// Each day shows the pictures of what is scheduled, or what's missing with a button to make it. Grid and Feed show how the profile and
-// the feed will look. One line at the top if anything failed to publish. Saving a post schedules it.
+// Social (Dec 16 2026): the painted feed. The page opens on the grid, with the planned days in it; beside it the feed's rules and the
+// next two weeks, each day's type decided by lib/ops/feedplan.js from the mix and the grid rule, each with a button that opens the
+// guided pop-up for that type. Weeks shows the same plan as two weeks of days; Feed how it reads when scrolled. One line at the top if
+// anything failed to publish. Stories (This Week at EP, course promos) go out beside the grid, not in it.
 export default function SocialCalendar({ plan }) {
   const [data, reload] = plan;
   const [start, setStart] = useState(monOf(nyToday()));
-  const [mode, setMode] = useState('weeks');
-  const [editing, setEditing] = useState(false);
-  const [scope, setScope] = useState('standing'); // 'standing' or the Monday of one week
+  const [mode, setMode] = useState('grid');
   const [msg, setMsg] = useState('');
   const t = nyToday();
   const posts = data && !data.error ? [...data.rows, ...(data.past || [])].filter((r, i, a) => a.findIndex(x => x.row === r.row) === i)
     .map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _thumb: r.thumb, _raw: r.values })) : [];
-  // The sheet read is cached for a while, so a change made here shows straight away from what was saved
-  const [mine, setMine] = useState([]);
-  const sameRow = (a, b) => String(a.weekday).toLowerCase() === String(b.weekday).toLowerCase() && /week/i.test(a.scope || '') === /week/i.test(b.scope || '') && (!/week/i.test(a.scope || '') || String(a.week_of).slice(0, 10) === String(b.week_of).slice(0, 10));
-  const cats = [...(data?.dayCategories || []).filter(r => !mine.some(m => sameRow(m, r))), ...mine];
-  const weeks = Array.from({ length: WEEKS }, (_, i) => addD(start, 7 * i)).map(mon => {
-    const slots = weekSlots(mon, { categories: cats, campaigns: data?.campaigns || [] });
-    const weekPosts = posts.filter(p => p.publish_date >= mon && p.publish_date <= addD(mon, 6));
-    return { mon, slots, ...weekReady(slots, weekPosts, t) };
-  });
+  // The mix just saved here shows straight away (the sheet read is cached for a while)
+  const [weights, setWeights] = useState(null);
+  const mix = weights || data?.feedWeights || DEFAULT_WEIGHTS;
+  const ahead = data && !data.error ? planFeed({ posts, from: t, days: 14, weights: mix, today: t }) : [];
+  const weeks = Array.from({ length: WEEKS }, (_, i) => addD(start, 7 * i)).map(mon => ({ mon, days: data && !data.error ? planFeed({ posts, from: mon, days: 7, weights: mix, today: t }) : [] }));
   // Failed posts dealt with here (rescheduled or dismissed) drop off the line straight away, as the sheet read is cached
   const [handled, setHandled] = useState([]);
   const [moving, setMoving] = useState(null); // { row, date, time } while a failed post's new slot is being picked
@@ -58,8 +52,6 @@ export default function SocialCalendar({ plan }) {
     setMsg(j.ok ? `Rescheduled for ${dow(moving.date)} ${short(moving.date)} at ${time(moving.time)}${j.status === 'Manual' ? ', to post by hand' : ''}.` : j.error); reload();
   };
   const live = posts.filter(p => !gone(p) && isFeed(p));
-  const openDays = weeks[0].slots.map((s, i) => [s, i]);
-  // The yoga concept of each week shown (from the Sanskrit library, rotating so none repeats until all have had a turn)
   const lib = data?.sanskrit;
   const [loading, setLoading] = useState(false);
   const loadLib = async () => {
@@ -68,50 +60,41 @@ export default function SocialCalendar({ plan }) {
     setLoading(false);
     setMsg(j.ok ? `The Sanskrit library is in the Quote Library: ${j.added} verses added${j.updated ? `, ${j.updated} brought up to date` : ''}.` : j.error); reload();
   };
-  const setCat = async (weekday, category) => {
-    const once = scope !== 'standing';
-    const j = await api({ view: 'plan', dayCategory: { weekday, category, scope: once ? 'week' : 'standing', week_of: once ? scope : start } });
-    if (j.ok) { const row = { weekday, category, scope: once ? 'week_of' : 'standing', week_of: once ? scope : '' }; setMine(m => [...m.filter(x => !sameRow(x, row)), row]); }
-    setMsg(j.ok ? `${weekday}: ${category || (once ? 'as preset' : 'any post')}${once ? ` for the week of ${long(scope)} only` : ' every week'}.` : j.error); reload();
-  };
+  const toMake = ahead.filter(d => d.planned).length;
 
-  const pic = (p, slot) => (
+  const pic = p => (
     <a key={p._row} href={postHref(p)} className={`sw-pic${SCHEDULED.includes(p.status) ? '' : ' not'}`} aria-label={`${time(p.publish_time_ET)} ${WORD[p.status] || p.status}: ${title(p).slice(0, 60)}`}>
       <span className="th">{p._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="tx">{title(p).slice(0, 60)}</span>}</span>
       <span className="m"><span className="mono">{time(p.publish_time_ET)}</span><span>{kindLabel(p) || 'Feed'}</span><b className={`st s-${String(p.status).replace(/\s/g, '')}`}>{WORD[p.status] || p.status}</b></span>
-      {p.pillar && slot.type && p.pillar !== slot.type && <span className="ty">{p.pillar}</span>}
     </a>);
 
-  const week = w => { const concept = data?.concepts?.[w.mon]; return (
+  const week = w => (
     <section key={w.mon} className="sw-wk" aria-label={`Week of ${long(w.mon)}`}>
       <h2>{w.mon === monOf(t) ? 'This week' : w.mon === addD(monOf(t), 7) ? 'Next week' : 'Week of'} <span className="mono">{short(w.mon)} – {short(addD(w.mon, 6))}</span>
-        <small>{w.ready === 7 ? 'All seven posts are scheduled' : `${w.ready} of 7 scheduled · ${7 - w.ready} still to do`}</small></h2>
+        <small>{w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length} of 7 scheduled</small></h2>
       <div className="soc-scroll"><div className="sw-week">
-        {w.slots.map((s, i) => { const d = w.days[i]; return (
-          <section key={s.date} className={`sw-day ${d.state}${s.date === t ? ' today' : ''}`} aria-label={`${WEEKDAYS[i]} ${long(s.date)}: ${s.label}`}>
-            <div className="dh"><b>{dow(s.date)}</b><span className="mono">{short(s.date)}</span></div>
-            <span className={`sl${s.required ? ' req' : ''}`}>{s.label}{s.switched && <small> · instead of {s.switched.toLowerCase()} this week</small>}</span>
-            {[...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET))).map(p => pic(p, s))}
-            {d.state === 'missing' && (
+        {w.days.map(d => { const T = FEED_TYPES[d.type], made = d.posts.length > 0; return (
+          <section key={d.date} className={`sw-day ${made ? (d.posts.some(p => SCHEDULED.includes(p.status)) ? 'done' : 'unscheduled') : d.missed ? 'missed' : 'missing'}${d.date === t ? ' today' : ''}`} aria-label={`${long(d.date)}: ${T ? T.name : 'nothing'}`}>
+            <div className="dh"><b>{dow(d.date)}</b><span className="mono">{short(d.date)}</span></div>
+            <span className={`sl${T?.wordy ? ' req' : ''}`}>{T ? `${T.name} · ${T.plain}` : made ? 'A post from before the painted feed' : 'Nothing went out'}</span>
+            {[...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET))).map(pic)}
+            {d.planned && T && (
               <div className="sw-miss">
-                <span className="cap">Missing</span>
-                <span>{s.key === 'concept' && concept ? <>{w.mon === monOf(t) ? 'This week' : 'That week'}: <b className="sw-term">{concept.line}</b></> : s.hint}</span>
-                {data.canEdit && <a className="soc-btn small primary" href={composeHref(s, s.date, concept)}>{s.key === 'thisweek' ? 'Build it' : 'Create'}</a>}
+                <span className="cap">To make</span>
+                <span>{T.look}</span>
+                {data.canEdit && <a className="soc-btn small primary" href={makeHref(d.type, d.date)}>Make it</a>}
               </div>)}
-            {d.state === 'unscheduled' && <span className="sw-note">Not scheduled yet: open it and press Schedule</span>}
-            {d.state === 'missed' && !d.posts.length && <span className="sw-note">Nothing went out</span>}
-            {d.still && <span className="sw-note">The week still needs a {s.label.toLowerCase()}{data.canEdit && <> · <a href={composeHref(s, s.date, concept)}>add one</a></>}</span>}
           </section>); })}
       </div></div>
-    </section>); };
+    </section>);
 
   return (
     <div className="soc sw">
       <header className="soc-head">
         <div>
           <span className="eyebrow">Content · Social</span>
-          <h1>{short(start)} – {long(addD(start, 7 * WEEKS - 1))}</h1>
-          {data && !data.error && <p>{weeks.map(w => `${w.mon === monOf(t) ? 'This week' : `Week of ${short(w.mon)}`}: ${w.ready} of 7 scheduled`).join(' · ')}</p>}
+          <h1>The painted feed</h1>
+          {data && !data.error && <p>{toMake ? `${toMake} of the next 14 days still to make` : 'The next 14 days are all made'}</p>}
         </div>
       </header>
 
@@ -137,13 +120,12 @@ export default function SocialCalendar({ plan }) {
             </div>))}
         </div>)}
 
-      {!data ? <p className="ops-empty">Loading the weeks…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
+      {!data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
             : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
             {' '}<button type="button" className="soc-btn small primary" disabled={loading} onClick={loadLib}>{loading ? 'Loading…' : lib.missing === lib.total ? 'Load the Sanskrit library' : 'Bring it up to date'}</button></p>)}
-        {/* The view buttons sit on their own row just above the weeks, the same place in every view (Dec 15 2026) */}
         <div className="sw-bar">
           <div className="ops-kinds" role="group" aria-label="View">{MODES.map(([k, l]) => <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>)}</div>
           {mode === 'weeks' && <>
@@ -152,39 +134,24 @@ export default function SocialCalendar({ plan }) {
             <button className="soc-btn small" onClick={() => setStart(addD(start, 7))} aria-label="Later week">→</button>
           </>}
         </div>
-        {mode === 'weeks' && <>
-          {weeks.map(week)}
-          {data.canCategory && (
-            <section className="sw-cats">
-              <button type="button" className="soc-btn small" aria-expanded={editing} onClick={() => setEditing(x => !x)}>{editing ? 'Done' : 'Change what each day is for'}</button>
-              {editing ? (<>
-                <label className="sw-scope"><span className="cap">Change it</span>
-                  <select value={scope} onChange={e => setScope(e.target.value)}>
-                    <option value="standing">Every week</option>
-                    {weeks.map(w => <option key={w.mon} value={w.mon}>Only the week of {long(w.mon)}</option>)}
-                  </select></label>
-                <div className="soc-cats">{openDays.map(([s, i]) => { const preset = PRESET[i], date = scope === 'standing' ? s.date : addD(scope, i);
-                  const cur = scope === 'standing' ? categoryFor(date, cats.filter(r => !/week/i.test(r.scope || ''))) : categoryOnce(date, cats) || (preset ? '' : categoryFor(date, cats));
-                  const fixed = preset && scope === 'standing'; return (
-                  <label key={i}><span className="cap">{WEEKDAYS[i]}</span>
-                    <select value={fixed ? '' : cur} disabled={fixed} onChange={e => setCat(WEEKDAYS[i], e.target.value)}><option value="">{preset ? preset : 'Any post'}</option>{[...new Set([...POST_TYPES, cur].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select></label>); })}</div>
-                <span className="sub">{scope === 'standing' ? 'Mondays (yoga concept), Wednesdays (course clip) and Sundays (This Week at EP) are preset every week; switch one for a single week by choosing that week above.' : 'Anything chosen here applies to that week only, presets included.'} Any post’s type can also be switched when you open it.</span>
-              </>) : <span className="sub">Mondays are a yoga concept from the Sanskrit library (a new one each week), Wednesdays a course clip and Sundays This Week at EP. A course in its two-week ad window takes Friday. The other days follow their category, and any post’s type can be switched when you open it.</span>}
-            </section>)}
-        </>}
-        {mode === 'grid' && <GridView live={live} canEdit={data.canEdit} reload={reload} setMsg={setMsg} />}
+        {mode === 'weeks' && weeks.map(week)}
+        {mode === 'grid' && <GridView live={live} ahead={ahead} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
+          <FeedGuide ahead={ahead} t={t} data={data} posts={posts} mix={mix} setWeights={setWeights} setMsg={setMsg} reload={reload} />
+        </GridView>}
         {mode === 'feed' && <FeedView live={live} t={t} />}
       </>}
     </div>
   );
 }
 
-// How the profile will look: the newest 18 feed posts, three across. Drag one tile onto another to swap their times.
-function GridView({ live, canEdit, reload, setMsg }) {
+// How the profile will look: the newest feed posts, three across, with the planned days not yet made in their places (dashed, with
+// their type). Drag one made tile onto another to swap their times.
+function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   const [drag, setDrag] = useState(null);
-  const feed = [...live].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 18);
+  const planned = ahead.filter(d => d.planned && d.type).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
+  const feed = [...live, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 21);
   const swap = async (a, b) => {
-    if (!a || !b || a._row === b._row || out(a) || out(b)) return;
+    if (!a || !b || a._plan || b._plan || a._row === b._row || out(a) || out(b)) return;
     const j = await api({ view: 'plan', swap: [{ row: a._row, before: a._raw }, { row: b._row, before: b._raw }] });
     setMsg(j.ok ? 'Swapped their times.' : j.error || 'Couldn’t move it'); reload();
   };
@@ -192,19 +159,74 @@ function GridView({ live, canEdit, reload, setMsg }) {
     <div className="soc-main">
       <div className="soc-phone">
         <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first</small></span></div>
-        <ul className="soc-g3">{feed.map(p => (
+        <ul className="soc-g3">{feed.map(p => p._plan ? (
+          <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FEED_TYPES[p.type].name} post`}>
+            <span className="pt"><i style={{ background: FEED_TYPES[p.type].colour }} />{FEED_TYPES[p.type].name}<small>{FEED_TYPES[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
+        ) : (
           <li key={p._row} className={`${SCHEDULED.includes(p.status) ? '' : 'prop'}${out(p) ? ' out' : ''}${drag === p._row ? ' drag' : ''}`} draggable={canEdit && !out(p)}
             onDragStart={() => setDrag(p._row)} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag != null) e.preventDefault(); }} onDrop={() => { swap(feed.find(x => x._row === drag), p); setDrag(null); }}>
             <a href={postHref(p)} aria-label={`${long(p.publish_date)}: ${title(p).slice(0, 40)}`}>{p._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}<span>{short(p.publish_date)}</span></a>
           </li>))}</ul>
         {!feed.length && <p className="ops-empty">Nothing planned.</p>}
       </div>
-      <div className="soc-explain">
-        <h2>Grid</h2>
-        <p>How the profile will look once these go out. Drag one tile onto another to swap their times.</p>
-        <p>Outlined tiles aren’t scheduled yet; faded tiles are already on Instagram. Open any tile to edit it.</p>
-      </div>
+      {children}
     </div>
+  );
+}
+
+// Beside the grid: the feed's rules, the next two weeks (each day's type, made or to make), the stories, and the mix per week
+function FeedGuide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(mix);
+  const [saving, setSaving] = useState(false);
+  const sunday = addD(monOf(t), 6) >= t ? addD(monOf(t), 6) : addD(monOf(t), 13);
+  const tw = posts.find(p => p.template_id === 'thisweek' && p.publish_date === sunday && !gone(p));
+  const promos = promosFor(monOf(t), data.campaigns || []);
+  const firstTodo = ahead.find(d => d.planned && d.type);
+  const save = async () => {
+    setSaving(true);
+    const j = await api({ view: 'plan', feedWeights: draft });
+    setSaving(false);
+    if (j.ok) { setWeights(j.weights); setEditing(false); setMsg('The mix is saved. The days not yet made follow it now.'); reload(); } else setMsg(j.error);
+  };
+  const step = (k, by) => setDraft(d => ({ ...d, [k]: Math.max(0, Math.min(7, (Number(d[k]) || 0) + by)) }));
+  return (
+    <aside className="fg" aria-label="The painted feed">
+      <section>
+        <h2>The rules</h2>
+        <ul className="fg-rules">{RULES_TEXT.map(([h, b]) => <li key={h}><b>{h}.</b> {b}</li>)}</ul>
+      </section>
+      <section>
+        <h2>The next two weeks</h2>
+        <ol className="fg-days">{ahead.map(d => { const T = FEED_TYPES[d.type], p = d.posts[0]; return (
+          <li key={d.date} className={d.planned ? 'todo' : d.missed ? 'missed' : 'made'}>
+            <span className="dt"><b>{dow(d.date)}</b> {short(d.date)}</span>
+            <span className="ty">{T ? <><i style={{ background: T.colour }} />{T.name}<small>{T.plain}</small></> : <small>{p ? 'A post from before the painted feed' : 'Nothing went out'}</small>}</span>
+            {d.planned && T ? (data.canEdit ? <a className={`soc-btn small${d === firstTodo ? ' primary' : ''}`} href={makeHref(d.type, d.date)}>Make it</a> : <span className="st">To make</span>)
+              : p ? <a className="st" href={postHref(p)}>{WORD[p.status] || p.status}</a> : null}
+          </li>); })}</ol>
+      </section>
+      <section>
+        <h2>Stories</h2>
+        <p className="sub">Stories go out beside the grid, so the grid stays the painted feed.</p>
+        <ul className="fg-stories">
+          <li><span>This Week at EP · {dow(sunday)} {short(sunday)}</span>{tw ? <a href={postHref(tw)}>{WORD[tw.status] || tw.status}</a> : data.canEdit ? <a className="soc-btn small" href={`/ops/publish?view=this-week&date=${sunday}`}>Build it</a> : <span>Not made yet</span>}</li>
+          {promos.map(c => <li key={c.campaign}><span>{c.campaign} promo · its window runs to {short(c.ends)}</span>{data.canEdit && <a className="soc-btn small" href={`/ops/publish?${new URLSearchParams({ view: 'compose', kind: 'story', type: 'Past or upcoming course', date: t })}`}>Make a story</a>}</li>)}
+        </ul>
+      </section>
+      <section>
+        <h2>The mix <small>{weeklyTotal(mix)} posts a week</small></h2>
+        {editing ? (<>
+          <ul className="fg-mix">{TYPE_KEYS.map(k => <li key={k}><span><i style={{ background: FEED_TYPES[k].colour }} />{FEED_TYPES[k].name}<small>{FEED_TYPES[k].plain}</small></span>
+            <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${FEED_TYPES[k].name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${FEED_TYPES[k].name}`} onClick={() => step(k, 0.5)}>+</button></span></li>)}</ul>
+          <p className="sub">{weeklyTotal(draft)} a week. A half means every other week. At most half the posts can carry words; the planner turns any extra into paintings.</p>
+          <div className="fg-act"><button type="button" className="soc-btn primary small" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save the mix'}</button><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(false); }}>Cancel</button></div>
+        </>) : (<>
+          <ul className="fg-mix">{TYPE_KEYS.filter(k => mix[k] > 0).map(k => <li key={k}><span><i style={{ background: FEED_TYPES[k].colour }} />{FEED_TYPES[k].name}<small>{FEED_TYPES[k].plain}</small></span><b>{mix[k] === 0.5 ? 'every other week' : `${mix[k]} a week`}</b></li>)}</ul>
+          {data.canCategory && <button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(true); }}>Change the mix</button>}
+        </>)}
+      </section>
+    </aside>
   );
 }
 

@@ -30,9 +30,60 @@ async function artOf(imageId, library) {
   return { url: `data:image/jpeg;base64,${(await sharp(Buffer.from(buf)).resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()).toString('base64')}`, credit: img.credit_line || '' };
 }
 
+// The painted feed's templates (lib/ops/templates/painted.js), from the guided pop-up's answers (f = the post's template_fields).
+// The rules of the rest hold here too: pictures are Art from the Library, Sanskrit and quotes are copied exactly from their source,
+// course facts come from the Master Schedule. Only names, a book's title and author, and two short lines are typed.
+const POS = /^\d{1,3}% \d{1,3}%$/;
+async function buildPainted(f, t, out) {
+  const lib = (await readPlain('Image Library', SHOW)).rows;
+  const addArt = async id => { const a = await artOf(id, lib); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
+  const preview = !f._export, need = (v, msg) => { if (!String(v || '').trim()) throw new Bad(msg); return String(v).trim(); };
+  // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
+  out.art = f.art ? await addArt(f.art) : preview ? '' : need('', 'Choose the painting');
+  out.data.pos = POS.test(f.pos || '') ? f.pos : '';
+  if (t.id === 'sabda') {
+    const c = CONCEPTS.find(x => x.id === f.concept_id);
+    if (!c) throw new Bad('Choose the term from the Sanskrit library');
+    Object.assign(out.data, { term: c.iast, devanagari: c.devanagari, rendering: c.rendering });
+  } else if (t.id === 'rsi') {
+    Object.assign(out.data, { name: preview ? clip(f.name, 40) || 'The sage’s name' : clip(need(f.name, 'Write the sage’s name'), 40), epithet: clip(f.epithet, 50), layout: f.layout === 'arch' ? 'arch' : 'plate' });
+  } else if (t.id === 'reelcover') {
+    const words = clip(f.title, 40);
+    if (words.split(/\s+/).filter(Boolean).length > 4) throw new Bad('Keep the cover to three or four words');
+    out.data.title = words;
+  } else if (t.id === 'shelf') {
+    Object.assign(out.data, { book: clip(f.book, 80) || (preview ? 'The book’s title' : need('', 'Write the book’s title')), author: clip(f.author, 60) || (preview ? 'Its author' : need('', 'Write the author')),
+      why: clip(f.why, 280) || (preview ? 'Why we return to it, in a sentence or two.' : need('', 'Say why we return to it')), endLine: clip(f.endLine, 30) });
+    if (f.quote_id) {
+      const q = (await readPlain('Quote Library', SHOW)).rows.find(r => r.values.quote_id === f.quote_id)?.values;
+      if (!q || !T(q.verified)) throw new Bad('Only a verified line from the Quote Library can go on the card');
+      out.data.quote = { text: q.quote, source: [q.work || q.publication, q.page && `p. ${q.page}`].filter(Boolean).join(', ') };
+      out.quote = { quote_id: q.quote_id, quote_text: q.quote, quote_source: [q.author, q.work].filter(Boolean).join(', ') };
+    }
+    if (f.art2) out.arts = [await addArt(f.art2)];
+  } else if (t.id === 'upadesa') {
+    const { passages } = await readTranslations(), p = passages.find(x => x.id === f.passage_id);
+    if (!p) throw new Bad('Choose the passage from the translations');
+    const line = clip(f.line, 160);
+    if (line && !p.translation.includes(line)) throw new Bad('The cover line has to be words from the translation, exactly as they are');
+    out.data.passage = { work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.translation };
+    out.data.line = line || p.translation.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
+    out.data.credit = creditOf([p]); out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
+  } else if (t.id === 'course') {
+    const e = await findEvent(f.event_id);
+    if (!e) throw new Bad('Choose the course from the Master Schedule');
+    const facts = eventFacts(e);
+    if (facts.missing) throw new Bad(`The Master Schedule is missing: ${facts.missing.join(', ')}. Add ${facts.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
+    const month = new Date(e.date + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    Object.assign(out.data, facts.data, { month, line: clip(f.line, 110) || (preview ? 'What it is, in one line' : need('', 'Say what it is in one line')) });
+  }
+  return out;
+}
+
 // Everything a template needs, with its facts checked: → { data, art, arts, credit, quote, intro }
 async function build(b, t) {
   const out = { data: {}, art: '', arts: [], credit: '' };
+  if (t.painted) return buildPainted(b.fields || {}, t, out);
   if (t.needs.includes('quote')) {
     // the quote (locked): verified rows only, copied exactly
     const q = (await readPlain('Quote Library', SHOW)).rows.find(r => r.values.quote_id === b.quote_id)?.values;
@@ -114,6 +165,7 @@ export async function POST(req) {
   const t = templateOf(b.template);
   if (!t) return NextResponse.json({ error: 'Pick a template' }, { status: 400 });
   const size = t.sizes.includes(b.size) ? b.size : t.sizes[0];
+  if (t.painted) b.fields = { ...(b.fields || {}), _export: !!b.export };
   try {
     const x = await build(b, t);
     const base = { template: b.template, colourway: b.colourway, size, data: x.data, art: x.art, arts: x.arts };

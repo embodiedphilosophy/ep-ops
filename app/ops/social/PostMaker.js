@@ -1,0 +1,245 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
+import { FEED_TYPES } from '@/lib/ops/feedplan';
+
+// The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
+// asking for one thing at a time: the term, the painting, a line… with the real card drawn beside it as it fills in, then the caption,
+// then when it goes out. The words keep their sources (Sanskrit library, translations, Quote Library, Master Schedule); only names,
+// a book's title and author and two short lines are typed. Directors can still open the full post form from the foot of the pop-up.
+const FOCUS = [['50% 18%', 'Top'], ['50% 42%', 'Middle'], ['50% 75%', 'Bottom']];
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const sentences = s => String(s || '').split(/(?<=[.;!?])\s+/).map(x => x.trim()).filter(x => x.length > 12);
+const json = async (url, init) => { const r = await fetch(url, init).catch(() => null); return r?.ok ? r.json().catch(() => ({})) : { error: (await r?.json().catch(() => ({})))?.error || 'Couldn’t load that' }; };
+
+// ---------- the steps, one question each ----------
+function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note }) {
+  return (<>
+    {note && <p className="pm-note">{note}</p>}
+    {f[k] && <div className="pm-chosen"><img src={f[thumb]} alt="" referrerPolicy="no-referrer" /><span>Chosen. Pick another below to change it.</span></div>}
+    {k === 'art' && f.art && <div className="pm-row" role="group" aria-label="Which part of the painting to show"><span className="cap">Show the</span>{FOCUS.map(([v, l]) => <button key={v} type="button" className={`chip${(f.pos || '50% 42%') === v ? ' on' : ''}`} aria-pressed={(f.pos || '50% 42%') === v} onClick={() => set({ pos: v })}>{l}</button>)}</div>}
+    <ImagePicker onPick={(id, t) => set({ [k]: id, [thumb]: t })} />
+  </>);
+}
+
+function TermStep({ f, set, date }) {
+  const [q, setQ] = useState(''), [list, setList] = useState(null);
+  useEffect(() => { const tm = setTimeout(() => json(`/api/ops/social?${new URLSearchParams({ concepts: '1', q, ...(date && { week: date }) })}`).then(j => setList(j.concepts || [])), 200); return () => clearTimeout(tm); }, [q]);
+  return (<>
+    <input className="pm-search" placeholder="Search the Sanskrit library: spanda, heart, vibration…" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Search the Sanskrit library" />
+    <ul className="pm-list">{(list || []).slice(0, 24).map(c => (
+      <li key={c.id}><button type="button" className={f.concept_id === c.id ? 'on' : ''} aria-pressed={f.concept_id === c.id} onClick={() => set({ concept_id: c.id, conceptLine: `${c.iast} · ${c.rendering}`, _caption: f._captionTouched ? f._caption : c.text })}>
+        <b lang="sa">{c.devanagari}</b><span><i>{c.iast}</i> · {c.rendering}</span></button></li>))}
+      {list && !list.length && <li className="pm-empty">Nothing in the library matches.</li>}</ul>
+  </>);
+}
+
+function PassageStep({ f, set }) {
+  const [q, setQ] = useState(''), [list, setList] = useState(null);
+  useEffect(() => { const tm = setTimeout(() => json(`/api/ops/social/translations?${new URLSearchParams({ passages: q })}`).then(j => setList(j.passages || [])), 250); return () => clearTimeout(tm); }, [q]);
+  return (<>
+    <input className="pm-search" placeholder="Search the translations: a word, a theme, a text…" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Search the translations" />
+    <ul className="pm-list tall">{(list || []).map(p => (
+      <li key={p.id}><button type="button" className={f.passage_id === p.id ? 'on' : ''} aria-pressed={f.passage_id === p.id} onClick={() => set({ passage_id: p.id, passage: { work: p.work, ref: p.ref, translation: p.translation }, line: '', _caption: f._captionTouched ? f._caption : `${p.translation}\n\n— ${[p.work, p.ref].filter(Boolean).join(' ')}` })}>
+        <span className="cap">{[p.work, p.ref].filter(Boolean).join(' ')}</span><span>{p.translation.slice(0, 220)}{p.translation.length > 220 ? '…' : ''}</span></button></li>))}
+      {list && !list.length && <li className="pm-empty">No passage matches. Try another word.</li>}</ul>
+  </>);
+}
+
+function LineStep({ f, set }) {
+  const opts = sentences(f.passage?.translation);
+  return (<>
+    <p className="pm-note">The cover carries one line, copied exactly from the translation. Pick the one that stops a scroll.</p>
+    <ul className="pm-list">{opts.map(s => <li key={s}><button type="button" className={f.line === s ? 'on' : ''} aria-pressed={f.line === s} onClick={() => set({ line: s.slice(0, 160) })}>“{s}”</button></li>)}</ul>
+  </>);
+}
+
+function CourseStep({ f, set }) {
+  const [list, setList] = useState(null);
+  useEffect(() => { json('/api/ops/social/render?what=events').then(j => setList(j.events || [])); }, []);
+  return (
+    <ul className="pm-list tall">{(list || []).map(e => (
+      <li key={e.id}><button type="button" disabled={e.missing.length > 0} className={f.event_id === e.id ? 'on' : ''} aria-pressed={f.event_id === e.id} onClick={() => set({ event_id: e.id, eventTitle: e.title })}>
+        <b>{e.title}</b><span>{day(e.date)}{e.missing.length ? ` · the Master Schedule is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
+      {!list && <li className="pm-empty">Loading the Master Schedule…</li>}
+      {list && !list.length && <li className="pm-empty">Nothing on the Master Schedule in the next four months.</li>}</ul>);
+}
+
+function QuoteStep({ f, set }) {
+  const [q, setQ] = useState('');
+  const [data] = useView('quotes', q);
+  const rows = (data?.rows || []).filter(r => String(r.values.verified).toUpperCase() === 'TRUE').slice(0, 20);
+  return (<>
+    <p className="pm-note">Optional. A short line from the book adds a slide, copied exactly from a verified Quote Library row. Skip this step if there isn’t one yet.</p>
+    <input className="pm-search" placeholder="Search the Quote Library: the book, the author, a word…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search the Quote Library" />
+    <ul className="pm-list">{f.quote_id && <li><button type="button" onClick={() => set({ quote_id: '', quoteText: '' })}>No line from the book</button></li>}
+      {rows.map(r => <li key={r.row}><button type="button" className={f.quote_id === r.values.quote_id ? 'on' : ''} aria-pressed={f.quote_id === r.values.quote_id} onClick={() => set({ quote_id: r.values.quote_id, quoteText: r.values.quote })}>
+        “{String(r.values.quote).slice(0, 180)}”<span className="cap">{[r.values.author, r.values.work].filter(Boolean).join(', ')}</span></button></li>)}
+      {data && !rows.length && <li className="pm-empty">No verified line matches.</li>}</ul>
+  </>);
+}
+
+function VideoStep({ f, set }) {
+  const [pct, setPct] = useState(null), [msg, setMsg] = useState('');
+  const pick = async file => {
+    if (!file) return; setMsg(''); setPct(0);
+    try { const r = await driveUpload(file, 'reel', setPct); set({ video: { id: r.id, image_id: r.image_id || '', name: file.name } }); setMsg(r.warn.join(' ')); }
+    catch (e) { setMsg(e.message); } finally { setPct(null); }
+  };
+  return (<>
+    {f.video && <p className="pm-chosen">The video “{f.video.name}” is in Drive.</p>}
+    <label className="pm-drop"><input type="file" accept="video/mp4,video/quicktime" onChange={e => pick(e.target.files?.[0])} />{pct != null ? `Uploading… ${pct}%` : f.video ? 'Choose a different video' : 'Choose the video (MP4, vertical 9:16, up to 90 seconds)'}</label>
+    {msg && <p className="pm-note warn" role="status">{msg}</p>}
+  </>);
+}
+
+const text = (k, label, { max, rows, placeholder, help } = {}) => function TextStep({ f, set }) {
+  const v = f[k] || '', Tag = rows ? 'textarea' : 'input';
+  return (<label className="pm-field"><span className="cap">{label}</span>
+    <Tag value={v} rows={rows} maxLength={max} placeholder={placeholder} onChange={e => set({ [k]: e.target.value })} autoFocus />
+    <span className="sub">{help ? `${help} · ` : ''}{max ? `${v.length} of ${max}` : ''}</span></label>);
+};
+
+function NameStep({ f, set }) {
+  return (<>
+    <label className="pm-field"><span className="cap">The sage’s name</span><input value={f.name || ''} maxLength={40} onChange={e => set({ name: e.target.value })} autoFocus placeholder="As we spell it, with diacritics" /></label>
+    <label className="pm-field"><span className="cap">A few words beneath it (optional)</span><input value={f.epithet || ''} maxLength={50} onChange={e => set({ epithet: e.target.value })} placeholder="e.g. the sage-king of Videha" /></label>
+  </>);
+}
+
+function BookStep({ f, set }) {
+  return (<>
+    <label className="pm-field"><span className="cap">The book’s title</span><input value={f.book || ''} maxLength={80} onChange={e => set({ book: e.target.value })} autoFocus /></label>
+    <label className="pm-field"><span className="cap">Its author</span><input value={f.author || ''} maxLength={60} onChange={e => set({ author: e.target.value })} /></label>
+  </>);
+}
+
+function LayoutStep({ f, set, archOk }) {
+  return (<div className="pm-choices">
+    <button type="button" className={f.layout !== 'arch' ? 'on' : ''} aria-pressed={f.layout !== 'arch'} onClick={() => set({ layout: 'plate' })}><b>Name plate</b><span>The painting full-bleed, with the mount and a small ivory plate.</span></button>
+    <button type="button" className={f.layout === 'arch' ? 'on' : ''} aria-pressed={f.layout === 'arch'} disabled={!archOk} onClick={() => set({ layout: 'arch' })}><b>In the arch, on Terra</b><span>{archOk ? 'The portrait in the arch with the name beneath.' : 'Not this day: a neighbouring post in the grid already carries words.'}</span></button>
+  </div>);
+}
+
+function GroundStep({ f, set }) {
+  return (<div className="pm-choices">{[['Pine', 'Deep green ground, ivory words.'], ['Ivory', 'Pale ground, ink words.']].map(([c, l]) => (
+    <button key={c} type="button" className={(f.ground || 'Pine') === c ? 'on' : ''} aria-pressed={(f.ground || 'Pine') === c} onClick={() => set({ ground: c })}><b>{c}</b><span>{l}</span></button>))}</div>);
+}
+
+function CaptionStep({ f, set, credit }) {
+  const v = f._caption || '';
+  return (<label className="pm-field"><span className="cap">Caption</span>
+    <textarea rows={9} value={v} maxLength={2000} onChange={e => set({ _caption: e.target.value, _captionTouched: true })} autoFocus />
+    <span className="sub">{v.length} of 2,000.{credit ? ' The painting’s credit line is added at the end for you.' : ''} Keep the long text here, not on the picture.</span></label>);
+}
+
+function WhenStep({ f, set }) {
+  return (<div className="pm-when">
+    <label className="pm-field"><span className="cap">Day</span><input type="date" value={f._date || ''} onChange={e => set({ _date: e.target.value })} /></label>
+    <label className="pm-field"><span className="cap">Time (New York)</span><input type="time" value={f._time || '11:00'} onChange={e => set({ _time: e.target.value })} /></label>
+  </div>);
+}
+
+// Each type's steps: [title, Step, ready(f)]
+const PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
+const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '').trim()];
+const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') && /^\d{2}:\d{2}$/.test(f._time || '')];
+const STEPS = {
+  darsana: [PAINTING, CAPTION, WHEN],
+  sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], CAPTION, WHEN],
+  reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, WHEN],
+  shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Choose the painting for its cover', PaintingStep, f => !!f.art], ['A line from the book', QuoteStep, () => true],
+    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], CAPTION, WHEN],
+  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], CAPTION, WHEN],
+  rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], CAPTION, WHEN],
+  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], CAPTION, WHEN],
+};
+// A caption to start from, once the facts are in (never overwrites one the person has typed)
+const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
+  : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
+
+export default function PostMaker({ type, date, row, post, canPublish, director, archOk = true, onClose, onDone, fullHref }) {
+  const T = FEED_TYPES[type];
+  const editing = !!post;
+  const [f, setF] = useState(() => {
+    let saved = {}; try { saved = JSON.parse(post?.template_fields || '{}'); } catch {}
+    return { ...saved, _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', ...(editing && { _captionTouched: true }) };
+  });
+  const [step, setStep] = useState(editing ? (STEPS[type] || []).length - 2 : 0);
+  const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
+  const steps = STEPS[type] || [];
+  const [title, Step, ready] = steps[step] || [];
+  const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
+  const fields = useMemo(() => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), [f]);
+  const key = JSON.stringify(fields);
+  // The live preview: the real card, drawn on the server, redrawn a moment after each change
+  const last = useRef('');
+  useEffect(() => {
+    if (!tpl) return undefined;
+    const want = `${key}|${slide}|${colourway}`, tm = setTimeout(async () => {
+      last.current = want;
+      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, slide }) }).catch(() => null);
+      if (last.current !== want) return;
+      if (!r?.ok) { const j = await r?.json().catch(() => ({})); setErr(j?.error && !/Choose the term|Choose the passage|Choose the course/.test(j.error) ? j.error : ''); setImg(''); return; }
+      setErr(''); setSlides(Number(r.headers.get('X-Slides')) || 1); setCredit(decodeURIComponent(r.headers.get('X-Credit') || ''));
+      const url = URL.createObjectURL(await r.blob()); setImg(old => { if (old) URL.revokeObjectURL(old); return url; });
+    }, 350);
+    return () => clearTimeout(tm);
+  }, [key, slide, colourway]);
+  useEffect(() => { if (slide >= slides) setSlide(Math.max(0, slides - 1)); }, [slides]);
+  useEffect(() => { const k = e => { if (e.key === 'Escape' && !busy) onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [busy]);
+
+  // Make the pictures (saved to Drive and the Image Library), then add or update the post
+  const save = async () => {
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true }) }).catch(() => null);
+      const j = await r?.json().catch(() => ({})) || {};
+      if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
+      const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
+      const media = type === 'reel' ? { media_kind: 'reel', platforms: 'IG Reel, Facebook', format: 'Reel', slides_json: JSON.stringify([{ kind: 'video', drive_file_id: f.video.id, ...(f.video.image_id && { image_id: f.video.image_id }) }]), image_id: ex[0].image_id, image_url: ex[0].image_url }
+        : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
+        : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
+      const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
+        template_fields: JSON.stringify({ ...fields, _caption: f._caption, ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) }),
+        quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', status: canPublish ? 'Approved' : 'Proposed' };
+      const res = editing
+        ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
+        : await api({ view: 'plan', add: true, values });
+      if (!res.ok) throw new Error(res.errors ? Object.values(res.errors)[0] : res.error || 'Couldn’t save the post');
+      onDone(canPublish ? `Scheduled for ${day(f._date)} at ${f._time}.` : `Saved for ${day(f._date)}. Someone who schedules posts will approve it.`);
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+
+  if (!T) return null;
+  const lastStep = step === steps.length - 1;
+  return (
+    <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`${T.name}: ${T.plain}`} onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className="ops-se-comp pm">
+        <header className="pm-head">
+          <div><span className="eyebrow">{editing ? 'Edit' : 'Make'} · {day(f._date)}</span><h2>{T.name} <small>{T.plain}</small></h2><p className="sub">{T.look}</p></div>
+          <button type="button" className="soc-btn small" onClick={onClose} disabled={busy} aria-label="Close">Close</button>
+        </header>
+        <div className="pm-cols">
+          <figure className={`pm-preview${size === '9:16' ? ' tall' : ''}`}>
+            {img ? <img src={img} alt={`Preview of the ${T.name} post${slides > 1 ? `, slide ${slide + 1} of ${slides}` : ''}`} /> : <div className="pm-blank">{err || 'The card appears here as you go.'}</div>}
+            {slides > 1 && <div className="pm-dots" role="group" aria-label="Slides">{Array.from({ length: slides }, (_, i) => <button key={i} type="button" className={i === slide ? 'on' : ''} aria-label={`Slide ${i + 1}`} aria-pressed={i === slide} onClick={() => setSlide(i)} />)}</div>}
+          </figure>
+          <section className="pm-step">
+            <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
+            <h3>{title}</h3>
+            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} /></div>
+            {err && img && <p className="pm-note warn" role="alert">{err}</p>}
+            {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
+            <div className="pm-foot">
+              <button type="button" className="soc-btn" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>Back</button>
+              {lastStep ? <button type="button" className="soc-btn primary" disabled={busy || !steps.every(s => s[2](f))} onClick={save}>{busy ? 'Making the pictures…' : canPublish ? (editing ? 'Save and schedule' : 'Schedule it') : 'Save it'}</button>
+                : <button type="button" className="soc-btn primary" disabled={!ready(f)} onClick={() => setStep(step + 1)}>Next</button>}
+            </div>
+            {director && fullHref && <p className="pm-full"><a href={fullHref}>Open the full post form</a> (directors, for fixes)</p>}
+          </section>
+        </div>
+      </div>
+    </div>);
+}
