@@ -11,7 +11,7 @@ import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/op
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
 import { listOfferings } from '@/lib/ops/offerings';
-import { GROUPS, groupOf, libraryFor, readyChecks } from '@/lib/ops/programindex';
+import { groupOf, libraryFor, readyChecks } from '@/lib/ops/programindex';
 import { evId } from '@/lib/ops/emailkit';
 import { launchPrefill } from '@/lib/ops/launchprefill';
 import { SITE } from '@/lib/siteurl';
@@ -35,6 +35,9 @@ import Mood from './Mood';
 import Container from './Container';
 import PartPick from './PartPick';
 import SaveTemplate from './SaveTemplate';
+import CategoryPick from '../CategoryPick';
+import { listCategories } from '@/lib/ops/offerings';
+import { categoryLabel, allCategories } from '@/lib/ops/categories';
 import { keyOf } from '@/lib/ops/parts';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -125,7 +128,8 @@ export default async function ProgramPage({ params, searchParams }) {
   const all = (r.program ? full.filter(e => e.series === r.program && !/cancel/i.test(e.status)) : r.events).slice().sort((a, b) => a.date.localeCompare(b.date));
   // upcoming sessions first: a new launch starts on the next one (the Launches wizard offers upcoming sessions)
   const ids = [...all.filter(e => e.date >= today), ...all.filter(e => e.date < today)].map(e => evId(e)).filter(Boolean);
-  const group = groupOf(r), groupLabel = (GROUPS.find(g => g[0] === group) || [])[1] || '';
+  const catInfo = await listCategories().catch(() => ({ by: new Map(), custom: [] }));
+  const group = catInfo.by.get(r.key) || groupOf(r), groupLabel = categoryLabel(group, catInfo.custom);
   const can = { launch: staff, recordings: staff, circle: editor, library: canEditSite(user) };
   const tab = first(sp.tab); // an older ?tab= link opens that part of the page
   const base = `/ops/programs/${encodeURIComponent(key)}`;
@@ -244,7 +248,7 @@ export default async function ProgramPage({ params, searchParams }) {
       {await Overview(props)}
     </Shell>);
 
-  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</>;
+  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</>;
   const desc = onTree ? `${kinds}first session ${dayLabel(r.date, true)}${r.teachers ? ` · ${r.teachers}` : ''}` : when;
   const withRail = (node, cur) => (
     <div className="pd-layout"><Rail base={base} steps={tree.steps} nowN={tree.nowN} current={cur} onOverview={cur === null} /><div className="pd-body">{node}</div></div>);

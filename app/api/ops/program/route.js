@@ -6,8 +6,9 @@ import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
+import { allCategories, catIdFor } from '@/lib/ops/categories';
 import { HIDE, momentProblem, kindLabel, kindIdFor } from '@/lib/ops/moments';
-import { listHidden, saveHidden, deleteHidden, listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { listCategories, saveCategory, saveCategoryDef, listHidden, saveHidden, deleteHidden, listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
 import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -138,6 +139,20 @@ export async function POST(req) {
     if (body.action === 'foundation') return await saveFoundation(body, who);
     if (body.action === 'partof') return await savePartOf(body, who);
     if (body.action === 'container') return await makeContainer(body, who);
+    if (body.action === 'category') {
+      const key = String(body.key || '').trim();
+      if (!key) return fail('Which program or event?');
+      const cats = await listCategories(), label = String(body.new_category || '').trim().slice(0, 40);
+      let cat = String(body.category || '');
+      if (label) {
+        const same = allCategories(cats.custom).find(x => x[1].toLowerCase() === label.toLowerCase());   // a name that is already in the list uses that one
+        cat = same ? same[0] : catIdFor(label);
+        if (!same) await saveCategoryDef(cat, label, who);
+      }
+      else if (cat && !allCategories(cats.custom).some(x => x[0] === cat)) return fail('That category isn’t in the list.', 409);
+      await saveCategory(key, cat, who);
+      return NextResponse.json({ ok: true });
+    }
     if (body.action === 'hide') {
       const key = String(body.key || '').trim(), reason = String(body.reason || '');
       if (!key || !HIDE.some(x => x[0] === reason)) return fail('Pick why: not a program, or cancelled.');

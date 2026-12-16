@@ -11,14 +11,15 @@ import { sheetChecks } from '@/lib/ops/sheetchecks';
 import { readRange, toObjects } from '@/lib/google';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
-import { GROUPS, groupOf, groupsOf, isWeekend, programHref, launchFor, circleOf, readyOf, sections } from '@/lib/ops/programindex';
+import { GROUPS, isWeekend, programHref, launchFor, circleOf, readyOf, sections } from '@/lib/ops/programindex';
 import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../Shell';
 import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
-import { listOfferings, listTemplates, listMoments, listHidden } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates, listMoments, listHidden, listCategories } from '@/lib/ops/offerings';
+import { groupFor, groupsFor, categoryLabel } from '@/lib/ops/categories';
 import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
 import { nest } from '@/lib/ops/parts';
@@ -125,18 +126,21 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   // campaigns: they live in Marketing › Campaigns since Dec 15 2026, not here.
   // Who is teaching each program (staff only; read only, light cached reads): invitations on file, the Teachers tab, and who has signed
   const [invites, profiles, signed] = staff ? await pWho : [[], [], new Set()];
-  const programs = rows.map(r => ({ ...r, group: groupOf(r), groups: groupsOf(r), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
+  // The category set in Ops (Special Events, or one added), else the one worked out from the title and track
+  const cats = await listCategories().catch(() => ({ by: new Map(), custom: [] }));
+  const labelOf = k => labelOfGroup(k) || categoryLabel(k, cats.custom);
+  const programs = rows.map(r => ({ ...r, group: groupFor(r, cats.by), groups: groupsFor(r, cats.by), launch: staff ? launchFor(r, launches, plan) : null, circle: staff ? circleOf(r) : null,
     teacher: staff ? statusFor(r, { invites, profiles, signed, today }) : null }));
   // Programs held as Pencilled (waiting on one teacher's yes): not on the Master Schedule, so listed here
   const held = staff ? (await pHeld).filter(r => r.status === 'pencilled') : [];
-  const chip = ['all', ...GROUPS.slice(1).map(g => g[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
+  const chip = ['all', ...GROUPS.slice(1).map(g => g[0]), ...cats.custom.map(c => c[0])].includes(first(sp.program)) ? first(sp.program) : 'all';
   const inChip = chip === 'all' ? programs : programs.filter(r => r.groups.includes(chip));
   // Needs filling in: a program that hasn't ended and is still missing something (its next check), the "Is it ready?" rule
   const shown = design ? inChip.filter(r => r.nextCheck && r.phase !== 'ended') : inChip;
   const count = k => k === 'all' ? programs.length : programs.filter(r => r.groups.includes(k)).length;
   const calendar = view === 'calendar';
   const { attention, months } = sections(shown, today);
-  const sub = r => r.program ? `${labelOfGroup(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOfGroup(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
+  const sub = r => r.program ? `${labelOf(r.group) || r.track} · ${r.allSessions} sessions` : `${labelOf(r.group) || r.track}${r.events.length > 1 ? ` · ${r.events.length} sessions` : ''}`;
   const dates = r => !r.date ? 'No dates yet' : r.end_date && r.end_date !== r.date ? `${day(r.date)} – ${day(r.end_date, r.end_date.slice(0, 4) !== today.slice(0, 4))}` : day(r.date, r.date.slice(0, 4) !== today.slice(0, 4));
   const target = r => programHref(r.key);
   // The outline: every item with what it needs to unfold and be edited in place
@@ -186,7 +190,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       const link = zoomLinkOf(ev) || (ev.series && seriesLinks[ev.series]) || '', circle = inCircle(ev);
       const wd = new Date(`${ev.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
       const wk = r.program && isWeekend(r) ? `${workshopTitle(ev)} (SS Workshop)` : '';
-      return { key: `s-${ev.sched_id}`, title: wk ? `${/practicum/i.test(`${ev.internal_title || ''} ${ev.title || ''} ${r.title}`) ? 'Practicum' : 'Open Session'}: ${workshopTitle(ev)}` : ev.module_title || ev.title, label: wk || (r.program ? r.title : (labelOfGroup(r.group) || '')), date: ev.date,
+      return { key: `s-${ev.sched_id}`, title: wk ? `${/practicum/i.test(`${ev.internal_title || ''} ${ev.title || ''} ${r.title}`) ? 'Practicum' : 'Open Session'}: ${workshopTitle(ev)}` : ev.module_title || ev.title, label: wk || (r.program ? r.title : (labelOf(r.group) || '')), date: ev.date,
         when: `${wd}${ev.time ? ` · ${ev.time}` : ''}`, count: 0, teachers: ev.teachers || '', href: programHref(r.key),
         ready: (ev.end_date || ev.date) < today ? { word: 'Done', cls: 'ok', next: '' } : String(ev.teachers || '').trim() ? { word: 'Teacher named', cls: 'ok', next: '' } : { word: 'Teacher to name', cls: 'soon', next: '' },
         ids: r.program ? [ev.sched_id] : null, sessionId: r.program ? '' : ev.sched_id,
@@ -340,7 +344,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         </details>)}
       {staff && !calendar && (
         <nav className="pg-chips" aria-label="Which programs">
-          {GROUPS.map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
+          {[...GROUPS, ...cats.custom].map(([k, label]) => <a key={k} href={href(sp, { program: k === 'all' ? '' : k })} aria-current={chip === k ? 'page' : undefined}>{label}{k !== 'all' && count(k) > 0 && <span className="n">{count(k)}</span>}</a>)}
         </nav>)}
       {held.length > 0 && (
         <section className="pg-held" aria-label="Pencilled programs">
