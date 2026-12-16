@@ -158,12 +158,12 @@ const STEPS = {
 const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
 
-export default function PostMaker({ type, date, row, post, canPublish, director, archOk = true, onClose, onDone, fullHref }) {
+export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref }) {
   const T = FEED_TYPES[type];
   const editing = !!post;
   const [f, setF] = useState(() => {
     let saved = {}; try { saved = JSON.parse(post?.template_fields || '{}'); } catch {}
-    return { ...saved, _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', ...(editing && { _captionTouched: true }) };
+    return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', ...(editing && { _captionTouched: true }) };
   });
   const [step, setStep] = useState(editing ? (STEPS[type] || []).length - 2 : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

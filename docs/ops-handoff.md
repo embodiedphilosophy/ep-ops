@@ -192,6 +192,27 @@ parks the cut on Vimeo; staff review and push to YouTube. Ops only stores, shows
 - Test: `node scripts/ops-test/youtube.cjs` after `run.sh` (plays the worker; dispatches land in `out/mock.log` as `GITHUB DISPATCH`).
 
 
+### Videos (Dec 16 2026, branch `claude/videos-page`; was YouTube)
+The page at `/ops/youtube` is now **Videos** (sidebar Content → Videos), with two destinations, YouTube and Instagram.
+- **This week** at the top: two slots, YouTube (a cut made or published since Monday, or one being cut) and Instagram Reel
+  (a clip chosen since Monday, clips waiting to be chosen, or clips being found). Each links to where the work is.
+- Tabs **Choose a video · Instagram clips · YouTube review · On YouTube · Skipped** (`app/ops/publish/VideoView.js`; the old
+  `?tab=week` lands on Choose). Choose has three sources (`app/ops/youtube/Videos.js`): **Recent course videos** (the newest
+  Vimeo uploads of 8+ minutes, i.e. the replays; our `[YT]` cuts and `[Clip]` clips left out), **Suggested for YouTube** (the
+  Monday five, the old Proposal cards) and **Search Vimeo** (the whole account). Any video can be sent for **Reel clips** or a
+  **YouTube cut** (`cutForYouTube`: the Monday proposal for it if there is one, else a new proposal in the current week, then approve).
+- **Reel clips**: action `clips` fires the pipeline's `clips` job (`pipeline/clips.py`): Claude picks 4–5 moments of 30–75 s
+  from the transcript (it only picks; the captions are the transcript's own words), each is cut to 9:16 around the largest face
+  with captions, parked on Vimeo as `[Clip] …` and reported to `POST /api/youtube/clips/{id}` (pipeline secret). Records are
+  `kind 'clipset'` in `ops_youtube` (finding → ready | failed). **Use for this week's Reel** (`reel` action, `clipToDrive`)
+  copies the clip from Vimeo to Drive (the same Drive upload path as the Reel maker, Upload Log row), stores it in
+  sessionStorage `ep-reel-seed` and opens `/ops/publish?view=compose&make=reel&seed=1`: the Reel maker opens with the video in
+  place (`PostMaker` `seed` prop) on the date asked for or else the next day the feed plan gives to a Reel.
+- Needs `VIMEO_TOKEN` (with video_files) and the Drive upload env on ep-ops; the pipeline needs nothing new.
+- Speed (same day, ep-youtube-pipeline): the Monday job transcribes the five suggestions in parallel and caches them
+  (`tx-<vimeo id>`), the source is streamed (only the cut's stretch is fetched) and encoded `veryfast`, so a cut takes 5–10 minutes.
+- Test: `node scripts/ops-test/youtube.cjs` (updated for the new layout; it also caught that "Talk 1:" matched "Full talk 1:02").
+
 ## Content & Social v2 (Nov 2026, phase 1)
 
 Brief: the "EP Ops · Content & Social v2" handoff (Jake, 24 Nov 2026). Phase 1 is built; phases 2 to 4 are not.
