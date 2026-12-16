@@ -193,7 +193,7 @@ export default async function ProgramPage({ params, searchParams }) {
     const plan = planOf(all), lids = (await launchRows({ light: true }).catch(() => [])).filter(l => ids.includes(String(l.event_id || '').toUpperCase())).map(l => l.id);
     planTasks = [...r.tasks, ...tasks.filter(t => lids.includes(eventIdFromTag(t.description)))];
     planNow = plan;
-    tree = buildTree({ r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+    tree = buildTree({ kind: groupLabel, r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
       studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
   }
   const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
