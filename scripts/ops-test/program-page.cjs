@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const U = 'http://localhost:3100', cookie = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
 const as = who => execFileSync('node', [path.join(__dirname, 'cookie.mjs'), who]).toString().trim();
 let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL', n, x); } else console.log('ok  ', n); };
-const ID = 'P-ss-open-sessions', PG = `${U}/ops/programs/${ID}`;
+const ID = 'P-ss-open-sessions', PG = `${U}/ops/programs/${ID}?view=checklist`;
 let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock) to launch, and a session Abha teaches: found on the index, as the mock's dates move with today
 (async () => {
   const b = await chromium.launch();
@@ -22,8 +22,8 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   ck('breadcrumb starts with Program Design', (await p.locator('.ops-crumb').innerText()).startsWith('Program Design'));
   ck('the name is the page title, in Cormorant', await p.locator('h1.ops-name').count() === 1 && /Cormorant/.test(await p.locator('h1.ops-name').evaluate(e => getComputedStyle(e).fontFamily)));
   ck('no tabs any more', await p.locator('nav[aria-label="Program tabs"]').count() === 0);
-  ck('the director gets jump links to every part', (await jumpOf(p)) === 'Sessions|For every session|Is it ready?|Tasks|Launch|Circle|Landing page|Recordings|Library', await jumpOf(p));
-  ck('Programs is the lit place in the sidebar', (await p.locator('.ops-nav a[aria-current=page]').innerText()).includes('Programs'));
+  ck('the director gets the Tree, Connections and Checklist tabs and the step rail (no jump links)', await p.locator('.pd-seg a').count() === 3 && await p.locator('.pd-rail a').count() >= 6 && await p.locator('.pg-jump').count() === 0);
+  ck('Program Design is the lit place in the sidebar', (await p.locator('.ops-nav a[aria-current=page]').innerText()).includes('Program Design'));
   ck('four count cards', await p.locator('.ops-tile').count() === 4);
   await p.waitForSelector('.ops-modules li', { timeout: 15000 });
   ck('the sessions are editable on arrival: a title box, a description and faculty chips per session', await p.locator('.ops-modules li input[aria-label$="module title"]').count() === 3 && await p.locator('.ops-modules li .fp').count() === 3);
@@ -45,10 +45,10 @@ let EV, PE, PT; // an upcoming single event (the Fall series is over in the mock
   // Folds open on click, and older ?tab= links open theirs
   await p.locator('details#circle > summary').click(); await p.waitForSelector('details#circle .pg-fold-body h3:has-text("Circle")', { timeout: 15000 });
   ck('Circle opens to the Circle panel', await p.locator('details#circle .pg-fold-body').count() === 1);
-  await p.goto(PG + '?tab=recordings'); await p.waitForSelector('details#recordings[open] [aria-label="Replay problems"]', { timeout: 15000 });
+  await p.goto(PG + '&tab=recordings'); await p.waitForSelector('details#recordings[open] [aria-label="Replay problems"]', { timeout: 15000 });
   ck('?tab=recordings opens Recordings: only replays, not the podcast or Tarka lists', await p.locator('[aria-label="CHITHEADS"]').count() === 0 && await p.locator('[aria-label="Tarka"]').count() === 0 && await p.locator('[aria-label="Posted"]').count() === 1);
-  await p.goto(PG + '?tab=library'); ck('?tab=library opens the Library listing', await p.locator('details#library[open] section[aria-label="Library listing"]').count() === 1);
-  await p.goto(PG + '?tab=sessions'); ck('?tab=sessions is just the page', await p.locator('.ops-tiles').count() === 1);
+  await p.goto(PG + '&tab=library'); ck('?tab=library opens the Library listing', await p.locator('details#library[open] section[aria-label="Library listing"]').count() === 1);
+  await p.goto(PG + '&tab=sessions'); ck('?tab=sessions is just the page', await p.locator('.ops-tiles').count() === 1);
 
   // Launch: the wizard on this program (made in the mock; nothing is scheduled or sent)
   await p.goto(PE + '?tab=launch'); await p.waitForSelector('details#launch[open] [aria-label="Launches"]', { timeout: 15000 });
