@@ -196,10 +196,10 @@ export default async function ProgramPage({ params, searchParams }) {
   const crumb = (
     <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span>{!onTree && <span aria-hidden="true">/</span>}</>}{!onTree && <span>{title}</span>}</nav>);
   const head = (
-    <div className="pg-head-row">
+    <div className={builder ? 'pd-headside' : 'pg-head-row'}>
       {builder ? <span className="pd-count">{tree.ready} of {tree.total} pieces ready</span>
         : <nav className="pg-jump" aria-label="On this page">{jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}</nav>}
-      {toCancel.length > 0 && <CancelEvent sessions={toCancel} title={title} />}
+      {toCancel.length > 0 && !(builder && step === null && view !== 'checklist') && <CancelEvent sessions={toCancel} title={title} />}
     </div>);
 
   // Everything on one page (Jake, 8 Dec 2026: the tabs hid the editing). The sessions are editable straight away; launch, Circle,
@@ -254,8 +254,12 @@ export default async function ProgramPage({ params, searchParams }) {
       {await Overview(props)}
     </Shell>);
 
-  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</>;
-  const desc = onTree ? `${kinds}first session ${dayLabel(r.date, true)}${r.teachers ? ` · ${r.teachers}` : ''}` : when;
+  const bar = <div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>;
+  // Part of, the category and Save as a template are not on the boards: they sit at the foot of the page
+  const tools = <div className="pd-tools">{partLine}{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</div>;
+  const bd = (d, y) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace(',', '');
+  const treeDesc = [planNow?.launch ? `Launches ${bd(planNow.launch, true)}` : '', `first session ${bd(planNow?.start || r.date)}`, planNow?.window ? `${planNow.window}-month plan` : ''].filter(Boolean).join(' · ');
+  const desc = builder && ['tree', 'connections', 'timeline'].includes(view) && step === null ? treeDesc : onTree ? treeDesc : when;
   const withRail = (node, cur) => (
     <div className="pd-layout"><Rail base={base} steps={tree.steps} nowN={tree.nowN} current={cur} onOverview={cur === null} /><div className="pd-body">{node}</div></div>);
   let content;
@@ -343,7 +347,7 @@ export default async function ProgramPage({ params, searchParams }) {
   }
   return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={desc} head={head}>
-      {content}
+      {content}{tools}
     </Shell>);
 }
 

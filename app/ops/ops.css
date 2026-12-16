@@ -2170,14 +2170,13 @@
 .ops-shell .pd-rail .now .lab span, .ops-shell .pd-rail .sel .lab span { color: var(--accent) }
 .ops-shell .pd-rail .todo .dot, .ops-shell .pd-rail .soon .dot { background: var(--side); color: #8C8475; border: 2px solid #D6CDBB }
 .ops-shell .pd-rail .todo .lab, .ops-shell .pd-rail .soon .lab { background: var(--side); border: 1px solid var(--line-in); color: var(--ink-soft) } .ops-shell .pd-rail .todo .lab span, .ops-shell .pd-rail .soon .lab span { color: #8C8475 }
-.ops-shell .pd-rail a[aria-current=page] .lab b { text-decoration: underline; text-underline-offset: 3px }
 .ops-shell .pd-treecard { padding: 16px 18px; overflow-x: auto }
 .ops-shell .pd-tree { position: relative; min-width: 0 }
 @media (max-width: 900px) { .ops-shell .pd-tree { min-width: 820px } }
 .ops-shell .pd-tree svg { position: absolute; left: 0; top: 0 }
 .ops-shell .pd-root { position: absolute; left: 0; width: 150px; height: 120px; box-sizing: border-box; background: var(--pine); color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between }
 .ops-shell .pd-root .k, .ops-shell .pd-hub .k { font-size: 11px; letter-spacing: .06em; color: #C9D3CC; font-weight: 600 }
-.ops-shell .pd-root .t { font-size: 20px; line-height: 1.1; font-weight: 600; overflow: hidden }
+.ops-shell .pd-root .t { font-family: var(--serif); font-size: 20px; line-height: 1.1; font-weight: 600; overflow: hidden }
 .ops-shell .pd-root .d, .ops-shell .pd-hub .d { font-size: 11.5px; color: #C9D3CC }
 .ops-shell .pd-step { position: absolute; left: 204px; width: 180px; height: 48px; box-sizing: border-box; border-radius: 12px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-decoration: none; color: var(--ink) }
 .ops-shell .pd-step .nm { line-height: 1.15 } .ops-shell .pd-step .nm .sub { font-size: 11px } .ops-shell .pd-step .nm b { font-size: 13px }
@@ -2185,7 +2184,7 @@
 .ops-shell .pd-step.done { background: #E3ECE6; border: 1px solid #C9D9CE }
 .ops-shell .pd-step.now { background: #fff; border: 1.5px solid var(--ochre); box-shadow: 0 2px 8px rgba(185, 138, 62, .18) }
 .ops-shell .pd-step.todo, .ops-shell .pd-step.soon { background: var(--side); border: 1px solid var(--line); color: var(--ink-soft) }
-.ops-shell .pd-step .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap }
+.ops-shell .pd-step .pill { text-transform: none; letter-spacing: 0; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap }
 .ops-shell .pd-step .pill.ready { background: #E3ECE6; color: var(--pine) } .ops-shell .pd-step .pill.soon { background: #F5EAD3; color: #8A6420 }
 .ops-shell .pd-pieces { position: absolute; left: 404px; right: 0; height: 92px; display: flex; gap: 6px; flex-wrap: wrap; align-content: center }
 .ops-shell .pd-piece { display: inline-flex; min-height: 0; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 12.5px; white-space: nowrap }
@@ -2586,3 +2585,9 @@
 .ops-shell .pc-promo { padding: 16px 18px !important; display: flex; flex-direction: column; gap: 10px } .ops-shell .pc-promo h2 { margin: 0; font: 600 16px var(--sans) } .ops-shell .pc-promo h3 { margin: 6px 0 0; font: 600 14px var(--sans) }
 .ops-shell .pc-launch { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } .ops-shell .pc-launch small { color: var(--ink-soft) }
 .ops-shell .pc-att { margin: 10px 0 0; font: 600 13px var(--sans); color: var(--ink-soft) }
+
+/* Program Design builder header (boards C, D, 37): no divider; the count sits at the right of the title block */
+.ops-shell .ops-head:has(.pd-headside) { border-bottom: 0; padding-bottom: 0; margin-bottom: 16px }
+.ops-shell .ops-head:has(.pd-headside) h1.ops-name { line-height: 1.1 }
+.ops-shell .pd-headside { display: flex; align-items: center; gap: 8px }
+.ops-shell .pd-tools { margin-top: 20px }
