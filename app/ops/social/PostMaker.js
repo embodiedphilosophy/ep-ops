@@ -76,6 +76,57 @@ function LineStep({ f, set }) {
   </>);
 }
 
+// Stotra: a verse from Song of Sādhana (the book's own IAST and translation, never retyped)
+function VerseStep({ f, set }) {
+  const [q, setQ] = useState(''), [data, setData] = useState(null);
+  useEffect(() => { const tm = setTimeout(() => json(`/api/ops/social/stotra?${new URLSearchParams({ q })}`).then(setData), 250); return () => clearTimeout(tm); }, [q]);
+  const list = data?.verses;
+  return (<>
+    <input className="pm-search" placeholder="Search Song of Sādhana: a hymn, a word, a verse number…" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Search Song of Sādhana" />
+    {data && !data.error && <p className="pm-note">{data.checked} of {data.total} verses checked so far. A verse that isn’t checked yet needs a director’s check before it can go further.</p>}
+    {data?.error && <p className="pm-note warn" role="alert">{data.error}</p>}
+    <ul className="pm-list tall">{(list || []).map(v => (
+      <li key={v.id}><button type="button" className={f.verse_id === v.id ? 'on' : ''} aria-pressed={f.verse_id === v.id} onClick={() => set({ verse_id: v.id, verse: { hymn: v.hymn, hymnEn: v.hymn_en, ref: v.ref, iast: v.iast, translation: v.translation, devanagari: v.devanagari, checked: v.checked }, ...(!f._link && data?.url && { _link: data.url }) })}>
+        <span className="cap">{v.hymn} · verse {v.ref}{v.checked ? ' · checked' : ' · not checked yet'}</span><span>{v.translation.slice(0, 200)}{v.translation.length > 200 ? '…' : ''}</span></button></li>))}
+      {!list && !data?.error && <li className="pm-empty">Opening Song of Sādhana…</li>}
+      {list && !list.length && <li className="pm-empty">No verse matches. Try another word.</li>}</ul>
+  </>);
+}
+
+// The check: the converted Devanāgarī beside the book's IAST and translation. A director corrects it if needed and confirms, or sets
+// the verse aside when the book was misread (the wrong translation paired with it, say). Everyone else sees whether it has been checked.
+function CheckStep({ f, set, director }) {
+  const v = f.verse || {};
+  const [deva, setDeva] = useState(v.devanagari || ''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  useEffect(() => { setDeva(v.devanagari || ''); }, [f.verse_id]);
+  const send = async status => {
+    setBusy(true); setMsg('');
+    const r = await json('/api/ops/social/stotra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: f.verse_id, status, devanagari: deva }) });
+    setBusy(false);
+    if (r.error) { setMsg(r.error); return; }
+    if (status === 'set aside') { set({ verse_id: '', verse: null }); setMsg('Set aside. Go back and choose another verse.'); return; }
+    set({ verse: { ...v, devanagari: r.verse.devanagari, checked: r.verse.checked } });
+    setMsg(status === 'checked' ? 'Checked. It can be posted now.' : 'Marked as not checked.');
+  };
+  if (!f.verse_id) return <p className="pm-note">{msg || 'Choose a verse first.'}</p>;
+  return (<>
+    <p className="pm-note">{v.checked ? 'A director has checked this verse.' : 'The book prints this verse in IAST only, so its Devanāgarī was converted letter by letter. A director checks it before it can be posted.'}</p>
+    <div className="pm-field"><span className="cap">IAST, as printed in the book</span><p className="pm-verse">{v.iast}</p></div>
+    <div className="pm-field"><span className="cap">Translation, as printed in the book</span><p className="pm-verse">{v.translation}</p></div>
+    {director ? (<>
+      <label className="pm-field"><span className="cap">Devanāgarī</span>
+        <textarea rows={5} lang="sa" value={deva} onChange={e => setDeva(e.target.value)} />
+        <span className="sub">Correct any letter that’s wrong, then confirm. If the translation doesn’t belong to this verse, set it aside.</span></label>
+      <div className="pm-upload">
+        <button type="button" className="soc-btn small primary" disabled={busy || !deva.trim()} onClick={() => send('checked')}>{v.checked ? 'Save the correction' : 'This verse is right'}</button>
+        <button type="button" className="soc-btn small" disabled={busy} onClick={() => send('set aside')}>Set this verse aside</button>
+        {v.checked && <button type="button" className="soc-btn small" disabled={busy} onClick={() => send('unchecked')}>Mark as not checked</button>}
+      </div></>)
+      : <div className="pm-field"><span className="cap">Devanāgarī</span><p className="pm-verse" lang="sa">{v.devanagari}</p></div>}
+    {msg && <p className="pm-note" role="status">{msg}</p>}
+  </>);
+}
+
 function CourseStep({ f, set }) {
   const [list, setList] = useState(null);
   useEffect(() => { json('/api/ops/social/render?what=events').then(j => setList(j.events || [])); }, []);
@@ -220,7 +271,7 @@ function WhenStep({ f, set }) {
 
 // The small label at the top of the card: its default words, which can be changed (an empty box keeps the default)
 // A post type renamed on the Template View gives its cards its new name as their default label.
-const LABELS = { sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
+const LABELS = { stotra: () => 'Stotra · Song of Sādhana', sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
 const labelDefault = (type, f, renamed) => (renamed && type !== 'course' ? renamed : LABELS[type]?.(f) || '');
 function LabelStep({ f, set, type, renamed }) {
   const def = labelDefault(type, f, renamed);
@@ -311,12 +362,15 @@ const STEPS = {
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover', ReelCoverStep, f => !!f.art || !!f._still], ['Name it in three words', CoverWordsStep, f => words(f.title) <= 4], CAPTION, LINK, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ...SHELF_STEPS,
     ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
+  stotra: [['Choose the verse', VerseStep, f => !!f.verse_id], ['Check the verse', CheckStep, f => !!f.verse?.checked], PAINTING,
+    ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
-const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.questions || ''}`.trim()
+const startCaption = (type, f) => type === 'stotra' && f.verse ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`
+  : type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.questions || ''}`.trim()
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
 
 // With `example` (the look's Post types), the same steps make that type's example post instead: no video, no day, and saving keeps
@@ -344,7 +398,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const renamed = names[type]?.name || '';
   const fields = useMemo(() => ({ ...(renamed && type !== 'course' && f.label == null && { label: renamed }),
-    ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) }), [f, renamed]);
+    ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k))) }), [f, renamed]);
   // What is kept with a post or example: its answers and the short labels that show them again, never embedded picture data
   const keepable = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !(typeof v === 'string' && (v.startsWith('data:') || v.length > 4000))));
   const key = JSON.stringify(fields), fieldsNow = fields;
@@ -385,7 +439,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
       if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
       if (example) {
-        const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k)));
+        const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k)));
         const res = await api({ view: 'plan', feedExample: { type, slides: ex.map(e => ({ drive_file_id: e.drive_file_id, image_url: e.image_url })), caption, fields: keepable({ ...fields, ...keep }) } });
         if (!res.ok) throw new Error(res.error || 'Couldn’t save the example');
         onDone(`The ${T.name} example is saved. Everyone sees it now.`, res.examples);
@@ -395,7 +449,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
-        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
+        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
         quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', link: f._link || '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
@@ -437,7 +491,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} /></div>
+            <div className="pm-body"><Step f={f} set={set} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} director={director} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">

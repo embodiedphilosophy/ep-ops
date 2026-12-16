@@ -6,6 +6,7 @@ import { readImage, saveImage, lh3, driveIdOf } from '@/lib/ops/socialimages';
 import { renderTemplate } from '@/lib/ops/templates/render';
 import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES, MAX_PASSAGES } from '@/lib/ops/templates/registry';
 import { readTranslations, creditOf } from '@/lib/ops/translations';
+import { verseById } from '@/lib/ops/stotra';
 import { CONCEPTS, VERSES } from '@/lib/ops/sanskrit';
 import { findEvent, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -89,6 +90,16 @@ async function buildPainted(f, t, out, still_ = '') {
     out.data.passage = { work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.translation };
     out.data.line = line || p.translation.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
     out.data.credit = creditOf([p]); out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
+  } else if (t.id === 'stotra') {
+    // A verse from Song of Sādhana, exactly as the book prints it; its Devanāgarī (converted from the IAST) must be checked by a director first
+    const { book, verse: v } = await verseById(f.verse_id);
+    if (!v || v.setAside) throw new Bad('Choose a verse from Song of Sādhana');
+    if (!preview && !v.checked) throw new Bad('A director needs to check this verse’s Devanāgarī before it can be posted');
+    Object.assign(out.data, { hymn: v.hymn, hymnEn: v.hymn_en || '', ref: v.ref,
+      endLine: clip(f.endLine, 140) || `From ${book.work}, our book of chants and hymns of the Non-Dual Śākta-Śaiva tradition.`, endStep: clip(f.endStep, 30) });
+    out.data.passage = { work: v.hymn, ref: v.ref, devanagari: v.devanagari, iast: v.iast, translation: v.translation };
+    out.data.credit = `${book.work} · ${book.publisher}`; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
+    if (f.art2) out.arts = [await addArt(f.art2)];
   } else if (t.id === 'course') {
     const e = await findEvent(f.event_id);
     if (!e) throw new Bad('Choose the course from the Master Schedule');
