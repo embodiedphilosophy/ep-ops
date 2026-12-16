@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditSocial } from '@/lib/ops/nav';
-import { readPlain, addPlain } from '@/lib/ops/store';
+import { readPlain, addPlainRows } from '@/lib/ops/store';
 import { readImage, saveImage, lh3, driveIdOf } from '@/lib/ops/socialimages';
 import { renderTemplate } from '@/lib/ops/templates/render';
 import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES, MAX_PASSAGES } from '@/lib/ops/templates/registry';
@@ -32,6 +32,15 @@ async function artOf(imageId, library, { cover = false } = {}) {
   return { url: `data:image/jpeg;base64,${(await sharp(Buffer.from(buf)).resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer()).toString('base64')}`, credit: img.credit_line || '' };
 }
 
+// A fresh read of the Image Library, shared for half a minute: a picture uploaded a moment ago isn't in the cached read yet,
+// and the live preview redraws on every change, so without this each redraw would read the sheet again (Google allows ~60 reads a minute)
+let freshLib = { at: 0, rows: null };
+async function freshLibrary() {
+  if (freshLib.rows && Date.now() - freshLib.at < 30000) return freshLib.rows;
+  freshLib = { at: Date.now(), rows: (await readPlain('Image Library', { sheet: 'social' })).rows };
+  return freshLib.rows;
+}
+
 // The painted feed's templates (lib/ops/templates/painted.js), from the guided pop-up's answers (f = the post's template_fields).
 // The rules of the rest hold here too: pictures are Art from the Library, Sanskrit and quotes are copied exactly from their source,
 // course facts come from the Master Schedule. Only names, a book's title and author, and two short lines are typed.
@@ -39,7 +48,7 @@ const POS = /^\d{1,3}% \d{1,3}%$/;
 async function buildPainted(f, t, out) {
   let lib = (await readPlain('Image Library', SHOW)).rows;
   // A picture uploaded a moment ago may not be in the cached read yet: look again, fresh
-  const addArt = async (id, opts) => { if (!lib.some(r => r.values.image_id === id)) lib = (await readPlain('Image Library', { sheet: 'social' })).rows; const a = await artOf(id, lib, opts); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
+  const addArt = async (id, opts) => { if (!lib.some(r => r.values.image_id === id)) { lib = await freshLibrary(); if (!lib.some(r => r.values.image_id === id)) { freshLib.at = 0; lib = await freshLibrary(); } } const a = await artOf(id, lib, opts); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
   const preview = !f._export, need = (v, msg) => { if (!String(v || '').trim()) throw new Bad(msg); return String(v).trim(); };
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
   // The book post shows its own uploaded cover, not a painting
@@ -185,15 +194,18 @@ export async function POST(req) {
     const lib = await readPlain('Image Library', { sheet: 'social' });
     let n = Math.max(0, ...lib.rows.map(r => Number(String(r.values.image_id).match(/^IMG-(\d+)$/)?.[1]) || 0));
     const stamp = Date.now().toString(36);
+    // Every slide is drawn and saved to Drive first, then all of them go into the Image Library in one write (one read, one write)
+    const rows = [];
     for (const j of jobs) {
       const { buffer, width, height } = await renderTemplate({ ...base, size: j.size, slide: j.slide, jpeg: true });
       const file = `${t.id}-${b.quote_id || b.concept_id || b.event_id || b.week?.monday || b.verse?.ids?.[0] || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
       const id = await saveImage(file, buffer.toString('base64'));
       const image_id = `IMG-${String(++n).padStart(4, '0')}`;
-      await addPlain('Image Library', { image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,
-        year: todayET().slice(0, 4), reuse_ok: 'FALSE', has_text: 'TRUE', hidden: 'FALSE', times_used: '0', tags: `${t.name} · ${b.colourway} · ${j.size}${t.carousel ? ` · slide ${j.slide + 1}` : ''}`, width: String(width), height: String(height) }, { who, sheet: 'social' });
+      rows.push({ image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,
+        year: todayET().slice(0, 4), reuse_ok: 'FALSE', has_text: 'TRUE', hidden: 'FALSE', times_used: '0', tags: `${t.name} · ${b.colourway} · ${j.size}${t.carousel ? ` · slide ${j.slide + 1}` : ''}`, width: String(width), height: String(height) });
       out.push({ ...j, image_id, image_url: lh3(id), drive_file_id: id });
     }
+    await addPlainRows('Image Library', rows, { who, sheet: 'social', label: `${t.name}: ${rows.length} ${rows.length === 1 ? 'picture' : 'slides'}` });
     refreshSite();
     return NextResponse.json({ ok: true, exports: out, quote: x.quote || null, credit: x.credit, intro: x.intro || '', carousel: !!t.carousel, keyword: x.data.keyword || '', teacherStatus: x.status || '' });
   } catch (e) {
