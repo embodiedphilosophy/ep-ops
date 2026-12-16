@@ -23,7 +23,8 @@ const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 async function artOf(imageId, library, { cover = false } = {}) {
   const img = library.find(r => r.values.image_id === imageId)?.values;
   if (!img) throw new Bad(cover ? 'Upload the book cover again' : 'Choose a picture from the Library');
-  if (!T(img.reuse_ok) || T(img.hidden)) throw new Bad('That picture can’t be used (it isn’t marked OK to reuse)');
+  // A still from a Reel's own video is kept hidden from the picker, but its own Reel may use it
+  if (!T(img.reuse_ok) || (T(img.hidden) && img.type !== 'Video still')) throw new Bad('That picture can’t be used (it isn’t marked OK to reuse)');
   if (T(img.has_text) && !cover) throw new Bad('That picture has words on it, so it can’t go behind the text. Choose a painting without words.');
   const id = img.drive_file_id || driveIdOf(img.public_url);
   if (!id) throw new Bad('That picture has no file in Drive');
@@ -45,7 +46,7 @@ async function freshLibrary() {
 // The rules of the rest hold here too: pictures are Art from the Library, Sanskrit and quotes are copied exactly from their source,
 // course facts come from the Master Schedule. Only names, a book's title and author, and two short lines are typed.
 const POS = /^\d{1,3}% \d{1,3}%$/;
-async function buildPainted(f, t, out) {
+async function buildPainted(f, t, out, still_ = '') {
   let lib = (await readPlain('Image Library', SHOW)).rows;
   // A picture uploaded a moment ago may not be in the cached read yet: look again, fresh
   const addArt = async (id, opts) => { if (!lib.some(r => r.values.image_id === id)) { lib = await freshLibrary(); if (!lib.some(r => r.values.image_id === id)) { freshLib.at = 0; lib = await freshLibrary(); } } const a = await artOf(id, lib, opts); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
@@ -53,7 +54,10 @@ async function buildPainted(f, t, out) {
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
   // The book post shows its own uploaded cover, not a painting
   const pic = t.id === 'shelf' ? f.cover : f.art;
-  out.art = pic ? await addArt(pic, { cover: t.id === 'shelf' }) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : 'Choose the painting');
+  // A Reel's cover can be a still from its own video. While choosing, the still is drawn from the picture the screen sends
+  // (it is saved to the Library, and becomes f.art, only when the post is saved)
+  const still = t.id === 'reelcover' && preview && !pic && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(still_ || '') && still_.length < 3_000_000 ? still_ : '';
+  out.art = still || (pic ? await addArt(pic, { cover: t.id === 'shelf' }) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : t.id === 'reelcover' ? 'Choose the cover' : 'Choose the painting'));
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
   out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
   if (t.id === 'sabda') {
@@ -99,7 +103,7 @@ async function buildPainted(f, t, out) {
 // Everything a template needs, with its facts checked: → { data, art, arts, credit, quote, intro }
 async function build(b, t) {
   const out = { data: {}, art: '', arts: [], credit: '' };
-  if (t.painted) return buildPainted(b.fields || {}, t, out);
+  if (t.painted) return buildPainted(b.fields || {}, t, out, typeof b.still === 'string' ? b.still : '');
   if (t.needs.includes('quote')) {
     // the quote (locked): verified rows only, copied exactly
     const q = (await readPlain('Quote Library', SHOW)).rows.find(r => r.values.quote_id === b.quote_id)?.values;
