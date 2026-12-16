@@ -26,7 +26,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await other.locator('.tu-pick', { has: p.locator('select[aria-label="Category"]') }).getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1800);
   // the label under the title on the front page
   let txt = '';
-  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' }); txt = (await p.locator('tr', { hasText: 'CHITHEADS Live with Mary Reilly Nichols' }).first().innerText().catch(() => '')).replace(/\s+/g, ' '); if (/Interviews/.test(txt)) break; await p.waitForTimeout(8000); }
+  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' }); txt = (await p.locator('tr', { hasText: 'CHITHEADS Live with Mary Reilly Nichols' }).first().innerText().catch(() => '')).replace(/\s+/g, ' '); if (/Interviews/.test(txt)) break; await p.waitForTimeout(8000); }
   ok(/Interviews/.test(txt), 'the front page shows the category under the title', txt);
   void 0;
   // on the program's own page

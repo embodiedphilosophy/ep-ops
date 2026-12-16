@@ -2575,3 +2575,5 @@
 .ops-shell .ph-part[style*="--ph-depth"] td:first-child { padding-left: calc(26px + 22px * var(--ph-depth)) }
 .ops-shell .tu-jump { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px } .ops-shell .tu-jump a { color: var(--ink-soft) } .ops-shell .tu-jump a:hover { color: var(--ink) }
 .ops-shell .tu-new { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.ops-shell .ph-tog { border: 0; background: none; padding: 0 6px 0 0; margin: 0; min-height: 0; width: auto; cursor: pointer; color: var(--ink-soft); font-size: 13px }
+.ops-shell .ph-grp { font-weight: 600 } .ops-shell .ph-fold { padding: 0 14px 6px; display: flex; justify-content: flex-end }
