@@ -15,14 +15,14 @@ const BASE = 'http://localhost:3100';
   await p.route('**/api/ops/social/render', async route => {
     const body = JSON.parse(route.request().postData() || '{}');
     if (!body.export) return route.continue();
-    const n = { shelf: 6, upadesa: 4, course: 4 }[body.template] || 1;
+    const n = { shelf: 6, upadesa: 4, stotra: 4, course: 4 }[body.template] || 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, credit: 'Painting: test credit', exports: Array.from({ length: n }, (_, i) => ({ slide: i, image_id: `IMG-90${i}`, image_url: `https://lh3.googleusercontent.com/d/TESTDRIVEFILE${i}abcdefghijklmnop`, drive_file_id: `TESTDRIVEFILE${i}abcdefghijklmnop` })) }) });
   });
   p.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/ops/social')) sent.push(JSON.parse(r.postData() || '{}')); });
 
   await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
   t('the page opens on the look: an example grid to study', await p.locator('.soc-g3.look li img').count() === 12);
-  t('beside it the guidelines, the post types in a row beneath', await p.locator('aside.fl h2').innerText() === 'Guidelines & Best Practices' && await p.locator('.fl-rules li').count() === 8 && await p.locator('.fl-check').count() === 1 && await p.locator('.fl-typerow .fl-types li').count() === 7);
+  t('beside it the guidelines, the post types in a row beneath', await p.locator('aside.fl h2').innerText() === 'Guidelines & Best Practices' && await p.locator('.fl-rules li').count() === 8 && await p.locator('.fl-check').count() === 1 && await p.locator('.fl-typerow .fl-types li').count() === 8);
   const [phone, gl] = await Promise.all([p.locator('.soc-phone').boundingBox(), p.locator('aside.fl').boundingBox()]);
   t('the guidelines end level with the example grid', Math.abs((gl.y + gl.height) - (phone.y + phone.height)) <= 80, `grid ${Math.round(phone.height)} · guidelines ${Math.round(gl.height)}`);
   const ys = await p.locator('.fl-types li').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
