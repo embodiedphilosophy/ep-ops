@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Shell, { opsUser } from '../../Shell';
 import { canEditEvents } from '@/lib/ops/nav';
 import { readinessRows } from '@/lib/ops/readiness';
-import { listOfferings, listMoments } from '@/lib/ops/offerings';
+import { listOfferings, listMoments, listMomentKinds } from '@/lib/ops/offerings';
 import { suggest, kindLabel } from '@/lib/ops/moments';
 import { keyOf } from '@/lib/ops/parts';
 import { todayET } from '@/lib/events';
@@ -18,7 +18,7 @@ const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { w
 export default async function Tidy() {
   const user = await opsUser();
   if (!canEditEvents(user)) redirect('/ops/programs');
-  const [rows, offs, moments] = await Promise.all([readinessRows(user, [], { weeks: 104 }).catch(() => []), listOfferings().catch(() => []), listMoments().catch(() => [])]);
+  const [rows, offs, moments, kinds] = await Promise.all([readinessRows(user, [], { weeks: 104 }).catch(() => []), listOfferings().catch(() => []), listMoments().catch(() => []), listMomentKinds().catch(() => [])]);
   const today = todayET(), done = new Set(moments.map(m => m.sid));
   const programs = rows.filter(r => r.program && r.date).map(r => ({ series: r.program, title: r.program_name || r.title, date: r.date }));
   const containers = offs.filter(o => o.container && o.series).map(o => ({ key: o.series, title: o.title || o.series }));
@@ -31,7 +31,7 @@ export default async function Tidy() {
   const canHold = targets.filter(t => !keyOf(entry(t.key)?.part_of));
   const Item = ({ r, sid, hint }) => (
     <li className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small>{hint && <em>Suggested: {hint.why}</em>}</div>
-      <MomentPick sid={sid} options={targets} program={hint?.series || ''} kind={hint?.kind || 'other'} /></li>);
+      <MomentPick sid={sid} options={targets} kinds={kinds} program={hint?.series || ''} kind={hint?.kind || 'other'} /></li>);
   return (
     <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>Tidy up</span></nav>} title="Tidy up programs">
       <div className="tu">
@@ -46,7 +46,7 @@ export default async function Tidy() {
               <PartPick mode="parent" series={r.program} current={entry(r.program)?.part_of || ''} label={entry(entry(r.program)?.part_of)?.title || ''} options={canHold.filter(t => keyOf(t.key) !== keyOf(r.program))} /></li>))}</ul></section>
         {moments.length > 0 && <section className="pf-panel tu-sec"><h2>Already attached <span>· {moments.length}</span></h2>
           <ul>{moments.map(m => (
-            <li key={m.sid} className="tu-row"><div><span>{m.title || m.sid}</span><small>{kindLabel(m.kind)} · {entry(m.program)?.title || m.program}</small></div><MomentPick mode="take" sid={m.sid} /></li>))}</ul></section>}
+            <li key={m.sid} className="tu-row"><div><span>{m.title || m.sid}</span><small>{m.label || kindLabel(m.kind, kinds)} · {entry(m.program)?.title || m.program}</small></div><MomentPick mode="take" sid={m.sid} /></li>))}</ul></section>}
       </div>
     </Shell>);
 }
