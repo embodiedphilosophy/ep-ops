@@ -285,6 +285,11 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}` });
         }
       }
+      // A program made of parts promotes as a whole on its own launch date
+      for (const o of await listOfferings().catch(() => [])) {
+        if (!o.container || !o.series || !/^\d{4}-\d{2}-\d{2}$/.test(String(o.launch_date || ''))) continue;
+        calItems.push({ id: `pc-${o.series}-launch`, layer: 'launches', date: o.launch_date, title: `Launch: ${o.title || o.series}`, sub: 'Promotion begins · Program Design', href: `/ops/programs/${encodeURIComponent(o.series)}?step=7` });
+      }
       // The rest of each launch's steps (social posts, landing page, tasks, ads); its emails are already here from the Email Plan
       const STEP = { social: 'Post', page: 'Page', task: 'Task', ads: 'Ad' };
       for (const l of launches) {
