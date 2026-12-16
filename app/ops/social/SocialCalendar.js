@@ -154,7 +154,7 @@ export default function SocialCalendar({ plan }) {
 // their type). Drag one made tile onto another to swap their times.
 function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   const [drag, setDrag] = useState(null);
-  const planned = ahead.filter(d => d.planned && d.type).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
+  const planned = ahead.filter(d => d.planned && d.type && d.date <= addD(monOf(t), 13)).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
   const feed = [...live, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 21);
   const swap = async (a, b) => {
     if (!a || !b || a._plan || b._plan || a._row === b._row || out(a) || out(b)) return;
@@ -164,7 +164,7 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   return (
     <div className="soc-main">
       <div className="soc-phone">
-        <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first</small></span></div>
+        <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first, to {short(addD(monOf(t), 13))}</small></span></div>
         <ul className="soc-g3">{feed.map(p => p._plan ? (
           <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FEED_TYPES[p.type].name} post`}>
             <span className="pt"><i style={{ background: FEED_TYPES[p.type].colour }} />{FEED_TYPES[p.type].name}<small>{FEED_TYPES[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
@@ -184,28 +184,29 @@ const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' :
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
 function LookView({ mix, onSchedule }) {
-  return (
+  return (<>
     <div className="soc-main">
       <div className="soc-phone">
         <div className="who"><i /><span><b>embodiedphilosophy</b><small>an example of the feed</small></span></div>
         <ul className="soc-g3 look">{EXAMPLE_GRID.map(src => <li key={src}><img src={src} alt="" /></li>)}</ul>
       </div>
-      <aside className="fl" aria-label="Guidelines and post types">
+      <aside className="fl" aria-label="Guidelines">
         <section>
           <h2>Guidelines</h2>
           <ol className="fl-rules">{RULES_TEXT.map(([h, b]) => <li key={h}><b>{h}</b><span>{b}</span></li>)}</ol>
         </section>
-        <section>
-          <h2>Post types</h2>
-          <ul className="fl-types">{TYPE_KEYS.map(k => { const T = FEED_TYPES[k]; return (
-            <li key={k}><img src={T.example} alt="" />
-              <div><b>{T.name}</b> <span className="pl">{T.plain}</span>
-                <p>{T.look}</p>
-                <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or words in the arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span>{often(mix[k])}</span></div></li>); })}</ul>
-        </section>
         <button type="button" className="soc-btn primary" onClick={onSchedule}>Schedule posts</button>
       </aside>
-    </div>);
+    </div>
+    <section className="fl-typerow" aria-label="Post types">
+      <h2>Post types</h2>
+      <div className="soc-scroll"><ul className="fl-types">{TYPE_KEYS.map(k => { const T = FEED_TYPES[k]; return (
+        <li key={k}><img src={T.example} alt="" />
+          <b>{T.name}</b><span className="pl">{T.plain}</span>
+          <p>{T.look}</p>
+          <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span><span>{often(mix[k])}</span></span></li>); })}</ul></div>
+    </section>
+  </>);
 }
 
 const PILL = { Approved: ['Scheduled', 'ok'], Manual: ['Post by hand', 'soon'], Posted: ['Posted', 'ok'], Unconfirmed: ['Checking', 'soon'], Publishing: ['Posting', 'soon'], Proposed: ['Not scheduled', 'soon'], Draft: ['Not scheduled', 'soon'], 'Needs edit': ['Needs a change', 'risk'], Expired: ['Missed', 'mute'], Failed: ['Failed', 'risk'] };
@@ -221,9 +222,9 @@ function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }
   const tw = posts.find(p => p.template_id === 'thisweek' && p.publish_date === sunday && !gone(p));
   const promos = promosFor(monOf(t), data.campaigns || []);
   const firstTodo = ahead.find(d => d.planned && d.type);
-  // This week (from today) and next week, Monday to Sunday
+  // This week (from today) and next week, newest first like the grid beside it, so both start on the same day
   const shown = ahead.filter(d => d.date <= addD(monOf(t), 13));
-  const byWeek = [...new Set(shown.map(d => monOf(d.date)))].map(m => ({ mon: m, days: shown.filter(d => monOf(d.date) === m) }));
+  const byWeek = [...new Set(shown.map(d => monOf(d.date)))].reverse().map(m => ({ mon: m, days: shown.filter(d => monOf(d.date) === m).reverse() }));
   const save = async () => {
     setSaving(true);
     const j = await api({ view: 'plan', feedWeights: draft });
@@ -235,7 +236,7 @@ function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }
     <aside className="fs" aria-label="The next two weeks">
       {byWeek.map(w => { const ready = w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = w.days.filter(d => d.planned).length; return (
         <section key={w.mon} className="fs-card">
-          <header><h2>{w.mon === monOf(t) ? 'This week' : 'Next week'}</h2><span>{short(w.days[0].date)} – {short(w.days[w.days.length - 1].date)}</span>
+          <header><h2>{w.mon === monOf(t) ? 'This week' : 'Next week'}</h2><span>{short(w.days[w.days.length - 1].date)} – {short(w.days[0].date)}</span>
             <span className="fs-count">{todo ? `${todo} to make` : 'All made'} · {ready} scheduled</span></header>
           <ol className="fs-days">{w.days.map(d => { const T = FEED_TYPES[d.type], p = d.posts[0]; return (
             <li key={d.date} className={`${d.date === t ? 'today' : ''}${d.missed ? ' past' : ''}`}>
