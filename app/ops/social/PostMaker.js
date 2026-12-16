@@ -366,7 +366,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   useEffect(() => { if (slide >= slides) setSlide(Math.max(0, slides - 1)); }, [slides]);
   useEffect(() => { const k = e => { if (e.key === 'Escape' && !busy) onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [busy]);
 
-  // Make the pictures (saved to Drive and the Image Library), then add or update the post
+  // Make the pictures (saved to Drive; the post's first picture also to the Image Library), then add or update the post
   const save = async () => {
     setBusy(true); setErr('');
     try {
@@ -380,7 +380,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         setF(x => ({ ...x, ...ch, _still: '' }));
         fields = { ...fieldsNow, art: ch.art, pos: ch.pos, stillAt: ch.stillAt };
       }
-      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true }) }).catch(() => null);
+      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true, ...(example && { example: true }) }) }).catch(() => null);
       const j = await r?.json().catch(() => ({})) || {};
       if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
@@ -392,7 +392,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         return;
       }
       const media = type === 'reel' ? { media_kind: 'reel', platforms: 'IG Reel, Facebook', format: 'Reel', slides_json: JSON.stringify([{ kind: 'video', drive_file_id: f.video.id, ...(f.video.image_id && { image_id: f.video.image_id }) }]), image_id: ex[0].image_id, image_url: ex[0].image_url }
-        : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
+        : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, ...(e.image_id && { image_id: e.image_id }) }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
         template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),

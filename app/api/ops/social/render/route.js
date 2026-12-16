@@ -174,7 +174,7 @@ async function build(b, t) {
   return out;
 }
 
-// POST { template, colourway, size, …inputs, slide?, export?: true | 'all' }
+// POST { template, colourway, size, …inputs, slide?, export?: true | 'all', example?: true }
 //   preview → the picture itself (PNG), so the screen shows exactly what will be posted
 //   export  → JPEG(s) saved to Drive and the Image Library (type Design) → { exports: [{ size, slide, image_id, image_url }], … }
 // Words come from the Quote Library, the Master Schedule or onboarding, never from the request, except the editable text of carousels.
@@ -195,7 +195,11 @@ export async function POST(req) {
     }
     const jobs = t.carousel ? slideList(b.template, x.data).map((_, i) => ({ size, slide: i })) : (b.export === 'all' ? t.sizes : [size]).map(s => ({ size: s, slide: 0 }));
     const who = user.name || user.email, out = [];
-    const lib = await readPlain('Image Library', { sheet: 'social' });
+    // What gets an Image Library row (the library only grows by what a post needs to publish):
+    //   a post's picture: its first slide (the Weekly Plan looks the post's picture link up by image_id); later slides live in slides_json
+    //   an example (b.example): none, it never publishes; its slides are kept in the Rules tab
+    const listed = i => !b.example && i === 0;
+    const lib = jobs.some((_, i) => listed(i)) ? await readPlain('Image Library', { sheet: 'social' }) : { rows: [] };
     let n = Math.max(0, ...lib.rows.map(r => Number(String(r.values.image_id).match(/^IMG-(\d+)$/)?.[1]) || 0));
     const stamp = Date.now().toString(36);
     // Every slide is drawn and saved to Drive first, then all of them go into the Image Library in one write (one read, one write)
@@ -204,12 +208,12 @@ export async function POST(req) {
       const { buffer, width, height } = await renderTemplate({ ...base, size: j.size, slide: j.slide, jpeg: true });
       const file = `${t.id}-${b.quote_id || b.concept_id || b.event_id || b.week?.monday || b.verse?.ids?.[0] || 'card'}-${j.size.replace(':', 'x')}${t.carousel ? `-s${j.slide + 1}` : ''}-${stamp}.jpg`.replace(/[^\w.\-]+/g, '');
       const id = await saveImage(file, buffer.toString('base64'));
-      const image_id = `IMG-${String(++n).padStart(4, '0')}`;
-      rows.push({ image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,
+      const image_id = listed(out.length) ? `IMG-${String(++n).padStart(4, '0')}` : '';
+      if (image_id) rows.push({ image_id, file_name: file, drive_file_id: id, public_url: lh3(id), folder: 'Designs', type: 'Design', category: 'Designed', drive_link: `https://drive.google.com/file/d/${id}/view`,
         year: todayET().slice(0, 4), reuse_ok: 'FALSE', has_text: 'TRUE', hidden: 'FALSE', times_used: '0', tags: `${t.name} · ${b.colourway} · ${j.size}${t.carousel ? ` · slide ${j.slide + 1}` : ''}`, width: String(width), height: String(height) });
       out.push({ ...j, image_id, image_url: lh3(id), drive_file_id: id });
     }
-    await addPlainRows('Image Library', rows, { who, sheet: 'social', label: `${t.name}: ${rows.length} ${rows.length === 1 ? 'picture' : 'slides'}` });
+    if (rows.length) await addPlainRows('Image Library', rows, { who, sheet: 'social', label: `${t.name}: ${rows.length} ${rows.length === 1 ? 'picture' : 'slides'}` });
     refreshSite();
     return NextResponse.json({ ok: true, exports: out, quote: x.quote || null, credit: x.credit, intro: x.intro || '', carousel: !!t.carousel, keyword: x.data.keyword || '', teacherStatus: x.status || '' });
   } catch (e) {

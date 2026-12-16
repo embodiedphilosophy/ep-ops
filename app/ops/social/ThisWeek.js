@@ -110,7 +110,7 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
     const res = await call({ export: true }), j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'Couldn’t save the slides'); setState('idle'); return; }
     const values = { publish_date: sunday, publish_time_ET: '09:00', platforms: 'IG Story', pillar: 'This Week at EP', format: 'Story', media_kind: 'story', template_id: 'thisweek', colourway: cw, is_standing: 'TRUE',
-      slides_json: JSON.stringify(j.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), caption: caption ?? autoCaption, template_fields: JSON.stringify({ week }),
+      slides_json: JSON.stringify(j.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, ...(e.image_id && { image_id: e.image_id }) }))), caption: caption ?? autoCaption, template_fields: JSON.stringify({ week }),
       status: 'Approved' };
     const r = existing && !posted ? await api({ view: 'plan', row: existing.row, changes: values, before: existing.values }) : await api({ view: 'plan', add: true, values });
     setState('idle');

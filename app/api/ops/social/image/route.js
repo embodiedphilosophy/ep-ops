@@ -29,6 +29,8 @@ export async function GET(req) {
   const has = rows => rows.some(r => r.values.drive_file_id === id || driveIdOf(r.values.public_url) === id);
   let known = has(lib.rows) || plan.rows.some(r => driveIdOf(r.values.image_url) === id);
   // A picture saved a moment ago (a new example's slides) may not be in the cached read yet: check the sheet itself, once a minute at most
+  // A carousel's later slides and an example's slides have no library row: they're listed on their post (slides_json) or in the Rules tab
+  if (!known) known = plan.rows.some(r => String(r.values.slides_json || '').includes(id)) || (await readPlain('Rules', SHOW)).rows.some(r => String(r.values.value || '').includes(id));
   if (!known) known = has(await freshLibrary());
   if (!known) return NextResponse.json({ error: 'Not a Social Engine picture' }, { status: 404 });
   try {

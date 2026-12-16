@@ -217,13 +217,13 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
   const shapeOf = isStory(p) ? '9:16' : '4:5';
   // A card made from a template: its picture becomes the post's picture, its quote the post's quote (the server re-checks it), its credit line joins the caption
   const useCard = r => {
-    const slidesJson = r.carousel ? JSON.stringify(r.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))) : undefined;
+    const slidesJson = r.carousel ? JSON.stringify(r.exports.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, ...(e.image_id && { image_id: e.image_id }) }))) : undefined;
     setVals(v => ({ ...v, image_id: r.image_id, image_url: r.image_url, template_id: r.template_id, colourway: r.colourway, template_fields: r.template_fields, quote_id: r.quote?.quote_id || '',
       ...(r.carousel && { media_kind: 'carousel', slides_json: slidesJson, keyword: r.keyword || '' }),
       caption: r.credit && !String(v.caption || '').includes(r.credit) ? `${String(v.caption || '').trimEnd()}${v.caption ? '\n\n' : ''}${r.credit}` : v.caption }));
     if (!r.carousel) setPic({ preview: r.preview, src: '' });
     setErrors(x => ({ ...x, image_id: undefined, image_url: undefined, slides_json: undefined }));
-    setMode(null); setPicMsg(r.carousel ? `${r.exports.length} slides saved to the Library.${isNew ? '' : ' Save to use them.'}` : `Card saved to the Library as ${r.image_id}.${isNew ? '' : ' Save to use it.'}`);
+    setMode(null); setPicMsg(r.carousel ? `${r.exports.length} slides made.${isNew ? '' : ' Save to use them.'}` : `Card saved to the Library as ${r.image_id}.${isNew ? '' : ' Save to use it.'}`);
   };
   const card = (() => { try { return JSON.parse(vals.template_fields || 'null'); } catch { return null; } })();
   const status = p.status || 'Proposed';
