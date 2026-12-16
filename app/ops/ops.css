@@ -2585,3 +2585,4 @@
 .ops-shell .mv-err { color: var(--accent); font-size: 13px } .ops-shell .mv-btns { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap } .ops-shell .mv-open { margin-left: auto; font-size: 13px }
 .ops-shell .pc-promo { padding: 16px 18px !important; display: flex; flex-direction: column; gap: 10px } .ops-shell .pc-promo h2 { margin: 0; font: 600 16px var(--sans) } .ops-shell .pc-promo h3 { margin: 6px 0 0; font: 600 14px var(--sans) }
 .ops-shell .pc-launch { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } .ops-shell .pc-launch small { color: var(--ink-soft) }
+.ops-shell .pc-att { margin: 10px 0 0; font: 600 13px var(--sans); color: var(--ink-soft) }

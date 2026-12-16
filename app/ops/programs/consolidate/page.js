@@ -3,7 +3,7 @@ import Shell, { opsUser } from '../../Shell';
 import { canEditEvents } from '@/lib/ops/nav';
 import { readinessRows } from '@/lib/ops/readiness';
 import { listOfferings, listMoments, listMomentKinds, listHidden, listCategories, listNotes } from '@/lib/ops/offerings';
-import { allCategories, categoryLabel } from '@/lib/ops/categories';
+import { allCategories, categoryLabel, groupFor } from '@/lib/ops/categories';
 import { groupOf, isWeekend } from '@/lib/ops/programindex';
 import { facultyNames } from '@/lib/ops/facultynames';
 import { suggest, kindLabel, hideLabel } from '@/lib/ops/moments';
@@ -15,6 +15,7 @@ import CategoryPick from '../CategoryPick';
 import DescribePick from '../DescribePick';
 import Weekends from '../Weekends';
 import NewProgramHere from '../NewProgramHere';
+import BulkParts from '../BulkParts';
 import PartPick from '../[id]/PartPick';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +48,9 @@ export default async function Tidy() {
   const entry = k => offs.find(o => keyOf(o.series) === keyOf(k));
   const mine = rows.filter(r => r.program && !entry(r.program)?.container).slice(0, 60);
   const canHold = targets;
+  // programs whose label is the name of a program made of parts, but that aren't inside it (the label is a guess from the schedule's track, or a category)
+  const lonely = offs.filter(o => o.container && o.series).map(c => ({ c, items: rows.filter(r => r.program && keyOf(r.program) !== keyOf(c.series) && !keyOf(entry(r.program)?.part_of) && !entry(r.program)?.container
+      && keyOf(categoryLabel(groupFor(r, cats.by), cats.custom)) === keyOf(c.title)).slice(0, 60) })).filter(x => x.items.length > 0);
   const Item = ({ r, sid, hint }) => (
     <li className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small>{wkNote(r)}{hint && <em>Suggested: {hint.why}</em>}</div>
       <div className="tu-acts"><MomentPick sid={sid} options={targets} kinds={kinds} program={hint?.series || ''} kind={hint?.kind || 'other'} /><HidePick k={r.key} title={r.title} /></div></li>);
@@ -64,6 +68,11 @@ export default async function Tidy() {
         {hinted.length > 0 && <section className="pf-panel tu-sec"><h2>Probably belong to a program <span>· {hinted.length}</span></h2><ul>{hinted.map(x => <Item key={x.sid} {...x} />)}</ul></section>}
         <section className="pf-panel tu-sec"><h2>Other events with no program <span>· {rest.length}</span></h2>
           {rest.length === 0 ? <p className="tu-none">Nothing else is standing on its own.</p> : <ul>{rest.map(x => <Item key={x.sid} {...x} />)}</ul>}</section>
+        {lonely.map(({ c, items }) => (
+          <section key={c.series} className="pf-panel tu-sec" id="bulk"><h2>Labelled “{c.title}”, but not inside it <span>· {items.length}</span></h2>
+            <p className="tu-note">These show the name {c.title} under their title, but {c.title} isn’t holding them yet, so it shows no parts. Filing them makes them its parts, with its Foundation, Mood board and Words.</p>
+            <ul>{items.slice(0, 6).map(r => <li key={r.key} className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small></div></li>)}{items.length > 6 && <li className="tu-row"><small>and {items.length - 6} more</small></li>}</ul>
+            <BulkParts parent={c.series} title={c.title} series={items.map(r => r.program)} /></section>))}
         <section className="pf-panel tu-sec" id="parts"><h2>Programs that are really parts of another <span>· {mine.length}</span></h2>
           <p className="tu-note">For example a month of Meditation Mondays belongs to the Meditation Pass. A part shares its program’s Foundation, Mood board and Words.</p>
           <ul>{mine.map(r => (

@@ -138,6 +138,13 @@ export async function POST(req) {
     if (body.action === 'plan') return await savePlan(body, who);
     if (body.action === 'foundation') return await saveFoundation(body, who);
     if (body.action === 'partof') return await savePartOf(body, who);
+    if (body.action === 'partof-many') {   // Tidy up: file several programs under one program in a go (each is checked the same way as one at a time)
+      const list = [...new Set((Array.isArray(body.series) ? body.series : []).map(x => String(x || '').trim()).filter(Boolean))].slice(0, 60);
+      if (!list.length) return fail('Which programs?');
+      let done = 0; const failed = [];
+      for (const k of list) { const r = await savePartOf({ series: k, parent: body.parent }, who); if (r.ok) done++; else failed.push(k); }
+      return NextResponse.json({ ok: failed.length === 0, done, failed, ...(failed.length ? { error: `${done} done; ${failed.length} couldn’t be filed (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}).` } : {}) }, { status: failed.length ? 409 : 200 });
+    }
     if (body.action === 'container') return await makeContainer(body, who);
     if (body.action === 'category') {
       const key = String(body.key || '').trim();
