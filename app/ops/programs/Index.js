@@ -18,7 +18,7 @@ import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
-import { listOfferings, listTemplates, listMoments, listHidden, listCategories } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates, listMoments, listHidden, listCategories, listNotes } from '@/lib/ops/offerings';
 import { groupFor, groupsFor, categoryLabel } from '@/lib/ops/categories';
 import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
@@ -300,7 +300,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   if (design) {
     // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
-    const [offerings, feed, moments, hiddenList] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => [])]);
+    const [offerings, feed, moments, hiddenList, notes] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => []), listNotes().catch(() => new Map())]);
     const hidden = new Set(hiddenList.map(h => h.key));
     // who plans it is answered once, on the top program (Sādhana School), and every part under it shares that answer
     const plannedBy = (o, all) => { const seen = new Set(); let x = o; while (x?.part_of && !seen.has(x.series)) { seen.add(x.series); const up = all.find(y => String(y.series || '').toLowerCase() === String(x.part_of).toLowerCase()); if (!up) break; x = up; } return x?.planned_by || ''; };
@@ -309,13 +309,13 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
+      return { key: r.key, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });
     const pencilled = held.map(h => ({ key: h.id, title: h.name, href: pencilledHref(h.id), sub: `${h.count} session${h.count === 1 ? '' : 's'} · held, nothing public yet`, shape: '—', by: 'teacher',
       stages: ['h', '', '', '', '', '', '', ''], next: 'Waiting on the teacher’s yes', launch: '', tentative: true, date: h.start || '' }));
-    const list = [...pencilled, ...attachMoments({ rows: nest({ rows: built, offerings }), moments })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    const list = [...pencilled, ...attachMoments({ rows: nest({ rows: built, offerings, notes }), moments })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
     return (
       <Shell user={user} current="programs">
         {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
