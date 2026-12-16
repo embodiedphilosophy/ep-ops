@@ -295,7 +295,10 @@ export async function POST(req) {
         const slides = (Array.isArray(body.feedExample.slides) ? body.feedExample.slides : []).slice(0, 10)
           .map(x => ({ drive_file_id: String(x.drive_file_id || ''), image_url: String(x.image_url || '') })).filter(x => /^[\w-]{20,}$/.test(x.drive_file_id));
         if (!slides.length) return NextResponse.json({ error: 'The example needs its pictures' }, { status: 400 });
-        value = JSON.stringify({ slides, caption: String(body.feedExample.caption || '').slice(0, 2200), fields: body.feedExample.fields && typeof body.feedExample.fields === 'object' ? body.feedExample.fields : {} });
+        // Embedded picture data never goes into the sheet (a cell holds 50,000 characters): only short answers and links
+        const rawFields = body.feedExample.fields && typeof body.feedExample.fields === 'object' ? body.feedExample.fields : {};
+        const fields = Object.fromEntries(Object.entries(rawFields).filter(([, x]) => !(typeof x === 'string' && (x.startsWith('data:') || x.length > 4000))));
+        value = JSON.stringify({ slides, caption: String(body.feedExample.caption || '').slice(0, 2200), fields });
         if (value.length > 40000) return NextResponse.json({ error: 'That example is too long to keep' }, { status: 400 });
       }
       const rules = await readPlain('Rules', SHEET).catch(() => null);
