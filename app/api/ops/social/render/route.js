@@ -35,8 +35,9 @@ async function artOf(imageId, library) {
 // course facts come from the Master Schedule. Only names, a book's title and author, and two short lines are typed.
 const POS = /^\d{1,3}% \d{1,3}%$/;
 async function buildPainted(f, t, out) {
-  const lib = (await readPlain('Image Library', SHOW)).rows;
-  const addArt = async id => { const a = await artOf(id, lib); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
+  let lib = (await readPlain('Image Library', SHOW)).rows;
+  // A picture uploaded a moment ago may not be in the cached read yet: look again, fresh
+  const addArt = async id => { if (!lib.some(r => r.values.image_id === id)) lib = (await readPlain('Image Library', { sheet: 'social' })).rows; const a = await artOf(id, lib); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
   const preview = !f._export, need = (v, msg) => { if (!String(v || '').trim()) throw new Bad(msg); return String(v).trim(); };
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
   out.art = f.art ? await addArt(f.art) : preview ? '' : need('', 'Choose the painting');

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
+import { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
 
 // The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
@@ -14,8 +15,25 @@ const json = async (url, init) => { const r = await fetch(url, init).catch(() =>
 
 // ---------- the steps, one question each ----------
 function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note }) {
+  // Or upload one: it is saved to Drive and added to the Image Library (marked OK to reuse, no words on it), then chosen here
+  const [up, setUp] = useState(''), [busy, setBusy] = useState(false);
+  const upload = async file => {
+    if (!file) return;
+    setBusy(true); setUp('');
+    try {
+      const sh = await shrink(file);
+      const r = await fetch('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'upload', name: file.name, data: sh.data }) }).catch(() => null);
+      const j = await r?.json().catch(() => ({})) || {};
+      if (!r?.ok) throw new Error(j.error || 'Couldn’t save the picture. Try again.');
+      set({ [k]: j.image_id, [thumb]: sh.preview });
+      setUp(`Uploaded and added to the Image Library as ${j.image_id}.`);
+    } catch (e) { setUp(e.message); } finally { setBusy(false); }
+  };
   return (<>
     {note && <p className="pm-note">{note}</p>}
+    <div className="pm-upload"><label className={`soc-btn small${busy ? ' busy' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />{busy ? 'Uploading…' : 'Upload a picture'}</label>
+      <span className="sub">Artwork we may use, with no words on it. Or choose one from the Library below.</span></div>
+    {up && <p className="pm-note" role="status">{up}</p>}
     {f[k] && <div className="pm-chosen"><img src={f[thumb]} alt="" referrerPolicy="no-referrer" /><span>Chosen. Pick another below to change it.</span></div>}
     {k === 'art' && f.art && <div className="pm-row" role="group" aria-label="Which part of the painting to show"><span className="cap">Show the</span>{FOCUS.map(([v, l]) => <button key={v} type="button" className={`chip${(f.pos || '50% 42%') === v ? ' on' : ''}`} aria-pressed={(f.pos || '50% 42%') === v} onClick={() => set({ pos: v })}>{l}</button>)}</div>}
     <ImagePicker onPick={(id, t) => set({ [k]: id, [thumb]: t })} />

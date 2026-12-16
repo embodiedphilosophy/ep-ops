@@ -108,6 +108,12 @@ const BASE = 'http://localhost:3100';
   await p.screenshot({ path: `${O}/social-feed-term.png` });
   await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(800);
   t('then the painting', (await p.locator('.pm-step h3').innerText()).startsWith('Choose the painting'));
+  // A picture can be uploaded right there (saved to the Image Library); the save is answered here, as the mock Drive has no real pictures
+  await p.route('**/api/ops/social/image', route => route.request().method() === 'POST' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, image_id: 'IMG-0999', image_url: 'https://lh3.googleusercontent.com/d/TESTUPLOADabcdefghijklmnop' }) }) : route.continue());
+  t('the painting step has an upload button', await p.locator('.pm-upload label:has-text("Upload a picture")').count() === 1);
+  await p.setInputFiles('.pm-upload input[type=file]', __dirname + '/out/social-feed-look.png').catch(() => {});
+  await p.waitForTimeout(1500);
+  t('an uploaded picture is chosen', /IMG-0999/.test(await p.locator('.pm-body').innerText()) && !(await p.locator('.pm-foot button:has-text("Next")').isDisabled()));
   await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(500);
   await p.locator('.pm-foot button:has-text("Next")').click();
   t('then the ground', (await p.locator('.pm-step h3').innerText()) === 'Choose the ground');
