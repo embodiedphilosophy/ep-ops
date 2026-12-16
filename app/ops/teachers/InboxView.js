@@ -14,6 +14,8 @@ import { entryFor } from '@/lib/ops/programentry';
 import { planOf } from '@/lib/ops/plan';
 import { modulesOf } from '@/lib/ops/structure';
 import { stepsOf, remindersOf } from '@/lib/ops/onboarding';
+import { onboardSent } from '@/lib/ops/reminderlog';
+import { onboardLive, STAGES } from '@/lib/ops/onboardreminders';
 
 // Teachers › Inbox: the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
 // replies we send from team@, and private team notes. Their tracking and what to do next sit on the right. Laid out like the other Teachers
@@ -103,9 +105,9 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   </div>))}
                 {onb?.now && (
                   <div className="ib-planned" aria-label="Planned messages">
-                    <b>Planned · not sending yet</b>
-                    {onb.rem.map(x => <div key={x.when} className="ib-pl"><span>{x.when}</span><small>{stamp(`${x.on}T12:00:00Z`)}</small></div>)}
-                    <small>Reminders for “{onb.now.title}”. They show here first; nothing goes out until sending is switched on.</small>
+                    <b>{onb.live ? 'Reminders' : 'Planned · not sending yet'}</b>
+                    {onb.rem.map(x => <div key={x.when} className="ib-pl"><span>{x.when}</span><small>{x.sent ? `Sent ${stamp(`${x.sent}T12:00:00Z`)}` : stamp(`${x.on}T12:00:00Z`)}</small></div>)}
+                    <small>Reminders for “{onb.now.title}”. {onb.live ? 'Each goes out once, on its day, from EP Admin.' : 'They show here first; nothing goes out until sending is switched on.'}</small>
                   </div>)}
                 <Composer thread={cur.id} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
               </article>
@@ -141,7 +143,9 @@ async function onboardingFor(series, inv, user, today) {
   const all = r.events || [], plan = planOf(all), entry = await entryFor(series).catch(() => null);
   const steps = stepsOf({ invite: inv, checks: r.checks, mods: modulesOf(all), launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });
   const now = steps.find(x => x.now);
-  return now ? { steps, now, rem: remindersOf(now.due) } : { steps, now: null, rem: [] };
+  const sent = now ? await onboardSent(`inv:${inv.id}:${now.key}`).catch(() => null) : null;
+  const rem = now ? remindersOf(now.due).map((x, i) => ({ ...x, sent: (sent || []).find(y => y.stage === STAGES[i][0])?.day || '' })) : [];
+  return { steps, now, rem, live: onboardLive() };
 }
 
 // The faculty plan's line in the inbox: what is waiting in it, as the plan itself counts it
