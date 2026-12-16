@@ -6,15 +6,16 @@ import { useEffect, useRef, useState } from 'react';
 export const SHAPES = [['4:5', 4 / 5, 'Feed (4:5)'], ['1:1', 1, 'Square'], ['1.91:1', 1.91, 'Wide'], ['9:16', 9 / 16, 'Story']];
 const OUT_W = 1080;
 
-export default function Cropper({ src, initial = '4:5', onDone, onCancel }) {
-  const [shape, setShape] = useState(initial);
+// `shapes` narrows the choice (e.g. only a book cover's 2:3); with one shape, the shape buttons are left out.
+export default function Cropper({ src, initial, shapes = SHAPES, onDone, onCancel }) {
+  const [shape, setShape] = useState(initial || shapes[0][0]);
   const [img, setImg] = useState(null);
   const [err, setErr] = useState('');
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0.5, y: 0.5 }); // centre of the frame, as a share of the picture
   const box = useRef(null), drag = useRef(null);
   const [W, setW] = useState(0);
-  const aspect = SHAPES.find(s => s[0] === shape)[1];
+  const aspect = (shapes.find(s => s[0] === shape) || shapes[0])[1];
 
   const [url, setUrl] = useState('');
   // Fetch the picture once and draw from a local copy (the full-size file can take a moment to arrive)
@@ -73,9 +74,9 @@ export default function Cropper({ src, initial = '4:5', onDone, onCancel }) {
 
   return (
     <div className="ops-crop" ref={box}>
-      <div className="shapes" role="group" aria-label="Shape">
-        {SHAPES.map(([k, , l]) => <button key={k} type="button" className={`chip${k === shape ? ' on' : ''}`} aria-pressed={k === shape} onClick={() => { setShape(k); setZoom(1); }}>{l}</button>)}
-      </div>
+      {shapes.length > 1 && <div className="shapes" role="group" aria-label="Shape">
+        {shapes.map(([k, , l]) => <button key={k} type="button" className={`chip${k === shape ? ' on' : ''}`} aria-pressed={k === shape} onClick={() => { setShape(k); setZoom(1); }}>{l}</button>)}
+      </div>}
       {err ? <p className="hint">{err}</p> : !img ? <p className="hint">Loading the full-size picture…</p> : (<>
         <div className="frame" style={{ width: FW, height: H }} tabIndex={0} aria-label="Drag to choose what’s in the frame; arrow keys move it"
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

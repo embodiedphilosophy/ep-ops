@@ -4,7 +4,7 @@ import { loadCalendar } from '@/lib/calendar';
 import { todayET, zoomLinkOf, emailsOf } from '@/lib/events';
 import { readinessRows } from '@/lib/ops/readiness';
 import { StudentEmailIssues } from './StudentEmails';
-import { isTeacher, canEditEvents, isStaff, canAds } from '@/lib/ops/nav';
+import { isTeacher, canEditEvents, isStaff, canAds, canEditEmail } from '@/lib/ops/nav';
 import { sentIdeas } from '@/lib/ops/adsinsights';
 import IdeasStrip from './IdeasStrip';
 import { sheetChecks } from '@/lib/ops/sheetchecks';
@@ -292,7 +292,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         (l.steps || []).forEach((st, i) => {
           if (!STEP[st.type] || !/^\d{4}-\d{2}-\d{2}$/.test(String(st.date || ''))) return;
           calItems.push({ id: `ls-${l.id}-${i}`, layer: 'launches', date: st.date, time: st.time || '', title: `${STEP[st.type]}: ${st.step || st.type}`, sub: [nameOf(l.id), st.done ? 'Done' : ''].filter(Boolean).join(' · '),
-            href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}`, done: !!st.done });
+            href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}`, done: !!st.done,
+            move: canEditEmail(user) ? { launch: l.id, kind: 'step', ref: i, date: st.date } : null });
         });
       }
       // Program Design's launch dates (the day promotion begins), one per program, so the calendar and the program's page agree
@@ -307,7 +308,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         const d = String(p.planned_date || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
         calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, time: p.planned_time_et || '', title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
-          href: p.launch_id ? `/ops/campaigns?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/campaigns?view=launches', done: p.status === 'Sent' });
+          href: p.launch_id ? `/ops/campaigns?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/campaigns?view=launches', done: p.status === 'Sent',
+          move: canEditEmail(user) && !['Scheduled', 'Sent'].includes(p.status) ? { launch: p.launch_id || '', kind: 'email', ref: p.id, date: d } : null });
       }
     }
     calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches'] : [])];
