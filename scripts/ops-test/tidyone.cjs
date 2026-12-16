@@ -34,6 +34,25 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   ok(!log2.some(l => /Fall SS Term/.test(l)), 'the description was not written to the sheet');
   await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
   await p.screenshot({ path: __dirname + '/out/pd/tidyone-ours.png', fullPage: true });
+  // make new programs, one inside the other
+  const form = p.locator('.tu-new');
+  await form.locator('input').fill('Wisdom School 2026: The Pilgrimage Project'); await form.getByRole('button', { name: 'Make it' }).click(); await p.waitForTimeout(2000);
+  await p.reload({ waitUntil: 'networkidle' });
+  await form.locator('input').fill('Christian Mysticism');
+  await form.locator('select').selectOption({ label: 'Part of Wisdom School 2026: The Pilgrimage Project' }); await form.getByRole('button', { name: 'Make it' }).click(); await p.waitForTimeout(2000);
+  let rows = [];
+  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' }); rows = (await p.locator('.ph-table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')); if (rows.some(t => t.startsWith('↳ Christian Mysticism'))) break; await p.waitForTimeout(6000); }
+  const iw = rows.findIndex(t => t.startsWith('Wisdom School 2026: The Pilgrimage Project'));
+  ok(iw >= 0 && rows[iw + 1]?.startsWith('↳ Christian Mysticism'), 'a new program can be made inside another, on Tidy up', rows.join(' || ').slice(0, 300));
+  // hiding the weekend series' program row does not take the weekend workshops away
+  await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
+  const note = p.locator('.tu-row em', { hasText: 'same sessions as the weekend workshops' });
+  ok(await note.count() > 0, 'a program that is really the weekend series says so');
+  const wkBefore = await p.locator('.wk li').count();
+  const hideRow = p.locator('.tu-row').filter({ has: p.locator('em', { hasText: 'same sessions as the weekend workshops' }) }).first();
+  await hideRow.getByRole('button', { name: 'Not a program' }).click();
+  await p.waitForTimeout(2000); await p.reload({ waitUntil: 'networkidle' }); await p.locator('.wk').waitFor({ timeout: 30000 });
+  ok(await p.locator('.wk li').count() === wkBefore && wkBefore > 0, 'the weekend workshops are still there after hiding that row', `${wkBefore} -> ${await p.locator('.wk li').count()}`);
   const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const m = await pm.newPage(); await m.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
   ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');

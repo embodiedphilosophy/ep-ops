@@ -310,14 +310,17 @@ async function savePartOf({ series, parent = '' }, who) {
   return NextResponse.json({ ok: true });
 }
 // A program with no sessions of its own, that only holds parts (Meditation Pass, Wisdom School)
-async function makeContainer({ name }, who) {
+async function makeContainer({ name, parent = '' }, who) {
   const title = String(name || '').trim().slice(0, 120);
   if (!title) return fail('Give the program a name.');
   const slug = containerSlug(title);
   if (!slug) return fail('Use letters or numbers in the name.');
   if ((await listOfferings()).some(o => String(o.series || o.offering_id).toLowerCase() === slug)) return fail('There is already a program with that name.', 409);
+  const offerings = await listOfferings(), up = String(parent || '').trim().toLowerCase();
+  const problem = partProblem({ child: slug, parent: up, offerings });
+  if (problem) return fail(problem, 409);
   const { offering } = await ensureEntry({ series: slug, title }, who);
-  await saveOffering({ ...offering, container: true });
+  await saveOffering({ ...offering, container: true, ...(up ? { part_of: up, history: [{ at: new Date().toISOString(), who, what: `Made a part of ${offerings.find(x => String(x.series || x.offering_id).toLowerCase() === up)?.title || up} in Program Design` }, ...(offering.history || [])].slice(0, 30) } : {}) });
   return NextResponse.json({ ok: true, series: slug });
 }
 

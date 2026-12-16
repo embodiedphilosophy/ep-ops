@@ -2574,3 +2574,4 @@
 .ops-shell .tu-acts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap } .ops-shell .tu-hide { display: inline-flex; gap: 10px } .ops-shell .tu-hide em { font-style: normal; color: var(--accent); font-size: 12px }
 .ops-shell .ph-part[style*="--ph-depth"] td:first-child { padding-left: calc(26px + 22px * var(--ph-depth)) }
 .ops-shell .tu-jump { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px } .ops-shell .tu-jump a { color: var(--ink-soft) } .ops-shell .tu-jump a:hover { color: var(--ink) }
+.ops-shell .tu-new { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
