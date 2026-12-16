@@ -58,14 +58,15 @@ async function buildPainted(f, t, out) {
     if (words.split(/\s+/).filter(Boolean).length > 4) throw new Bad('Keep the cover to three or four words');
     out.data.title = words;
   } else if (t.id === 'shelf') {
-    Object.assign(out.data, { book: clip(f.book, 80) || (preview ? 'The book’s title' : need('', 'Write the book’s title')), author: clip(f.author, 60) || (preview ? 'Its author' : need('', 'Write the author')),
-      why: clip(f.why, 280) || (preview ? 'Why we return to it, in a sentence or two.' : need('', 'Say why we return to it')), endLine: clip(f.endLine, 30), whyHead: clip(f.whyHead, 40), endStep: clip(f.endStep, 20) });
-    if (f.quote_id) {
-      const q = (await readPlain('Quote Library', SHOW)).rows.find(r => r.values.quote_id === f.quote_id)?.values;
-      if (!q || !T(q.verified)) throw new Bad('Only a verified line from the Quote Library can go on the card');
-      out.data.quote = { text: q.quote, source: [q.work || q.publication, q.page && `p. ${q.page}`].filter(Boolean).join(', ') };
-      out.quote = { quote_id: q.quote_id, quote_text: q.quote, quote_source: [q.author, q.work].filter(Boolean).join(', ') };
-    }
+    // Every word typed by the team: no Quote Library. Each slide's name is only a step in the pop-up, never printed.
+    const part = (k, n, ph, msg) => clip(f[k], n) || (preview ? ph : need('', msg));
+    Object.assign(out.data, { book: part('book', 80, 'The book’s title', 'Write the book’s title'), author: part('author', 60, 'Its author', 'Write the author'),
+      questions: part('questions', 220, 'The questions this book takes up.', 'Write the questions'),
+      about: part('about', 360, 'What the book is: its author, its year, what it draws on.', 'Say what the book is'),
+      idea: part('idea', 340, 'The key idea at its centre.', 'Write the key idea'),
+      // An older post kept its “why we return to it” here
+      forwhom: clip(f.forwhom, 300) || clip(f.why, 300) || (preview ? 'Who it’s for, and how to read it.' : need('', 'Say who it’s for')),
+      find: clip(f.find, 160), endStep: clip(f.endStep, 20) });
     if (f.art2) out.arts = [await addArt(f.art2)];
   } else if (t.id === 'upadesa') {
     const { passages } = await readTranslations(), p = passages.find(x => x.id === f.passage_id);
