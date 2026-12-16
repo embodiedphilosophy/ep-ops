@@ -69,10 +69,10 @@ export const TreeNote = () => (
 // Connections: the program in the middle, every place it writes to or reads from around it, outside tools dashed below.
 // left / right: [{ name, href, line1, line2, tone }]; outside: [{ name, line }]
 export function Connections({ title, left, right, outside }) {
-  const W = 1080, CX = 540, rows = Math.max(left.length, right.length), H = Math.max(720, rows * 92 + 220);
+  const W = 1080, CX = 540, rows = Math.max(left.length, right.length), H = Math.max(720, rows * 92 + 168);
   const midY = 300, outTop = 650, bw = 168, gap = 182, x0 = Math.round(CX - ((outside.length - 1) * gap) / 2 - bw / 2);
   const card = (c, x, y) => (
-    <a key={c.name} href={c.href} className={`card pd-conn ${c.tone}`} style={{ left: x, top: y }}>
+    <a key={c.name} href={c.href} className={`pg-card pd-conn ${c.tone}`} style={{ left: x, top: y }}>
       <b>{c.name}</b><br /><span className="l1">{c.line1}</span>{c.line2 && <> <span className="sub l2">· {c.line2}</span></>}
     </a>);
   return (
