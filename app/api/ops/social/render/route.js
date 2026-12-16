@@ -40,7 +40,9 @@ async function buildPainted(f, t, out) {
   const addArt = async id => { if (!lib.some(r => r.values.image_id === id)) lib = (await readPlain('Image Library', { sheet: 'social' })).rows; const a = await artOf(id, lib); if (a.credit && !out.credit.includes(a.credit)) out.credit = [out.credit, a.credit].filter(Boolean).join(' · '); return a.url; };
   const preview = !f._export, need = (v, msg) => { if (!String(v || '').trim()) throw new Bad(msg); return String(v).trim(); };
   // A preview may be drawn before the painting is chosen (an empty panel stands in); saving needs it
-  out.art = f.art ? await addArt(f.art) : preview ? '' : need('', 'Choose the painting');
+  // The book post shows its own uploaded cover, not a painting
+  const pic = t.id === 'shelf' ? f.cover : f.art;
+  out.art = pic ? await addArt(pic) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : 'Choose the painting');
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
   out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
   if (t.id === 'sabda') {
@@ -55,7 +57,7 @@ async function buildPainted(f, t, out) {
     out.data.title = words;
   } else if (t.id === 'shelf') {
     Object.assign(out.data, { book: clip(f.book, 80) || (preview ? 'The book’s title' : need('', 'Write the book’s title')), author: clip(f.author, 60) || (preview ? 'Its author' : need('', 'Write the author')),
-      why: clip(f.why, 280) || (preview ? 'Why we return to it, in a sentence or two.' : need('', 'Say why we return to it')), endLine: clip(f.endLine, 30) });
+      why: clip(f.why, 280) || (preview ? 'Why we return to it, in a sentence or two.' : need('', 'Say why we return to it')), endLine: clip(f.endLine, 30), whyHead: clip(f.whyHead, 40), endStep: clip(f.endStep, 20) });
     if (f.quote_id) {
       const q = (await readPlain('Quote Library', SHOW)).rows.find(r => r.values.quote_id === f.quote_id)?.values;
       if (!q || !T(q.verified)) throw new Bad('Only a verified line from the Quote Library can go on the card');
