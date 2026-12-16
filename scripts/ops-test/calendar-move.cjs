@@ -1,0 +1,57 @@
+// Master Schedule calendar: an email or a launch step can be moved to another day from the calendar. With related items it previews what would move
+// and asks: move all, or just this one. Saved through the launch board's own route; mock sheet only. Fresh run.sh.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+const plus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(`${BASE}/ops/campaigns?view=launches`, { waitUntil: 'networkidle' });
+  await p.locator('[aria-label="Suggested launches"] li').first().getByRole('button', { name: 'Set up' }).click(); await p.waitForSelector('text=step 1 of 4');
+  await p.getByRole('button', { name: 'Next: key dates' }).click(); await p.waitForSelector('text=step 2 of 4');
+  await p.getByRole('button', { name: 'Next: audience' }).click(); await p.waitForSelector('text=step 3 of 4');
+  await p.getByRole('button', { name: 'Next: review' }).click(); await p.waitForSelector('text=step 4 of 4'); await p.waitForSelector('[aria-label^="Date for"]');
+  const dates = await p.locator('[aria-label^="Date for"]').evaluateAll(els => els.map(e => ({ label: e.getAttribute('aria-label'), v: e.value })).filter(x => x.v));
+  const post = dates.find(d => /post/i.test(d.label));
+  await p.getByRole('button', { name: 'Create the launch' }).click(); await p.waitForURL(/launches&id=L\d+/);
+  const day = post.v, month = day.slice(0, 7);
+  const open = async () => { for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/schedule?cal=month&d=${month}-01`, { waitUntil: 'networkidle' }); if (await p.locator('.sc .ev', { hasText: 'Post:' }).count()) return; await p.waitForTimeout(8000); } };
+  await open();
+  const chip = p.locator('.sc button.ev', { hasText: 'Post:' }).first();
+  ok(await chip.count() === 1, 'a launch’s post on the calendar can be clicked to move');
+  await chip.click();
+  const dlg = p.locator('dialog.mv[open]');
+  await dlg.locator('input[type=date]').fill(plus(day, 2));
+  await dlg.locator('.mv-rel').waitFor({ timeout: 15000 });
+  ok(/other item/.test(await dlg.locator('.mv-rel legend').innerText()) && await dlg.locator('.mv-rel li').count() >= 2, 'it previews the other items that would move with it');
+  await p.screenshot({ path: __dirname + '/out/pd/calendar-move-ours.png' });
+  await dlg.getByLabel('Just this one').check();
+  await dlg.getByRole('button', { name: 'Move', exact: true }).click(); await p.waitForTimeout(2500);
+  let log = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
+  const afterOne = log.filter(l => /steps_json/.test(l)).length;
+  ok(afterOne >= 1, 'just this one: the launch’s step date was saved', log.slice(-3).join(' | '));
+  // move all
+  await open();
+  const chip2 = p.locator('.sc button.ev', { hasText: 'Post:' }).first();
+  await chip2.click();
+  const d2 = p.locator('dialog.mv[open]');
+  await d2.locator('input[type=date]').fill(plus(day, 9));
+  await d2.locator('.mv-rel').waitFor({ timeout: 15000 });
+  const n0 = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').length;
+  await d2.getByLabel('Move all of them').check();
+  await d2.getByRole('button', { name: 'Move', exact: true }).click(); await p.waitForTimeout(2500);
+  log = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
+  ok(log.filter(l => /planned_date/i.test(l)).length >= 1, 'move all: the launch’s emails were moved too', log.slice(-4).join(' | '));
+  const fresh = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').slice(n0);
+  ok(!fresh.some(l => /kit\.com|send_at|\/broadcasts/i.test(l)), 'nothing was sent or scheduled in Kit', fresh.filter(l => /kit|broadcast/i.test(l)).slice(0, 3).join(' | '));
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(`${BASE}/ops/schedule?cal=day&d=${plus(day, 9)}`, { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
