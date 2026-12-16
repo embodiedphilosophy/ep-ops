@@ -18,7 +18,7 @@ import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
-import { listOfferings, listTemplates, listMoments } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates, listMoments, listHidden } from '@/lib/ops/offerings';
 import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
 import { nest } from '@/lib/ops/parts';
@@ -296,10 +296,11 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   if (design) {
     // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
-    const [offerings, feed, moments] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => [])]);
+    const [offerings, feed, moments, hiddenList] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => [])]);
+    const hidden = new Set(hiddenList.map(h => h.key));
     const entryOf = r => offerings.find(o => r.program && String(o.series || '').toLowerCase() === r.program.toLowerCase());
     const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
-    const built = shown.map(r => {
+    const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
       return { key: r.key, sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: ((o?.part_of && offerings.find(x => String(x.series || '').toLowerCase() === String(o.part_of).toLowerCase())) || o)?.planned_by || '',

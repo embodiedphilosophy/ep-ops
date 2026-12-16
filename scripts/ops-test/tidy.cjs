@@ -45,6 +45,20 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   const progs = await other.locator('select[aria-label="Which program it belongs to"] option').allInnerTexts();
   const types = await other.locator('select[aria-label="What kind of event it is"] option').allInnerTexts();
   ok(progs.includes('Wisdom School 2027') && types.includes('Welcome call'), 'both are in the lists for the next event', progs.join() + ' | ' + types.join());
+  // entries that aren't programs, or were cancelled, can be hidden (and shown again); nothing on the schedule changes
+  await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
+  const lr = p.locator('.tu-row', { hasText: 'Living Room Lecture: Taught Today' });
+  await lr.getByRole('button', { name: 'Not a program' }).click(); await p.waitForTimeout(1500); await p.reload({ waitUntil: 'networkidle' });
+  ok(await p.locator('.tu-sec', { hasText: 'Other events with no program' }).getByText('Living Room Lecture: Taught Today').count() === 0, 'a hidden event leaves the Tidy up list');
+  ok(/Living Room Lecture: Taught Today\s*Not a program/.test((await p.locator('.tu-sec', { hasText: 'Hidden' }).innerText()).replace(/\s+/g, ' ')), 'and is listed under Hidden with its reason');
+  const ts = p.locator('.tu-row').filter({ has: p.getByRole('link', { name: 'Test Symposium', exact: true }) });
+  await ts.getByRole('button', { name: 'Cancelled' }).click(); await p.waitForTimeout(1500);
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  ok(await p.locator('tr', { hasText: 'Test Symposium' }).count() === 0, 'a hidden program leaves the Program Design front page');
+  await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
+  for (const t of ['Taught Today', 'Test Symposium']) { await p.locator('.tu-sec', { hasText: 'Hidden' }).locator('.tu-row', { hasText: t }).getByRole('button', { name: /Show again/ }).click(); await p.waitForTimeout(1200); }
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  ok(await p.locator('tr', { hasText: 'Test Symposium' }).count() === 1, 'showing it again brings it back');
   const log = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
   ok(!log.some(l => /Enrollment opens/i.test(l) && /Schedule|Event Details/.test(l)), 'nothing was written to the event’s own row');
   const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
