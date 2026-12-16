@@ -19,15 +19,15 @@ function Row({ r, part }) {
 
 // Program Design's front page (board PDHome): the programs still being built with how far each is through the 8 stages and the next
 // thing it needs, the ideas waiting to become programs, and how Program Design fits.
-export default function Home({ rows, ideas, editor, tracks, past, pick, feedHref }) {
+export default function Home({ rows, ideas, editor, tracks, past, templates = [], pick, feedHref }) {
   return (
     <div className="ph">
       <div className="ph-top">
         <div><h1>Program Design</h1><span>Every program being built, and the next thing each one needs</span></div>
         {editor && <div className="ph-btns">
-          {past.length > 0 && <AddProgram key="from" tracks={tracks} past={past} label="Start from an earlier program" secondary focusFrom />}
+          {(past.length > 0 || templates.length > 0) && <AddProgram key="from" tracks={tracks} past={past} templates={templates} label="Start from an earlier program" secondary focusFrom />}
           <NewContainer />
-          <AddProgram key={pick?.id || 'new'} tracks={tracks} past={past} label="Design a new program" initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} />
+          <AddProgram key={pick?.id || 'new'} tracks={tracks} past={past} templates={templates} label="Design a new program" initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} />
         </div>}
       </div>
       <section className="ph-panel ph-table">

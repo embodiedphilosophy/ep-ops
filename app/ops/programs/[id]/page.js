@@ -34,6 +34,7 @@ import Words from './Words';
 import Mood from './Mood';
 import Container from './Container';
 import PartPick from './PartPick';
+import SaveTemplate from './SaveTemplate';
 import { keyOf } from '@/lib/ops/parts';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -243,7 +244,7 @@ export default async function ProgramPage({ params, searchParams }) {
       {await Overview(props)}
     </Shell>);
 
-  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}</>;
+  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</>;
   const desc = onTree ? `${kinds}first session ${dayLabel(r.date, true)}${r.teachers ? ` · ${r.teachers}` : ''}` : when;
   const withRail = (node, cur) => (
     <div className="pd-layout"><Rail base={base} steps={tree.steps} nowN={tree.nowN} current={cur} onOverview={cur === null} /><div className="pd-body">{node}</div></div>);
