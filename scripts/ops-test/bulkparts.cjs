@@ -29,15 +29,18 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   let n = 0;
   for (let i = 0; i < 8 && !n; i++) { await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' }); n = await sec.count(); if (!n) await p.waitForTimeout(8000); }
   ok(n === 1 && /not inside it/.test(await sec.innerText()) && /Mondays January/.test(await sec.innerText()), 'programs labelled Meditation Pass but not inside it are listed together', await p.locator('.tu').innerText().then(t => t.slice(0, 200)));
-  await sec.getByRole('button', { name: /^Make all 2 parts of Meditation Pass/ }).click(); await p.waitForTimeout(2500);
+  await sec.getByRole('button', { name: /^Make all 3 parts of Meditation Pass/ }).click(); await p.waitForTimeout(2500);
   await p.reload({ waitUntil: 'networkidle' });
   ok(await p.locator('.tu-sec', { hasText: /Labelled “Meditation Pass”/ }).count() === 0, 'once filed, the section goes');
   let row = '';
   for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' }); row = (await p.locator('tr', { hasText: /^\s*▾?\s*Meditation Pass/ }).first().innerText().catch(() => '')).replace(/\s+/g, ' '); if (/2 parts/.test(row)) break; await p.waitForTimeout(6000); }
-  ok(/Program · 2 parts/.test(row), 'Meditation Pass now shows its 2 parts', row);
+  ok(/Program · 2 parts/.test(row), 'the front page shows its 2 coming parts (the December month has already run)', row);
   const rows = (await p.locator('.ph-table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').replace(/[▸▾]\s*/g, ''));
   const i = rows.findIndex(t => t.startsWith('Meditation Pass'));
   ok(i >= 0 && rows[i + 1]?.startsWith('↳ Mondays') && rows[i + 2]?.startsWith('↳ Mondays'), 'with the months nested under it', rows.slice(i, i + 3).join(' || '));
+  await p.goto(`${BASE}/ops/programs/meditation-pass`, { waitUntil: 'networkidle' });
+  const mpText = (await p.locator('.pc-parts').innerText()).replace(/\s+/g, ' ');
+  ok(/Parts · 3/.test(mpText) && /Meditation Mondays: December/.test(mpText) && !/no sessions found/.test(mpText), 'its own page holds all 3, the weekly month included, with its sessions counted', mpText.slice(0, 300));
   const log = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
   ok(!log.some(l => /Parent Program/.test(l) && !/\[\["Parent Program"\]\]/.test(l)), "no program was written into the sheet (only the column heading may appear)");
   const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
