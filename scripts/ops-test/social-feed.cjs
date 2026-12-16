@@ -119,6 +119,9 @@ const BASE = 'http://localhost:3100';
   t('then the ground', (await p.locator('.pm-step h3').innerText()) === 'Choose the ground');
   await p.locator('.pm-choices button:has(b:text-is("Ivory"))').click();
   await p.locator('.pm-foot button:has-text("Next")').click();
+  t('then the words on the card, with its label filled in', (await p.locator('.pm-step h3').innerText()) === 'The words on the card' && await p.locator('.pm-step input').inputValue() === 'Śabda · Yoga concept');
+  await p.locator('.pm-step input').fill('Śabda · Word of the week');
+  await p.locator('.pm-foot button:has-text("Next")').click();
   t('the caption starts filled in from the library', (await p.locator('.pm-step textarea').inputValue()).length > 5);
   await p.locator('.pm-foot button:has-text("Next")').click();
   t('the day is the planned day', await p.locator('.pm-when input[type=date]').inputValue() === date);
@@ -127,7 +130,7 @@ const BASE = 'http://localhost:3100';
   const add = sent.find(x => x.add);
   t('scheduling saves the post', add && add.values.template_id === 'sabda' && add.values.publish_date === date && add.values.colourway === 'Ivory' && add.values.media_kind === 'single', JSON.stringify(add?.values || {}).slice(0, 200));
   t('...with the credit at the end of the caption', /Painting: test credit$/.test(add?.values.caption || ''));
-  t('...and its answers kept for editing', JSON.parse(add?.values.template_fields || '{}').concept_id?.length > 0);
+  t('...and its answers kept for editing, the label too', JSON.parse(add?.values.template_fields || '{}').concept_id?.length > 0 && JSON.parse(add?.values.template_fields || '{}').label === 'Śabda · Word of the week');
   t('the pop-up closes with a note', await p.locator('.pm').count() === 0 && /Scheduled for|Saved for/.test(await p.locator('.pm-done').innerText().catch(() => '')));
 
   // A carousel type at phone width: the steps and the preview stack

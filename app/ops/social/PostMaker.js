@@ -158,19 +158,29 @@ function WhenStep({ f, set }) {
   </div>);
 }
 
+// The small label at the top of the card: its default words, which can be changed (an empty box keeps the default)
+const LABELS = { sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
+function LabelStep({ f, set, type }) {
+  const def = LABELS[type]?.(f) || '';
+  return (<label className="pm-field"><span className="cap">The words at the top of the card</span>
+    <input value={f.label ?? def} maxLength={48} placeholder={type === 'course' ? 'New course · the course’s month' : def} onChange={e => set({ label: e.target.value })} autoFocus />
+    <span className="sub">{type === 'course' ? 'Leave it empty for “New course” and the month. ' : ''}Keep it short: a series name, a word or two. {f.label != null && f.label !== def && <button type="button" className="pm-linkbtn" onClick={() => set({ label: undefined })}>Back to “{def || 'New course · month'}”</button>}</span></label>);
+}
+const LABEL = ['The words on the card', LabelStep, () => true];
+
 // Each type's steps: [title, Step, ready(f)]
 const PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '').trim()];
 const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') && /^\d{2}:\d{2}$/.test(f._time || '')];
 const STEPS = {
   darsana: [PAINTING, CAPTION, WHEN],
-  sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], CAPTION, WHEN],
+  sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, WHEN],
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Choose the painting for its cover', PaintingStep, f => !!f.art], ['A line from the book', QuoteStep, () => true],
-    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], CAPTION, WHEN],
-  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], CAPTION, WHEN],
-  rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], CAPTION, WHEN],
-  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], CAPTION, WHEN],
+    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio”." />, f => !!f.art2], LABEL, CAPTION, WHEN],
+  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, WHEN],
+  rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, WHEN],
+  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
 const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
@@ -257,7 +267,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} /></div>
+            <div className="pm-body"><Step f={f} set={set} date={f._date} archOk={archOk} credit={credit} type={type} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
