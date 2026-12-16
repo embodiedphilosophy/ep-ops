@@ -1,0 +1,17 @@
+import { suggest, attachMoments, momentProblem, looksEnrollment, kindLabel } from '../../lib/ops/moments.js';
+let bad = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) bad++; };
+const programs = [{ series: 'ss-winter-2027', title: 'Sādhana School Winter 2027', date: '2027-01-27' }, { series: 'ws-attention', title: 'Wisdom School Attention Project', date: '2027-03-01' }, { series: 'later', title: 'Later', date: '2027-09-01' }];
+ok(looksEnrollment('Enrollment opens — Winter 2027') && looksEnrollment('Enrolment Opens') && !looksEnrollment('Open session'), 'enrollment titles are recognised');
+const s = suggest({ title: 'Enrollment opens — Winter 2027', date: '2027-01-06' }, programs);
+ok(s?.series === 'ss-winter-2027' && s.kind === 'enrollment', 'Enrollment opens goes to the season that starts within 60 days');
+ok(suggest({ title: 'Enrollment opens — Spring', date: '2026-01-01' }, programs) === null, 'no season near it: no suggestion');
+const t = suggest({ title: 'Attention Project: opening talk', date: '2027-02-20' }, programs);
+ok(t?.series === 'ws-attention' && /Attention/.test(t.why), 'shared distinctive words suggest a program');
+ok(suggest({ title: 'Open Session 3', date: '2027-02-20' }, programs) === null, 'common words alone do not');
+ok(momentProblem({ program: 'x', kind: 'nope', programs }) && momentProblem({ program: 'x', kind: 'other', programs }) && momentProblem({ program: 'later', kind: 'other', programs, isSession: true }) && !momentProblem({ program: 'later', kind: 'other', programs }), 'what may not be attached');
+const rows = [{ series: 'ss-winter-2027', title: 'SS' }, { sid: 'E1', series: '', title: 'Enrollment opens' }, { sid: 'E2', series: '', title: 'Other' }, { sid: 'E3', series: '', title: 'Orphan' }];
+const out = attachMoments({ rows, moments: [{ sid: 'E1', program: 'ss-winter-2027', kind: 'enrollment' }, { sid: 'E3', program: 'gone', kind: 'other' }] });
+ok(out.length === 3 && out[0].moments?.length === 1 && out[0].moments[0].kind === 'enrollment', 'attached events fold under their program');
+ok(out.some(r => r.sid === 'E3') && out.some(r => r.sid === 'E2'), 'unattached ones, and ones whose program isn’t listed, stay');
+ok(kindLabel('bonus') === 'Bonus session' && kindLabel('zzz') === 'Event', 'kind labels');
+process.exit(bad ? 1 : 0);

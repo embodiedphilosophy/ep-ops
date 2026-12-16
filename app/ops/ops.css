@@ -2562,3 +2562,12 @@
 .ops-shell .pt-tpl-btn, .ops-shell .pg-tpl-del { border: 0; background: transparent; color: var(--accent); font: 600 12.5px var(--sans); cursor: pointer; min-height: 0; padding: 0 }
 .ops-shell .pg-tpl-parts { display: flex; flex-direction: column; gap: 4px; font-size: 13px }
 .ops-shell .ib-pill.ib-step { background: #F1EBDD; border-color: #E4D9BF; color: var(--ink) }
+.ops-shell .tu { display: flex; flex-direction: column; gap: 14px; max-width: 980px }
+.ops-shell .tu-lead, .ops-shell .tu-note, .ops-shell .tu-none { margin: 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .tu-sec { padding: 16px 18px !important; display: flex; flex-direction: column; gap: 10px }
+.ops-shell .tu-sec h2 { margin: 0; font: 600 16px var(--sans) } .ops-shell .tu-sec h2 span { color: var(--ink-soft); font-weight: 400 }
+.ops-shell .tu-sec ul { list-style: none; margin: 0; padding: 0 }
+.ops-shell .tu-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid #EFEAE0; padding: 9px 0; font-size: 13.5px }
+.ops-shell .tu-row > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0 } .ops-shell .tu-row small { color: var(--ink-soft) } .ops-shell .tu-row em { font-style: normal; color: var(--ochre); font-size: 12.5px }
+.ops-shell .tu-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.ops-shell .tu-pick select { min-height: 34px !important; padding: 4px 8px !important; font: 13px var(--sans) !important; background: #fff !important; max-width: 240px }
