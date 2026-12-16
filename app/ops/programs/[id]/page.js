@@ -30,6 +30,9 @@ import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
 import { Plan } from './Plan';
+import Foundation from './Foundation';
+import { entryFor } from '@/lib/ops/programentry';
+import { foundationOf } from '@/lib/ops/foundation';
 import { planOf } from '@/lib/ops/plan';
 import { launchRows } from '@/lib/ops/launchtasks';
 import { eventIdFromTag } from '@/lib/ops/tasks';
@@ -218,6 +221,15 @@ export default async function ProgramPage({ params, searchParams }) {
       outside={[{ name: 'Kit', line: 'email' }, { name: 'Circle', line: 'community, live streams' }, { name: 'Zoom', line: 'live sessions' }, { name: 'Meta', line: 'ads' }, { name: 'Website', line: 'embodiedphilosophy.com' }]} /><ConnectionNotes /></>;
   } else if (step === 0 || (step === null && view === 'timeline')) {
     content = <>{bar}{withRail(planNow ? <Plan series={r.program} plan={planNow} tasks={planTasks} today={today} editable={editor && !!r.program} teachers={r.teachers} /> : <p className="ops-empty">This program has no sessions yet.</p>, step === 0 ? 0 : null)}</>;
+  } else if (step === 1 && r.program) {
+    const entry = await entryFor(r.program);
+    const fo = foundationOf(entry || {});
+    if (!fo.title) fo.title = title;
+    content = <>{bar}{withRail(<>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 1 · Foundation</h1></div>
+        <a className="pf-next" href={`${base}?step=2`}>Next: structure →</a></div>
+      <Foundation series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />
+    </>, 1)}</>;
   } else if (step !== null) {
     content = <>{bar}{withRail(await Overview({ ...props, part: step }), step)}</>;
   } else if (view === 'checklist') {
