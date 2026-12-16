@@ -2233,3 +2233,63 @@
 .ops-shell .pd-key { display: flex; gap: 14px; font-size: 12px; color: var(--ink-soft) }
 .ops-shell .pd-key i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: #E9DCC5 }
 .ops-shell .pd-key i.done { background: var(--pine) } .ops-shell .pd-key i.late { background: var(--accent) }
+
+/* ===== Program Design · Step 1 Foundation (board PDFoundation) ===== */
+.ops-shell .pf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap }
+.ops-shell .pf-head h1 { margin: 2px 0 0; font-size: 24px; font-weight: 600 }
+.ops-shell .pf-back { font-size: 13px; color: var(--ink-soft); text-decoration: none; min-height: 0 }
+.ops-shell .pf-next { height: 40px; padding: 0 14px; border-radius: 10px; font: 600 14px var(--sans); background: var(--accent); color: #fff; display: inline-flex; align-items: center; text-decoration: none }
+.ops-shell .pf { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; margin-top: 16px }
+.ops-shell .pf-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow) }
+.ops-shell .pf-form { flex: 1 1 560px; min-width: 0; padding: 20px 22px; display: flex; flex-direction: column; gap: 16px }
+.ops-shell .pf-side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px }
+.ops-shell .pf-side .pf-panel { padding: 16px 18px }
+.ops-shell .pf-lbl { font-size: 12.5px; font-weight: 600; color: #3D3830; display: block; margin-bottom: 5px }
+.ops-shell .pf-lbl span { font-weight: 400; color: var(--mute) }
+.ops-shell .pf-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: 14px var(--sans); background: var(--panel); color: var(--ink); min-height: 0 }
+.ops-shell .pf-title { font-family: var(--serif); font-size: 20px; font-weight: 600 }
+.ops-shell .pf-area { min-height: 62px; color: #3D3830; resize: vertical }
+.ops-shell .pf-learn { display: flex; flex-direction: column; gap: 5px }
+.ops-shell .pf-line { padding: 7px 12px; font-size: 13.5px; display: flex; gap: 8px; align-items: center }
+.ops-shell .pf-line span { color: var(--mute) }
+.ops-shell .pf-line input { flex: 1; border: 0; padding: 0; font: inherit; background: none; color: inherit; min-height: 0; outline-offset: 4px }
+.ops-shell .pf-add { align-self: flex-start; border: 0; background: none; padding: 0; min-height: 0; font-size: 12.5px; color: var(--accent); font-weight: 600; cursor: pointer }
+.ops-shell .pf-two { display: flex; gap: 18px; flex-wrap: wrap }
+.ops-shell .pf-two > div { flex: 1 1 200px }
+.ops-shell .pf-two > div:first-child:nth-last-child(2) { flex-basis: 260px }
+.ops-shell .pf-two > div.pf-narrow { flex: 0 1 150px }
+.ops-shell .pf-seg { display: flex; gap: 6px; flex-wrap: wrap }
+.ops-shell .pf-seg button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--panel); color: var(--ink); min-height: 0; cursor: pointer }
+.ops-shell .pf-seg button.on { background: var(--pine); color: #fff; border-color: var(--pine); font-weight: 600 }
+.ops-shell .pf-note { margin-top: 8px; width: 100%; box-sizing: border-box; font: 12.5px var(--sans); color: #3D3830; background: var(--side); border: 1px solid var(--line-in); border-radius: 10px; padding: 8px 10px; min-height: 0 }
+.ops-shell .pf-help { font-size: 12px; color: var(--mute); display: block; margin-top: 5px }
+.ops-shell .pf-step { display: flex; justify-content: space-between; align-items: center }
+.ops-shell .pf-step button { border: 0; background: none; padding: 0 4px; min-height: 0; color: var(--mute); font-size: 16px; cursor: pointer }
+.ops-shell .pf-step b { font: 600 18px var(--serif) }
+.ops-shell .pf-miss { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #8A6420; background: #F2E8D6; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px }
+.ops-shell .pf-saved { font-size: 12px; color: var(--mute); min-height: 16px }
+.ops-shell .pf-side h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600 }
+.ops-shell .pf-sub { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pf-tree { margin-top: 12px; font-size: 13px }
+.ops-shell .pf-root { background: var(--pine); color: #fff; border: 1px solid var(--pine); border-radius: 12px; padding: 9px 12px; font-weight: 600; font-size: 13.5px; box-shadow: var(--shadow) }
+.ops-shell .pf-leaf { display: flex; align-items: center; margin-left: 14px }
+.ops-shell .pf-leaf span { width: 16px; height: 30px; border-left: 1.5px solid #D6CDBB; border-bottom: 1.5px solid #D6CDBB; border-bottom-left-radius: 8px; margin-top: -15px; flex: none }
+.ops-shell .pf-leaf b { margin-top: 6px; padding: 5px 10px; flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; font-weight: 400; box-shadow: var(--shadow) }
+.ops-shell .pf-genres { font-size: 12.5px; display: flex; flex-direction: column; gap: 9px }
+.ops-shell .pf-genres b { font-size: 13px }
+.ops-shell .pf-head h1, .ops-shell .pf-side h2 { font-family: var(--sans) }
+.ops-shell .pf-head h1 { letter-spacing: 0 }
+.ops-shell .pf .pf-in { background: var(--panel); border: 1px solid var(--line); box-shadow: none }
+.ops-shell .pf .pf-title { font-family: var(--serif); font-size: 20px; font-weight: 600 }
+.ops-shell .pf .pf-line input { background: none; border: 0; box-shadow: none; padding: 0 }
+.ops-shell .pf .pf-note { background: var(--side); border: 1px solid var(--line-in) }
+.ops-shell .pf .pf-step b { font-variant-numeric: lining-nums }
+.ops-shell .pf .pf-in:focus-visible, .ops-shell .pf .pf-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+/* the shared form-control rule is more specific than a class, so Foundation's controls state their look outright */
+.ops-shell .pf .pf-in { background: var(--panel) !important; min-height: 0 !important; padding: 9px 12px !important }
+.ops-shell .pf .pf-line { padding: 7px 12px !important }
+.ops-shell .pf .pf-line input { background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; outline-offset: 4px }
+.ops-shell .pf .pf-note { background: var(--side) !important; min-height: 0 !important; padding: 8px 10px !important; border: 1px solid var(--line-in) !important }
+.ops-shell .pf .pf-title { font-family: var(--serif) !important; font-size: 20px; font-weight: 600 }
+.ops-shell .pf .pf-line input { min-height: 20px !important }
+.ops-shell .pf .pf-title { font-size: 20px !important }
