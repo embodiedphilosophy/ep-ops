@@ -11,6 +11,7 @@ import { guardrails, WEEKDAYS } from '@/lib/ops/socialrules';
 import { publishPost, publishLive } from '@/lib/ops/igpublish';
 import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstatus';
 import { toCampaign } from '@/lib/ops/adscalendar';
+import { weightsOf, fortnightOf, TYPE_KEYS, FEED_TYPES } from '@/lib/ops/feedplan';
 import { libraryStatus, loadLibrary, conceptForWeek, conceptLine, conceptInsert, searchConcepts, CONCEPTS } from '@/lib/ops/sanskrit';
 
 export const dynamic = 'force-dynamic';
@@ -62,7 +63,8 @@ export async function GET(req) {
     let extra = {};
     if (v.key === 'plan') {
       // Last week and everything ahead, soonest first; each with its thumbnail
-      const from = addDays(todayET(), -7), today = todayET();
+      // From the start of the planner's fortnight (or a week back, if earlier), so the feed plan can count the whole fortnight
+      const today = todayET(), from = [addDays(today, -7), fortnightOf(today)].sort()[0];
       const lib = await readPlain('Image Library', SHOW).catch(() => ({ rows: [] }));
       const byImage = Object.fromEntries(lib.rows.map(r => [r.values.image_id, r.values]));
       const mine = r => { const img = byImage[r.values.image_id] || {}; return { ...r, display_status: displayStatus(r.values), thumb: thumbOf(r.values.image_url || img.public_url, r.values.image_url ? '' : img.drive_file_id), src: img.drive_file_id || driveIdOf(img.public_url) || driveIdOf(r.values.image_url) }; };
@@ -78,7 +80,7 @@ export async function GET(req) {
       }
       // The grid preview: the last twelve feed posts that went out, for context beneath the upcoming ones
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
-      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
+      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), feedWeights: weightsOf((await readPlain('Rules', SHOW).catch(() => ({ rows: [] }))).rows), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
         // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
         campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })),
         // The Sanskrit library: how far the Quote Library holds it, and the yoga concept of each week the calendar can show (lib/ops/sanskrit.js)
@@ -134,7 +136,7 @@ export async function GET(req) {
     const events = v.key !== 'plan' ? undefined : (await loadCalendar().catch(() => []))
       .filter(e => e.date >= addDays(todayET(), -3) && e.date <= addDays(todayET(), 120) && /public/i.test(e.audience || '') && e.track !== 'MM')
       .filter((e, i, a) => a.findIndex(x => eventLabel(x) === eventLabel(e)) === i).slice(0, 60).map(eventLabel);
-    return NextResponse.json({ head: data.head, rows: page, total, offset, events, facets, ...extra, canEdit: canEditSocial(user) && (!v.director || user.director), canPublish: canPublishSocial(user), canCategory: canApproveSocial(user), me: user.name || user.email,
+    return NextResponse.json({ head: data.head, rows: page, total, offset, events, facets, ...extra, canEdit: canEditSocial(user) && (!v.director || user.director), canPublish: canPublishSocial(user), canCategory: canApproveSocial(user), director: !!user.director, me: user.name || user.email,
       locked: data.head.filter(h => isLocked(v.tab, h)) });
   } catch (e) {
     console.error('Social read failed', v.tab, e.message);
@@ -266,6 +268,26 @@ export async function POST(req) {
       await updatePlain(v.tab, row, { ...out, status, approved_by: who, updated_by: who, updated_at: now() }, { before: { status: 'Failed', publish_date: cur.publish_date, publish_time_ET: cur.publish_time_ET }, who, ...SHEET });
       refreshSite();
       return NextResponse.json({ ok: true, status });
+    }
+    // The painted feed's mix: how many of each post type a week (Rules tab, feed_weight_<type>; a half means every other week)
+    if (v.key === 'plan' && body.feedWeights) {
+      if (!canApproveSocial(user)) return NextResponse.json({ error: 'Only editors and approvers change the mix' }, { status: 403 });
+      const want = {}, bad = [];
+      for (const k of TYPE_KEYS) {
+        if (!(k in body.feedWeights)) continue;
+        const n = Number(body.feedWeights[k]);
+        if (!Number.isFinite(n) || n < 0 || n > 7 || Math.round(n * 2) !== n * 2) bad.push(FEED_TYPES[k].name); else want[k] = n;
+      }
+      if (bad.length) return NextResponse.json({ error: `${bad.join(', ')}: use a number from 0 to 7, in halves` }, { status: 400 });
+      const rules = await readPlain('Rules', SHEET).catch(() => null);
+      if (!rules) return NextResponse.json({ error: 'The Rules tab isn’t in the Social Engine sheet' }, { status: 502 });
+      for (const [k, n] of Object.entries(want)) {
+        const setting = `feed_weight_${k}`, row = rules.rows.find(r => String(r.values.setting || '').trim().toLowerCase() === setting);
+        if (row) { if (String(row.values.value) !== String(n)) await updatePlain('Rules', row.row, { value: String(n) }, { before: { value: row.values.value }, who, ...SHEET }); }
+        else await addPlain('Rules', { setting, value: String(n), notes: `Painted feed: ${FEED_TYPES[k].name} (${FEED_TYPES[k].plain}) posts a week` }, { who, ...SHEET });
+      }
+      refreshSite();
+      return NextResponse.json({ ok: true, weights: weightsOf((await readPlain('Rules', SHEET)).rows) });
     }
     // Bulk edit in the Library: the same change to several pictures, each checked against what the editor showed
     if (body.bulk && v.images) {

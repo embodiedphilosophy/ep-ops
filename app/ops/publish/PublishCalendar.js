@@ -4,6 +4,8 @@ import { useView } from '../content/SocialEngine';
 import SocialCalendar from '../social/SocialCalendar';
 import ComposePage from '../social/ComposePage';
 import ThisWeek from '../social/ThisWeek';
+import PostMaker from '../social/PostMaker';
+import { FEED_TYPES, typeOf, planFeed, archAllowed } from '@/lib/ops/feedplan';
 
 // Social (Dec 15 2026): one page, the preset week. Everything else is a popup over it: making or opening a post (the composer, with the
 // library search inside it) and This Week at EP. Each popup has an address (?view=compose&row=…, ?view=this-week&date=…) that can be shared
@@ -13,15 +15,16 @@ const fromHref = href => {
   if (u.origin !== window.location.origin || u.pathname !== '/ops/publish') return null;
   if (q.get('view') === 'this-week') return { thisWeek: true, date: q.get('date') || '' };
   if (q.get('view') !== 'compose') return null;
-  return { row: q.get('row') || '', type: q.get('type') || '', date: q.get('date') || '', kind: q.get('kind') || '', concept: q.get('concept') || '', seeded: q.has('seed') };
+  return { row: q.get('row') || '', type: q.get('type') || '', date: q.get('date') || '', kind: q.get('kind') || '', concept: q.get('concept') || '', seeded: q.has('seed'), make: q.get('make') || '', full: q.has('full') };
 };
 const toHref = c => c.thisWeek ? `/ops/publish?${new URLSearchParams({ view: 'this-week', ...(c.date && { date: c.date }) })}`
-  : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }), ...(c.concept && { concept: c.concept }) })}`;
+  : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.make && { make: c.make }), ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }), ...(c.concept && { concept: c.concept }), ...(c.full && { full: '1' }) })}`;
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
 export default function PublishCalendar({ compose = null, canSchedule = false }) {
   const plan = useView('plan');
   const [open, setOpen] = useState(compose);
+  const [note, setNote] = useState('');
   const show = c => { setOpen(c); window.history.pushState(null, '', toHref(c)); };
   const close = () => { setOpen(null); window.history.replaceState(null, '', '/ops/publish'); };
   useEffect(() => {
@@ -44,11 +47,23 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
     e.preventDefault(); show(c);
   };
   const data = plan[0];
+  // A grid post of the painted feed opens its guided pop-up (a new one from its day's type, or one already made from its template);
+  // stories and older posts open the full form, and so does "Open the full post form" (directors)
+  const rows = data?.rows || [], posts = rows.map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _raw: r.values }));
+  const editPost = open?.row && !open.full ? posts.find(p => p._row === Number(open.row)) : null;
+  const editType = editPost && FEED_TYPES[typeOf(editPost)] && editPost.media_kind !== 'story' && String(editPost.template_id || '') && (FEED_TYPES[typeOf(editPost)].template === editPost.template_id || typeOf(editPost) === editPost.template_id) ? typeOf(editPost) : '';
+  const makeType = open && !open.thisWeek && !open.full ? (FEED_TYPES[open.make] ? open.make : editType) : '';
+  const makeDate = editPost?.publish_date || open?.date || '';
+  const archOk = makeType === 'rsi' && data && !data.error && /^\d{4}-\d{2}-\d{2}$/.test(makeDate) ? archAllowed(planFeed({ posts: [...posts, ...(data.past || []).map(r => r.values)].filter(p => p._row !== editPost?._row), from: addD(makeDate, -7), days: 15, weights: data.feedWeights }), makeDate) : true;
   const sunday = open?.thisWeek && /^\d{4}-\d{2}-\d{2}$/.test(open.date || '') ? open.date : null;
   return (
     <div className="pub" onClickCapture={intercept}>
+      {note && <p className="hint pm-done" role="status">{note}</p>}
       <SocialCalendar plan={plan} />
-      {open && !open.thisWeek && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
+      {open && !open.thisWeek && makeType && data && !data.error && (
+        <PostMaker key={toHref(open)} type={makeType} date={open.date} post={editPost} canPublish={!!data.canPublish} director={!!data.director} archOk={archOk}
+          fullHref={editPost ? toHref({ row: String(editPost._row), full: true }) : null} onClose={close} onDone={m => { plan[1](); close(); setNote(m); }} />)}
+      {open && !open.thisWeek && !makeType && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
       {open?.thisWeek && (
         <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="This Week at EP" onClick={e => { if (e.target === e.currentTarget) close(); }}>
           <div className="ops-se-comp tw-pop">
