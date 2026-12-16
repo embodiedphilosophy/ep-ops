@@ -271,20 +271,25 @@ export default async function ProgramPage({ params, searchParams }) {
     const nav = new Set(navFor(user).map(i => i.key)), has = k => nav.has(k);
     const L = (k, name, href, line1, line2, tone = 'pine') => has(k) && { name, href, line1, line2, tone };
     const t = n => tree.steps.find(x => x.n === n);
-    const left = [L('home', 'Today', '/ops', `${r.tasks.filter(x => !x.completed).length} open tasks`, '', 'pine'),
+    const openT = r.tasks.filter(x => !x.completed), lateT = openT.filter(x => x.due && x.due < today).length;
+    const openLine = `${openT.length} open task${openT.length === 1 ? '' : 's'}${lateT ? `, ${lateT} late` : ''}`;
+    const piece = (n, lab) => t(n)?.pieces.find(p => p.label.startsWith(lab));
+    const postsP = piece(5, 'Social posts');
+    const emailsP = piece(5, 'Promo emails');
+    const left = [L('home', 'Today', '/ops', openLine, '', 'pine'),
       L('schedule', 'Master Schedule', '/ops/schedule', `${all.length} session${all.length === 1 ? '' : 's'}`, '', 'pine'),
       L('teachers', 'Teacher Outreach', '/ops/teachers', r.teachers || 'No teacher yet', '', 'pine'),
       L('programs', 'Student reminders', '/ops/programs?view=reminders', 'Welcome and one-hour reminders', '', 'pine'),
       L('landing-pages', 'Landing Pages', '/ops/landing-pages', lp ? lp.url.replace(/^https?:\/\/(www\.)?[^/]+/, '') : 'No page yet', '', 'green'),
       L('course-library', 'Course Library', '/ops/course-library', t(6)?.pieces.find(p => p.label === 'Library card')?.state === 'done' ? 'Library card made' : 'Library card to do', 'linked, not absorbed', 'green')].filter(Boolean);
     const right = [L('campaigns', 'Campaigns', '/ops/campaigns', launch ? `${launch.name}${launch.status ? ` · ${launch.status}` : ''}` : 'No launch yet', '', 'terra'),
-      L('publish', 'Social Media', '/ops/publish', 'Posts wait here for approval', '', 'terra'),
+      L('publish', 'Social Media', '/ops/publish', postsP ? `${postsP.label.replace('Social posts', 'Posts')} · ${postsP.state === 'done' ? 'all approved' : 'waiting for approval'}` : 'Posts wait here for approval', '', 'terra'),
       L('ads', 'Performance', '/ops/ads', 'Ads for this program', '', 'terra'),
       L('youtube', 'YouTube', '/ops/youtube', 'Replays and clips', '', 'terra'),
       L('helpdesk', 'Customer Service', '/ops/helpdesk', 'Questions from students', '', 'terra'),
       L('quiz', 'Practice Report', '/ops/quiz', 'How students practise', '', 'terra')].filter(Boolean);
     content = <>{bar}<Connections title={title} left={left} right={right}
-      outside={[{ name: 'Kit', line: 'email' }, { name: 'Circle', line: 'community, live streams' }, { name: 'Zoom', line: 'live sessions' }, { name: 'Meta', line: 'ads' }, { name: 'Website', line: 'embodiedphilosophy.com' }]} /><ConnectionNotes /></>;
+      outside={[{ name: 'Kit', line: emailsP && /\d/.test(emailsP.label) ? `tag, ${emailsP.label.replace(/\D+/g, ' ').trim()} promo emails` : 'email' }, { name: 'Circle', line: 'community, live streams' }, { name: 'Zoom', line: 'live sessions' }, { name: 'Meta', line: 'ads' }, { name: 'Website', line: 'embodiedphilosophy.com' }]} /><ConnectionNotes /></>;
   } else if (step === 0 || (step === null && view === 'timeline')) {
     content = <>{bar}{withRail(planNow ? <Plan series={r.program} plan={planNow} tasks={planTasks} today={today} editable={editor && !!r.program} teachers={r.teachers} /> : <p className="ops-empty">This program has no sessions yet.</p>, step === 0 ? 0 : null)}</>;
   } else if (step === 1 && r.program) {
