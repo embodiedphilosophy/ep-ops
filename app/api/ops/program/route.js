@@ -303,6 +303,13 @@ async function saveFoundation({ series, changes = {}, before = '' }, who) {
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });
 }
 
+// A month of a weekly track (mm-2027-01) has no title of its own: its Course Library entry (a draft) is named for the month
+const WEEKLY_NAMES = { mm: 'Meditation Mondays' };
+function weeklyTitle(key) {
+  const m = /^([a-z]+)-(\d{4})-(\d{2})$/.exec(String(key || '').toLowerCase());
+  if (!m || !WEEKLY_NAMES[m[1]]) return '';
+  return `${WEEKLY_NAMES[m[1]]}: ${new Date(Date.UTC(+m[2], +m[3] - 1, 15)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${m[2]}`;
+}
 // Programs and their parts: a program says which program it is a part of (empty = on its own). Only the link on its Course Library entry changes.
 async function savePartOf({ series, parent = '' }, who) {
   const key = String(series || '').trim();
@@ -311,7 +318,7 @@ async function savePartOf({ series, parent = '' }, who) {
   const problem = partProblem({ child: key, parent, offerings });
   if (problem) return fail(problem, 409);
   const have = await entryFor(key);
-  const o = have || (await ensureEntry({ series: key, title: key }, who)).offering;
+  const o = have || (await ensureEntry({ series: key, title: weeklyTitle(key) || key }, who)).offering;
   const up = String(parent || '').trim().toLowerCase();
   const name = up ? (offerings.find(x => String(x.series || x.offering_id).toLowerCase() === up)?.title || up) : '';
   await saveOffering({ ...o, part_of: up, history: [{ at: new Date().toISOString(), who, what: up ? `Made a part of ${name} in Program Design` : 'Taken out of its program in Program Design' }, ...(o.history || [])].slice(0, 30) });

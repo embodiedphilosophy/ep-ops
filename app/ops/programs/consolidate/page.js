@@ -7,7 +7,7 @@ import { allCategories, categoryLabel, groupFor } from '@/lib/ops/categories';
 import { groupOf, isWeekend } from '@/lib/ops/programindex';
 import { facultyNames } from '@/lib/ops/facultynames';
 import { suggest, kindLabel, hideLabel } from '@/lib/ops/moments';
-import { keyOf, below } from '@/lib/ops/parts';
+import { keyOf, below, partKey } from '@/lib/ops/parts';
 import { todayET } from '@/lib/events';
 import MomentPick from '../MomentPick';
 import HidePick from '../HidePick';
@@ -49,7 +49,7 @@ export default async function Tidy() {
   const mine = rows.filter(r => r.program && !entry(r.program)?.container).slice(0, 60);
   const canHold = targets;
   // programs whose label is the name of a program made of parts, but that aren't inside it (the label is a guess from the schedule's track, or a category)
-  const lonely = offs.filter(o => o.container && o.series).map(c => ({ c, items: rows.filter(r => r.program && keyOf(r.program) !== keyOf(c.series) && !keyOf(entry(r.program)?.part_of) && !entry(r.program)?.container
+  const lonely = offs.filter(o => o.container && o.series).map(c => ({ c, items: rows.filter(r => partKey(r) && keyOf(partKey(r)) !== keyOf(c.series) && !keyOf(entry(partKey(r))?.part_of) && !entry(partKey(r))?.container
       && keyOf(categoryLabel(groupFor(r, cats.by), cats.custom)) === keyOf(c.title)).slice(0, 60) })).filter(x => x.items.length > 0);
   const Item = ({ r, sid, hint }) => (
     <li className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small>{wkNote(r)}{hint && <em>Suggested: {hint.why}</em>}</div>
@@ -72,7 +72,7 @@ export default async function Tidy() {
           <section key={c.series} className="pf-panel tu-sec" id="bulk"><h2>Labelled “{c.title}”, but not inside it <span>· {items.length}</span></h2>
             <p className="tu-note">These show the name {c.title} under their title, but {c.title} isn’t holding them yet, so it shows no parts. Filing them makes them its parts, with its Foundation, Mood board and Words.</p>
             <ul>{items.slice(0, 6).map(r => <li key={r.key} className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small></div></li>)}{items.length > 6 && <li className="tu-row"><small>and {items.length - 6} more</small></li>}</ul>
-            <BulkParts parent={c.series} title={c.title} series={items.map(r => r.program)} /></section>))}
+            <BulkParts parent={c.series} title={c.title} series={items.map(r => partKey(r))} /></section>))}
         <section className="pf-panel tu-sec" id="parts"><h2>Programs that are really parts of another <span>· {mine.length}</span></h2>
           <p className="tu-note">For example a month of Meditation Mondays belongs to the Meditation Pass. A part shares its program’s Foundation, Mood board and Words.</p>
           <ul>{mine.map(r => (
