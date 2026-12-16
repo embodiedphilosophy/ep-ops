@@ -32,6 +32,8 @@ import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } 
 import { Plan } from './Plan';
 import Foundation from './Foundation';
 import Structure from './Structure';
+import Pages from './Pages';
+import { landingFor } from '@/lib/ops/landing';
 import { modulesOf, teachersOf } from '@/lib/ops/structure';
 import { FORGET } from '@/lib/ops/foundation';
 import { getTeachers } from '@/lib/content';
@@ -234,6 +236,18 @@ export default async function ProgramPage({ params, searchParams }) {
         <a className="pf-next" href={`${base}?step=2`}>Next: structure →</a></div>
       <Foundation series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />
     </>, 1)}</>;
+  } else if (step === 6 && r.program) {
+    const entry = await entryFor(r.program);
+    const page = await landingFor(lpOwner || r.program, lp?.slug || '').catch(() => null);
+    const edit = folds.filter(f => ['landing', 'library'].includes(f.props.id)).map(f => cloneElement(f, { open: true, scroll: false }));
+    content = <>{bar}{withRail(<>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 6 · Pages, checkout and after-purchase</h1></div>
+        <a className="pf-next" href={`${base}?step=7`}>Next: promotion →</a></div>
+      <div className="pp">
+        <Pages title={title} entry={entry} mods={modulesOf(all)} page={page} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} previewUrl={page?.preview || ''} pageUrl={page?.url || lp?.url || ''} base={base} />
+        <div className="ops-wsp pg-one">{edit}</div>
+      </div>
+    </>, 6)}</>;
   } else if ((step === 2 || step === 3) && r.program) {
     const entry = await entryFor(r.program);
     const mods = modulesOf(all), profiles = await getTeachers().catch(() => []);
