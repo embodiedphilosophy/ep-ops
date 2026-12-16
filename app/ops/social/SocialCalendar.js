@@ -5,6 +5,7 @@ import { isFeed, timeKey } from '@/lib/ops/socialengine';
 import { SCHEDULED, postHref, promosFor, isThisWeekPost } from '@/lib/ops/socialweek';
 import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID, examplesOf, typesWith } from '@/lib/ops/feedplan';
 import PostMaker from './PostMaker';
+import LinkInBio from './LinkInBio';
 
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -135,7 +136,7 @@ export default function SocialCalendar({ plan }) {
         </div>)}
 
       {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
-      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} examples={data && !data.error && data.feedExamples ? data.feedExamples : examplesOf([])} canChange={!!data?.canCategory} director={!!data?.director} setWeights={setWeights} setMsg={setMsg} reload={reload} names={names || data?.feedNames || {}} setNames={setNames} />
+      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} examples={data && !data.error && data.feedExamples ? data.feedExamples : examplesOf([])} canChange={!!data?.canCategory} director={!!data?.director} setWeights={setWeights} setMsg={setMsg} reload={reload} names={names || data?.feedNames || {}} setNames={setNames} linkButtons={data?.linkButtons} />
         : !data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
@@ -194,7 +195,7 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
 const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' : n === 1 ? 'Once a week' : `${n} times a week`;
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
-function LookView({ mix, examples: loaded, canChange, director, setWeights, setMsg, reload, names, setNames }) {
+function LookView({ mix, examples: loaded, canChange, director, setWeights, setMsg, reload, names, setNames, linkButtons }) {
   const FT = useContext(Types);
   // Post types open their example post in a pop-up; editors and approvers can remake an example in the guided pop-up, or reset it
   const [open, setOpen] = useState(null), [making, setMaking] = useState(null), [saved, setSaved] = useState(null);
@@ -235,6 +236,7 @@ function LookView({ mix, examples: loaded, canChange, director, setWeights, setM
           <p>{T.look}</p></button>
           <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span>{editing ? <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${T.name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${T.name}`} onClick={() => step(k, 0.5)}>+</button></span> : <span>{often(mix[k])}</span>}</span></li>); })}</ul></div>
     </section>
+    <LinkInBio buttons={linkButtons} canChange={canChange} setMsg={setMsg} />
     {open && !making && <ExamplePost type={open} example={examples[open]} canChange={canChange} onClose={() => setOpen(null)} onEdit={() => setMaking(open)}
       onRename={async (name, plain, reset) => { const j = await api({ view: 'plan', feedName: { type: open, name, plain, ...(reset && { reset: true }) } }); if (j.ok) { setNames(j.names); setMsg(reset ? 'The original name is back.' : `Renamed: ${name}.`); reload(); } else setMsg(j.error); return j.ok; }}
       onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FT[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}

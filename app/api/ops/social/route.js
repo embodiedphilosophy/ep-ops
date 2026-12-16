@@ -12,6 +12,7 @@ import { publishPost, publishLive } from '@/lib/ops/igpublish';
 import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstatus';
 import { toCampaign } from '@/lib/ops/adscalendar';
 import { weightsOf, examplesOf, namesOf, fortnightOf, TYPE_KEYS, FEED_TYPES } from '@/lib/ops/feedplan';
+import { buttonsOf, cleanButtons, MAX_BUTTONS } from '@/lib/ops/linkinbio';
 import { libraryStatus, loadLibrary, conceptForWeek, conceptLine, conceptInsert, searchConcepts, CONCEPTS } from '@/lib/ops/sanskrit';
 
 export const dynamic = 'force-dynamic';
@@ -80,7 +81,7 @@ export async function GET(req) {
       }
       // The grid preview: the last twelve feed posts that went out, for context beneath the upcoming ones
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
-      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), ...(await readPlain('Rules', SHOW).then(r => ({ feedWeights: weightsOf(r.rows), feedExamples: examplesOf(r.rows), feedNames: namesOf(r.rows) })).catch(() => ({ feedWeights: weightsOf([]), feedExamples: examplesOf([]), feedNames: {} }))), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
+      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), ...(await readPlain('Rules', SHOW).then(r => ({ feedWeights: weightsOf(r.rows), feedExamples: examplesOf(r.rows), feedNames: namesOf(r.rows), linkButtons: buttonsOf(r.rows) })).catch(() => ({ feedWeights: weightsOf([]), feedExamples: examplesOf([]), feedNames: {}, linkButtons: buttonsOf([]) }))), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
         // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
         campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })),
         // The Sanskrit library: how far the Quote Library holds it, and the yoga concept of each week the calendar can show (lib/ops/sanskrit.js)
@@ -268,6 +269,20 @@ export async function POST(req) {
       await updatePlain(v.tab, row, { ...out, status, approved_by: who, updated_by: who, updated_at: now() }, { before: { status: 'Failed', publish_date: cur.publish_date, publish_time_ET: cur.publish_time_ET }, who, ...SHEET });
       refreshSite();
       return NextResponse.json({ ok: true, status });
+    }
+    // The buttons above the link in bio grid (Rules tab, linkbio_buttons): saved, or back to the starting ones. Editors and approvers.
+    if (v.key === 'plan' && body.linkButtons) {
+      if (!canApproveSocial(user)) return NextResponse.json({ error: 'Only editors and approvers change the link in bio' }, { status: 403 });
+      const list = cleanButtons(body.linkButtons.list), raw = Array.isArray(body.linkButtons.list) ? body.linkButtons.list : [];
+      if (!body.linkButtons.reset && list.length !== raw.length) return NextResponse.json({ error: `Each button needs a name and a full link starting with https:// (up to ${MAX_BUTTONS} buttons)` }, { status: 400 });
+      const value = body.linkButtons.reset ? '' : JSON.stringify(list);
+      const rules = await readPlain('Rules', SHEET).catch(() => null);
+      if (!rules) return NextResponse.json({ error: 'The Rules tab isn’t in the Social Engine sheet' }, { status: 502 });
+      const setting = 'linkbio_buttons', row = rules.rows.find(r => String(r.values.setting || '').trim().toLowerCase() === setting);
+      if (row) await updatePlain('Rules', row.row, { value }, { before: { value: row.values.value }, who, ...SHEET });
+      else if (value) await addPlain('Rules', { setting, value, notes: 'Link in bio: the buttons above the grid (embodiedphilosophy.com/links)' }, { who, ...SHEET });
+      refreshSite();
+      return NextResponse.json({ ok: true, buttons: buttonsOf((await readPlain('Rules', SHEET)).rows) });
     }
     // A post type's name and short description (the look's Post types): renamed, or back to the original. Editors and approvers.
     if (v.key === 'plan' && body.feedName) {

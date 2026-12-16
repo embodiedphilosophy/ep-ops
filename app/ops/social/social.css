@@ -483,3 +483,29 @@
   .ops-shell .fs-stories .fs-go { grid-column: 2 / -1; justify-self: start }
   .ops-shell .fs-thumb { width: 34px; height: 42px }
 }
+
+/* Link in bio (the look): the page as people see it, and its buttons */
+.ops-shell .lb { margin-top: 28px }
+.ops-shell .lb-body { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 12px }
+.ops-shell .lb-phone { background: #FAF5EB; border: 1px solid var(--hair); border-radius: 22px; padding: 22px 14px 14px; box-shadow: 0 1px 2px rgba(32,48,42,.06) }
+.ops-shell .lb-head { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; margin-bottom: 14px }
+.ops-shell .lb-head img { height: 44px; width: auto }
+.ops-shell .lb-head b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; color: #20302A }
+.ops-shell .lb-buttons { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px }
+.ops-shell .lb-buttons li { background: #20302A; color: #FAF5EB; border-radius: 999px; padding: 10px 14px; text-align: center; font-size: 13px; font-weight: 500 }
+.ops-shell .lb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px }
+.ops-shell .lb-grid li { aspect-ratio: 4 / 5; background: #EADDC6; overflow: hidden }
+.ops-shell .lb-grid li.none { grid-column: 1 / -1; aspect-ratio: auto; background: none; padding: 18px 6px; text-align: center; color: var(--ink-soft); font-size: 13px }
+.ops-shell .lb-grid img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .lb-side h3 { margin: 0 0 10px; font-size: 15px; font-family: inherit; font-weight: 600 }
+.ops-shell .lb-how { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5 }
+.ops-shell .lb-edit { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px }
+.ops-shell .lb-edit li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center }
+.ops-shell .lb-edit input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--hair); border-radius: 8px; font: inherit; font-size: 14px; min-width: 0 }
+.ops-shell .lb-act { display: flex; gap: 4px }
+.ops-shell .lb-err { color: #A5432A; font-size: 13px; margin: 6px 0 }
+.ops-shell .pm-warn { color: #A5432A; font-weight: 600 }
+@media (max-width: 760px) {
+  .ops-shell .lb-body { grid-template-columns: 1fr }
+  .ops-shell .lb-edit li { grid-template-columns: 1fr }
+}
