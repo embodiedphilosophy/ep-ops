@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { TYPES, RUNS, GENRES, SCHOOLS, HOMES, SHORT_MAX, treeOf } from '@/lib/ops/foundation';
+import { TYPES, RUNS, GENRES, PLANNERS, SCHOOLS, HOMES, SHORT_MAX, treeOf } from '@/lib/ops/foundation';
 
 const Seg = ({ list, value, onPick, label }) => (
   <div className="pf-seg" role="group" aria-label={label}>
@@ -40,6 +40,8 @@ export default function Foundation({ series, start, startUpdated, editable }) {
         </div>
         <div><span className="pf-lbl">Genre</span><Seg list={GENRES} value={f.genre} onPick={v => editable && put({ genre: v })} label="Genre" />
           <span className="pf-help">Retreat, single workshop and practice challenge (like the 30-day sādhanās) are added so every EP format has a starting tree.</span></div>
+        <div><span className="pf-lbl">Who plans it</span><Seg list={PLANNERS} value={f.planned_by} onPick={v => editable && put({ planned_by: v })} label="Who plans it" />
+          <span className="pf-help">Shown as “Planned by” on Program Design’s front page. In house: our team plans it. Hybrid: we plan it with the teacher. Teacher: the teacher plans it.</span></div>
         <div className="pf-two">
           <div className="pf-narrow"><span className="pf-lbl">Number of modules</span>
             <div className="pf-in pf-step"><button type="button" aria-label="One fewer module" disabled={!editable} onClick={() => put({ modules: Math.max(1, (f.modules || 2) - 1) })}>−</button><b>{f.modules || '–'}</b><button type="button" aria-label="One more module" disabled={!editable} onClick={() => put({ modules: Math.min(60, (f.modules || 0) + 1) })}>+</button></div></div>
