@@ -32,6 +32,9 @@ import Promotion from './Promotion';
 import Onboarding from './Onboarding';
 import Words from './Words';
 import Mood from './Mood';
+import Container from './Container';
+import PartPick from './PartPick';
+import { keyOf } from '@/lib/ops/parts';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 import { stepsOf } from '@/lib/ops/onboarding';
@@ -97,6 +100,21 @@ export default async function ProgramPage({ params, searchParams }) {
   let r = find(await readinessRows(user, tasks, { teacherView, weeks: 26 }).catch(() => []));
   r ||= find(await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []));
   if (r && r.key !== key) redirect(`/ops/programs/${encodeURIComponent(r.key)}${first(sp.tab) ? `?tab=${encodeURIComponent(first(sp.tab))}` : ''}`);
+  if (!r && staff) {
+    // A program made of parts has no sessions of its own, so it has no row above: its page is its entry
+    const c = await entryFor(key).catch(() => null);
+    if (c?.container) {
+      const offs = await listOfferings().catch(() => []), mine = offs.filter(o => keyOf(o.part_of) === keyOf(key)), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
+      const parts = mine.map(o => { const row = rows.find(x => keyOf(x.program) === keyOf(o.series)), ds = (row?.events || []).map(e => e.date).filter(Boolean).sort();
+        return { key: o.series || o.offering_id, title: row?.title || o.title, sessions: (row?.events || []).filter(e => e.sched_id).length, first: ds[0] || '', last: (row?.events || []).map(e => e.end_date || e.date).filter(Boolean).sort().pop() || '' }; });
+      const candidates = offs.filter(o => o.series && !o.container && !keyOf(o.part_of) && !offs.some(x => keyOf(x.part_of) === keyOf(o.series))).map(o => ({ key: o.series, title: o.title || o.series }));
+      const stepQ = Number(first(sp.step) || 0);
+      return (
+        <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
+          <Container entry={c} series={c.series || key} step={[0, 1, 4, 5].includes(stepQ) ? stepQ : 0} parts={parts} candidates={candidates} editor={editor} />
+        </Shell>);
+    }
+  }
   if (!r) return (
     <Shell user={user} current="programs" title="We can’t find that program">
       <p className="ops-empty">It may be over, or not yours to see. <a href="/ops/programs">Back to everything EP runs</a>, or look in <a href="/ops/programs?show=past">Past events</a>.</p>
@@ -137,6 +155,21 @@ export default async function ProgramPage({ params, searchParams }) {
   const toCancel = editor ? all.filter(e => e.sched_id && e.date >= today).map(e => ({ id: e.sched_id, date: e.date })) : [];
   // The builder's tree: what exists for this program, coloured from the same checks "Is it ready?" runs (nothing is written here)
   let tree = null, planTasks = [], planNow = null;
+  // A part shares its program's Foundation, Mood board and Words; a program can say which program it is a part of
+  let own = null, parentEntry = null, partOpts = [];
+  if (builder && r.program) {
+    own = await entryFor(r.program).catch(() => null);
+    const offs0 = await listOfferings().catch(() => []);
+    parentEntry = own?.part_of ? await entryFor(own.part_of).catch(() => null) : null;
+    const holds = offs0.some(o => keyOf(o.part_of) === keyOf(r.program));
+    partOpts = holds ? [] : offs0.filter(o => o.series && keyOf(o.series) !== keyOf(r.program) && !keyOf(o.part_of)).map(o => ({ key: o.series, title: o.title || o.series }));
+  }
+  const partLine = builder && r.program && (parentEntry || partOpts.length) ? (
+    <div className="pt-partline">{editor ? <PartPick mode="parent" series={r.program} current={own?.part_of || ''} label={parentEntry?.title || ''} options={partOpts} />
+      : parentEntry ? <span>Part of <a href={`/ops/programs/${encodeURIComponent(own.part_of)}`}>{parentEntry.title}</a></span> : null}</div>) : null;
+  const sharedNote = (n, what) => (
+    <section className="pf-panel pc-shared"><h2>{what} is shared</h2><p>This part uses {parentEntry.title}’s {what.toLowerCase()}. Change it once, on the program, and every part follows.</p>
+      <a className="pf-next" href={`/ops/programs/${encodeURIComponent(own.part_of)}?step=${n}`}>Open {parentEntry.title}’s {what.toLowerCase()} →</a></section>);
   if (builder) {
     const offerings = can.library ? await listOfferings().catch(() => []) : [];
     const se = await readPlain('Program Emails', { light: true }).catch(() => null); // read only: never creates the tab
@@ -145,7 +178,7 @@ export default async function ProgramPage({ params, searchParams }) {
     const plan = planOf(all), lids = (await launchRows({ light: true }).catch(() => [])).filter(l => ids.includes(String(l.event_id || '').toUpperCase())).map(l => l.id);
     planTasks = [...r.tasks, ...tasks.filter(t => lids.includes(eventIdFromTag(t.description)))];
     planNow = plan;
-    tree = buildTree({ r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+    tree = buildTree({ r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
       studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
   }
   const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
@@ -210,7 +243,7 @@ export default async function ProgramPage({ params, searchParams }) {
       {await Overview(props)}
     </Shell>);
 
-  const bar = <div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>;
+  const bar = <><div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>{partLine}</>;
   const desc = onTree ? `${kinds}first session ${dayLabel(r.date, true)}${r.teachers ? ` · ${r.teachers}` : ''}` : when;
   const withRail = (node, cur) => (
     <div className="pd-layout"><Rail base={base} steps={tree.steps} nowN={tree.nowN} current={cur} onOverview={cur === null} /><div className="pd-body">{node}</div></div>);
@@ -242,7 +275,7 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 1 · Foundation</h1></div>
         <a className="pf-next" href={`${base}?step=2`}>Next: structure →</a></div>
-      <Foundation series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />
+      {parentEntry ? sharedNote(1, 'Foundation') : <Foundation series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 1)}</>;
   } else if (step === 6 && r.program) {
     const entry = await entryFor(r.program);
@@ -252,7 +285,7 @@ export default async function ProgramPage({ params, searchParams }) {
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 6 · Pages, checkout and after-purchase</h1></div>
         <a className="pf-next" href={`${base}?step=7`}>Next: promotion →</a></div>
       <div className="pp">
-        <Pages title={title} entry={entry} mods={modulesOf(all)} page={page} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} previewUrl={page?.preview || ''} pageUrl={page?.url || lp?.url || ''} base={base} />
+        <Pages title={title} entry={parentEntry || entry} mods={modulesOf(all)} page={page} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} previewUrl={page?.preview || ''} pageUrl={page?.url || lp?.url || ''} base={base} />
         <div className="ops-wsp pg-one">{edit}</div>
       </div>
     </>, 6)}</>;
@@ -261,14 +294,14 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board</h1></div>
         <a className="pf-next" href={`${base}?step=5`}>Next: words →</a></div>
-      <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />
+      {parentEntry ? sharedNote(4, 'Mood board') : <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 4)}</>;
   } else if (step === 5 && r.program) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Words</h1></div>
         <a className="pf-next" href={`${base}?step=6`}>Next: pages →</a></div>
-      <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />
+      {parentEntry ? sharedNote(5, 'Words') : <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 5)}</>;
   } else if (step === 3 && r.program) {
     content = <>{bar}{withRail(await TeacherStep({ r, all, title, base, editor, today, plan: planNow, sp }), 3)}</>;

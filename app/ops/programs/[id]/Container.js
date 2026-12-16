@@ -1,0 +1,34 @@
+import PartPick from './PartPick';
+import Foundation from './Foundation';
+import Mood from './Mood';
+import Words from './Words';
+import { foundationOf } from '@/lib/ops/foundation';
+import { moodOf } from '@/lib/ops/mood';
+import { wordsOf } from '@/lib/ops/words';
+
+const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words']];
+const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
+
+// A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Foundation, Mood board and Words are written once here and shared by every part.
+export default function Container({ entry, series, step, parts, candidates, editor }) {
+  const fo = foundationOf(entry);
+  if (!fo.title) fo.title = entry.title || series;
+  const base = `/ops/programs/${encodeURIComponent(series)}`;
+  return (
+    <div className="pc">
+      <a href="/ops/programs" className="pf-back">← Program Design</a>
+      <nav className="pc-tabs" aria-label="This program">{TABS.map(([n, t]) => <a key={n} href={n ? `${base}?step=${n}` : base} aria-current={step === n ? 'page' : undefined}>{t}</a>)}</nav>
+      {step === 0 && (
+        <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
+          <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Foundation, Mood board and Words.</p>
+          {parts.length === 0 && <p className="pc-none">No parts yet. Add one below.</p>}
+          {parts.map(p => (
+            <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}`}>{p.title}</a><br /><small>{p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : 'no sessions found'}</small></span>
+              {editor && <PartPick mode="take" series={p.key} />}</div>))}
+          {editor && <PartPick mode="add" series={series} options={candidates} />}
+        </section>)}
+      {step === 1 && <Foundation series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
+      {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
+      {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
+    </div>);
+}

@@ -1,8 +1,21 @@
 import { AddProgram } from '../events/ProgramEditor';
 import { STAGES, stageWords } from '@/lib/ops/programstages';
+import NewContainer from './NewContainer';
 
 const dayShort = d => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : d || '—');
 const PLANNED = { house: ['In house', ''], hybrid: ['Hybrid', 'soon'], teacher: ['Teacher', 'soon'] };
+
+function Row({ r, part }) {
+  return (
+    <tr className={part ? 'ph-part' : undefined}>
+      <td>{part && <span className="ph-in" aria-hidden="true">↳ </span>}<a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a>{r.container && <span className="ph-tag">Program · {r.parts.length} part{r.parts.length === 1 ? '' : 's'}</span>}<br /><span className="ph-sub">{r.container ? 'Holds its parts; no sessions of its own' : r.sub}</span></td>
+      <td>{r.shape}</td>
+      <td><span className="st" role="img" aria-label={stageWords(r.stages)}>{r.stages.map((s, i) => <i key={i} className={s} />)}</span></td>
+      <td>{r.next}</td>
+      <td>{r.by ? <span className={`ph-chip ${PLANNED[r.by][1]}`}>{PLANNED[r.by][0]}</span> : <span className="ph-sub">—</span>}</td>
+      <td>{dayShort(r.launch)}</td>
+    </tr>);
+}
 
 // Program Design's front page (board PDHome): the programs still being built with how far each is through the 8 stages and the next
 // thing it needs, the ideas waiting to become programs, and how Program Design fits.
@@ -13,6 +26,7 @@ export default function Home({ rows, ideas, editor, tracks, past, pick, feedHref
         <div><h1>Program Design</h1><span>Every program being built, and the next thing each one needs</span></div>
         {editor && <div className="ph-btns">
           {past.length > 0 && <AddProgram key="from" tracks={tracks} past={past} label="Start from an earlier program" secondary focusFrom />}
+          <NewContainer />
           <AddProgram key={pick?.id || 'new'} tracks={tracks} past={past} label="Design a new program" initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} />
         </div>}
       </div>
@@ -21,15 +35,7 @@ export default function Home({ rows, ideas, editor, tracks, past, pick, feedHref
         {rows.length === 0 ? <p className="ops-empty">Nothing is waiting to be filled in. Everything else is on the Master Schedule.</p> : (
           <table>
             <thead><tr><th>Program</th><th>Shape</th><th>Progress through the 8 stages</th><th>Next thing it needs</th><th>Planned by</th><th>Launch</th></tr></thead>
-            <tbody>{rows.map(r => (
-              <tr key={r.key}>
-                <td><a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a><br /><span className="ph-sub">{r.sub}</span></td>
-                <td>{r.shape}</td>
-                <td><span className="st" role="img" aria-label={stageWords(r.stages)}>{r.stages.map((s, i) => <i key={i} className={s} />)}</span></td>
-                <td>{r.next}</td>
-                <td>{r.by ? <span className={`ph-chip ${PLANNED[r.by][1]}`}>{PLANNED[r.by][0]}</span> : <span className="ph-sub">—</span>}</td>
-                <td>{dayShort(r.launch)}</td>
-              </tr>))}</tbody>
+            <tbody>{rows.map(r => [<Row key={r.key} r={r} />, ...(r.parts || []).map(p => <Row key={`${r.key}/${p.key}`} r={p} part />)])}</tbody>
           </table>)}
       </section>
       <div className="ph-two">
