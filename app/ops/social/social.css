@@ -509,3 +509,8 @@
   .ops-shell .lb-body { grid-template-columns: 1fr }
   .ops-shell .lb-edit li { grid-template-columns: 1fr }
 }
+.ops-shell .pm-videos button { flex-direction: row; align-items: center; gap: 12px }
+.ops-shell .pm-videos .pm-vthumb { flex: 0 0 36px; height: 64px; background: var(--ink); display: flex; align-items: center; justify-content: center; color: var(--paper); overflow: hidden; border-radius: 3px }
+.ops-shell .pm-videos .pm-vthumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ops-shell .pm-videos button > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.ops-shell .pm-videos .pm-vquote { font-family: var(--serif); font-style: italic; font-size: 15px; line-height: 1.35 }

@@ -38,7 +38,7 @@ export async function GET(req) {
     if (url.searchParams.get('counts') && v.images) {
       const [img, vids] = await Promise.all([readPlain('Image Library', SHOW), readPlain('Upload Log', SHOW).catch(() => ({ rows: [] }))]);
       const n = fn => img.rows.filter(r => fn(r.values)).length;
-      return NextResponse.json({ counts: { art: n(x => !hasText(x)), promo: n(x => hasText(x) && String(x.type) !== 'Design'), designs: n(x => String(x.type) === 'Design'), videos: vids.rows.filter(r => r.values.kind === 'video').length } });
+      return NextResponse.json({ counts: { art: n(x => !hasText(x)), promo: n(x => hasText(x) && String(x.type) !== 'Design'), designs: n(x => String(x.type) === 'Design'), videos: vids.rows.filter(r => r.values.kind === 'video' && String(r.values.retired).toUpperCase() !== 'TRUE').length } });
     }
     // The concepts of the Sanskrit library, for "Insert a concept" (&q= search, &week= the post's Monday) or one of them (&concept=C001)
     if (url.searchParams.get('concepts') || url.searchParams.get('concept')) {
@@ -60,7 +60,8 @@ export async function GET(req) {
     // Rows with no name (the sheet's empty "Row 12" lines) and columns whose header broke (#REF!) are left out
     if (!['plan', 'history'].includes(v.key) && !v.images && v.name) rows = rows.filter(r => String(v.name(r.values) || '').trim());
     data.head = data.head.map(h => /^#(REF|N\/A|ERROR|NAME|VALUE)/i.test(h) ? '' : h);
-    if (v.key === 'videos') rows = rows.filter(r => r.values.kind === 'video').reverse();
+    // A Reel clip remade with corrected captions is retired: the library offers the new one instead
+    if (v.key === 'videos') rows = rows.filter(r => r.values.kind === 'video' && String(r.values.retired).toUpperCase() !== 'TRUE').reverse();
     let extra = {};
     if (v.key === 'plan') {
       // Last week and everything ahead, soonest first; each with its thumbnail

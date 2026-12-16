@@ -12,6 +12,7 @@ async function call(body) {
 const day = iso => iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
 const when = iso => iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const ago = iso => iso ? (Date.now() - Date.parse(iso)) / 60e3 : 0;
+const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 // ---------- Choose a video: recent course videos, the Monday suggestions, or a search of Vimeo ----------
 export function Choose({ proposals, series, hasWeek }) {
@@ -71,7 +72,14 @@ function VideoCard({ v, series }) {
       <span className="ops-help mono">{day(v.created)}</span>
       {err && <span className="ops-err" role="alert">{err}</span>}
       {Object.values(done).map(t => <span key={t} className="ops-say" role="status">{t}</span>)}
-      {mode === 'yt' ? (
+      {mode === 'clips' ? (
+        <span className="vid-form">
+          <label>Teacher<input value={teacher} onChange={e => setTeacher(e.target.value)} placeholder="Who is speaking" autoFocus /></label>
+          <span className="ops-help">The pipeline finds 4–5 moments and cuts each to 9:16 with captions. They go to the Social library with a caption in the teacher’s words, signed with this name.</span>
+          <span className="acts"><button className="btn primary" disabled={!!busy || !teacher.trim()} onClick={() => act('clips', { teacher }, 'Finding Reel clips. They appear under Instagram clips in about 10–15 minutes.')}>{busy ? 'Starting…' : 'Find the clips'}</button>
+            <button className="btn ghost" onClick={() => setMode('')}>Cancel</button></span>
+        </span>
+      ) : mode === 'yt' ? (
         <span className="vid-form">
           <label>Teacher<input value={teacher} onChange={e => setTeacher(e.target.value)} placeholder="Who is speaking" autoFocus /></label>
           <label>Series<select value={ser} onChange={e => setSer(e.target.value)}>{series.map(s => <option key={s}>{s}</option>)}</select></label>
@@ -81,7 +89,7 @@ function VideoCard({ v, series }) {
         </span>
       ) : (
         <span className="acts">
-          {!done.clips && <button className="btn primary" disabled={!!busy} onClick={() => act('clips', {}, 'Finding Reel clips. They appear under Instagram clips in about 10–15 minutes.')}>{busy === 'clips' ? 'Starting…' : 'Find Reel clips'}</button>}
+          {!done.clips && <button className="btn primary" disabled={!!busy} onClick={() => setMode('clips')}>Find Reel clips</button>}
           {!done.youtube && <button className="btn ghost" disabled={!!busy} onClick={() => setMode('yt')}>Make a YouTube cut</button>}
         </span>
       )}
@@ -95,7 +103,9 @@ export function ClipSets({ sets }) {
 }
 
 function ClipSet({ s: initial }) {
-  const [s, setS] = useState(initial), [busy, setBusy] = useState(''), [err, setErr] = useState('');
+  const [s, setS] = useState(initial), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [editing, setEditing] = useState(-1);
+  // A set straight from the API has no player addresses yet; the clips keep the ones the page was given
+  const keepPlayers = set => setS(prev => ({ ...set, clips: (set.clips || []).map((c, k) => ({ ...c, player: prev.clips?.[k]?.player })) }));
   async function retry() {
     setBusy('retry'); setErr('');
     try { const { set } = await call({ action: 'clips-retry', id: s.id }); setS(set); } catch (e) { setErr(e.message); }
@@ -105,7 +115,7 @@ function ClipSet({ s: initial }) {
     setBusy(`use${i}`); setErr('');
     try {
       const { video } = await call({ action: 'reel', id: s.id, index: i });
-      sessionStorage.setItem('ep-reel-seed', JSON.stringify({ video: { id: video.id, image_id: '', name: video.name } }));
+      sessionStorage.setItem('ep-reel-seed', JSON.stringify({ video: { id: video.id, image_id: '', name: video.name }, ...(video.caption && { _caption: video.caption }) }));
       window.location.href = '/ops/publish?view=compose&make=reel&seed=1';
     } catch (e) { setErr(e.message); setBusy(''); }
   }
@@ -116,21 +126,82 @@ function ClipSet({ s: initial }) {
         <span className="st"><i className={`sq ${s.status === 'ready' ? 'green' : s.status === 'failed' ? 'red' : 'amber'}`} />{s.status === 'ready' ? `${s.clips.length} clips` : s.status === 'failed' ? 'Didn’t work' : 'Finding moments…'}</span>
       </header>
       {err && <p className="ops-err" role="alert">{err}</p>}
+      <Library s={s} setS={keepPlayers} />
       {s.status === 'finding' && <p className="ops-help">The pipeline is reading the transcript for moments that stand alone, then cutting each to 9:16 with captions. This usually takes 10–15 minutes.
         {ago(s.asked_at) > 40 && <> Taking longer than it should. <button className="btn ghost" disabled={!!busy} onClick={retry}>Start it again</button></>}</p>}
       {s.status === 'failed' && <p className="ops-help">{s.error || 'The clips job stopped.'} <button className="btn ghost" disabled={!!busy} onClick={retry}>Try again</button></p>}
       {s.status === 'ready' && (
         <ul className="vid-clips">
           {s.clips.map((c, i) => (
-            <li key={c.vimeo_id} className={s.reel_index === i ? 'chosen' : ''}>
+            <li key={c.vimeo_id} className={[s.reel_index === i ? 'chosen' : '', editing === i ? 'editing' : ''].filter(Boolean).join(' ')}>
               <div className="frame"><iframe src={c.player} title={`Clip ${i + 1} of ${s.title}`} allow="fullscreen; picture-in-picture" loading="lazy" /></div>
               <span className="mono">{hms(c.start_sec)}–{hms(c.end_sec)} · {Math.round(c.end_sec - c.start_sec)} sec</span>
               {c.opening_words && <span className="quote">“{c.opening_words}”</span>}
               {c.why && <span className="ops-help">{c.why}</span>}
-              {c.drive_id ? <span className="acts"><span className="ops-say">Chosen for a Reel by {c.chosen_by}</span>
+              <Captions s={s} i={i} open={editing === i} setOpen={o => setEditing(o ? i : -1)} onSet={keepPlayers} />
+              {c.resend && !c.drive_id && <span className="ops-help">The captions were corrected after {c.chosen_by || 'someone'} chose this clip. Use it again to send the corrected version to the Reel maker.</span>}
+              {editing !== i && (c.drive_id ? <span className="acts"><span className="ops-say">Chosen for a Reel by {c.chosen_by}</span>
                 <button className="btn ghost" disabled={!!busy} onClick={() => useClip(i)}>Open the Reel maker again</button></span>
-                : <button className="btn primary" disabled={!!busy} onClick={() => useClip(i)}>{busy === `use${i}` ? 'Copying to Drive…' : 'Use for this week’s Reel'}</button>}
+                : <button className="btn primary" disabled={!!busy || c.recaptioning} onClick={() => useClip(i)}>{busy === `use${i}` ? 'Copying to Drive…' : 'Use for this week’s Reel'}</button>)}
             </li>))}
         </ul>)}
     </article>);
+}
+
+// Captions on one clip: corrected line by line, then the clip is made again with the new words (same timing and style)
+function Captions({ s, i, open, setOpen, onSet }) {
+  const c = s.clips[i];
+  const [texts, setTexts] = useState([]), [saving, setSaving] = useState(false), [err, setErr] = useState('');
+  if (!c.captions?.length) return null;
+  const working = c.recaptioning && ago(c.recaption_asked_at) <= 20;
+  function start() { setTexts(c.captions.map(l => l.words.map(w => w.w).join(' '))); setErr(''); setOpen(true); }
+  async function save() {
+    setSaving(true); setErr('');
+    try { const { set } = await call({ action: 'clip-captions', id: s.id, index: i, lines: texts }); onSet(set); setOpen(false); }
+    catch (e) { setErr(e.message); }
+    setSaving(false);
+  }
+  if (open) return (
+    <div className="vid-caps">
+      <p className="ops-help">Fix any word that’s wrong, such as a name or a Sanskrit term. Clear a line to drop it. The clip is then made again with your words, in the same style and timing.</p>
+      <ol>{c.captions.map((l, k) => (
+        <li key={k}><span className="mono">{mmss(l.s)}</span>
+          <input value={texts[k] ?? ''} onChange={e => setTexts(t => t.map((x, j) => j === k ? e.target.value : x))} aria-label={`Caption at ${mmss(l.s)}`} /></li>))}
+      </ol>
+      {err && <p className="ops-err" role="alert">{err}</p>}
+      <span className="acts"><button className="btn primary" disabled={saving} onClick={save}>{saving ? 'Sending…' : 'Remake the clip with these captions'}</button>
+        <button className="btn ghost" disabled={saving} onClick={() => setOpen(false)}>Cancel</button></span>
+    </div>);
+  if (working) return <span className="ops-say" role="status">Putting the corrected captions into the video. The new clip replaces this one in about 3–5 minutes; refresh the page to see it.</span>;
+  return (<>
+    {c.recaptioning && <span className="ops-help">The corrected captions haven’t come back. You can send them again.</span>}
+    {c.recaption_error && <span className="ops-err" role="alert">The captions couldn’t be redone: {c.recaption_error}</span>}
+    <span className="acts"><button className="btn ghost" onClick={start}>Edit captions</button></span>
+  </>);
+}
+
+// Who is speaking, and whether the clips have reached the Social library (where the Reel maker offers them)
+function Library({ s, setS }) {
+  const [name, setName] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  async function send(body) {
+    setBusy(true); setErr('');
+    try { const { set } = await call(body); setS(set); setName(''); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  }
+  const inLib = (s.clips || []).filter(c => c.library_id).length, failed = (s.clips || []).filter(c => c.library_error && !c.library_id);
+  if (!s.teacher) return (
+    <form className="vid-teacher" onSubmit={e => { e.preventDefault(); send({ action: 'clips-teacher', id: s.id, teacher: name }); }}>
+      <label>Who is speaking?<input value={name} onChange={e => setName(e.target.value)} placeholder="The teacher’s name" /></label>
+      <button className="btn primary" disabled={busy || !name.trim()}>{busy ? 'Saving…' : 'Save'}</button>
+      <span className="ops-help">{s.status === 'ready' ? 'Needed before the clips go to the Social library, where each gets a caption signed with this name.' : 'The clips go to the Social library when they’re ready, each with a caption signed with this name.'}</span>
+      {err && <span className="ops-err" role="alert">{err}</span>}
+    </form>);
+  return (
+    <p className="ops-help vid-lib">Teacher: {s.teacher}
+      {s.status === 'ready' && (s.library === 'sending' || (!s.library && !inLib) ? <> · <span role="status">Sending the clips to the Social library…</span></>
+        : inLib ? <> · {inLib === s.clips.length ? 'All' : `${inLib} of ${s.clips.length}`} clips are in the Social library, ready for the Reel maker.</> : null)}
+      {s.status === 'ready' && failed.length > 0 && s.library !== 'sending' && <> <span className="ops-err">{failed.length === 1 ? 'One clip' : `${failed.length} clips`} didn’t reach the library: {failed[0].library_error}</span>
+        <button className="btn ghost" disabled={busy} onClick={() => send({ action: 'clips-library', id: s.id })}>Try again</button></>}
+      {err && <span className="ops-err" role="alert"> {err}</span>}
+    </p>);
 }

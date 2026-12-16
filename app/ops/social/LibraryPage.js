@@ -108,9 +108,9 @@ export default function LibraryPage({ canEdit, director = false }) {
               <ul className="lib-grid">{rows.map(r => { const fl = tileFlag(r); return (
                 <li key={r.row} className={`${sel === r.row ? 'on' : ''}${T(r.values.hidden) ? ' off' : ''}`}>
                   <button type="button" onClick={() => picking ? setPicked(p => ({ ...p, [r.row]: !p[r.row] })) : (setSel(r.row), setEditing(false))} aria-pressed={picking ? !!picked[r.row] : sel === r.row}>
-                    <span className="th">{r.thumb ? <img src={r.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{tab === 'videos' ? '▶' : 'no preview'}</i>}{picking && <span className={`tick${picked[r.row] ? ' on' : ''}`}>{picked[r.row] ? '✓' : ''}</span>}</span>
-                    <b>{r.values.file_name}</b>
-                    <small>{[r.values.category, r.values.program || r.values.deity].filter(Boolean).join(' · ') || (tab === 'videos' ? [r.values.uploaded_by, r.values.duration && `${Math.round(r.values.duration)}s`].filter(Boolean).join(' · ') : '')}</small>
+                    <span className="th">{r.thumb || (tab === 'videos' && r.values.picture) ? <img src={r.thumb || r.values.picture} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{tab === 'videos' ? '▶' : 'no preview'}</i>}{picking && <span className={`tick${picked[r.row] ? ' on' : ''}`}>{picked[r.row] ? '✓' : ''}</span>}</span>
+                    <b>{(tab === 'videos' && r.values.title) || r.values.file_name}</b>
+                    <small>{[r.values.category, r.values.program || r.values.deity].filter(Boolean).join(' · ') || (tab === 'videos' ? [r.values.teacher || r.values.uploaded_by, r.values.duration && `${Math.round(r.values.duration)}s`].filter(Boolean).join(' · ') : '')}</small>
                     {fl && <em>{fl}</em>}
                   </button>
                 </li>); })}

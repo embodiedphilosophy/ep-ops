@@ -15,7 +15,7 @@ export const metadata = { title: 'Videos — Embodied Philosophy', robots: { ind
 const TABS = [['choose', 'Choose a video'], ['clips', 'Instagram clips'], ['review', 'YouTube review'], ['published', 'On YouTube'], ['skipped', 'Skipped']];
 const DESCS = {
   choose: 'Pick this week’s videos. Any course video can become Reel clips for Instagram, a 15–20 minute cut for YouTube, or both.',
-  clips: 'Vertical moments found in the videos you chose, each 30–75 seconds with captions from the transcript. Choose one and it opens in the Instagram Feed’s Reel maker.',
+  clips: 'Vertical moments found in the videos you chose, each 30–75 seconds with word-by-word captions you can correct. Each goes to the Social library with a caption in the teacher’s words, ready for the Reel maker.',
   review: 'Finished YouTube cuts. Everything is editable: the stretch, the thumbnail’s words and all the text. Push to YouTube when it’s right.',
   published: 'Everything sent to YouTube from here.',
   skipped: 'Suggestions you passed on. They won’t be suggested again unless you bring them back.',
