@@ -1,5 +1,5 @@
-// Social (Dec 16 2026): the painted feed. The page opens on the grid with the planned days in it and the guide beside it (rules, next two
-// weeks, stories, the mix); each planned day opens the guided pop-up for its type, one question at a time. Mock only, fresh run.sh.
+// Social (Dec 16 2026): the painted feed. The page opens on the look (an example grid, guidelines and post types); Schedule posts moves to
+// the grid with the planned days in it and the next two weeks, stories and the mix beside it; each planned day opens the guided pop-up for its type, one question at a time. Mock only, fresh run.sh.
 // The mock's Drive serves no real pictures, so the step that saves the finished pictures (render with export) is answered here in the
 // browser; the post itself is saved through the real API into the mock sheet.
 const { chromium } = require('./pw.cjs');
@@ -21,21 +21,28 @@ const BASE = 'http://localhost:3100';
   p.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/ops/social')) sent.push(JSON.parse(r.postData() || '{}')); });
 
   await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
-  t('the page opens on the grid', await p.locator('.soc-g3').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
-  t('the guide is beside it', await p.locator('aside.fg').count() === 1 && await p.locator('.fg-rules li').count() === 5);
-  const days = await p.locator('.fg-days li').count();
-  t('the next two weeks: 14 days, every day to make has its type', days === 14 && await p.locator('.fg-days li.todo .ty i').count() === await p.locator('.fg-days li.todo').count(), String(days));
+  t('the page opens on the look: an example grid to study', await p.locator('.soc-g3.look li img').count() === 12);
+  t('beside it only the guidelines and the post types', await p.locator('aside.fl h2').allInnerTexts().then(x => x.join('|')) === 'Guidelines|Post types' && await p.locator('.fl-rules li').count() === 5 && await p.locator('.fl-types li').count() === 7);
+  const broken = await p.evaluate(() => [...document.querySelectorAll('.soc-g3.look img, .fl-types img')].filter(i => !i.complete || !i.naturalWidth).length);
+  t('the example pictures load', broken === 0, String(broken));
+  await p.screenshot({ path: `${O}/social-feed-look.png`, fullPage: true });
+  await p.locator('.soc-head button:has-text("Schedule posts")').click(); await p.waitForTimeout(800);
+  t('Schedule posts moves to the grid', await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
+  t('...without the guidelines and types', await p.locator('aside.fl').count() === 0 && await p.locator('aside.fs').count() === 1);
+  const days = await p.locator('.fs-days li').count();
+  const want = await p.evaluate(() => { const t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), d = new Date(t + 'T12:00:00Z'); return 14 - ((d.getUTCDay() + 6) % 7); });
+  t('this week and next, by week', days === want && (await p.locator('.fs-card header h2').allInnerTexts()).slice(0, 2).join('|') === 'This week|Next week', `${days} of ${want}`);
   t('planned days show in the grid', await p.locator('.soc-g3 li.plan').count() >= 1, String(await p.locator('.soc-g3 li.plan').count()));
-  t('stories are listed beside the grid', await p.locator('.fg-stories li').count() >= 1);
+  t('stories are listed beside the grid', await p.locator('.fs-stories li').count() >= 1);
   await p.screenshot({ path: `${O}/social-feed-grid.png`, fullPage: true });
 
   // The mix: change it, save it (Rules tab), the guide follows
-  await p.locator('.fg button:has-text("Change the mix")').click();
+  await p.locator('.fs button:has-text("Change the mix")').click();
   await p.locator('.fg-mix button[aria-label="More Reel"]').click();
-  await p.locator('.fg button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
+  await p.locator('.fs button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
   const w = sent.find(x => x.feedWeights);
   t('saving the mix sends the weights', w && w.feedWeights.reel === 1.5, JSON.stringify(w?.feedWeights));
-  t('the mix shows the new number', /1\.5 a week/.test(await p.locator('.fg-mix').innerText()));
+  t('the mix shows the new number', /1\.5 times a week/.test(await p.locator('.fg-mix').innerText()));
 
   // A Śabda day: the guided pop-up, one step at a time
   const date = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 20); return d.toISOString().slice(0, 10); });
@@ -74,7 +81,10 @@ const BASE = 'http://localhost:3100';
   t('phone: nothing runs off the side', over <= 2, String(over));
   await q.screenshot({ path: `${O}/social-feed-phone.png`, fullPage: false });
   await q.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500);
-  t('phone: the grid and guide stack', await q.locator('aside.fg').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
+  t('phone: the look stacks', await q.locator('aside.fl').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
+  await q.screenshot({ path: `${O}/social-feed-phone-look.png`, fullPage: true });
+  await q.locator('.soc-head button:has-text("Schedule posts")').click(); await q.waitForTimeout(800);
+  t('phone: the grid and the weeks stack', await q.locator('aside.fs').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
   await q.screenshot({ path: `${O}/social-feed-phone-grid.png`, fullPage: true });
 
   t('no page errors', errs.length === 0, errs.join(' | '));
