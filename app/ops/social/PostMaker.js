@@ -158,17 +158,20 @@ const STEPS = {
 const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
 
-export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref }) {
+// With `example` (the look's Post types), the same steps make that type's example post instead: no video, no day, and saving keeps
+// the pictures and caption as the example (Rules tab) rather than scheduling a post.
+export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null }) {
   const T = FEED_TYPES[type];
   const editing = !!post;
   const [f, setF] = useState(() => {
+    if (example) return { ...(example.fields || {}), _caption: example.caption || '', _captionTouched: !!example.custom };
     let saved = {}; try { saved = JSON.parse(post?.template_fields || '{}'); } catch {}
     return { ...saved, ...(seed || {}), _date: post?.publish_date || date || '', _time: post?.publish_time_ET || '11:00', _caption: saved._caption ?? post?.caption ?? '', ...(editing && { _captionTouched: true }) };
   });
-  const [step, setStep] = useState(editing ? (STEPS[type] || []).length - 2 : 0);
+  const [step, setStep] = useState(editing && !example ? (STEPS[type] || []).length - 2 : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
-  const steps = STEPS[type] || [];
+  const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st[1] !== VideoStep));
   const [title, Step, ready] = steps[step] || [];
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const fields = useMemo(() => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), [f]);
@@ -198,6 +201,13 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
       const j = await r?.json().catch(() => ({})) || {};
       if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
+      if (example) {
+        const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k)));
+        const res = await api({ view: 'plan', feedExample: { type, slides: ex.map(e => ({ drive_file_id: e.drive_file_id, image_url: e.image_url })), caption, fields: { ...fields, ...keep } } });
+        if (!res.ok) throw new Error(res.error || 'Couldn’t save the example');
+        onDone(`The ${T.name} example is saved. Everyone sees it now.`, res.examples);
+        return;
+      }
       const media = type === 'reel' ? { media_kind: 'reel', platforms: 'IG Reel, Facebook', format: 'Reel', slides_json: JSON.stringify([{ kind: 'video', drive_file_id: f.video.id, ...(f.video.image_id && { image_id: f.video.image_id }) }]), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
@@ -218,7 +228,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
     <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`${T.name}: ${T.plain}`} onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div className="ops-se-comp pm">
         <header className="pm-head">
-          <div><span className="eyebrow">{editing ? 'Edit' : 'Make'} · {day(f._date)}</span><h2>{T.name} <small>{T.plain}</small></h2><p className="sub">{T.look}</p></div>
+          <div><span className="eyebrow">{example ? 'Example post' : `${editing ? 'Edit' : 'Make'} · ${day(f._date)}`}</span><h2>{T.name} <small>{T.plain}</small></h2><p className="sub">{T.look}</p></div>
           <button type="button" className="soc-btn small" onClick={onClose} disabled={busy} aria-label="Close">Close</button>
         </header>
         <div className="pm-cols">
@@ -234,10 +244,10 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
               <button type="button" className="soc-btn" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>Back</button>
-              {lastStep ? <button type="button" className="soc-btn primary" disabled={busy || !steps.every(s => s[2](f))} onClick={save}>{busy ? 'Making the pictures…' : canPublish ? (editing ? 'Save and schedule' : 'Schedule it') : 'Save it'}</button>
+              {lastStep ? <button type="button" className="soc-btn primary" disabled={busy || !steps.every(s => s[2](f))} onClick={save}>{busy ? 'Making the pictures…' : example ? 'Save as the example' : canPublish ? (editing ? 'Save and schedule' : 'Schedule it') : 'Save it'}</button>
                 : <button type="button" className="soc-btn primary" disabled={!ready(f)} onClick={() => setStep(step + 1)}>Next</button>}
             </div>
-            {director && fullHref && <p className="pm-full"><a href={fullHref}>Open the full post form</a> (directors, for fixes)</p>}
+            {director && fullHref && !example && <p className="pm-full"><a href={fullHref}>Open the full post form</a> (directors, for fixes)</p>}
           </section>
         </div>
       </div>

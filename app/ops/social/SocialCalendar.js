@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { api, day, time, kindLabel } from '../content/SocialEngine';
 import { isFeed, timeKey } from '@/lib/ops/socialengine';
 import { SCHEDULED, postHref, promosFor } from '@/lib/ops/socialweek';
-import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID } from '@/lib/ops/feedplan';
+import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID, examplesOf } from '@/lib/ops/feedplan';
+import PostMaker from './PostMaker';
 
 const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -126,7 +127,7 @@ export default function SocialCalendar({ plan }) {
         </div>)}
 
       {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
-      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} canChange={!!data?.canCategory} setWeights={setWeights} setMsg={setMsg} reload={reload} />
+      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} examples={data && !data.error && data.feedExamples ? data.feedExamples : examplesOf([])} canChange={!!data?.canCategory} director={!!data?.director} setWeights={setWeights} setMsg={setMsg} reload={reload} />
         : !data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
@@ -183,7 +184,10 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
 const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' : n === 1 ? 'Once a week' : `${n} times a week`;
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
-function LookView({ mix, canChange, setWeights, setMsg, reload }) {
+function LookView({ mix, examples: loaded, canChange, director, setWeights, setMsg, reload }) {
+  // Post types open their example post in a pop-up; editors and approvers can remake an example in the guided pop-up, or reset it
+  const [open, setOpen] = useState(null), [making, setMaking] = useState(null), [saved, setSaved] = useState(null);
+  const examples = saved || loaded;
   // The mix (how often each type comes round) is changed on the post type cards: editors and approvers only
   const [editing, setEditing] = useState(false), [draft, setDraft] = useState(mix), [saving, setSaving] = useState(false);
   const step = (k, by) => setDraft(d => ({ ...d, [k]: Math.max(0, Math.min(7, (Number(d[k]) || 0) + by)) }));
@@ -210,16 +214,52 @@ function LookView({ mix, canChange, setWeights, setMsg, reload }) {
       </aside>
     </div>
     <section className="fl-typerow" aria-label="Post types">
-      <div className="fl-typehead"><h2>Post types</h2><span className="sub">{weeklyTotal(shown)} posts a week{editing ? '. A half means every other week; at most half the posts can carry words.' : ''}</span>
+      <div className="fl-typehead"><div className="fl-typetitle"><h2>Post Types</h2><span className="sub">{editing ? `${weeklyTotal(shown)} posts a week. A half means every other week; at most half the posts can carry words.` : 'Click to see an Example Post'}</span></div>
         {canChange && (editing ? <span className="fl-typeact"><button type="button" className="soc-btn small primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save the mix'}</button><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(false); }}>Cancel</button></span>
           : <button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(true); }}>Change the mix</button>)}</div>
       <div className="soc-scroll"><ul className="fl-types">{TYPE_KEYS.map(k => { const T = FEED_TYPES[k]; return (
-        <li key={k}><img src={T.example} alt="" />
+        <li key={k}><button type="button" className="fl-open" onClick={() => setOpen(k)} aria-label={`See an example ${T.name} post`}>
+          <img src={examples[k].slides[0].src} alt="" referrerPolicy="no-referrer" />
           <b>{T.name}</b><span className="pl">{T.plain}</span>
-          <p>{T.look}</p>
+          <p>{T.look}</p></button>
           <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span>{editing ? <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${T.name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${T.name}`} onClick={() => step(k, 0.5)}>+</button></span> : <span>{often(mix[k])}</span>}</span></li>); })}</ul></div>
     </section>
+    {open && !making && <ExamplePost type={open} example={examples[open]} canChange={canChange} onClose={() => setOpen(null)} onEdit={() => setMaking(open)}
+      onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FEED_TYPES[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}
+    {making && <PostMaker type={making} example={examples[making]} canPublish director={director} onClose={() => setMaking(null)}
+      onDone={(m, ex) => { if (ex) setSaved(ex); setMaking(null); setMsg(m); reload(); }} />}
   </>);
+}
+
+// One type's example post, as it would read on Instagram: the pictures (a carousel steps through its slides) and the caption
+function ExamplePost({ type, example, canChange, onClose, onEdit, onReset }) {
+  const T = FEED_TYPES[type], n = example.slides.length;
+  const [i, setI] = useState(0);
+  const [confirm, setConfirm] = useState(false);
+  const tall = type === 'reel' && !example.custom ? ' tall' : '';
+  return (
+    <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`Example ${T.name} post`} onClick={e => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={e => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') setI(Math.max(0, i - 1)); }}>
+      <div className="ops-se-comp ex-pop">
+        <header className="ex-head"><div><span className="eyebrow">Example post</span><h2>{T.name} <small>{T.plain}</small></h2></div>
+          <button type="button" className="soc-btn small" onClick={onClose} autoFocus>Close</button></header>
+        <article className="ex-post">
+          <div className="who"><i /><b>embodiedphilosophy</b>{n > 1 && <span className="mono">{i + 1} / {n}</span>}</div>
+          <div className={`ex-pic${tall}`}>
+            <img src={example.slides[i].src} alt={`${T.name} example${n > 1 ? `, slide ${i + 1} of ${n}` : ''}`} referrerPolicy="no-referrer" />
+            {n > 1 && i > 0 && <button type="button" className="ex-arrow l" aria-label="Previous slide" onClick={() => setI(i - 1)}>‹</button>}
+            {n > 1 && i < n - 1 && <button type="button" className="ex-arrow r" aria-label="Next slide" onClick={() => setI(i + 1)}>›</button>}
+          </div>
+          {n > 1 && <div className="pm-dots" role="group" aria-label="Slides">{example.slides.map((_, k) => <button key={k} type="button" className={k === i ? 'on' : ''} aria-label={`Slide ${k + 1}`} aria-pressed={k === i} onClick={() => setI(k)} />)}</div>}
+          <p className="ex-cap"><b>embodiedphilosophy</b> {example.caption}</p>
+        </article>
+        <p className="sub ex-look">{T.look}</p>
+        {canChange && <div className="ex-act">
+          <button type="button" className="soc-btn primary small" onClick={onEdit}>Edit this example</button>
+          {example.custom && (confirm ? <><span className="sub">Go back to the original example?</span><button type="button" className="soc-btn small" onClick={onReset}>Yes, reset it</button><button type="button" className="soc-btn small" onClick={() => setConfirm(false)}>Keep mine</button></>
+            : <button type="button" className="soc-btn small" onClick={() => setConfirm(true)}>Reset to the original</button>)}
+        </div>}
+      </div>
+    </div>);
 }
 
 const PILL = { Approved: ['Scheduled', 'ok'], Manual: ['Post by hand', 'soon'], Posted: ['Posted', 'ok'], Unconfirmed: ['Checking', 'soon'], Publishing: ['Posting', 'soon'], Proposed: ['Not scheduled', 'soon'], Draft: ['Not scheduled', 'soon'], 'Needs edit': ['Needs a change', 'risk'], Expired: ['Missed', 'mute'], Failed: ['Failed', 'risk'] };
