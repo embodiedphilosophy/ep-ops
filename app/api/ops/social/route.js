@@ -11,7 +11,7 @@ import { guardrails, WEEKDAYS } from '@/lib/ops/socialrules';
 import { publishPost, publishLive } from '@/lib/ops/igpublish';
 import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstatus';
 import { toCampaign } from '@/lib/ops/adscalendar';
-import { weightsOf, fortnightOf, TYPE_KEYS, FEED_TYPES } from '@/lib/ops/feedplan';
+import { weightsOf, examplesOf, fortnightOf, TYPE_KEYS, FEED_TYPES } from '@/lib/ops/feedplan';
 import { libraryStatus, loadLibrary, conceptForWeek, conceptLine, conceptInsert, searchConcepts, CONCEPTS } from '@/lib/ops/sanskrit';
 
 export const dynamic = 'force-dynamic';
@@ -80,7 +80,7 @@ export async function GET(req) {
       }
       // The grid preview: the last twelve feed posts that went out, for context beneath the upcoming ones
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
-      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), feedWeights: weightsOf((await readPlain('Rules', SHOW).catch(() => ({ rows: [] }))).rows), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
+      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), ...(await readPlain('Rules', SHOW).then(r => ({ feedWeights: weightsOf(r.rows), feedExamples: examplesOf(r.rows) })).catch(() => ({ feedWeights: weightsOf([]), feedExamples: examplesOf([]) }))), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
         // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
         campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })),
         // The Sanskrit library: how far the Quote Library holds it, and the yoga concept of each week the calendar can show (lib/ops/sanskrit.js)
@@ -268,6 +268,27 @@ export async function POST(req) {
       await updatePlain(v.tab, row, { ...out, status, approved_by: who, updated_by: who, updated_at: now() }, { before: { status: 'Failed', publish_date: cur.publish_date, publish_time_ET: cur.publish_time_ET }, who, ...SHEET });
       refreshSite();
       return NextResponse.json({ ok: true, status });
+    }
+    // A post type's example (the look's Post types): saved from the guided pop-up, or reset to the starting one. Editors and approvers.
+    if (v.key === 'plan' && body.feedExample) {
+      if (!canApproveSocial(user)) return NextResponse.json({ error: 'Only editors and approvers change the examples' }, { status: 403 });
+      const { type, reset } = body.feedExample;
+      if (!FEED_TYPES[type]) return NextResponse.json({ error: 'Unknown post type' }, { status: 400 });
+      let value = '';
+      if (!reset) {
+        const slides = (Array.isArray(body.feedExample.slides) ? body.feedExample.slides : []).slice(0, 10)
+          .map(x => ({ drive_file_id: String(x.drive_file_id || ''), image_url: String(x.image_url || '') })).filter(x => /^[\w-]{20,}$/.test(x.drive_file_id));
+        if (!slides.length) return NextResponse.json({ error: 'The example needs its pictures' }, { status: 400 });
+        value = JSON.stringify({ slides, caption: String(body.feedExample.caption || '').slice(0, 2200), fields: body.feedExample.fields && typeof body.feedExample.fields === 'object' ? body.feedExample.fields : {} });
+        if (value.length > 40000) return NextResponse.json({ error: 'That example is too long to keep' }, { status: 400 });
+      }
+      const rules = await readPlain('Rules', SHEET).catch(() => null);
+      if (!rules) return NextResponse.json({ error: 'The Rules tab isn’t in the Social Engine sheet' }, { status: 502 });
+      const setting = `feed_example_${type}`, row = rules.rows.find(r => String(r.values.setting || '').trim().toLowerCase() === setting);
+      if (row) await updatePlain('Rules', row.row, { value }, { before: { value: row.values.value }, who, ...SHEET });
+      else if (value) await addPlain('Rules', { setting, value, notes: `Instagram Feed: the example ${FEED_TYPES[type].name} post` }, { who, ...SHEET });
+      refreshSite();
+      return NextResponse.json({ ok: true, examples: examplesOf((await readPlain('Rules', SHEET)).rows) });
     }
     // The painted feed's mix: how many of each post type a week (Rules tab, feed_weight_<type>; a half means every other week)
     if (v.key === 'plan' && body.feedWeights) {
