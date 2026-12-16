@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
-import { shrink } from '../content/Cropper';
+import Cropper, { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
 import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
 
@@ -200,24 +200,34 @@ function ShelfWordsStep({ f, set, renamed }) {
 
 // The book's own cover, uploaded (a photo or scan of the front, words and all). It is kept in the Image Library as a book cover,
 // so it never turns up among the paintings.
+const COVER_SHAPE = [['2:3', 2 / 3, 'Book cover (2:3)']];
 function CoverStep({ f, set }) {
-  const [up, setUp] = useState(''), [busy, setBusy] = useState(false);
-  const upload = async file => {
+  // Choose a file → crop it to the book's shape (drag, zoom) → saved. The file stays here, so it can be cropped again.
+  const [up, setUp] = useState(''), [busy, setBusy] = useState(false), [orig, setOrig] = useState(''), [cropping, setCropping] = useState(false);
+  const choose = async file => {
     if (!file) return;
-    setBusy(true); setUp('');
+    setUp('');
+    try { const sh = await shrink(file); setOrig(sh.preview); setCropping(true); } catch (e) { setUp(e.message); }
+  };
+  const save = async ({ data, small }) => {
+    setCropping(false); setBusy(true); setUp('');
     try {
-      const sh = await shrink(file);
-      const r = await fetch('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'cover', name: file.name, data: sh.data }) }).catch(() => null);
+      const r = await fetch('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'cover', name: 'book-cover', data }) }).catch(() => null);
       const j = await r?.json().catch(() => ({})) || {};
       if (!r?.ok) throw new Error(j.error || 'Couldn’t save the cover. Try again.');
       const driveId = (String(j.image_url || '').match(/\/d\/([\w-]{20,})/) || [])[1];
       set({ cover: j.image_id, coverThumb: driveId ? `/api/ops/social/thumb?id=${driveId}` : '' });
-      setUp('The cover is uploaded.');
+      setUp(small ? 'The cover is saved, but it’s a small picture and may look soft. A larger image of the cover would print more crisply.' : 'The cover is saved.');
     } catch (e) { setUp(e.message); } finally { setBusy(false); }
   };
+  if (cropping && orig) return (<>
+    <p className="pm-note">Drag the cover so its edges sit on the frame; zoom in to trim any background or table around it.</p>
+    <Cropper src={orig} shapes={COVER_SHAPE} onDone={save} onCancel={() => setCropping(false)} />
+  </>);
   return (<>
-    <div className="pm-upload"><label className={`soc-btn small${busy ? ' busy' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />{busy ? 'Uploading…' : f.cover ? 'Upload a different cover' : 'Upload the book cover'}</label>
-      <span className="sub">The front cover, straight on, as large as you have it (the publisher’s image is best). The title and author go under it on the card.</span></div>
+    <div className="pm-upload"><label className={`soc-btn small${busy ? ' busy' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { choose(e.target.files?.[0]); e.target.value = ''; }} />{busy ? 'Saving…' : f.cover ? 'Upload a different cover' : 'Upload the book cover'}</label>
+      {orig && !busy && <button type="button" className="soc-btn small" onClick={() => setCropping(true)}>Crop it again</button>}
+      <span className="sub">The front cover, straight on, as large as you have it (the publisher’s image is best). You crop it next. The title and author go under it on the card.</span></div>
     {up && <p className="pm-note" role="status">{up}</p>}
     {f.cover && <div className="pm-chosen"><img src={f.coverThumb} alt="" referrerPolicy="no-referrer" /><span>This cover goes on the first slide.</span></div>}
   </>);
