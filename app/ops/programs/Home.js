@@ -9,7 +9,7 @@ const PLANNED = { house: ['In house', ''], hybrid: ['Hybrid', 'soon'], teacher: 
 function Row({ r, part, depth = part ? 1 : 0 }) {
   return (
     <tr className={part ? 'ph-part' : undefined} style={depth > 1 ? { '--ph-depth': depth - 1 } : undefined}>
-      <td>{part && <span className="ph-in" aria-hidden="true">↳ </span>}<a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a>{r.kind && <span className="ph-tag">{r.kindText || kindLabel(r.kind)}</span>}{r.container && <span className="ph-tag">Program · {r.parts.length} part{r.parts.length === 1 ? '' : 's'}</span>}<br /><span className="ph-sub">{r.container ? 'Holds its parts; no sessions of its own' : r.sub}</span></td>
+      <td>{part && <span className="ph-in" aria-hidden="true">↳ </span>}<a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a>{r.kind && <span className="ph-tag">{r.kindText || kindLabel(r.kind)}</span>}{r.container && <span className="ph-tag">Program · {r.parts.length} part{r.parts.length === 1 ? '' : 's'}</span>}<br /><span className="ph-sub">{r.note ? `${r.note} · ` : ''}{r.container ? 'Holds its parts; no sessions of its own' : r.sub}</span></td>
       <td>{r.shape}</td>
       <td><span className="st" role="img" aria-label={stageWords(r.stages)}>{r.stages.map((s, i) => <i key={i} className={s} />)}</span></td>
       <td>{r.next}</td>

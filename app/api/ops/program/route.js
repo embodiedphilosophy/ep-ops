@@ -8,7 +8,7 @@ import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
 import { allCategories, catIdFor } from '@/lib/ops/categories';
 import { HIDE, momentProblem, kindLabel, kindIdFor } from '@/lib/ops/moments';
-import { listCategories, saveCategory, saveCategoryDef, listHidden, saveHidden, deleteHidden, listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { listNotes, saveNote, listCategories, saveCategory, saveCategoryDef, listHidden, saveHidden, deleteHidden, listMoments, listMomentKinds, saveMomentKind, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
 import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -151,6 +151,12 @@ export async function POST(req) {
       }
       else if (cat && !allCategories(cats.custom).some(x => x[0] === cat)) return fail('That category isn’t in the list.', 409);
       await saveCategory(key, cat, who);
+      return NextResponse.json({ ok: true });
+    }
+    if (body.action === 'describe') {
+      const key = String(body.key || '').trim();
+      if (!key) return fail('Which program or event?');
+      await saveNote(key, String(body.text || '').trim().slice(0, 80), who);
       return NextResponse.json({ ok: true });
     }
     if (body.action === 'hide') {
