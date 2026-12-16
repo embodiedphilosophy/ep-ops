@@ -28,6 +28,7 @@ import { sharedPageOf } from '@/lib/ops/sharedpages';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
+import Promotion from './Promotion';
 import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
 import { Plan } from './Plan';
 import Foundation from './Foundation';
@@ -255,6 +256,16 @@ export default async function ProgramPage({ params, searchParams }) {
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Steps 2–3 · Structure, teachers &amp; content</h1></div>
         <a className="pf-next" href={`${base}?step=4`}>Next: mood board →</a></div>
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
+    </>, step)}</>;
+  } else if ((step === 7 || step === 8) && r.program) {
+    const entry = await entryFor(r.program);
+    const edit = folds.filter(f => (step === 7 ? ['launch'] : ['student-emails', 'recordings']).includes(f.props.id)).map(f => cloneElement(f, { open: true, scroll: false }));
+    content = <>{bar}{withRail(<>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Steps 7–8 · Promotion, delivery and after</h1></div>
+        <a className="pf-next" href="#launch">Review and go live →</a></div>
+      <Promotion entry={entry} mods={modulesOf(all)} plan={planNow} launch={launch} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} lp={lp}
+        teachers={all.filter(e => names(e.teachers).length).length} tasks={planTasks.length} />
+      <div className="ops-wsp pg-one">{edit}</div>
     </>, step)}</>;
   } else if (step !== null) {
     content = <>{bar}{withRail(await Overview({ ...props, part: step }), step)}</>;

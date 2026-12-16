@@ -1,0 +1,45 @@
+// Program Design › Steps 7–8 Promotion, delivery and after (board PDFunnel): the funnel, what go live pushes to, the launch calendar,
+// the easy-to-forget list, and the launch / student email / recording editors still below. Fresh run.sh.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Design a new program' }).click();
+  await p.fill('#pg-name', "The Yoga Teacher's Toolkit"); await p.selectOption('#pg-track', 'EVENT');
+  await p.fill('#pg-start', '2027-04-12'); await p.fill('#pg-count', '3');
+  await p.getByLabel('Set it up now, teachers later').check().catch(() => {});
+  await p.getByRole('button', { name: /^Add 3 sessions/ }).click();
+  await p.waitForURL(/\/ops\/programs\/P-/, { timeout: 60000 });
+  const url = p.url().split('?')[0];
+  await p.goto(url + '?step=1', { waitUntil: 'networkidle' });
+  await p.fill('#pf-short', 'Six workshops on anatomy and sequencing.'); await p.locator('#pf-short').blur();
+  await p.getByRole('button', { name: 'Pay what you can' }).click(); await p.getByRole('button', { name: 'Self-paced' }).click();
+  await p.getByRole('button', { name: 'Sādhana School' }).click(); await p.waitForTimeout(800);
+  await p.goto(url + '?step=7', { waitUntil: 'networkidle' });
+  ok(await p.locator('h1', { hasText: 'Steps 7–8 · Promotion, delivery and after' }).count() === 1, 'Promotion has its own screen');
+  ok(await p.locator('.pm-layer').count() === 6, 'the funnel has six layers');
+  const fl = await p.locator('.pm-funnel').innerText();
+  ok(/Purchases · pay what you can/.test(fl) && /Finishers → next program/.test(fl), 'the funnel follows the program’s price', fl);
+  const push = (await p.locator('.pm-push').innerText()).replace(/\s+/g, ' ');
+  ok(/Master Schedule.*Circle.*Website.*Kit.*Social Media.*Campaigns.*Teacher Outreach.*Today/.test(push), 'go live lists the eight places', push);
+  ok(await p.locator('.pm-col').count() === 5, 'the launch calendar has five columns');
+  ok(await p.locator('.pm-node').count() > 0, 'the calendar has pieces (suggested from the Course playbook)');
+  ok(/easy to forget/.test(await p.locator('.pm-after').innerText()), 'the easy-to-forget list is here');
+  ok(await p.locator('#launch').count() >= 1, 'the launch editor is still here');
+  await p.screenshot({ path: __dirname + '/out/pd/promotion-ours.png', fullPage: true });
+  await p.goto(url + '?step=8', { waitUntil: 'networkidle' });
+  ok(await p.locator('.pm-funnel').count() === 1 && await p.locator('#student-emails, #recordings').count() >= 1, 'Delivery & after shows the same screen with its editors');
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(url + '?step=7', { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  await m.screenshot({ path: __dirname + '/out/pd/promotion-phone.png', fullPage: true });
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
