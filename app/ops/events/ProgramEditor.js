@@ -18,7 +18,7 @@ const short = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { 
 // Every session becomes its own row on the Schedule (so reminders, tasks, Circle and the website work as
 // they do today), tied together by one series name.
 // initial: an idea from Ads › Audience insights opens the form already filled in with its title, school and track ({ name, parent, track }); a person still checks it and saves it as usual
-export function AddProgram({ tracks, past = [], initial = null }) {
+export function AddProgram({ tracks, past = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false }) {
   const router = useRouter();
   const [open, setOpen] = useState(!!initial);
   const [f, setF] = useState({ name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
@@ -26,7 +26,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
   const [err, setErr] = useState('');
   const [mode0, setMode] = useState('');
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-  if (!open) return <button className="chip primary" onClick={() => setOpen(true)}>Add a program</button>;
+  if (!open) return <button className={secondary ? 'ph-btn' : label === 'Add a program' ? 'chip primary' : 'ph-btn primary'} onClick={() => setOpen(true)}>{label}</button>;
   // Who's teaching? Courses, workshops and guest lectures wait on one teacher's yes; fixed formats are set up now and filled later
   const suggested = ['EVENT', 'SSWW'].includes(String(f.track).toUpperCase()) ? 'invite' : 'later', mode = mode0 || suggested;
   const n = Math.max(0, Math.min(60, Number(f.count) || 0));
@@ -52,7 +52,7 @@ export function AddProgram({ tracks, past = [], initial = null }) {
       <p className="ops-edit-title">New program</p>
       <p className="hint">A course, certificate or season with several sessions. You’ll name each module next.</p>
       {past.length > 0 && <div className="row"><label htmlFor="pg-from">Start from</label>
-        <select id="pg-from" value={f.copyFrom} onChange={e => { const p = past.find(x => x.series === e.target.value); setF(s => ({ ...s, copyFrom: e.target.value, ...(p ? { name: s.name || p.name, track: s.track || p.track, count: p.count } : {}) })); }}>
+        <select id="pg-from" autoFocus={focusFrom} value={f.copyFrom} onChange={e => { const p = past.find(x => x.series === e.target.value); setF(s => ({ ...s, copyFrom: e.target.value, ...(p ? { name: s.name || p.name, track: s.track || p.track, count: p.count } : {}) })); }}>
           <option value="">A blank program</option>{past.map(p => <option key={p.series} value={p.series}>{p.label}</option>)}
         </select>
         <span className="hint">Copies its module titles and descriptions (and teachers, emails, host and time where you leave them blank). Give it new dates below.</span></div>}
