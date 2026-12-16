@@ -1,6 +1,6 @@
 // Programs and their parts, the pure part (lib/ops/parts.js): what may be made a part of what, and how parts nest and add up on the
 // front page. node --import ./scripts/ce-test/register.mjs scripts/ops-test/parts.mjs
-import { partProblem, nest, rollup, containerSlug, below } from '../../lib/ops/parts.js';
+import { partProblem, nest, rollup, containerSlug, below, partKey } from '../../lib/ops/parts.js';
 let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
 const offs = [{ series: 'meditation-pass', title: 'Meditation Pass', container: true }, { series: 'mm-march', title: 'Meditation Mondays · March', part_of: 'meditation-pass' },
   { series: 'kali', title: 'The Many Faces of Kālī' }, { series: 'winter-launch', title: 'Winter Launch', part_of: 'kali' }, { series: 'heart', title: 'The Heart of Recognition' }];
@@ -34,4 +34,11 @@ const o3 = [{ series: 'sadhana', title: 'Sādhana School', container: true }, { 
 const t3 = nest({ rows: [row('fall', 'The Heart of Recognition', ['d', '', '', '', '', '', '', '']), row('ws-mar', 'March Weekend Workshop', ['', 'h', '', '', '', '', '', ''], 'sahridaya', { date: '2027-03-06' })], offerings: o3 });
 t('a part of a part sits two levels down', t3.length === 1 && t3[0].series === 'sadhana' && t3[0].parts.map(p => p.series).sort().join() === 'fall,sahridaya' && t3[0].parts.find(p => p.series === 'sahridaya').parts[0].series === 'ws-mar', JSON.stringify(t3.map(x => x.series)));
 t('the top program rolls up through the middle one', t3[0].date === '2027-03-06' && t3[0].stages[1] === 'h');
+// A weekly track's month (Meditation Mondays) has no Series: its month key is its part key, so it can be filed under the Meditation Pass
+t('a weekly month is keyed by its month', partKey({ key: 'MM-2027-01', program: '' }) === 'mm-2027-01', partKey({ key: 'MM-2027-01' }));
+t('a program is keyed by its Series', partKey({ key: 'P-kali', program: 'kali' }) === 'kali');
+t('a single event has no part key', partKey({ key: 'E051', program: '' }) === '');
+const mm = nest({ rows: [row('mm-2027-01', 'Meditation Mondays: January', ['d', '', '', '', '', '', '', ''], 'meditation-pass', { date: '2027-01-04' })],
+  offerings: [...offs, { series: 'mm-2027-01', title: 'Meditation Mondays: January 2027', part_of: 'meditation-pass' }] });
+t('a filed month sits inside the Meditation Pass', mm.length >= 1 && mm.find(r => r.series === 'meditation-pass')?.parts.some(p => p.series === 'mm-2027-01'), mm);
 process.exitCode = bad ? 1 : 0;

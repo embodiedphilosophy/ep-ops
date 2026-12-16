@@ -22,7 +22,7 @@ import { listOfferings, listTemplates, listMoments, listHidden, listCategories, 
 import { groupFor, groupsFor, categoryLabel } from '@/lib/ops/categories';
 import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
-import { nest } from '@/lib/ops/parts';
+import { nest, partKey } from '@/lib/ops/parts';
 import { groupRows } from '@/lib/ops/frontgroups';
 import { foundationOf, GENRES } from '@/lib/ops/foundation';
 import { facultyNames } from '@/lib/ops/facultynames';
@@ -330,12 +330,12 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const hidden = new Set(hiddenList.map(h => h.key));
     // who plans it is answered once, on the top program (Sādhana School), and every part under it shares that answer
     const plannedBy = (o, all) => { const seen = new Set(); let x = o; while (x?.part_of && !seen.has(x.series)) { seen.add(x.series); const up = all.find(y => String(y.series || '').toLowerCase() === String(x.part_of).toLowerCase()); if (!up) break; x = up; } return x?.planned_by || ''; };
-    const entryOf = r => offerings.find(o => r.program && String(o.series || '').toLowerCase() === r.program.toLowerCase());
+    const entryOf = r => offerings.find(o => partKey(r) && String(o.series || '').toLowerCase() === partKey(r).toLowerCase());
     const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
     const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, group: r.group, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
+      return { key: r.key, group: r.group, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: partKey(r), partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });

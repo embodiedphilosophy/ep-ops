@@ -38,7 +38,7 @@ import SaveTemplate from './SaveTemplate';
 import CategoryPick from '../CategoryPick';
 import { listCategories } from '@/lib/ops/offerings';
 import { categoryLabel, allCategories } from '@/lib/ops/categories';
-import { keyOf, below, partProblem } from '@/lib/ops/parts';
+import { keyOf, below, partProblem, partKey } from '@/lib/ops/parts';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { moodOf } from '@/lib/ops/mood';
@@ -168,15 +168,16 @@ export default async function ProgramPage({ params, searchParams }) {
   let tree = null, planTasks = [], planNow = null;
   // A part shares its program's Foundation, Mood board and Words; a program can say which program it is a part of
   let own = null, parentEntry = null, partOpts = [];
-  if (builder && r.program) {
-    own = await entryFor(r.program).catch(() => null);
+  const pk = partKey(r);
+  if (builder && pk) {
+    own = await entryFor(pk).catch(() => null);
     const offs0 = await listOfferings().catch(() => []);
     parentEntry = own?.part_of ? await entryFor(own.part_of).catch(() => null) : null;
-    const under = below(r.program, offs0);
-    partOpts = offs0.filter(o => o.series && keyOf(o.series) !== keyOf(r.program) && !under.has(keyOf(o.series)) && !partProblem({ child: r.program, parent: o.series, offerings: offs0 })).map(o => ({ key: o.series, title: o.title || o.series }));
+    const under = below(pk, offs0);
+    partOpts = offs0.filter(o => o.series && keyOf(o.series) !== keyOf(pk) && !under.has(keyOf(o.series)) && !partProblem({ child: pk, parent: o.series, offerings: offs0 })).map(o => ({ key: o.series, title: o.title || o.series }));
   }
-  const partLine = builder && r.program && (parentEntry || partOpts.length) ? (
-    <div className="pt-partline">{editor ? <PartPick mode="parent" series={r.program} current={own?.part_of || ''} label={parentEntry?.title || ''} options={partOpts} />
+  const partLine = builder && pk && (parentEntry || partOpts.length) ? (
+    <div className="pt-partline">{editor ? <PartPick mode="parent" series={pk} current={own?.part_of || ''} label={parentEntry?.title || ''} options={partOpts} />
       : parentEntry ? <span>Part of <a href={`/ops/programs/${encodeURIComponent(own.part_of)}`}>{parentEntry.title}</a></span> : null}</div>) : null;
   const sharedNote = (n, what) => (
     <section className="pf-panel pc-shared"><h2>{what} is shared</h2><p>This part uses {parentEntry.title}’s {what.toLowerCase()}. Change it once, on the program, and every part follows.</p>
