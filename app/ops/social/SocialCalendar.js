@@ -2,7 +2,7 @@
 import { createContext, useContext, useState } from 'react';
 import { api, day, time, kindLabel } from '../content/SocialEngine';
 import { isFeed, timeKey } from '@/lib/ops/socialengine';
-import { SCHEDULED, postHref, promosFor } from '@/lib/ops/socialweek';
+import { SCHEDULED, postHref, promosFor, isThisWeekPost } from '@/lib/ops/socialweek';
 import { planFeed, FEED_TYPES, TYPE_KEYS, RULES_TEXT, RULES_CHECK, weeklyTotal, DEFAULT_WEIGHTS, EXAMPLE_GRID, examplesOf, typesWith } from '@/lib/ops/feedplan';
 import PostMaker from './PostMaker';
 
@@ -41,7 +41,10 @@ export default function SocialCalendar({ plan }) {
   const [names, setNames] = useState(null);
   const TY = typesWith(names || data?.feedNames || {});
   const mix = weights || data?.feedWeights || DEFAULT_WEIGHTS;
-  const ahead = data && !data.error ? planFeed({ posts, from: t, days: 14, weights: mix, today: t }) : [];
+  // The two weeks shown while scheduling: this week and next, moved later a week at a time with the arrows (drafting ahead)
+  const [ahead0, setAhead0] = useState(0);
+  const winStart = addD(monOf(t), 7 * ahead0), winEnd = addD(winStart, 13);
+  const ahead = data && !data.error ? planFeed({ posts, from: t, days: Math.round((Date.parse(winEnd) - Date.parse(t)) / 864e5) + 1, weights: mix, today: t }) : [];
   const weeks = Array.from({ length: WEEKS }, (_, i) => addD(start, 7 * i)).map(mon => ({ mon, days: data && !data.error ? planFeed({ posts, from: mon, days: 7, weights: mix, today: t }) : [] }));
   // Failed posts dealt with here (rescheduled or dismissed) drop off the line straight away, as the sheet read is cached
   const [handled, setHandled] = useState([]);
@@ -148,9 +151,9 @@ export default function SocialCalendar({ plan }) {
         </div>
         {mode === 'weeks' && weeks.map(week)}
         {mode === 'grid' && <GridView live={live} ahead={ahead} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
-          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} />
+          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} shift={n => setAhead0(Math.max(0, ahead0 + n))} />
         </GridView>}
-        {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} /></FeedView>}
+        {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} shift={n => setAhead0(Math.max(0, ahead0 + n))} /></FeedView>}
       </>}
     </div>
     </Types.Provider>
@@ -162,7 +165,7 @@ export default function SocialCalendar({ plan }) {
 function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   const FT = useContext(Types);
   const [drag, setDrag] = useState(null);
-  const planned = ahead.filter(d => d.planned && d.type && d.date <= addD(monOf(t), 13)).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
+  const planned = ahead.filter(d => d.planned && d.type).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
   const feed = [...live, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 21);
   const swap = async (a, b) => {
     if (!a || !b || a._plan || b._plan || a._row === b._row || out(a) || out(b)) return;
@@ -172,7 +175,7 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   return (
     <div className="soc-main">
       <div className="soc-phone">
-        <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first, to {short(addD(monOf(t), 13))}</small></span></div>
+        <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first, to {short(ahead[ahead.length - 1]?.date || t)}</small></span></div>
         <ul className="soc-g3">{feed.map(p => p._plan ? (
           <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FT[p.type].name} post`}>
             <span className="pt"><i style={{ background: FT[p.type].colour }} />{FT[p.type].name}<small>{FT[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
@@ -285,20 +288,23 @@ const Pill = ({ status, todo, missed }) => { const [w, k] = todo ? ['To make', '
 const dnum = d => new Date(d + 'T12:00:00Z').getUTCDate();
 
 // Beside the grid and the feed while scheduling: this week and next as a list by week, and the stories
-function ScheduleSide({ ahead, t, data, posts }) {
+function ScheduleSide({ ahead, t, data, posts, winStart, shift }) {
   const FT = useContext(Types);
-  const sunday = addD(monOf(t), 6) >= t ? addD(monOf(t), 6) : addD(monOf(t), 13);
-  const tw = posts.find(p => p.template_id === 'thisweek' && p.publish_date === sunday && !gone(p));
-  const promos = promosFor(monOf(t), data.campaigns || []);
   const firstTodo = ahead.find(d => d.planned && d.type);
-  // This week (from today) and next week, newest first like the grid beside it, so both start on the same day
-  const shown = ahead.filter(d => d.date <= addD(monOf(t), 13));
-  const byWeek = [...new Set(shown.map(d => monOf(d.date)))].reverse().map(m => ({ mon: m, days: shown.filter(d => monOf(d.date) === m).reverse() }));
+  // Two weeks, in order: Monday to Sunday (this week from today), with arrows to draft further ahead
+  const weeks = [winStart, addD(winStart, 7)].map(mon => ({ mon, days: ahead.filter(d => d.date >= mon && d.date <= addD(mon, 6)) })).filter(w => w.days.length);
+  const label = mon => mon === monOf(t) ? 'This week' : mon === addD(monOf(t), 7) ? 'Next week' : `Week of ${short(mon)}`;
+  const storyHref = date => `/ops/publish?${new URLSearchParams({ view: 'compose', kind: 'story', date })}`;
   return (
-    <aside className="fs" aria-label="The next two weeks">
-      {byWeek.map(w => { const ready = w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = w.days.filter(d => d.planned).length; return (
+    <aside className="fs" aria-label="Posts to schedule">
+      <div className="fs-nav">
+        <button type="button" className="soc-btn small" onClick={() => shift(-1)} disabled={winStart <= monOf(t)} aria-label="A week earlier">←</button>
+        <span><b>{short(winStart < t ? t : winStart)} – {short(addD(winStart, 13))}</b>{winStart > monOf(t) && <button type="button" className="pm-linkbtn" onClick={() => shift(-99)}>Back to this week</button>}</span>
+        <button type="button" className="soc-btn small" onClick={() => shift(1)} aria-label="A week later, to draft further ahead">→</button>
+      </div>
+      {weeks.map(w => { const ready = w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = w.days.filter(d => d.planned).length; return (
         <section key={w.mon} className="fs-card">
-          <header><h2>{w.mon === monOf(t) ? 'This week' : 'Next week'}</h2><span>{short(w.days[w.days.length - 1].date)} – {short(w.days[0].date)}</span>
+          <header><h2>{label(w.mon)}</h2><span>{short(w.days[0].date)} – {short(w.days[w.days.length - 1].date)}</span>
             <span className="fs-count">{todo ? `${todo} to make` : 'All made'} · {ready} scheduled</span></header>
           <ol className="fs-days">{w.days.map(d => { const T = FT[d.type], p = d.posts[0]; return (
             <li key={d.date} className={`${d.date === t ? 'today' : ''}${d.missed ? ' past' : ''}`}>
@@ -311,18 +317,34 @@ function ScheduleSide({ ahead, t, data, posts }) {
         </section>); })}
       <section className="fs-card">
         <header><h2>Stories</h2><span>Beside the grid, so the grid keeps its look</span></header>
-        <ul className="fs-stories">
-          <li><span className="ring" aria-hidden="true"><i /></span>
-            <span className="fs-what"><b>This Week at EP</b><small>{dow(sunday)} {short(sunday)} · 9:00 ET · next week’s sessions, from the Master Schedule</small></span>
-            {tw ? <Pill status={tw.status} /> : <span className="fs-pill todo">To make</span>}
-            <span className="fs-go">{tw ? <a className="soc-btn small quiet" href={postHref(tw)}>Open</a> : data.canEdit && <a className="soc-btn small" href={`/ops/publish?view=this-week&date=${sunday}`}>Build it</a>}</span></li>
-          {promos.map(c => (
-            <li key={c.campaign}><span className="ring" aria-hidden="true"><i /></span>
-              <span className="fs-what"><b>{c.campaign}</b><small>Course promo · its window runs {short(c.starts)} – {short(c.ends)}</small></span>
-              <span className="fs-pill todo">Story</span>
-              <span className="fs-go">{data.canEdit && <a className="soc-btn small" href={`/ops/publish?${new URLSearchParams({ view: 'compose', kind: 'story', type: 'Past or upcoming course', date: t })}`}>Make a story</a>}</span></li>))}
-          {!promos.length && <li className="none">No course is in its promo window this week.</li>}
-        </ul>
+        {weeks.map(w => {
+          const sunday = addD(w.mon, 6), from = w.mon < t ? t : w.mon;
+          const tw = posts.find(p => isThisWeekPost(p) && p.publish_date === sunday && !gone(p));
+          const promos = promosFor(w.mon, data.campaigns || []);
+          const others = posts.filter(p => p.media_kind === 'story' && !isThisWeekPost(p) && !gone(p) && p.publish_date >= w.mon && p.publish_date <= sunday)
+            .sort((a, b) => (a.publish_date + timeKey(a.publish_time_ET)).localeCompare(b.publish_date + timeKey(b.publish_time_ET)));
+          return (
+            <div key={w.mon} className="fs-sweek">
+              <h3>{label(w.mon)} <span>{short(w.days[0].date)} – {short(sunday)}</span></h3>
+              <ul className="fs-stories">
+                {sunday >= t && <li><span className="ring" aria-hidden="true"><i /></span>
+                  <span className="fs-what"><b>This Week at EP</b><small>{dow(sunday)} {short(sunday)} · 9:00 ET · the next week’s sessions</small></span>
+                  {tw ? <Pill status={tw.status} /> : <span className="fs-pill todo">To make</span>}
+                  <span className="fs-go">{tw ? <a className="soc-btn small quiet" href={postHref(tw)}>Open</a> : data.canEdit && <a className="soc-btn small" href={`/ops/publish?view=this-week&date=${sunday}`}>Build it</a>}</span></li>}
+                {promos.map(c => (
+                  <li key={c.campaign}><span className="ring" aria-hidden="true"><i /></span>
+                    <span className="fs-what"><b>{c.campaign}</b><small>Course promo · its window runs {short(c.starts)} – {short(c.ends)}</small></span>
+                    <span className="fs-pill todo">Promo</span>
+                    <span className="fs-go">{data.canEdit && <a className="soc-btn small" href={`/ops/publish?${new URLSearchParams({ view: 'compose', kind: 'story', type: 'Past or upcoming course', date: from })}`}>Make a story</a>}</span></li>))}
+                {others.map(p => (
+                  <li key={p._row}><span className="ring" aria-hidden="true"><i /></span>
+                    <span className="fs-what"><b>{title(p).slice(0, 60)}</b><small>{dow(p.publish_date)} {short(p.publish_date)} · {time(p.publish_time_ET)}</small></span>
+                    <Pill status={p.status} />
+                    <span className="fs-go"><a className="soc-btn small quiet" href={postHref(p)}>Open</a></span></li>))}
+                {data.canEdit && <li className="add"><a className="soc-btn small" href={storyHref(from)}>+ Add a story</a></li>}
+              </ul>
+            </div>);
+        })}
       </section>
     </aside>
   );
