@@ -28,7 +28,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await p.reload({ waitUntil: 'networkidle' });
   ok(await sec.locator('.tu-row').filter({ has: p.getByRole('link', { name: /Test Symposium/ }) }).locator('input[aria-label="Short description"]').inputValue() === 'Fall SS Term 2026', 'the description is kept');
   let txt = '';
-  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' }); txt = (await p.locator('tr', { hasText: 'Test Symposium' }).first().innerText().catch(() => '')).replace(/\s+/g, ' '); if (/Fall SS Term 2026/.test(txt)) break; await p.waitForTimeout(8000); }
+  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' }); txt = (await p.locator('tr', { hasText: 'Test Symposium' }).first().innerText().catch(() => '')).replace(/\s+/g, ' '); if (/Fall SS Term 2026/.test(txt)) break; await p.waitForTimeout(8000); }
   ok(/Fall SS Term 2026/.test(txt), 'it shows under the name on Program Design', txt);
   const log2 = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
   ok(!log2.some(l => /Fall SS Term/.test(l)), 'the description was not written to the sheet');
@@ -41,7 +41,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await form.locator('input').fill('Christian Mysticism');
   await form.locator('select').selectOption({ label: 'Part of Wisdom School 2026: The Pilgrimage Project' }); await form.getByRole('button', { name: 'Make it' }).click(); await p.waitForTimeout(2000);
   let rows = [];
-  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' }); rows = (await p.locator('.ph-table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')); if (rows.some(t => t.startsWith('↳ Christian Mysticism'))) break; await p.waitForTimeout(6000); }
+  for (let i = 0; i < 8; i++) { await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' }); rows = (await p.locator('.ph-table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').replace(/[▸▾]\s*/g, '')); if (rows.some(t => t.startsWith('↳ Christian Mysticism'))) break; await p.waitForTimeout(6000); }
   const iw = rows.findIndex(t => t.startsWith('Wisdom School 2026: The Pilgrimage Project'));
   ok(iw >= 0 && rows[iw + 1]?.startsWith('↳ Christian Mysticism'), 'a new program can be made inside another, on Tidy up', rows.join(' || ').slice(0, 300));
   // hiding the weekend series' program row does not take the weekend workshops away

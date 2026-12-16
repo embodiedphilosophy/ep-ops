@@ -10,7 +10,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
   ok(await p.getByRole('link', { name: 'Tidy up programs' }).count() === 1, 'the front page links to Tidy up programs');
   const before = (await p.locator('tr', { hasText: 'Enrollment opens — Winter 2027' }).count());
   await p.getByRole('link', { name: 'Tidy up programs' }).click(); await p.waitForLoadState('networkidle');
@@ -22,7 +22,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   ok(await p.locator('h2', { hasText: 'Already attached' }).count() === 1 && /Enrollment opens · Many Faces|Enrollment opens · /.test(await p.locator('.tu-sec', { hasText: 'Already attached' }).innerText()), 'it is listed as attached');
   let nested = false;
   for (let i = 0; i < 8 && !nested; i++) {
-    await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+    await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
     nested = await p.locator('tr.ph-part', { hasText: 'Enrollment opens — Winter 2027' }).count() === 1;
     if (!nested) await p.waitForTimeout(10000);
   }
@@ -53,11 +53,11 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   ok(/Living Room Lecture: Taught Today\s*Not a program/.test((await p.locator('.tu-sec', { hasText: 'Hidden' }).innerText()).replace(/\s+/g, ' ')), 'and is listed under Hidden with its reason');
   const ts = p.locator('.tu-row').filter({ has: p.getByRole('link', { name: 'Test Symposium', exact: true }) });
   await ts.getByRole('button', { name: 'Cancelled' }).click(); await p.waitForTimeout(1500);
-  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
   ok(await p.locator('tr', { hasText: 'Test Symposium' }).count() === 0, 'a hidden program leaves the Program Design front page');
   await p.goto(`${BASE}/ops/programs/consolidate`, { waitUntil: 'networkidle' });
   for (const t of ['Taught Today', 'Test Symposium']) { await p.locator('.tu-sec', { hasText: 'Hidden' }).locator('.tu-row', { hasText: t }).getByRole('button', { name: /Show again/ }).click(); await p.waitForTimeout(1200); }
-  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
   ok(await p.locator('tr', { hasText: 'Test Symposium' }).count() === 1, 'showing it again brings it back');
   const log = fs.readFileSync(__dirname + '/out/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l));
   ok(!log.some(l => /Enrollment opens/i.test(l) && /Schedule|Event Details/.test(l)), 'nothing was written to the event’s own row');

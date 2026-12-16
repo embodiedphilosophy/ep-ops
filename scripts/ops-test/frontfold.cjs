@@ -1,0 +1,36 @@
+// Program Design's front page as a short, folded list: programs made of parts, one row per kind of standalone program, one row for single events;
+// each opens to show what is inside, and "Open everything" opens all. Fresh run.sh.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  const rows = async () => (await p.locator('.ph-table tbody tr').allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+  await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
+  const all = await rows();
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  const folded = await rows();
+  ok(folded.length > 0 && folded.length < all.length, 'the list opens folded: fewer rows than everything', `${folded.length} of ${all.length}`);
+  ok(folded.some(t => /Single events, not part of a program/.test(t)), 'single events are one row');
+  const tog = p.locator('.ph-tog').first();
+  const before = (await rows()).length;
+  await tog.click();
+  ok((await rows()).length > before && (await tog.getAttribute('aria-expanded')) === 'true', 'opening a row shows what is inside it');
+  await tog.click();
+  ok((await rows()).length === before, 'and folds it away again');
+  await p.getByRole('button', { name: 'Open everything' }).click();
+  ok((await rows()).length === all.length, '“Open everything” shows all of it', `${(await rows()).length} vs ${all.length}`);
+  await p.getByRole('button', { name: 'Fold everything away' }).click();
+  ok((await rows()).length === folded.length, '“Fold everything away” puts it back');
+  await p.screenshot({ path: __dirname + '/out/pd/frontfold-ours.png', fullPage: true });
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();

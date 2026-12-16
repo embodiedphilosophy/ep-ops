@@ -10,7 +10,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}/ops/programs?open=all`, { waitUntil: 'networkidle' });
   await p.getByRole('button', { name: 'Design a new program' }).click();
   await p.fill('#pg-name', "The Yoga Teacher's Toolkit"); await p.selectOption('#pg-track', 'EVENT');
   await p.fill('#pg-start', '2027-04-12'); await p.fill('#pg-count', '3');

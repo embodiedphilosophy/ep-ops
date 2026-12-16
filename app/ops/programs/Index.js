@@ -23,6 +23,7 @@ import { groupFor, groupsFor, categoryLabel } from '@/lib/ops/categories';
 import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
 import { nest } from '@/lib/ops/parts';
+import { groupRows } from '@/lib/ops/frontgroups';
 import { foundationOf, GENRES } from '@/lib/ops/foundation';
 import { facultyNames } from '@/lib/ops/facultynames';
 import Outline from './Outline';
@@ -329,19 +330,19 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
+      return { key: r.key, group: r.group, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });
     const pencilled = held.map(h => ({ key: h.id, title: h.name, href: pencilledHref(h.id), sub: `${h.count} session${h.count === 1 ? '' : 's'} · held, nothing public yet`, shape: '—', by: 'teacher',
       stages: ['h', '', '', '', '', '', '', ''], next: 'Waiting on the teacher’s yes', launch: '', tentative: true, date: h.start || '' }));
-    const list = [...pencilled, ...attachMoments({ rows: nest({ rows: built, offerings, notes }), moments })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    const list = [...pencilled, ...groupRows({ rows: attachMoments({ rows: nest({ rows: built, offerings, notes }), moments }), label: labelOf })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
     return (
       <Shell user={user} current="programs">
         {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
         {editor && <StudentEmailIssues />}
         <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} templates={templates} pick={pick}
-          ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} feedHref={list[0] && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
+          ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} openAll={first(sp.open) === 'all'} feedHref={list[0]?.href && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
           {editor && <a href="/ops/programs?show=past">Past events</a>}
           {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
