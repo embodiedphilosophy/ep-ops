@@ -40,13 +40,19 @@ const BASE = 'http://localhost:3100';
   t('stories are listed beside the grid', await p.locator('.fs-stories li').count() >= 1);
   await p.screenshot({ path: `${O}/social-feed-grid.png`, fullPage: true });
 
-  // The mix: change it, save it (Rules tab), the guide follows
-  await p.locator('.fs button:has-text("Change the mix")').click();
-  await p.locator('.fg-mix button[aria-label="More Reel"]').click();
-  await p.locator('.fs button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
+  // Feed keeps the list of posts to schedule on the right
+  await p.locator('.ops-kinds button:has-text("Feed")').click(); await p.waitForTimeout(500);
+  t('the feed keeps the posts to schedule beside it', await p.locator('.soc-feed').count() === 1 && await p.locator('aside.fs .fs-days li').count() === days);
+  t('the mix is no longer in the schedule list', await p.locator('aside.fs h2:has-text("The mix")').count() === 0);
+
+  // The mix lives on the post type cards (the look): change it, save it (Rules tab)
+  await p.locator('.soc-head button:has-text("See the look")').click(); await p.waitForTimeout(500);
+  await p.locator('.fl-typehead button:has-text("Change the mix")').click();
+  await p.locator('.fl-types button[aria-label="More Reel"]').click();
+  await p.locator('.fl-typehead button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
   const w = sent.find(x => x.feedWeights);
   t('saving the mix sends the weights', w && w.feedWeights.reel === 1.5, JSON.stringify(w?.feedWeights));
-  t('the mix shows the new number', /1\.5 times a week/.test(await p.locator('.fg-mix').innerText()));
+  t('the Reel card shows the new number', /1\.5 times a week/.test(await p.locator('.fl-types li:has(b:text-is("Reel"))').innerText()));
 
   // A Śabda day: the guided pop-up, one step at a time
   const date = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 20); return d.toISOString().slice(0, 10); });

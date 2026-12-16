@@ -1706,7 +1706,7 @@ with verses), its Create button starts the caption with the term line and one of
 the composer does the same for any post. A concept's note is a draft and is never inserted. "Insert a quote or verse" now locks the post to
 the quote it inserts. To update the library: replace both files and press "Bring it up to date". Test: `sanskrit-library.cjs`.
 
-### The painted feed (Dec 16 2026)
+### Instagram Feed (Dec 16 2026; called "the painted feed" while it was designed)
 Jake set the Instagram grid's aesthetic (design canvas "EP feed aesthetic") and asked for rules so posts can't be random.
 - **Seven grid post types** (`lib/ops/feedplan.js`, `FEED_TYPES`): Darśana (iconography), Śabda (Sanskrit vocabulary), Reel, On the shelf (book carousel), Upadeśa (teaching carousel from the translations), Ṛṣi (sages), New course (course carousel from the Master Schedule). Śabda, Upadeśa, On the shelf and New course carry words; a Ṛṣi only when it uses the arch.
 - **The planner** (`planFeed`) gives every empty day from today a type: the fortnight's mix comes from weights per week (Rules tab `feed_weight_<type>`, halves = every other week; defaults Darśana 2, Reel / Śabda / Upadeśa / Ṛṣi 1, book and course ½), and no two word-led posts sit one or three places apart in the sequence (side by side or stacked in a 3-across grid). Days already holding a post keep it; past empty days are "missed". Test: `scripts/ops-test/feedplan.mjs` (no network).

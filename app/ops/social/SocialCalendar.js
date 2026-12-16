@@ -77,7 +77,7 @@ export default function SocialCalendar({ plan }) {
         {w.days.map(d => { const T = FEED_TYPES[d.type], made = d.posts.length > 0; return (
           <section key={d.date} className={`sw-day ${made ? (d.posts.some(p => SCHEDULED.includes(p.status)) ? 'done' : 'unscheduled') : d.missed ? 'missed' : 'missing'}${d.date === t ? ' today' : ''}`} aria-label={`${long(d.date)}: ${T ? T.name : 'nothing'}`}>
             <div className="dh"><b>{dow(d.date)}</b><span className="mono">{short(d.date)}</span></div>
-            <span className={`sl${T?.wordy ? ' req' : ''}`}>{T ? `${T.name} · ${T.plain}` : made ? 'A post from before the painted feed' : 'Nothing went out'}</span>
+            <span className={`sl${T?.wordy ? ' req' : ''}`}>{T ? `${T.name} · ${T.plain}` : made ? 'A post from before the feed rules' : 'Nothing went out'}</span>
             {[...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET))).map(pic)}
             {d.planned && T && (
               <div className="sw-miss">
@@ -94,7 +94,7 @@ export default function SocialCalendar({ plan }) {
       <header className="soc-head">
         <div>
           <span className="eyebrow">Content · Social</span>
-          <h1>The painted feed</h1>
+          <h1>Instagram Feed</h1>
           {stage === 'look' ? <p>How our Instagram grid looks. Study it before you make a post.</p>
             : data && !data.error && <p>{toMake ? `${toMake} of the next 14 days still to make` : 'The next 14 days are all made'}</p>}
         </div>
@@ -125,9 +125,9 @@ export default function SocialCalendar({ plan }) {
             </div>))}
         </div>)}
 
-      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} onSchedule={() => setStage('schedule')} />
+      {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
+      {stage === 'look' ? <LookView mix={data && !data.error ? mix : DEFAULT_WEIGHTS} canChange={!!data?.canCategory} setWeights={setWeights} setMsg={setMsg} reload={reload} onSchedule={() => setStage('schedule')} />
         : !data ? <p className="ops-empty">Loading the feed…</p> : data.error ? <p className="ops-empty">{data.error}</p> : <>
-        {msg && <p className="hint" role="status" style={{ margin: 0 }}>{msg}</p>}
         {lib && (lib.missing > 0 || lib.changed > 0) && data.canCategory && (
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
             : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
@@ -142,9 +142,9 @@ export default function SocialCalendar({ plan }) {
         </div>
         {mode === 'weeks' && weeks.map(week)}
         {mode === 'grid' && <GridView live={live} ahead={ahead} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
-          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} mix={mix} setWeights={setWeights} setMsg={setMsg} reload={reload} />
+          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} />
         </GridView>}
-        {mode === 'feed' && <FeedView live={live} t={t} />}
+        {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} /></FeedView>}
       </>}
     </div>
   );
@@ -183,7 +183,17 @@ function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
 const often = n => n === 0 ? 'Not in the mix' : n === 0.5 ? 'Every other week' : n === 1 ? 'Once a week' : `${n} times a week`;
 
 // The look: an example grid drawn from the real templates with EP paintings, and beside it the guidelines and the seven post types
-function LookView({ mix, onSchedule }) {
+function LookView({ mix, canChange, setWeights, setMsg, reload, onSchedule }) {
+  // The mix (how often each type comes round) is changed on the post type cards: editors and approvers only
+  const [editing, setEditing] = useState(false), [draft, setDraft] = useState(mix), [saving, setSaving] = useState(false);
+  const step = (k, by) => setDraft(d => ({ ...d, [k]: Math.max(0, Math.min(7, (Number(d[k]) || 0) + by)) }));
+  const save = async () => {
+    setSaving(true);
+    const j = await api({ view: 'plan', feedWeights: draft });
+    setSaving(false);
+    if (j.ok) { setWeights(j.weights); setEditing(false); setMsg('The mix is saved. The days not yet made follow it now.'); reload(); } else setMsg(j.error);
+  };
+  const shown = editing ? draft : mix;
   return (<>
     <div className="soc-main">
       <div className="soc-phone">
@@ -199,12 +209,14 @@ function LookView({ mix, onSchedule }) {
       </aside>
     </div>
     <section className="fl-typerow" aria-label="Post types">
-      <h2>Post types</h2>
+      <div className="fl-typehead"><h2>Post types</h2><span className="sub">{weeklyTotal(shown)} posts a week{editing ? '. A half means every other week; at most half the posts can carry words.' : ''}</span>
+        {canChange && (editing ? <span className="fl-typeact"><button type="button" className="soc-btn small primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save the mix'}</button><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(false); }}>Cancel</button></span>
+          : <button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(true); }}>Change the mix</button>)}</div>
       <div className="soc-scroll"><ul className="fl-types">{TYPE_KEYS.map(k => { const T = FEED_TYPES[k]; return (
         <li key={k}><img src={T.example} alt="" />
           <b>{T.name}</b><span className="pl">{T.plain}</span>
           <p>{T.look}</p>
-          <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span><span>{often(mix[k])}</span></span></li>); })}</ul></div>
+          <span className="meta"><span className={`tag${T.wordy ? ' w' : ''}`}>{k === 'rsi' ? 'Painting, or arch' : T.wordy ? 'Carries words' : 'Led by a painting'}</span>{editing ? <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${T.name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${T.name}`} onClick={() => step(k, 0.5)}>+</button></span> : <span>{often(mix[k])}</span>}</span></li>); })}</ul></div>
     </section>
   </>);
 }
@@ -213,11 +225,8 @@ const PILL = { Approved: ['Scheduled', 'ok'], Manual: ['Post by hand', 'soon'], 
 const Pill = ({ status, todo, missed }) => { const [w, k] = todo ? ['To make', 'todo'] : missed ? ['Nothing went out', 'mute'] : PILL[status] || [status, 'mute']; return <span className={`fs-pill ${k}`}>{w}</span>; };
 const dnum = d => new Date(d + 'T12:00:00Z').getUTCDate();
 
-// Beside the grid while scheduling: the next two weeks as a list by week, the stories, and the mix per week
-function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(mix);
-  const [saving, setSaving] = useState(false);
+// Beside the grid and the feed while scheduling: this week and next as a list by week, and the stories
+function ScheduleSide({ ahead, t, data, posts }) {
   const sunday = addD(monOf(t), 6) >= t ? addD(monOf(t), 6) : addD(monOf(t), 13);
   const tw = posts.find(p => p.template_id === 'thisweek' && p.publish_date === sunday && !gone(p));
   const promos = promosFor(monOf(t), data.campaigns || []);
@@ -225,13 +234,6 @@ function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }
   // This week (from today) and next week, newest first like the grid beside it, so both start on the same day
   const shown = ahead.filter(d => d.date <= addD(monOf(t), 13));
   const byWeek = [...new Set(shown.map(d => monOf(d.date)))].reverse().map(m => ({ mon: m, days: shown.filter(d => monOf(d.date) === m).reverse() }));
-  const save = async () => {
-    setSaving(true);
-    const j = await api({ view: 'plan', feedWeights: draft });
-    setSaving(false);
-    if (j.ok) { setWeights(j.weights); setEditing(false); setMsg('The mix is saved. The days not yet made follow it now.'); reload(); } else setMsg(j.error);
-  };
-  const step = (k, by) => setDraft(d => ({ ...d, [k]: Math.max(0, Math.min(7, (Number(d[k]) || 0) + by)) }));
   return (
     <aside className="fs" aria-label="The next two weeks">
       {byWeek.map(w => { const ready = w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = w.days.filter(d => d.planned).length; return (
@@ -242,13 +244,13 @@ function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }
             <li key={d.date} className={`${d.date === t ? 'today' : ''}${d.missed ? ' past' : ''}`}>
               <span className="fs-date"><b>{dnum(d.date)}</b><small>{dow(d.date)}</small></span>
               <span className="fs-thumb">{p?._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : T && !p ? <img src={T.example} alt="" className="ex" /> : null}</span>
-              <span className="fs-what"><b>{T ? T.name : p ? 'Earlier post' : 'No post'}</b><small>{T ? T.plain : p ? 'Made before the painted feed' : ''}{p ? ` · ${time(p.publish_time_ET)}` : ''}</small></span>
+              <span className="fs-what"><b>{T ? T.name : p ? 'Earlier post' : 'No post'}</b><small>{T ? T.plain : p ? 'Made before the feed rules' : ''}{p ? ` · ${time(p.publish_time_ET)}` : ''}</small></span>
               <Pill status={p?.status} todo={d.planned} missed={d.missed} />
               <span className="fs-go">{d.planned && T ? (data.canEdit && <a className={`soc-btn small${d === firstTodo ? ' primary' : ''}`} href={makeHref(d.type, d.date)}>Make it</a>) : p ? <a className="soc-btn small quiet" href={postHref(p)}>Open</a> : null}</span>
             </li>); })}</ol>
         </section>); })}
       <section className="fs-card">
-        <header><h2>Stories</h2><span>Beside the grid, so the grid stays the painted feed</span></header>
+        <header><h2>Stories</h2><span>Beside the grid, so the grid keeps its look</span></header>
         <ul className="fs-stories">
           <li><span className="ring" aria-hidden="true"><i /></span>
             <span className="fs-what"><b>This Week at EP</b><small>{dow(sunday)} {short(sunday)} · 9:00 ET · next week’s sessions, from the Master Schedule</small></span>
@@ -262,24 +264,12 @@ function ScheduleSide({ ahead, t, data, posts, mix, setWeights, setMsg, reload }
           {!promos.length && <li className="none">No course is in its promo window this week.</li>}
         </ul>
       </section>
-      <section className="fs-card">
-        <header><h2>The mix</h2><span>{weeklyTotal(editing ? draft : mix)} posts a week</span></header>
-        {editing ? (<>
-          <ul className="fg-mix">{TYPE_KEYS.map(k => <li key={k}><span><i style={{ background: FEED_TYPES[k].colour }} />{FEED_TYPES[k].name}<small>{FEED_TYPES[k].plain}</small></span>
-            <span className="stp"><button type="button" className="soc-btn small" aria-label={`Fewer ${FEED_TYPES[k].name}`} onClick={() => step(k, -0.5)}>−</button><b>{draft[k]}</b><button type="button" className="soc-btn small" aria-label={`More ${FEED_TYPES[k].name}`} onClick={() => step(k, 0.5)}>+</button></span></li>)}</ul>
-          <p className="sub">A half means every other week. At most half the posts can carry words; the planner turns any extra into paintings.</p>
-          <div className="fg-act"><button type="button" className="soc-btn primary small" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save the mix'}</button><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(false); }}>Cancel</button></div>
-        </>) : (<>
-          <ul className="fg-mix">{TYPE_KEYS.filter(k => mix[k] > 0).map(k => <li key={k}><span><i style={{ background: FEED_TYPES[k].colour }} />{FEED_TYPES[k].name}<small>{FEED_TYPES[k].plain}</small></span><b>{often(mix[k])}</b></li>)}</ul>
-          {data.canCategory && <div className="fg-act"><button type="button" className="soc-btn small" onClick={() => { setDraft(mix); setEditing(true); }}>Change the mix</button></div>}
-        </>)}
-      </section>
     </aside>
   );
 }
 
 // How the feed reads to someone scrolling: posts in order, soonest first, with stories along the top
-function FeedView({ live, t }) {
+function FeedView({ live, t, children }) {
   const feed = live.filter(p => p.media_kind !== 'story').sort((a, b) => (a.publish_date + timeKey(a.publish_time_ET)).localeCompare(b.publish_date + timeKey(b.publish_time_ET))).filter(p => p.publish_date >= addD(t, -3)).slice(0, 16);
   const stories = live.filter(p => p.media_kind === 'story' && p.publish_date >= t).slice(0, 8);
   return (
@@ -298,11 +288,7 @@ function FeedView({ live, t }) {
           </article>))}
           {!feed.length && <p className="ops-empty" style={{ padding: 14 }}>Nothing planned.</p>}</div>
       </div>
-      <div className="soc-explain">
-        <h2>Feed</h2>
-        <p>How the coming days read to someone scrolling: posts in order, with stories along the top. Use it to judge the pacing; the grid shows how the profile looks.</p>
-        <p>Open any post to edit it. Faded posts were missed and won’t appear on Instagram.</p>
-      </div>
+      {children}
     </div>
   );
 }

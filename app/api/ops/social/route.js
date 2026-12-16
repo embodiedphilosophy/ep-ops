@@ -284,7 +284,7 @@ export async function POST(req) {
       for (const [k, n] of Object.entries(want)) {
         const setting = `feed_weight_${k}`, row = rules.rows.find(r => String(r.values.setting || '').trim().toLowerCase() === setting);
         if (row) { if (String(row.values.value) !== String(n)) await updatePlain('Rules', row.row, { value: String(n) }, { before: { value: row.values.value }, who, ...SHEET }); }
-        else await addPlain('Rules', { setting, value: String(n), notes: `Painted feed: ${FEED_TYPES[k].name} (${FEED_TYPES[k].plain}) posts a week` }, { who, ...SHEET });
+        else await addPlain('Rules', { setting, value: String(n), notes: `Instagram Feed: ${FEED_TYPES[k].name} (${FEED_TYPES[k].plain}) posts a week` }, { who, ...SHEET });
       }
       refreshSite();
       return NextResponse.json({ ok: true, weights: weightsOf((await readPlain('Rules', SHEET)).rows) });
