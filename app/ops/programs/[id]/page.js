@@ -30,6 +30,8 @@ import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import Promotion from './Promotion';
 import Onboarding from './Onboarding';
+import Words from './Words';
+import { wordsOf } from '@/lib/ops/words';
 import { stepsOf } from '@/lib/ops/onboarding';
 import { loadInvites } from '@/lib/ops/faculty';
 import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
@@ -252,6 +254,13 @@ export default async function ProgramPage({ params, searchParams }) {
         <div className="ops-wsp pg-one">{edit}</div>
       </div>
     </>, 6)}</>;
+  } else if (step === 5 && r.program) {
+    const entry = await entryFor(r.program);
+    content = <>{bar}{withRail(<>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Words</h1></div>
+        <a className="pf-next" href={`${base}?step=6`}>Next: pages →</a></div>
+      <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />
+    </>, 5)}</>;
   } else if (step === 3 && r.program) {
     content = <>{bar}{withRail(await TeacherStep({ r, all, title, base, editor, today, plan: planNow, sp }), 3)}</>;
   } else if (step === 2 && r.program) {
