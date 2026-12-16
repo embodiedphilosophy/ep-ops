@@ -17,7 +17,7 @@ const title = p => String(p.caption || '').split('\n').find(Boolean) || 'No capt
 const gone = p => ['Deleted', 'Skip'].includes(p.status);
 const out = p => ['Posted', 'Manual'].includes(p.status);
 const WORD = { Approved: 'Scheduled', Manual: 'Post by hand', Posted: 'Posted', Unconfirmed: 'Checking', Publishing: 'Posting', Proposed: 'Not scheduled', Draft: 'Not scheduled', 'Needs edit': 'Not scheduled', Expired: 'Missed', Failed: 'Failed' };
-const MODES = [['grid', 'Grid'], ['weeks', 'Weeks'], ['feed', 'Feed']];
+const MODES = [['grid', 'Grid'], ['feed', 'Feed'], ['weeks', 'Week'], ['month', 'Month']];
 const WEEKS = 2; // always at least this week and the next
 // The guided pop-up for a planned day (PostMaker, opened by PublishCalendar)
 // The post types with any renames (Rules tab), for every part of the page
@@ -26,11 +26,12 @@ export const makeHref = (type, date) => `/ops/publish?${new URLSearchParams({ vi
 
 // Social (Dec 16 2026): the painted feed. The page opens on the look: an example grid to study, with the guidelines and the seven post
 // types beside it. "Schedule posts" moves to the working view: the grid with the planned days in it and, beside it, the next two weeks
-// (each day's type decided by lib/ops/feedplan.js from the mix and the grid rule, each opening the guided pop-up for that type). Weeks shows the same plan as two weeks of days; Feed how it reads when scrolled. One line at the top if
+// (each day's type decided by lib/ops/feedplan.js from the mix and the grid rule, each opening the guided pop-up for that type). Feed shows how it reads when scrolled; Week the same plan as two weeks of days; Month a whole month at a glance. One line at the top if
 // anything failed to publish. Stories (This Week at EP, course promos) go out beside the grid, not in it.
 export default function SocialCalendar({ plan }) {
   const [data, reload] = plan;
   const [start, setStart] = useState(monOf(nyToday()));
+  const [month, setMonth] = useState(nyToday().slice(0, 7)); // the Month view's month, YYYY-MM
   const [stage, setStage] = useState('look'); // 'look' (study the feed) or 'schedule' (make and schedule posts)
   const [mode, setMode] = useState('grid');
   const [msg, setMsg] = useState('');
@@ -110,7 +111,7 @@ export default function SocialCalendar({ plan }) {
         </div>
         <div className="soc-act">{stage === 'look'
           ? <button type="button" className="soc-btn primary" onClick={() => setStage('schedule')}>Schedule posts</button>
-          : <button type="button" className="soc-btn" onClick={() => setStage('look')}>See the look</button>}</div>
+          : <button type="button" className="soc-btn" onClick={() => setStage('look')}>Template View</button>}</div>
       </header>
 
       {failed.length > 0 && (
@@ -149,8 +150,14 @@ export default function SocialCalendar({ plan }) {
             <button className="soc-btn small" onClick={() => setStart(monOf(t))} disabled={start === monOf(t)}>This week</button>
             <button className="soc-btn small" onClick={() => setStart(addD(start, 7))} aria-label="Later week">→</button>
           </>}
+          {mode === 'month' && <>
+            <button className="soc-btn small" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Earlier month">←</button>
+            <button className="soc-btn small" onClick={() => setMonth(t.slice(0, 7))} disabled={month === t.slice(0, 7)}>This month</button>
+            <button className="soc-btn small" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Later month">→</button>
+          </>}
         </div>
         {mode === 'weeks' && weeks.map(week)}
+        {mode === 'month' && <MonthView month={month} posts={posts} mix={mix} t={t} canEdit={data.canEdit} />}
         {mode === 'grid' && <GridView live={live} ahead={ahead} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
           <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} shift={n => setAhead0(Math.max(0, ahead0 + n))} />
         </GridView>}
@@ -163,6 +170,45 @@ export default function SocialCalendar({ plan }) {
 
 // How the profile will look: the newest feed posts, three across, with the planned days not yet made in their places (dashed, with
 // their type). Drag one made tile onto another to swap their times.
+// The Month view: the whole month as a calendar, Monday first. Each day shows its post (or the type still to make, or nothing if the
+// day has passed), and any stories that day as a small line beneath.
+const shiftMonth = (m, by) => { const d = new Date(`${m}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + by); return d.toISOString().slice(0, 7); };
+const monthName = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function MonthView({ month, posts, mix, t, canEdit }) {
+  const FT = useContext(Types);
+  const first = monOf(`${month}-01`), lastDay = addD(shiftMonth(month, 1) + '-01', -1), end = addD(monOf(lastDay), 6);
+  const days = planFeed({ posts, from: first, days: Math.round((Date.parse(end) - Date.parse(first)) / 864e5) + 1, weights: mix, today: t });
+  const stories = posts.filter(p => p.media_kind === 'story' && !gone(p));
+  const inMonth = days.filter(d => d.date.startsWith(month));
+  const made = inMonth.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = inMonth.filter(d => d.planned && d.type).length;
+  return (
+    <section className="sm" aria-label={monthName(month)}>
+      <h2>{monthName(month)} <small>{made} scheduled{todo ? ` · ${todo} to make` : ''} · {stories.filter(p => p.publish_date.startsWith(month)).length} stories</small></h2>
+      <div className="soc-scroll"><div className="sm-cal">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d} className="sm-dow">{d}</span>)}
+        {days.map(d => {
+          const T = FT[d.type], p = [...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET)))[0];
+          const st = stories.filter(x => x.publish_date === d.date), out = !d.date.startsWith(month);
+          return (
+            <div key={d.date} className={`sm-day${out ? ' out' : ''}${d.date === t ? ' today' : ''}${d.missed ? ' past' : ''}`} aria-label={`${long(d.date)}: ${p ? title(p).slice(0, 60) : T ? `${T.name} to make` : 'no post'}`}>
+              <span className="sm-n">{dnum(d.date)}</span>
+              {p ? (
+                <a href={postHref(p)} className={`sm-post${SCHEDULED.includes(p.status) ? '' : ' not'}`} title={`${time(p.publish_time_ET)} · ${WORD[p.status] || p.status}`}>
+                  {p._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="tx">{title(p).slice(0, 40)}</span>}
+                  <b className={`st s-${String(p.status).replace(/\s/g, '')}`}>{WORD[p.status] || p.status}</b>
+                  {d.posts.length > 1 && <i className="more">+{d.posts.length - 1}</i>}
+                </a>
+              ) : d.planned && T ? (
+                canEdit && !out ? <a href={makeHref(d.type, d.date)} className="sm-plan"><b>{T.name}</b><span>Make it</span></a>
+                  : <span className="sm-plan quiet"><b>{T.name}</b></span>
+              ) : d.missed && !out ? <span className="sm-none">Nothing went out</span> : null}
+              {st.map(x => <a key={x._row} href={postHref(x)} className="sm-story"><i aria-hidden="true" />{x.template_id === 'thisweek' ? 'This Week at EP' : 'Story'}</a>)}
+            </div>);
+        })}
+      </div></div>
+    </section>);
+}
+
 function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
   const FT = useContext(Types);
   const [drag, setDrag] = useState(null);
