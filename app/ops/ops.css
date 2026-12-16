@@ -2420,3 +2420,29 @@
 .ops-shell .pp-node.soon { border: 1.5px dashed var(--ochre); background: #FBF6EC }
 .ops-shell .pp-buy .pp-note { display: block; margin-top: 10px; font-size: 12.5px }
 .ops-shell .pp-edit { font-size: 13px; color: var(--ink-soft); margin: 4px 0 0 }
+
+/* Program Design · Steps 7–8 Promotion, delivery and after (board PDFunnel) */
+.ops-shell .pm { display: flex; flex-direction: column; gap: 16px }
+.ops-shell .pm-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch }
+.ops-shell .pm-funnel, .ops-shell .pm-push, .ops-shell .pm-cal { padding: 16px 18px !important; display: flex; flex-direction: column; gap: 7px; min-width: 0 }
+.ops-shell .pm-funnel { flex: 1 1 440px }
+.ops-shell .pm-push { flex: 1 1 400px; gap: 10px; font-size: 13px }
+.ops-shell .pm-cal { gap: 12px }
+.ops-shell .pm-hd { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.ops-shell .pm-hd h2, .ops-shell .pm-push h2 { margin: 0; font: 600 16px var(--sans) }
+.ops-shell .pm-hd span, .ops-shell .pm-note { font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .pm-note { margin-top: 6px }
+.ops-shell .pm-layer { display: flex; align-items: center; gap: 14px }
+.ops-shell .pm-layer > div { max-width: 520px; min-width: 220px; height: 44px; margin: 0 auto; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; text-align: center; padding: 0 8px; box-sizing: border-box }
+.ops-shell .pm-line { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #EFEAE0; padding-top: 8px }
+.ops-shell .pm-sub { color: var(--ink-soft); font-size: 12.5px }
+.ops-shell .pm-chip { background: #EFEAE0; color: #3D3830; border-radius: 999px; padding: 2px 9px; font-size: 12px; align-self: flex-start; white-space: nowrap }
+.ops-shell .pm-cols { display: flex; gap: 14px; flex-wrap: wrap }
+.ops-shell .pm-col { flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .pm-col b { font-size: 13.5px }
+.ops-shell .pm-col .pm-sub { font-size: 12px }
+.ops-shell .pm-node { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 13px }
+.ops-shell .pm-more { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .pm-after { border: 1.5px dashed var(--ochre); background: #FBF6EC; padding: 14px 18px; border-radius: 14px; font-size: 13px; display: flex; gap: 24px; flex-wrap: wrap }
+.ops-shell .pm-after b { font-size: 14px; flex: 1 1 100% }
+.ops-shell .pm-after span { flex: 1 1 220px }
