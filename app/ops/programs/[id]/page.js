@@ -29,6 +29,9 @@ import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
 import Promotion from './Promotion';
+import Onboarding from './Onboarding';
+import { stepsOf } from '@/lib/ops/onboarding';
+import { loadInvites } from '@/lib/ops/faculty';
 import { ViewTabs, Legend, Rail, Tree, TreeNote, Connections, ConnectionNotes } from './Builder';
 import { Plan } from './Plan';
 import Foundation from './Foundation';
@@ -249,12 +252,14 @@ export default async function ProgramPage({ params, searchParams }) {
         <div className="ops-wsp pg-one">{edit}</div>
       </div>
     </>, 6)}</>;
-  } else if ((step === 2 || step === 3) && r.program) {
+  } else if (step === 3 && r.program) {
+    content = <>{bar}{withRail(await TeacherStep({ r, all, title, base, editor, today, plan: planNow, sp }), 3)}</>;
+  } else if (step === 2 && r.program) {
     const entry = await entryFor(r.program);
     const mods = modulesOf(all), profiles = await getTeachers().catch(() => []);
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Steps 2–3 · Structure, teachers &amp; content</h1></div>
-        <a className="pf-next" href={`${base}?step=4`}>Next: mood board →</a></div>
+        <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {
@@ -278,6 +283,28 @@ export default async function ProgramPage({ params, searchParams }) {
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={desc} head={head}>
       {content}
     </Shell>);
+}
+
+// Step 3 · Teachers (board PDTeacher): the onboarding steps with due dates, set up here. Inviting starts from here and the conversation then lives in Teacher Outreach.
+async function TeacherStep({ r, all, title, base, editor, today, plan, sp }) {
+  const entry = await entryFor(r.program), mods = modulesOf(all);
+  const people = teachersOf(mods, await getTeachers().catch(() => []));
+  const pick = people.find(p => p.name === first(sp.t)) || people[0] || null;
+  const invites = (await loadInvites().catch(() => [])).filter(i => i.offering === `series:${r.program}` && i.status !== 'cancelled');
+  const mine = pick ? invites.find(i => String(i.name).trim().toLowerCase() === pick.name.toLowerCase()) : null;
+  const steps = stepsOf({ invite: mine, checks: r.checks, mods, launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });
+  const inbox = '/ops/teachers?view=invitations';
+  const thread = mine ? `${inbox}&e=${encodeURIComponent(mine.email)}` : invites.length ? `${inbox}&p=${encodeURIComponent(title)}` : '';
+  return (<>
+    <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 3 · Teacher onboarding · what {pick ? pick.name.split(' ')[0] : 'your teacher'} sees</h1></div>
+      <div className="pt-btns">{editor && <a className="pf-next" href={`${inbox}&for=${encodeURIComponent(`series:${r.program}`)}`}>{invites.length ? 'Invite another teacher' : 'Invite a teacher'}</a>}
+        {thread && <a className="pt-ghost" href={thread}>Open the thread in Teacher Outreach</a>}
+        <a className="pt-ghost" href="/teach" target="_blank" rel="noreferrer">See the teacher’s page</a></div></div>
+    {people.length > 1 && <div className="pt-who">{people.map(p => <a key={p.name} className={p.name === pick.name ? 'on' : undefined} href={`${base}?step=3&t=${encodeURIComponent(p.name)}`}>{p.name}</a>)}</div>}
+    {!pick && <p className="pt-note">No teacher is named on this program yet. Invite one and their conversation opens in Teacher Outreach; the steps below are what they’ll go through.</p>}
+    {pick && !mine && <p className="pt-note">{pick.name} hasn’t been invited here yet. The invitation starts the conversation in Teacher Outreach.</p>}
+    <Onboarding series={r.program} name={pick?.name || ''} title={title} steps={steps} startUpdated={entry?.updated_at || ''} editable={editor} today={today} />
+  </>);
 }
 
 // part: undefined = the whole page in one go (teachers, anyone not using the builder, and the builder's Checklist tab); a number = that step of the builder

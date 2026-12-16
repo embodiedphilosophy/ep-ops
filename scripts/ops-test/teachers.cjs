@@ -1,0 +1,44 @@
+// Program Design › Step 3 Teacher onboarding (board PDTeacher): the eight steps with due dates staff can change, the planned reminders,
+// the invite and thread links into Teacher Outreach. Nothing is sent. Fresh run.sh.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Design a new program' }).click();
+  await p.fill('#pg-name', "The Yoga Teacher's Toolkit"); await p.selectOption('#pg-track', 'EVENT');
+  await p.fill('#pg-start', '2027-04-12'); await p.fill('#pg-count', '3');
+  await p.getByLabel('Set it up now, teachers later').check().catch(() => {});
+  await p.getByRole('button', { name: /^Add 3 sessions/ }).click();
+  await p.waitForURL(/\/ops\/programs\/P-/, { timeout: 60000 });
+  const url = p.url().split('?')[0];
+  await p.goto(url + '?step=1', { waitUntil: 'networkidle' });
+  await p.fill('#pf-short', 'Six workshops on anatomy and sequencing.'); await p.locator('#pf-short').blur();
+  await p.getByRole('button', { name: 'Pay what you can' }).click(); await p.getByRole('button', { name: 'Self-paced' }).click();
+  await p.getByRole('button', { name: 'Sādhana School' }).click(); await p.waitForTimeout(800);
+  await p.goto(url + '?step=3', { waitUntil: 'networkidle' });
+  ok(await p.locator('h1', { hasText: 'Step 3 · Teacher onboarding' }).count() === 1, 'Teachers has its own screen');
+  ok(await p.locator('.pt-step').count() === 8, 'the teacher goes through eight steps');
+  const t = (await p.locator('.pt-steps').innerText()).replace(/\s+/g, ' ');
+  ok(/Say yes and sign the agreement.*Payment details in Gusto.*Bio and headshot.*Title, summary.*Module titles.*mood board.*Three short email blurbs.*Readings/.test(t), 'the steps are the board’s, in order', t);
+  const inv = await p.locator('a', { hasText: /^Invite a teacher$/ }).getAttribute('href');
+  ok(/view=invitations/.test(inv) && /for=series%3A/.test(inv), 'Invite opens the invitation in Teacher Outreach for this program', inv);
+  ok(/Planned, not sending yet/.test(await p.locator('.pt-side').innerText()) && await p.locator('.pt-rem').count() === 4, 'four reminders are shown as planned, not sent');
+  const d = p.locator('.pt-date').first(); const was = await d.inputValue();
+  await d.fill('2027-01-20'); await p.waitForTimeout(900);
+  await p.goto(url + '?step=3', { waitUntil: 'networkidle' });
+  ok(await p.locator('.pt-date').first().inputValue() === '2027-01-20' && was !== '2027-01-20', 'a changed due date is kept');
+  await p.screenshot({ path: __dirname + '/out/pd/teachers-ours.png', fullPage: true });
+  const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const m = await pm.newPage(); await m.goto(url + '?step=3', { waitUntil: 'networkidle' });
+  ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');
+  await m.screenshot({ path: __dirname + '/out/pd/teachers-phone.png', fullPage: true });
+  ok(errs.length === 0, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
