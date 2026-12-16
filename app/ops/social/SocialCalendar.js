@@ -286,7 +286,7 @@ function LookView({ mix, examples: loaded, canChange, director, setWeights, setM
     {open && !making && <ExamplePost type={open} example={examples[open]} canChange={canChange} onClose={() => setOpen(null)} onEdit={() => setMaking(open)}
       onRename={async (name, plain, reset) => { const j = await api({ view: 'plan', feedName: { type: open, name, plain, ...(reset && { reset: true }) } }); if (j.ok) { setNames(j.names); setMsg(reset ? 'The original name is back.' : `Renamed: ${name}.`); reload(); } else setMsg(j.error); return j.ok; }}
       onReset={async () => { const j = await api({ view: 'plan', feedExample: { type: open, reset: true } }); if (j.ok) { setSaved(j.examples); setMsg(`The ${FT[open].name} example is back to the original.`); reload(); } else setMsg(j.error); }} />}
-    {making && <PostMaker type={making} example={examples[making]} names={names} canPublish director={director} onClose={() => setMaking(null)}
+    {making && <PostMaker type={making} example={examples[making]} names={names} onRenamed={setNames} canPublish director={director} onClose={() => setMaking(null)}
       onDone={(m, ex) => { if (ex) setSaved(ex); setMaking(null); setMsg(m); reload(); }} />}
   </>);
 }

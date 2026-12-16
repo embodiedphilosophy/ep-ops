@@ -15,7 +15,7 @@ const BASE = 'http://localhost:3100';
   await p.route('**/api/ops/social/render', async route => {
     const body = JSON.parse(route.request().postData() || '{}');
     if (!body.export) return route.continue();
-    const n = { shelf: 4, upadesa: 4, course: 4 }[body.template] || 1;
+    const n = { shelf: 6, upadesa: 4, course: 4 }[body.template] || 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, credit: 'Painting: test credit', exports: Array.from({ length: n }, (_, i) => ({ slide: i, image_id: `IMG-90${i}`, image_url: `https://lh3.googleusercontent.com/d/TESTDRIVEFILE${i}abcdefghijklmnop`, drive_file_id: `TESTDRIVEFILE${i}abcdefghijklmnop` })) }) });
   });
   p.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/ops/social')) sent.push(JSON.parse(r.postData() || '{}')); });
@@ -190,18 +190,22 @@ const BASE = 'http://localhost:3100';
   await p.locator('.pm-body .ops-crop button:has-text("Use this crop")').click(); await p.waitForTimeout(1500);
   t('...and can be cropped again', await p.locator('.pm-upload button:has-text("Crop it again")').isVisible());
   t('book: the cover is saved as a book cover', ups.at(-1) === 'cover' && /thumb\?id=TESTUPLOAD/.test(await p.locator('.pm-chosen img').getAttribute('src').catch(() => '')) && !(await p.locator('.pm-foot button:has-text("Next")').isDisabled()), ups.join(','));
-  await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click();
-  await p.locator('.pm-step textarea').fill('Because it opens the heart of the teaching to anyone who reads slowly.');
+  // A slide at a time after the cover, each named only in the pop-up; no Quote Library step
+  const names = await p.locator('.pm-rail li').evaluateAll(a => a.map(l => l.innerText.trim()));
+  t('book: the slides are steps of their own, and the Quote Library is gone', ['The questions', 'About the book', 'The key idea', 'Who it’s for', 'Where to find it'].every(n => names.includes(n)) && !names.some(n => /line from the book/i.test(n)), names.join(' | '));
+  await p.locator('.pm-foot button:has-text("Next")').click();
+  for (const words of ['What is consciousness? How does it differ from the mind?', 'In a classic study, the author reads the tradition and its commentaries.', 'At its centre is the distinction between awareness and what we experience.', 'A more academic read, best approached slowly.']) {
+    await p.locator('.pm-step textarea').fill(words); await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(300);
+  }
+  t('book: where to find it starts from the standard words', (await p.locator('.pm-step h3').innerText()) === 'Where to find it' && /Yoga Philosophy Reading List/.test(await p.locator('.pm-step textarea').inputValue()));
   await p.locator('.pm-foot button:has-text("Next")').click(); await p.waitForTimeout(800);
   await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(400);
   await p.locator('.pm-foot button:has-text("Next")').click();
-  const vals = await p.locator('.pm-step input').evaluateAll(a => a.map(i => i.value));
-  t('book: every heading on the slides can be changed', (await p.locator('.pm-step h3').innerText()) === 'The words on the slides' && vals.join('|') === 'On the shelf|Why we return to it|Read with us|Link in bio', vals.join('|'));
-  await p.locator('.pm-step input').first().fill('The Shelf'); await p.locator('.pm-step input').nth(1).fill('Why it stays with us');
+  await p.locator('.pm-step input').first().fill('The Shelf');
   await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click(); await p.locator('.pm-foot button:has-text("Next")').click();
   sent.length = 0; await p.locator('.pm-foot .primary').click(); await p.waitForTimeout(2500);
   const bk = JSON.parse(sent.find(x => x.add)?.values.template_fields || '{}');
-  t('book: saved with its cover and its headings', bk.cover === 'IMG-0999' && bk.label === 'The Shelf' && bk.whyHead === 'Why it stays with us' && !bk.art, JSON.stringify(bk).slice(0, 200));
+  t('book: saved with its cover and every slide’s words', bk.cover === 'IMG-0999' && bk.label === 'The Shelf' && /consciousness/.test(bk.questions) && /academic/.test(bk.forwhom) && !bk.quote_id && !bk.art, JSON.stringify(bk).slice(0, 240));
 
   // A carousel type at phone width: the steps and the preview stack
   const ph = await b.newContext({ viewport: { width: 390, height: 844 } }); await ph.addCookies([{ name: 'ep_ops', value: C, domain: 'localhost', path: '/' }]);

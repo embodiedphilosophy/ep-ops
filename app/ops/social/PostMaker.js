@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ImagePicker, driveUpload, useView, day } from '../content/SocialEngine';
+import { api, ImagePicker, driveUpload, day } from '../content/SocialEngine';
 import Cropper, { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
 import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
@@ -84,20 +84,6 @@ function CourseStep({ f, set }) {
         <b>{e.title}</b><span>{day(e.date)}{e.missing.length ? ` · the Master Schedule is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
       {!list && <li className="pm-empty">Loading the Master Schedule…</li>}
       {list && !list.length && <li className="pm-empty">Nothing on the Master Schedule in the next four months.</li>}</ul>);
-}
-
-function QuoteStep({ f, set }) {
-  const [q, setQ] = useState('');
-  const [data] = useView('quotes', q);
-  const rows = (data?.rows || []).filter(r => String(r.values.verified).toUpperCase() === 'TRUE').slice(0, 20);
-  return (<>
-    <p className="pm-note">Optional. A short line from the book adds a slide, copied exactly from a verified Quote Library row. Skip this step if there isn’t one yet.</p>
-    <input className="pm-search" placeholder="Search the Quote Library: the book, the author, a word…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search the Quote Library" />
-    <ul className="pm-list">{f.quote_id && <li><button type="button" onClick={() => set({ quote_id: '', quoteText: '' })}>No line from the book</button></li>}
-      {rows.map(r => <li key={r.row}><button type="button" className={f.quote_id === r.values.quote_id ? 'on' : ''} aria-pressed={f.quote_id === r.values.quote_id} onClick={() => set({ quote_id: r.values.quote_id, quoteText: r.values.quote })}>
-        “{String(r.values.quote).slice(0, 180)}”<span className="cap">{[r.values.author, r.values.work].filter(Boolean).join(', ')}</span></button></li>)}
-      {data && !rows.length && <li className="pm-empty">No verified line matches.</li>}</ul>
-  </>);
 }
 
 // The video: a clip from the library (Reel clips from Videos arrive there with a caption in the teacher's words) or a new upload
@@ -189,13 +175,31 @@ function LabelStep({ f, set, type, renamed }) {
 }
 const LABEL = ['The words on the card', LabelStep, () => true];
 
-// The book post: every heading on its slides can be changed (an empty box keeps the default)
-const SHELF_WORDS = [['label', 'At the top of the cover', 48], ['whyHead', 'The heading on the “why” slide', 40, 'Why we return to it'], ['endLine', 'The line on the last slide', 30, 'Read with us'], ['endStep', 'Beside it', 20, 'Link in bio']];
-function ShelfWordsStep({ f, set, renamed }) {
-  return (<>{SHELF_WORDS.map(([k, cap, max, d], i) => { const def = k === 'label' ? labelDefault('shelf', f, renamed) : d; return (
-    <label key={k} className="pm-field"><span className="cap">{cap}</span>
-      <input value={f[k] ?? def} maxLength={max} onChange={e => set({ [k]: e.target.value })} autoFocus={!i} />
-      {f[k] != null && f[k] !== def && <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ [k]: undefined })}>Back to “{def}”</button></span>}</label>); })}</>);
+// The book post's slides after the cover. Each is a step of its own: the slide's name is only for the pop-up, never printed on the picture.
+// [key, step title, what to write, most characters, smallest sensible length]
+const SHELF_SLIDES = [
+  ['questions', 'The questions', 'The two or three questions this book helps you think about. They open the carousel, so make them the hook.', 220, 15],
+  ['about', 'About the book', 'Its title, author and year, what it draws on and what it covers. A few lines, not a summary.', 360, 30],
+  ['idea', 'The key idea', 'The one idea at its centre, said plainly, and why it’s worth sitting with.', 340, 30],
+  ['forwhom', 'Who it’s for', 'How demanding it is, how to read it, and who we’d recommend it to.', 300, 20],
+];
+const shelfSlide = ([k, , help, max]) => ({ f, set }) => {
+  const v = f[k] || '';
+  return (<label className="pm-field"><span className="cap">The words on this slide</span>
+    <textarea rows={5} value={v} maxLength={max} onChange={e => set({ [k]: e.target.value })} autoFocus />
+    <span className="sub">{help} {v.length} of {max}; shorter reads better on a slide.</span></label>);
+};
+const SHELF_STEPS = SHELF_SLIDES.map(s => [s[1], shelfSlide(s), f => String(f[s[0]] || '').trim().length >= s[4]]);
+// The last slide: where to find the book. Starts from EP's standing words, which can be changed.
+const FIND_DEFAULT = 'Find this book and other informative reads on our free Yoga Philosophy Reading List.';
+function FindStep({ f, set }) {
+  return (<>
+    <label className="pm-field"><span className="cap">Where to find it</span>
+      <textarea rows={3} value={f.find ?? FIND_DEFAULT} maxLength={160} onChange={e => set({ find: e.target.value })} autoFocus />
+      {f.find != null && f.find !== FIND_DEFAULT && <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ find: undefined })}>Back to the standard words</button></span>}</label>
+    <label className="pm-field"><span className="cap">The next step, beside it</span>
+      <input value={f.endStep ?? 'Link in bio'} maxLength={20} onChange={e => set({ endStep: e.target.value })} /></label>
+  </>);
 }
 
 // The book's own cover, uploaded (a photo or scan of the front, words and all). It is kept in the Image Library as a book cover,
@@ -250,19 +254,20 @@ const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover painting', PaintingStep, f => !!f.art], ['Name it in three words', text('title', 'Cover words', { max: 40, placeholder: 'e.g. The branching heart', help: 'Three words, four at most' }), f => words(f.title) <= 4], CAPTION, LINK, WHEN],
-  shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ['A line from the book', QuoteStep, () => true],
-    ['Why we return to it', text('why', 'One or two sentences', { max: 280, rows: 4, help: 'Who it is for, and why it stays with us' }), f => String(f.why || '').trim().length > 20], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is a painting with “Read with us · link in bio” (you can change those words next)." />, f => !!f.art2], ['The words on the slides', ShelfWordsStep, () => true], CAPTION, LINK, WHEN],
+  shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ...SHELF_STEPS,
+    ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
-const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.why || ''}`.trim()
+const startCaption = (type, f) => type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.questions || ''}`.trim()
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
 
 // With `example` (the look's Post types), the same steps make that type's example post instead: no video, no day, and saving keeps
 // the pictures and caption as the example (Rules tab) rather than scheduling a post.
-export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null, names = {} }) {
+export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null, names: given = {}, onRenamed }) {
+  const [names, setNames] = useState(given), [renaming, setRenaming] = useState(null), [renameMsg, setRenameMsg] = useState('');
   const T = typesWith(names)[type];
   const editing = !!post;
   const [f, setF] = useState(() => {
@@ -328,13 +333,28 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
+  // Rename this post type (its name and short description), from here as well as from its example
+  const rename = async (name, plain, reset) => {
+    const j = await api({ view: 'plan', feedName: { type, name, plain, ...(reset && { reset: true }) } });
+    if (j.ok) { setNames(j.names); onRenamed?.(j.names); setRenaming(null); } else setRenameMsg(j.error || 'Couldn’t save the name. Try again.');
+  };
   if (!T) return null;
   const lastStep = step === steps.length - 1;
   return (
     <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label={`${T.name}: ${T.plain}`} onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div className="ops-se-comp pm">
         <header className="pm-head">
-          <div><span className="eyebrow">{example ? 'Example post' : `${editing ? 'Edit' : 'Make'} · ${day(f._date)}`}</span><h2>{T.name} <small>{T.plain}</small></h2><p className="sub">{T.look}</p></div>
+          {renaming ? (
+            <form className="ex-rename" onSubmit={e => { e.preventDefault(); rename(renaming.name.trim(), renaming.plain.trim()); }}>
+              <span className="eyebrow">Rename this post type</span>
+              <label><span>Name</span><input value={renaming.name} maxLength={40} required autoFocus onChange={e => setRenaming({ ...renaming, name: e.target.value })} /></label>
+              <label><span>Short description</span><input value={renaming.plain} maxLength={60} onChange={e => setRenaming({ ...renaming, plain: e.target.value })} /></label>
+              <span className="ex-act"><button type="submit" className="soc-btn small primary">Save the name</button><button type="button" className="soc-btn small" onClick={() => setRenaming(null)}>Cancel</button>
+                {T.renamed && <button type="button" className="soc-btn small" onClick={() => rename('', '', true)}>Use the original name</button>}</span>
+              {renameMsg && <span className="sub" role="status">{renameMsg}</span>}
+            </form>)
+            : <div><span className="eyebrow">{example ? 'Example post' : `${editing ? 'Edit' : 'Make'} · ${day(f._date)}`}</span><h2>{T.name} <small>{T.plain}</small></h2>
+              {(canPublish || director) && <button type="button" className="ex-renamebtn" onClick={() => { setRenameMsg(''); setRenaming({ name: T.name, plain: T.plain }); }}>Rename</button>}<p className="sub">{T.look}</p></div>}
           <button type="button" className="soc-btn small" onClick={onClose} disabled={busy} aria-label="Close">Close</button>
         </header>
         <div className="pm-cols">
