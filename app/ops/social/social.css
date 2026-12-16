@@ -207,8 +207,13 @@
 @media (max-width: 640px) { .ops-shell .tw-grid { grid-template-columns: minmax(0, 1fr) } }
 
 /* The preset week (Dec 15 2026): seven day columns, each showing its post's picture or what is missing */
-.ops-shell .sw-failed { margin: 0; padding: 10px 14px; border-radius: 8px; background: #F6E3DC; color: #83341F; font-size: 13px }
-.ops-shell .sw-failed a { color: inherit; font-weight: 600 }
+.ops-shell .sw-failed { margin: 0; padding: 10px 14px; border-radius: 8px; background: #F6E3DC; color: #83341F; font-size: 13px; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .sw-failed .fr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+.ops-shell .sw-failed .fw { flex: 1; min-width: 160px }
+.ops-shell .sw-failed .fa { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto }
+.ops-shell .sw-failed .fa .soc-btn { font-size: 12px; padding: 3px 10px; min-height: 0; line-height: 1.5 }
+.ops-shell .sw-failed .fa input { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid #D8C9AE; border-radius: 6px; background: #fff; color: #1E1A14 }
+.ops-shell .sw-failed .fw a { color: inherit; font-weight: 600 }
 .ops-shell .sw-week { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 10px; min-width: 1000px }
 .ops-shell .sw-day { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line2); min-height: 280px }
 .ops-shell .sw-day.today { box-shadow: inset 0 3px 0 var(--terra) }

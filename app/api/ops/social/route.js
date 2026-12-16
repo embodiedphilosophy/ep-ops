@@ -251,6 +251,22 @@ export async function POST(req) {
       refreshSite();
       return NextResponse.json({ ok: true, skipped: n });
     }
+    // A post that failed to publish, given a new date and time: it goes back on the schedule (Make, or by hand, posts it then)
+    if (v.key === 'plan' && body.reschedule) {
+      if (!canPublishSocial(user)) return NextResponse.json({ error: 'Only people who schedule posts can reschedule one' }, { status: 403 });
+      const row = Number(body.reschedule.row), cur = (await readPlain(v.tab, SHEET)).rows.find(r => r.row === row)?.values;
+      if (!cur || cur.status !== 'Failed') return NextResponse.json({ error: 'Only a post that failed can be rescheduled here' }, { status: 400 });
+      const { out, errors } = clean({ publish_date: body.reschedule.publish_date, publish_time_ET: body.reschedule.publish_time_ET });
+      if (!out.publish_date) errors.publish_date ||= 'Pick a date';
+      if (!out.publish_time_ET) errors.publish_time_ET ||= 'Pick a time';
+      if (Object.keys(errors).length) return NextResponse.json({ error: Object.values(errors)[0], errors }, { status: 400 });
+      if (`${out.publish_date} ${timeKey(out.publish_time_ET)}` <= `${todayET()} ${timeKey(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' }))}`)
+        return NextResponse.json({ error: 'Pick a time that hasn’t passed yet' }, { status: 400 });
+      const status = autoPublishes(cur.media_kind) ? 'Approved' : 'Manual';
+      await updatePlain(v.tab, row, { ...out, status, approved_by: who, updated_by: who, updated_at: now() }, { before: { status: 'Failed', publish_date: cur.publish_date, publish_time_ET: cur.publish_time_ET }, who, ...SHEET });
+      refreshSite();
+      return NextResponse.json({ ok: true, status });
+    }
     // Bulk edit in the Library: the same change to several pictures, each checked against what the editor showed
     if (body.bulk && v.images) {
       if (!canEditSocial(user)) return NextResponse.json({ error: 'Only the social team can change the Library' }, { status: 403 });
