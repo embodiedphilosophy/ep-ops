@@ -18,7 +18,8 @@ import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
-import { listOfferings, listTemplates } from '@/lib/ops/offerings';
+import { listOfferings, listTemplates, listMoments } from '@/lib/ops/offerings';
+import { attachMoments } from '@/lib/ops/moments';
 import { stagesOf } from '@/lib/ops/programstages';
 import { nest } from '@/lib/ops/parts';
 import { foundationOf, GENRES } from '@/lib/ops/foundation';
@@ -295,19 +296,19 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   if (design) {
     // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
-    const [offerings, feed] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] }))]);
+    const [offerings, feed, moments] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => [])]);
     const entryOf = r => offerings.find(o => r.program && String(o.series || '').toLowerCase() === r.program.toLowerCase());
     const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
     const built = shown.map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: ((o?.part_of && offerings.find(x => String(x.series || '').toLowerCase() === String(o.part_of).toLowerCase())) || o)?.planned_by || '',
+      return { key: r.key, sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: r.program || '', partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: ((o?.part_of && offerings.find(x => String(x.series || '').toLowerCase() === String(o.part_of).toLowerCase())) || o)?.planned_by || '',
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });
     const pencilled = held.map(h => ({ key: h.id, title: h.name, href: pencilledHref(h.id), sub: `${h.count} session${h.count === 1 ? '' : 's'} · held, nothing public yet`, shape: '—', by: 'teacher',
       stages: ['h', '', '', '', '', '', '', ''], next: 'Waiting on the teacher’s yes', launch: '', tentative: true, date: h.start || '' }));
-    const list = [...pencilled, ...nest({ rows: built, offerings })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    const list = [...pencilled, ...attachMoments({ rows: nest({ rows: built, offerings }), moments })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
     return (
       <Shell user={user} current="programs">
         {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
@@ -317,6 +318,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         <nav className="pg-more" aria-label="Older sessions">
           {editor && <a href="/ops/programs?show=past">Past events</a>}
           {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+          {editor && <a href="/ops/programs/consolidate">Tidy up programs</a>}
           {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
           <a href="/ops/programs?show=done">Recently done</a>
         </nav>

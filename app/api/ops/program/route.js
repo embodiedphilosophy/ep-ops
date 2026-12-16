@@ -6,7 +6,8 @@ import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
 import { moodChanges } from '@/lib/ops/mood';
 import { partProblem, containerSlug } from '@/lib/ops/parts';
-import { listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
+import { momentProblem } from '@/lib/ops/moments';
+import { listMoments, saveMoment, deleteMoment, listOfferings, listTemplates, getTemplate, saveTemplate, deleteTemplate } from '@/lib/ops/offerings';
 import { templateFrom, cleanTemplate, partStarts } from '@/lib/ops/programtemplates';
 import { setupStudentEmails, rowOf } from '@/lib/ops/studentemails';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -137,6 +138,8 @@ export async function POST(req) {
     if (body.action === 'foundation') return await saveFoundation(body, who);
     if (body.action === 'partof') return await savePartOf(body, who);
     if (body.action === 'container') return await makeContainer(body, who);
+    if (body.action === 'moment') return await attachEvent(body, who);
+    if (body.action === 'unmoment') { await deleteMoment(String(body.sid || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'template-save') return await templateSave(body, who);
     if (body.action === 'template-delete') { await deleteTemplate(String(body.id || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'mood') return await saveMood(body, who);
@@ -542,4 +545,18 @@ async function templateSave({ series, name, note = '', replace = false }, who) {
   if (!replace && (await listTemplates()).some(x => x.id === t.id)) return fail('There is already a template with that name.', 409);
   await saveTemplate(t);
   return NextResponse.json({ ok: true, id: t.id, message: `Saved as the template “${t.name}”. It is in “Start from” when you design a new program.` });
+}
+
+// Tidy up: an event that belongs to a program (Enrollment opens, a launch day) is attached to it on purpose. Only a note in the dashboard's own
+// database changes; the event, its date, teachers, emails and Circle event stay as they are.
+async function attachEvent({ sid, program, kind }, who) {
+  const key = String(sid || '').trim();
+  const cal = await loadCalendar({ fresh: true });
+  const e = key ? cal.find(x => x.sched_id === key && !/cancel/i.test(x.status || '')) : null;
+  if (!e) return fail('That event isn’t on the Master Schedule.');
+  const programs = [...(await listOfferings()).filter(o => o.series).map(o => ({ series: o.series })), ...cal.filter(x => x.series).map(x => ({ series: x.series }))];
+  const problem = momentProblem({ program, kind, programs, isSession: !!e.series });
+  if (problem) return fail(problem, 409);
+  await saveMoment({ sid: key, program: String(program).trim(), kind, who, title: e.title || '' });
+  return NextResponse.json({ ok: true });
 }

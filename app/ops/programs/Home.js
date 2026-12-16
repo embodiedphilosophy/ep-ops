@@ -1,5 +1,6 @@
 import { AddProgram } from '../events/ProgramEditor';
 import { STAGES, stageWords } from '@/lib/ops/programstages';
+import { kindLabel } from '@/lib/ops/moments';
 import NewContainer from './NewContainer';
 
 const dayShort = d => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : d || '—');
@@ -8,7 +9,7 @@ const PLANNED = { house: ['In house', ''], hybrid: ['Hybrid', 'soon'], teacher: 
 function Row({ r, part }) {
   return (
     <tr className={part ? 'ph-part' : undefined}>
-      <td>{part && <span className="ph-in" aria-hidden="true">↳ </span>}<a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a>{r.container && <span className="ph-tag">Program · {r.parts.length} part{r.parts.length === 1 ? '' : 's'}</span>}<br /><span className="ph-sub">{r.container ? 'Holds its parts; no sessions of its own' : r.sub}</span></td>
+      <td>{part && <span className="ph-in" aria-hidden="true">↳ </span>}<a href={r.href}>{r.title}{r.tentative && <span className="ph-tent"> (tentative)</span>}</a>{r.kind && <span className="ph-tag">{kindLabel(r.kind)}</span>}{r.container && <span className="ph-tag">Program · {r.parts.length} part{r.parts.length === 1 ? '' : 's'}</span>}<br /><span className="ph-sub">{r.container ? 'Holds its parts; no sessions of its own' : r.sub}</span></td>
       <td>{r.shape}</td>
       <td><span className="st" role="img" aria-label={stageWords(r.stages)}>{r.stages.map((s, i) => <i key={i} className={s} />)}</span></td>
       <td>{r.next}</td>
@@ -35,7 +36,7 @@ export default function Home({ rows, ideas, editor, tracks, past, templates = []
         {rows.length === 0 ? <p className="ops-empty">Nothing is waiting to be filled in. Everything else is on the Master Schedule.</p> : (
           <table>
             <thead><tr><th>Program</th><th>Shape</th><th>Progress through the 8 stages</th><th>Next thing it needs</th><th>Planned by</th><th>Launch</th></tr></thead>
-            <tbody>{rows.map(r => [<Row key={r.key} r={r} />, ...(r.parts || []).map(p => <Row key={`${r.key}/${p.key}`} r={p} part />)])}</tbody>
+            <tbody>{rows.map(r => [<Row key={r.key} r={r} />, ...(r.parts || []).map(p => <Row key={`${r.key}/${p.key}`} r={p} part />), ...(r.moments || []).map(m => <Row key={`${r.key}/${m.key}`} r={m} part />)])}</tbody>
           </table>)}
       </section>
       <div className="ph-two">
