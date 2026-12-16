@@ -25,7 +25,9 @@ function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note }) {
       const r = await fetch('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'upload', name: file.name, data: sh.data }) }).catch(() => null);
       const j = await r?.json().catch(() => ({})) || {};
       if (!r?.ok) throw new Error(j.error || 'Couldn’t save the picture. Try again.');
-      set({ [k]: j.image_id, [thumb]: sh.preview });
+      // The thumbnail is a short link to the saved picture, never the picture itself (that would be saved into the post or example)
+      const driveId = (String(j.image_url || '').match(/\/d\/([\w-]{20,})/) || [])[1];
+      set({ [k]: j.image_id, [thumb]: driveId ? `/api/ops/social/thumb?id=${driveId}` : '' });
       setUp(`Uploaded and added to the Image Library as ${j.image_id}.`);
     } catch (e) { setUp(e.message); } finally { setBusy(false); }
   };
@@ -203,6 +205,8 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [title, Step, ready] = steps[step] || [];
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const fields = useMemo(() => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))), [f]);
+  // What is kept with a post or example: its answers and the short labels that show them again, never embedded picture data
+  const keepable = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !(typeof v === 'string' && (v.startsWith('data:') || v.length > 4000))));
   const key = JSON.stringify(fields);
   // The live preview: the real card, drawn on the server, redrawn a moment after each change
   const last = useRef('');
@@ -231,7 +235,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
       if (example) {
         const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k)));
-        const res = await api({ view: 'plan', feedExample: { type, slides: ex.map(e => ({ drive_file_id: e.drive_file_id, image_url: e.image_url })), caption, fields: { ...fields, ...keep } } });
+        const res = await api({ view: 'plan', feedExample: { type, slides: ex.map(e => ({ drive_file_id: e.drive_file_id, image_url: e.image_url })), caption, fields: keepable({ ...fields, ...keep }) } });
         if (!res.ok) throw new Error(res.error || 'Couldn’t save the example');
         onDone(`The ${T.name} example is saved. Everyone sees it now.`, res.examples);
         return;
@@ -240,7 +244,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
-        template_fields: JSON.stringify({ ...fields, _caption: f._caption, ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) }),
+        template_fields: JSON.stringify(keepable({ ...fields, _caption: f._caption, ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^quoteText$|^eventTitle$/.test(k))) })),
         quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })

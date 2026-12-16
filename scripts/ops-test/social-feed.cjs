@@ -113,6 +113,7 @@ const BASE = 'http://localhost:3100';
   t('the painting step has an upload button', await p.locator('.pm-upload label:has-text("Upload a picture")').count() === 1);
   await p.setInputFiles('.pm-upload input[type=file]', __dirname + '/out/social-feed-look.png').catch(() => {});
   await p.waitForTimeout(1500);
+  t('the uploaded picture shows by a short link, not its data', await p.locator('.pm-chosen img').getAttribute('src').then(x => /^\/api\/ops\/social\/thumb\?id=TESTUPLOAD/.test(x || '')).catch(() => false));
   t('an uploaded picture is chosen', /IMG-0999/.test(await p.locator('.pm-body').innerText()) && !(await p.locator('.pm-foot button:has-text("Next")').isDisabled()));
   await p.locator('.ops-se-picker .grid li button').first().click(); await p.waitForTimeout(500);
   await p.locator('.pm-foot button:has-text("Next")').click();
@@ -130,6 +131,7 @@ const BASE = 'http://localhost:3100';
   const add = sent.find(x => x.add);
   t('scheduling saves the post', add && add.values.template_id === 'sabda' && add.values.publish_date === date && add.values.colourway === 'Ivory' && add.values.media_kind === 'single', JSON.stringify(add?.values || {}).slice(0, 200));
   t('...with the credit at the end of the caption', /Painting: test credit$/.test(add?.values.caption || ''));
+  t('...with no picture data in what is kept (only a short link)', !/data:/.test(add?.values.template_fields || '') && (add?.values.template_fields || '').length < 3000, String((add?.values.template_fields || '').length));
   t('...and its answers kept for editing, the label too', JSON.parse(add?.values.template_fields || '{}').concept_id?.length > 0 && JSON.parse(add?.values.template_fields || '{}').label === 'Śabda · Word of the week');
   t('the pop-up closes with a note', await p.locator('.pm').count() === 0 && /Scheduled for|Saved for/.test(await p.locator('.pm-done').innerText().catch(() => '')));
 
