@@ -1,7 +1,7 @@
 // Marketing (Dec 2026): the pure rules in lib/ops/marketing.js. No network.
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/marketing.mjs
 import assert from 'node:assert/strict';
-import { emailRows, plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
+import { funnelOf, emailRows, plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
 
 const today = '2026-12-17';
 let n = 0, id = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -59,6 +59,14 @@ ok('Email Promotions in five orders', () => {
   assert.equal(ids(emailRows(g, 'sent', '2026-12-17')), 'sent');
   const p = emailRows(g, 'program', '2026-12-17').groups;
   assert.equal(p[0].name, 'Kālī'); assert.equal(p.at(-1).name, 'Not linked to a program'); assert.equal(p[0].rows.map(r => r.x.kit_id).join(), 'sent,s19,d20');
+});
+
+ok('the funnel: each kind on its rung, what runs and what is next', () => {
+  const f = funnelOf([{ campaign: 'Quiz', kind: 'quiz', status: 'running' }, { campaign: 'PWYC 2', kind: 'pwyc', status: 'planned', starts: '2026-12-27' }, { campaign: 'PWYC 1', kind: 'pwyc', status: 'stopped', starts: '2026-12-13' },
+    { campaign: 'Pass', kind: 'pass', status: 'planned', starts: '2027-01-06' }, { campaign: 'Kālī', kind: 'enrolment', status: 'running' }], '2026-12-17');
+  assert.deepEqual(f.map(r => r.name), ['Ways in', 'A first habit', 'Going deeper', 'Commitment']);
+  assert.equal(f[0].running.map(c => c.campaign).join(), 'Quiz'); assert.equal(f[0].next.campaign, 'PWYC 2');
+  assert.equal(f[1].next.campaign, 'Pass'); assert.equal(f[2].running.length + (f[2].next ? 1 : 0), 0); assert.equal(f[3].running[0].campaign, 'Kālī');
 });
 
 const C = (o) => ({ campaign: 'x', kind: 'pwyc', status: 'planned', starts: '', ends: '', meta_campaign_id: '', landing: '', slug: '', feeds: '', ...o });

@@ -3,7 +3,7 @@ import { canAds } from '@/lib/ops/nav';
 import { todayET } from '@/lib/events';
 import { readPlain } from '@/lib/ops/store';
 import { toCampaign, timeline, kindKey } from '@/lib/ops/adscalendar';
-import { comingUp, needsFor, hintFor, isRunning, shortDay, addDays } from '@/lib/ops/marketing';
+import { comingUp, needsFor, hintFor, isRunning, shortDay, addDays, funnelOf } from '@/lib/ops/marketing';
 import '../social/social.css';
 import '../ads/ads.css';
 import './marketing.css';
@@ -12,13 +12,7 @@ import { pendingProposals, recentAutoChanges } from '@/lib/ops/adsproposals';
 
 export const dynamic = 'force-dynamic';
 
-// The four kinds of campaign, in plain words (Jake's strategy, Dec 2026). The colour is the kind's (ads.css).
-const KINDS = [
-  { k: 'quiz', lbl: 'Always on', h: 'Practice Report quiz', p: 'Lead ads send people to the free quiz. Kit’s emails then carry them on to Meditation Resolution, the Meditation Pass and Wisdom School.' },
-  { k: 'wisdom', lbl: 'Always on', h: 'Meditation Pass & Wisdom School lectures', p: 'A small steady budget. The Meditation Pass runs all year with a fresh Monday ad each week; each Wisdom School lecture gets a two-week push before it.' },
-  { k: 'pwyc', lbl: 'Rotating', h: 'Pay-what-you-can courses', p: 'On-demand courses take turns, two weeks each. A course is pay what you can only while its ads run, then goes back to its price.' },
-  { k: 'enrolment', lbl: 'Moments', h: 'Events, enrolments, retreats', p: 'Short pushes with an end date: Meditation Resolution, each Sādhana School term, Navarātri, retreats. They stop when the doors close.' },
-];
+const STRATEGY = 'https://claude.ai/artifact/2AJQub7xF3LUjiJdKKRxYp';   // the strategy doc: EP Meta ads strategy and schedule, Dec 2026 to May 2027
 const PANELS = {
   live: { title: 'Live in Meta', desc: 'What is running in your Meta account, whether it is making money, and the buttons to pause or change it.', load: () => import('../ads/LiveView') },
   rules: { title: 'Rules & automation', desc: 'What changes by itself each morning, who does it, and the defaults every new campaign gets.', load: () => import('../ads/SettingsView') },
@@ -65,10 +59,26 @@ export default async function AdsView(props) {
         <a className="btn btn-primary" href="/ops/campaigns?panel=live">Live in Meta</a>
         <a className="btn btn-ghost" href="/ops/campaigns?panel=rules">Rules &amp; automation</a>
         <a className="btn btn-ghost" href="/ops/campaigns?panel=works">What works</a>
+        <a className="btn btn-ghost" href="/ops/campaigns?view=build">Build dashboard</a>
       </div>}>
       <div className="mk">
-        <section className="mk-kinds" aria-label="The kinds of campaign">
-          {KINDS.map(x => <div key={x.k} className={`mk-kind k-${x.k}`}><div className="lbl">{x.lbl.toUpperCase()}</div><h3>{x.h}</h3><p>{x.p}</p></div>)}
+        <section className="mk-funnel" aria-labelledby="mk-funnel-h">
+          <div className="mk-row"><h2 className="mk-h" id="mk-funnel-h">The funnel</h2><a href={STRATEGY} target="_blank" rel="noopener">The whole strategy ↗</a></div>
+          <p className="mk-note">Each person sees an ad for the next step up from where they already are with EP, never for something they already have. Only the cheap ways in are shown to new people.</p>
+          <ol className="steps">
+            {funnelOf(campaigns, today).map((r, i) => (
+              <li key={r.n} className={`rung r${r.n}`}>
+                <div className="band" style={{ '--w': `${100 - i * 18}%` }}><b>{r.temp}</b><span>{r.who}</span></div>
+                <div className="what"><span className="mk-eyebrow">{r.n}. {r.name}{r.share ? ` · about ${r.share}% of ad spend` : ' · mostly email'}</span><b>{r.offer}</b><span>Goal: {r.goal}</span></div>
+                <div className="now">{r.running.length ? <><b>Running</b> {r.running.map(c => c.campaign).join(', ')}</> : <><b>Running</b> nothing now</>}
+                  {r.next && <span>Next: {r.next.campaign}, {shortDay(r.next.starts)}</span>}</div>
+              </li>))}
+          </ol>
+          <ul className="mk-funnel-rules">
+            <li>Members are left out of every warm and site-visitor campaign: they visit the site all the time.</li>
+            <li>When only warm people should see an ad, the campaign is set up by hand. Advantage+ treats audiences as suggestions and goes wider.</li>
+            <li>The other 10% of spend goes to retargeting and tests. Warm audiences are small, so their budgets stay modest and their pictures are changed once people have seen them about three times.</li>
+          </ul>
         </section>
 
         <Proposals items={proposals} changes={changes} />
