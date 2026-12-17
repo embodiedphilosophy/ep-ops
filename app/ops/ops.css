@@ -2604,3 +2604,29 @@
 .ops-shell.pd .ops-nav .ops-nav-cat-items a { height: 30px; font-size: 13px; margin-left: 12px; color: #5A5346 }
 .ops-shell.pd .ops-nav .ops-nav-cat-items a[aria-current=page] { color: #fff }
 .ops-shell.pd .ops-nav a[aria-current=page] { background: #20302A }
+
+/* Program Design: the New program form as the board draws it (board 36). Look and wording only; the fields and the save are unchanged. */
+.ops-shell .ph-top:has(.ops-program-add) { flex-wrap: wrap }
+.ops-shell .ph-top:has(.ops-program-add) .ph-btns { flex: 1 1 100% }
+.ops-shell .ops-program-add { flex: 1 1 100%; box-sizing: border-box; margin: 4px max(0px, calc(100% - 640px)) 0 0; padding: 18px 22px; background: var(--panel); border: 1px solid #E7E0D2; border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px }
+.ops-shell .ops-program-add .ops-edit-title { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.2 }
+.ops-shell .ops-program-add > .hint { margin: 2px 0 8px; font-size: 13px; color: var(--ink) }
+.ops-shell .ops-program-add .row { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 14px; row-gap: 4px; padding: 6px 0; align-items: start }
+.ops-shell .ops-program-add .row > label:first-child, .ops-shell .ops-program-add .row > span[id]:first-child { grid-column: 1; grid-row: 1 / span 4; font-size: 13px; padding-top: 8px; color: var(--ink) }
+.ops-shell .ops-program-add .row > :not(label:first-child) { grid-column: 2 }
+.ops-shell .ops-program-add .row .hint { font-size: 12px; color: #5A5346; margin: 0 }
+.ops-shell .ops-program-add input:not([type=checkbox]):not([type=radio]), .ops-shell .ops-program-add select { box-sizing: border-box; width: 100%; background: #F7F2E8; border: 1px solid #E7E0D2; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; min-height: 38px }
+.ops-shell .ops-program-add .inline { display: flex; gap: 8px }
+.ops-shell .ops-program-add .inline input { width: 70px !important; flex: none }
+.ops-shell .ops-program-add .inline select { flex: 1 }
+.ops-shell .ops-program-add .pg-who { margin: 12px 0 4px }
+.ops-shell .ops-program-add .pg-who legend { font-family: var(--serif); font-size: 22px; font-weight: 600; margin-bottom: 8px; padding: 0 }
+.ops-shell .ops-program-add .pg-who-opt { background: var(--panel); border: 1px solid #E7E0D2; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; font-size: 13px }
+.ops-shell .ops-program-add .pg-who-opt.on { border-color: var(--ink) }
+.ops-shell .ops-program-add .pg-who-opt .hint { font-size: 13px; color: #5A5346; margin: 0 }
+.ops-shell .ops-program-add .pg-sugg { font-style: italic; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: inherit; color: #8A6420 }
+.ops-shell .ops-program-add .bar { position: static; display: flex; gap: 8px; align-items: center; margin-top: 8px; padding: 0; background: none; border: 0 }
+.ops-shell .ops-program-add .bar .chip.primary { background: #A5432A; border-color: #A5432A; color: #fff; border-radius: 10px }
+.ops-shell .ops-program-add .pg-more { margin: 8px 0 0; border-top: 1px solid #EFEAE0; padding-top: 8px }
+.ops-shell .ops-program-add .pg-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #5A5346; padding: 4px 0 }
+.ops-shell .ops-program-add .pg-who-opt input { align-self: flex-start; margin-top: 3px }

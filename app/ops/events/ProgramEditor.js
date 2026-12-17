@@ -84,10 +84,10 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
       <div className="row"><label htmlFor="pg-time">Time</label><input id="pg-time" value={f.time} onChange={set('time')} placeholder="e.g. 9am ET (blank: track default)" /></div>
       </>}
       <div className="row"><label htmlFor="pg-launch">Launch date</label><input id="pg-launch" type="date" value={launch} max={f.start || undefined} onChange={set('launch_date')} />
-        <span className="hint">The day enrolment opens and promotion starts. Playbook steps (promo emails, posts, landing page) are counted from it. Defaults to two weeks before the first session; you can change it.</span></div>
+        <span className="hint">The day enrolment opens and promotion starts. Every task is counted back from it.</span></div>
       <div className="row"><label id="pg-window-l">Planning window</label>
         <div className="pd-seg" role="group" aria-labelledby="pg-window-l">{WINDOWS.map(w => <button key={w} type="button" className={Number(f.window) === w ? 'on' : undefined} aria-pressed={Number(f.window) === w} onClick={() => setF(s => ({ ...s, window: s.window === String(w) ? '' : String(w) }))}>{w} month{w === 1 ? '' : 's'}</button>)}</div>
-        <span className="hint">{launch ? `Work starts ${short(workStarts(launch, win))} · ${weeksToLaunch(launch, win)} weeks to launch. ` : ''}Picks which task templates the plan uses. Leave it blank to use every template, as before.</span></div>
+        <span className="hint">{launch ? `Work starts ${short(workStarts(launch, win))} · ${weeksToLaunch(launch, win)} weeks to launch. ` : ''}Picks which task templates the plan uses.</span></div>
       <fieldset className="pg-who"><legend>Who’s teaching?</legend>
         {[['invite', 'Not decided yet: invite someone first', 'For programs that depend on who teaches. The dates are held as Pencilled and nothing public is built. Their yes sets the program up.'],
           ['hand', 'Already agreed, outside Ops', 'You’ve spoken already. Add them now; Ops treats them as invited and lists what onboarding, agreement or materials are still missing. Nothing is sent until someone presses send.'],
@@ -97,12 +97,12 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
       </fieldset>
       {mode === 'hand' && <><div className="row"><label htmlFor="pg-teachers">Teachers</label><input id="pg-teachers" value={f.teachers} onChange={set('teachers')} placeholder="Names, comma-separated (or leave for later)" /></div>
       <div className="row"><label htmlFor="pg-emails">New teacher’s email</label><input id="pg-emails" value={f.emails} onChange={set('emails')} placeholder="Only needed for a teacher new to EP" /></div> </>}
-      {mode !== 'invite' && <>
+      {mode !== 'invite' && <details className="pg-more"><summary>More options</summary>
       <div className="row"><label htmlFor="pg-host">Course host</label><input id="pg-host" value={f.course_host} onChange={set('course_host')} /></div>
       <div className="row"><label htmlFor="pg-web">Website</label><label className="check"><input id="pg-web" type="checkbox" checked={f.website} onChange={set('website')} /> Show on the website’s events list</label></div>
       <div className="row"><label htmlFor="pg-series">Series name</label><input id="pg-series" value={f.series} onChange={set('series')} placeholder={slug || 'made from the name and month'} />
         <span className="hint">Ties the sessions together (and to the program’s Circle space and course page). Usually leave it.</span></div>
-      </>}
+      </details>}
       <div className="bar">
         <button className="chip primary" disabled={busy || !n}>{busy ? 'Saving…' : mode === 'invite' ? 'Pencil it in and write the invitation' : tpl?.parts ? `Make it with its ${tpl.parts.length} parts` : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
         <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>
