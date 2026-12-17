@@ -1,7 +1,7 @@
 // Marketing (Dec 2026): the pure rules in lib/ops/marketing.js. No network.
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/marketing.mjs
 import assert from 'node:assert/strict';
-import { plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
+import { emailRows, plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
 
 const today = '2026-12-17';
 let n = 0, id = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -48,6 +48,18 @@ ok('the three groups of emails', () => {
 });
 
 
+
+ok('Email Promotions in five orders', () => {
+  const E = (o) => ({ x: { kit_id: o.id, subject: o.id, event_title: o.ev || '', program: '', when: o.when || '', date: o.date || '', planned: o.planned || '' } });
+  const g = { dated: [{ ...E({ id: 'late', planned: '2026-12-10' }).x }, { ...E({ id: 'd20', planned: '2026-12-20', ev: 'Kālī' }).x }], undated: [E({ id: 'nodate' }).x],
+    scheduled: [E({ id: 's19', date: '2026-12-19', when: '2026-12-19T15:00:00Z', ev: 'Kālī' }).x, E({ id: 'sold', date: '2026-12-16', when: '2026-12-16T15:00:00Z' }).x], sent: [E({ id: 'sent', date: '2026-12-10', ev: 'Kālī' }).x], reminders: [] };
+  const ids = v => v.rows.map(r => r.x.kit_id).join();
+  assert.equal(ids(emailRows(g, 'date', '2026-12-17')), 'late,s19,d20,nodate');   // a passed draft date stays (it needs doing); no-date last; nothing sent
+  assert.equal(ids(emailRows(g, 'unscheduled', '2026-12-17')), 'late,d20,nodate');
+  assert.equal(ids(emailRows(g, 'sent', '2026-12-17')), 'sent');
+  const p = emailRows(g, 'program', '2026-12-17').groups;
+  assert.equal(p[0].name, 'Kālī'); assert.equal(p.at(-1).name, 'Not linked to a program'); assert.equal(p[0].rows.map(r => r.x.kit_id).join(), 'sent,s19,d20');
+});
 
 const C = (o) => ({ campaign: 'x', kind: 'pwyc', status: 'planned', starts: '', ends: '', meta_campaign_id: '', landing: '', slug: '', feeds: '', ...o });
 ok('the month strip', () => {
