@@ -316,7 +316,7 @@ export default async function ProgramPage({ params, searchParams }) {
   } else if (step === 4 && r.program) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
-      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board</h1></div>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board &amp; pictures</h1></div>
         <a className="pf-next" href={`${base}?step=5`}>Next: words →</a></div>
       {parentEntry ? sharedNote(4, 'Mood board') : <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 4)}</>;

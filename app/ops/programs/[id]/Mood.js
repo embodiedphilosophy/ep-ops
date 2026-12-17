@@ -37,8 +37,13 @@ export default function Mood({ series, start, startUpdated, editable }) {
   const patch = p => setTiles(tiles.map(t => (t.id === sel ? { ...t, ...p } : t)));
   const pal = paletteOf(tiles), miss = noRights(tiles);
   return (
-    <section className="pf-panel pk">
-      <div className="pk-hd"><h2>Mood board</h2>
+    <>
+    <section className="pf-panel pk pk-pic">
+      <div className="pk-top"><div><h2>Pictures <span className="pk-new">NEW</span></h2><p>The mood board, and ad pictures made from it</p></div>
+        <div className="pk-acts"><button type="button" className="pk-btn" disabled title="The picture maker is switched off for now">Make 5 more</button>
+          <button type="button" className="pk-send" disabled title="Nothing to send yet">Send to Build ads</button></div></div>
+      <div className="pk-cols"><div className="pk-left">
+      <div className="pk-hd"><h2>Mood board · {tiles.length}</h2>
         {editable && <button type="button" className={`pk-ready${ready ? ' on' : ''}`} aria-pressed={ready} onClick={async () => { const n = !ready; if (await save(null, n)) setReady(n); }}>{ready ? 'Board ready ✓' : 'Mark the board ready'}</button>}</div>
       <div className="pk-grid">
         {tiles.length === 0 && <p className="pk-none">Nothing on the board yet.</p>}
@@ -73,8 +78,15 @@ export default function Mood({ series, start, startUpdated, editable }) {
           <button type="button" className="pk-btn" onClick={() => put([...tiles, { id: `m${Date.now().toString(36)}${tiles.length}`, kind: 'colour', hex: hex.toUpperCase(), url: '', label: '', rights: '' }])}>Add to the board</button></div>)}
       <div className="pk-pal"><b>Palette drawn from the board</b>{pal.length ? pal.map(c => <span key={c} className="pk-sw" style={{ background: c }} title={c} />) : <span className="pk-mute">Add colours above</span>}
         <span className="pk-mute">· used by the landing page and ad images</span></div>
+      </div>
+      <div className="pk-right"><div className="pk-empty"><b>No ad pictures yet</b><p>Once the picture maker is switched on, each picture made from the mood board appears here in the four sizes, with Approve, Revise and Edit words. Nothing is made or sent today.</p></div></div></div>
       <div className="pk-sizes"><b>Image sizes made from the board:</b> {SIZES} Rights noted on every image <span className="miss">EASY TO FORGET</span>
         {miss > 0 && <span className="pk-warn"> · {miss} picture{miss === 1 ? ' is' : 's are'} still missing rights</span>}</div>
       {msg && <span className="pk-msg" role="status">{msg}</span>}
-    </section>);
+    </section>
+    <div className="pk-notes">
+      <div className="pk-note"><b>Where approved pictures go</b><p>Campaigns › Build ads: each approved picture becomes a creative with all four sizes filled, the same shape Build ads already uses. Social Media: added to the library, ready for the program’s countdown posts.</p></div>
+      <div className="pk-note"><b>What is new</b><p>Today Build ads crops pictures that already exist into the four sizes; nothing makes a new picture, and laying words over a picture needs an image generator Ops doesn’t have. This section adds the mood board and that generator.</p></div>
+    </div>
+    </>);
 }
