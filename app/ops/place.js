@@ -31,7 +31,7 @@ const LOADERS = {
     'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
   },
   campaigns: {
-    overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'),
+    overview: () => import('./marketing/AdsView'), live: () => import('./marketing/AdsView'),
     calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },

@@ -33,7 +33,7 @@ export default async function CalendarView({ searchParams }) {
             <span><b>{groups.dated.length === 1 ? 'email has a date but isn’t scheduled' : 'emails have a date but aren’t scheduled'}</b><small>{nextDraft ? `Next: ${shortDay(nextDraft.planned)}, ${nextDraft.subject}` : 'Open Email Promotions'}</small></span></a>}
           {ads && <a className="mk-tile" href="/ops/campaigns"><b className={`n${late.length ? ' risk' : ''}`}>{late.length}</b>
             <span><b>{late.length === 1 ? 'ad campaign starts within 40 days, not built yet' : 'ad campaigns start within 40 days, not built yet'}</b><small>{late[0] ? `First: ${late[0].campaign}, ${shortDay(late[0].starts)}` : 'Open Ad Campaigns'}</small></span></a>}
-          {ads && <a className="mk-tile" href="/ops/campaigns?view=live"><b className="n">{running.length}</b>
+          {ads && <a className="mk-tile" href="/ops/campaigns?panel=live"><b className="n">{running.length}</b>
             <span><b>{running.length === 1 ? 'campaign running' : 'campaigns running'}</b><small>{running.slice(0, 4).map(c => c.campaign).join(', ') || 'None right now'}</small></span></a>}
         </section>
         {!kit && <p className="mk-alert">Couldn’t read Kit just now, so the counts above are missing. Try again in a minute.</p>}
