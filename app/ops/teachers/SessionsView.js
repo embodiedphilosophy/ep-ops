@@ -7,7 +7,7 @@ import { sessionsToFill } from '@/lib/ops/sessionsfill';
 import Shell, { opsUser } from '../Shell';
 
 // Teachers › Gaps (was Sessions to fill): who is teaching what in the next 90 days, and what is still open, grouped by program. The only place
-// these numbers are worked out: the Programs list's teacher line reads the same sessionsToFill() and links here. Read only; "Invite someone"
+// these numbers are worked out: the Programs list's teacher line reads the same sessionsToFill() and links here. Read only; "Write to someone"
 // opens the invitation form with that program already chosen. Updates itself as people reply, because it reads the same sessions and invitations
 // as the Programs list. Laid out as in the Teachers design (program cards with a header, a filled bar, and one row per session).
 const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -57,7 +57,7 @@ export default async function SessionsView({ searchParams } = {}) {
                   <span className="sf-title">{r.title}{r.soon && <small> · within 30 days</small>}</span>
                   <span className="sf-state"><span className={`sf-pill ${r.state}`}>{r.word}</span> <span className="sf-note">{r.note}</span></span>
                   <span className="sf-act">{editor && (r.state === 'needs_teacher'
-                    ? <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Invite someone</a>
+                    ? <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Write to someone</a>
                     : r.state === 'invited_waiting' ? <a className="sf-btn" href="/ops/teachers?view=invitations&folder=waiting">Open conversation</a>
                     : r.state === 'added_by_hand' ? <a className="sf-btn" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(r.offering)}`}>Invite formally</a> : null)}</span>
                 </li>))}

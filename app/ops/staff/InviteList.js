@@ -2,7 +2,7 @@ import { STATUS_LABEL, inviteUrl } from '@/lib/ops/faculty';
 import { InviteActions } from './Invitations';
 
 const nice = d => d ? new Date(d.length > 10 ? d : `${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: d.length > 10 ? 'America/New_York' : 'UTC' }) : '';
-const DOT = { sent: 'amber', signed: 'green', accepted: 'green', declined: 'grey', cancelled: 'grey' };
+const DOT = { asked: 'amber', sent: 'amber', signed: 'green', accepted: 'green', declined: 'grey', cancelled: 'grey' };
 
 // Invitations, each with its status and what can be done next (the old Faculty → Invitations list). Everyone's, or one person's.
 export default function InviteList({ list, empty }) {

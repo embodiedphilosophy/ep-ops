@@ -7,6 +7,7 @@ const fs = require('fs');
 const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
 const BASE = 'http://localhost:3100';
 const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) process.exitCode = 1; };
+const { writeAndOffer } = require('./invite-ui.cjs');
 const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; }, [path, body]);
 (async () => {
   const b = await chromium.launch();
@@ -16,31 +17,29 @@ const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await f
   p.on('dialog', d => d.accept());
   p.on('pageerror', e => console.log('PAGE ERROR', e.message));
 
-  // 0. No agreement yet: the form says where to add one
+  // 0. The pop-up is the informal first email: who, which program, a letter to start from; no fee or agreement yet
   await p.goto(`${BASE}/ops/teachers?view=invitations&new=1`, { waitUntil: 'networkidle' });
-  ok(/Settings → Contracts/.test(await p.locator('main.ops').innerText()), 'asks for a contract first');
+  ok(await p.locator('h2', { hasText: 'Write to a teacher' }).count() === 1 && await p.locator('#iv-body').count() === 1 && await p.locator('#iv-fee').count() === 0, 'Write to a teacher: the informal first email, no fee or agreement');
   // 1. Add the standard agreement in Settings → Contracts
   ok((await call(p, '/api/ops/site', { tab: 'contracts', create: true })).ok, 'Contract Templates tab made');
   ok((await call(p, '/api/ops/site', { tab: 'contracts', changes: { name: 'Standard teaching agreement', kind: 'Course', active: 'TRUE',
     body: 'Teaching agreement\n\nBetween Embodied Philosophy and {{teacher_name}} ({{teacher_email}}).\nOffering: {{offering}}, {{sessions}} session(s): {{dates}}.\nFee: {{fee}}.\n\n{{terms}}\n\nSigned {{today}}. For EP: {{director}}.' } })).ok, 'agreement added');
 
-  // 2. Invite through the form (a coming SS season: the invitation lists only what's still to come), preview, send
+  // 2. Write to her (a coming SS season: the invitation lists only what's still to come), then from the conversation the formal invitation:
+  //    kind, fee and terms, preview, send
   await p.goto(`${BASE}/ops/teachers?view=invitations&new=1`, { waitUntil: 'networkidle' });
-  await p.fill('#iv-name', 'Tova Olsson');
-  await p.fill('#iv-email', 'tova@example.com');
-  await p.selectOption('#iv-kind', 'Sādhana School');
-  const opt = await p.locator('#iv-off option', { hasText: 'Many Faces' }).first().getAttribute('value');
-  await p.selectOption('#iv-off', opt);
-  await p.fill('#iv-fee', '300');
-  await p.fill('#iv-terms', 'Sessions are recorded for enrolled students.');
-  await p.locator('button', { hasText: 'Preview the agreement' }).click();
-  await p.waitForSelector('.ops-contract');
-  const pv = await p.locator('.ops-contract').innerText();
+  let pv = '';
+  const { link, hint } = await writeAndOffer(p, { name: 'Tova Olsson', email: 'tova@example.com', offering: 'Many Faces', fill: async q => {
+    ok(/Standard teaching agreement/.test(await q.locator('#iv-tpl').innerText()), 'the formal invitation offers the agreement just added');
+    await q.selectOption('#iv-kind', 'Sādhana School');
+    await q.fill('#iv-fee', '300');
+    await q.fill('#iv-terms', 'Sessions are recorded for enrolled students.');
+    await q.locator('button', { hasText: 'Preview the agreement' }).click();
+    await q.waitForSelector('.ops-contract');
+    pv = await q.locator('.ops-contract').innerText();
+  } });
   ok(/Tova Olsson/.test(pv) && /\$300 per session/.test(pv) && /recorded/.test(pv), 'preview fills the placeholders');
-  await p.locator('button', { hasText: 'Send invitation' }).click();
-  await p.waitForSelector('text=Invitation made');
-  const link = await p.locator('.ops-edit input[readonly]').inputValue();
-  ok(/\/invite\//.test(link) && /Not emailed/.test(await p.locator('.ops-edit .hint').first().innerText()), 'invitation made, link shown (no email here)');
+  ok(/\/invite\//.test(link) && /Not emailed/.test(hint), 'formal invitation made, link shown (no email here)');
 
   // 3. The teacher's side (no sign-in): No first, change of heart, sign
   const t = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

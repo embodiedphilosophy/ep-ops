@@ -1,6 +1,7 @@
 // Program Design › Teacher Outreach as the hub: invite from Program Design › Step 3, the teacher says yes, and their thread shows the onboarding
 // steps and the planned (unsent) reminders. Nothing is emailed (no RESEND_API_KEY). Fresh run.sh. Fresh run.sh.
 const { chromium } = require('./pw.cjs');
+const { writeAndOffer } = require('./invite-ui.cjs');
 const fs = require('fs');
 const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
 const BASE = 'http://localhost:3100';
@@ -23,12 +24,9 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await p.getByRole('button', { name: 'Pay what you can' }).click(); await p.getByRole('button', { name: 'Self-paced' }).click();
   await p.getByRole('button', { name: 'Sādhana School' }).click(); await p.waitForTimeout(800);
   await p.goto(url + '?step=3', { waitUntil: 'networkidle' });
-  await p.locator('a', { hasText: /^Invite a teacher$/ }).click();
+  await p.locator('a', { hasText: /^Write to a teacher$/ }).click();
   await p.waitForSelector('#iv-name');
-  await p.fill('#iv-name', 'Maya Lindqvist'); await p.fill('#iv-email', 'maya@example.com'); await p.selectOption('#iv-kind', 'Course'); await p.fill('#iv-fee', '300');
-  await p.locator('button', { hasText: 'Send invitation' }).click();
-  await p.waitForSelector('text=Invitation made', { timeout: 20000 });
-  const link = await p.locator('.ops-edit input[readonly]').inputValue();
+  const { link } = await writeAndOffer(p, { name: 'Maya Lindqvist', email: 'maya@example.com', fill: async q => { await q.selectOption('#iv-kind', 'Course'); await q.fill('#iv-fee', '300'); } });
   const t = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await t.goto(link.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: 'networkidle' });
   const sign = t.locator('#sig-name');

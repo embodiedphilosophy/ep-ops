@@ -3,12 +3,13 @@ import { loadCalendar } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { forbidden } from 'next/navigation';
 import { isStaff, isDirectorOrGM, canEditEvents, canEditEmail } from '@/lib/ops/nav';
-import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
+import { loadInvites, offerings } from '@/lib/ops/faculty';
 import { directory, sessionsFor } from '@/lib/ops/teachers';
 import { teamRows, TYPES } from '@/lib/ops/people';
 import { statusFor, teamHours, pendingRequests, clockAvailable } from '@/lib/ops/hours';
 import { peopleRows, personHref } from '@/lib/ops/peopledir';
-import { InviteForm, PersonActions } from '../Invitations';
+import { PersonActions } from '../Invitations';
+import { WriteToTeacher } from '../../teachers/WriteToTeacher';
 import InviteList, { newestFirst } from '../InviteList';
 import OnboardingStudio from '../OnboardingStudio';
 import ChangeEmail from '../ChangeEmail';
@@ -73,7 +74,7 @@ export default async function PersonPage({ params, searchParams }) {
           <p className="ops-empty">{name} doesn’t have a bio or headshot on file. {editEmail && email ? 'Start one here, or they can send their own through onboarding.' : 'They can send their own through onboarding.'}</p>
           {editEmail && email && <StartProfile email={email} name={name} />}</section>}
     </div>);
-  else if (tab === 'invitations') body = await Invitations({ email, name, mine });
+  else if (tab === 'invitations') body = await Invitations({ email, name, mine, me: user.name || '' });
   else if (tab === 'hours') body = await Hours({ user, m, self, month: monthOf(sp), name, email });
   else if (tab === 'access') body = (
     <div className="ops-wsp">
@@ -99,7 +100,7 @@ export default async function PersonPage({ params, searchParams }) {
 async function Overview({ row, email, t, m, off, mine, manage, rename, base, typeLabel, faculty, self }) {
   const today = todayET(), cal = faculty || t?.upcoming || t?.taught ? await loadCalendar().catch(() => []) : [];
   const sess = sessionsFor(cal, email, row.name), coming = sess.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-  const open = mine.filter(i => i.status === 'sent').length;
+  const open = mine.filter(i => ['sent', 'asked'].includes(i.status)).length;
   const tiles = [
     ...(faculty || coming.length || sess.length ? [{ l: faculty ? 'Coming up' : 'Hosting', n: coming.length, c: coming.length ? `next ${short(coming[0].date)}` : 'nothing scheduled' }, { l: 'Taught so far', n: sess.length - coming.length, c: 'sessions' }] : []),
     { l: 'Needs a look', n: row.needs.length, c: row.needs.length ? 'see below' : 'all clear', late: row.needs.length > 0 },
@@ -137,8 +138,8 @@ async function Overview({ row, email, t, m, off, mine, manage, rename, base, typ
 }
 
 // Invitations and onboarding: their invitations (invite them to something), and their onboarding as they will see it
-async function Invitations({ email, name, mine }) {
-  const [templates, offs] = await Promise.all([loadTemplates(), offerings().catch(() => [])]);
+async function Invitations({ email, name, mine, me }) {
+  const offs = await offerings().catch(() => []);
   return (
     <div className="ops-wsp">
       <div className="pg-two">
@@ -147,8 +148,9 @@ async function Invitations({ email, name, mine }) {
           <InviteList list={newestFirst(mine)} empty={`${name} hasn’t been invited to anything yet.`} />
         </section>
         <section className="pg-card" aria-label="Invite them">
-          <div className="pg-card-head"><h2>Invite to a program</h2></div>
-          <InviteForm offerings={offs} templates={templates.map(x => x.name)} kinds={KINDS} units={FEE_UNITS} prefill={{ name, email }} />
+          <div className="pg-card-head"><h2>Write to them about a program</h2></div>
+          <p className="ops-meta">An informal first email from team@. The formal invitation, with the fee, agreement and Yes button, follows from the conversation in the Inbox.</p>
+          <WriteToTeacher offerings={offs} prefill={{ name, email }} me={me} />
         </section>
       </div>
       <section className="pg-card" aria-label="Their onboarding">

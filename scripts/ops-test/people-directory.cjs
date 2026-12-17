@@ -23,7 +23,7 @@ const chips = async p => (await p.locator('nav[aria-label="Who to show"] a').all
   ck('a teacher who has not opened onboarding is a need', await row('Ryan LeMere').locator('.pp-needs', { hasText: 'Hasn’t opened onboarding yet' }).count() === 1);
   ck('a stale bio is a need', await row('Nataraj').locator('.pp-needs', { hasText: 'more than a year old' }).count() === 1);
   ck('someone with nothing waiting shows a dash', (await row('Onika Ramsey').locator('td').last().innerText()).trim() === '—');
-  ck('Add someone and Invite a teacher are offered', await p.getByRole('link', { name: 'Add someone' }).count() === 1 && await p.getByRole('link', { name: 'Invite a teacher' }).count() === 1);
+  ck('Add someone and Write to a teacher are offered', await p.getByRole('link', { name: 'Add someone' }).count() === 1 && await p.getByRole('link', { name: 'Write to a teacher' }).count() === 1);
   await p.locator('nav[aria-label="Who to show"] a', { hasText: 'Staff' }).click(); await p.waitForSelector('.pp-table tbody tr');
   ck('Staff chip: nobody from faculty', await p.locator('.pp-table tbody tr td:nth-child(2)', { hasText: 'Faculty' }).count() === 0 && await p.locator('.pp-table tbody tr').count() === 9);
   await p.goto(U + '/ops/staff?show=faculty'); ck('Faculty chip: no staff', await p.locator('.pp-table tbody tr td:nth-child(2)', { hasText: /^Staff/ }).count() === 0);
@@ -53,7 +53,7 @@ const chips = async p => (await p.locator('nav[aria-label="Who to show"] a').all
   const ph = await as(DIRECTOR, { width: 390, height: 800 }); await ph.goto(U + '/ops/staff'); await ph.waitForSelector('.pp-table tbody tr');
   ck('phone: no sideways page scroll', !(await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   ck('phone: the table scrolls inside its panel', await ph.evaluate(() => { const s = document.querySelector('.pg-scroll'); return s.scrollWidth > s.clientWidth; }));
-  ck('phone: buttons are 44px tall', (await ph.getByRole('link', { name: 'Invite a teacher' }).boundingBox()).height >= 44);
+  ck('phone: buttons are 44px tall', (await ph.getByRole('link', { name: 'Write to a teacher' }).boundingBox()).height >= 44);
   await ph.screenshot({ path: __dirname + '/out/people-directory-phone.png', fullPage: true });
   await p.screenshot({ path: __dirname + '/out/people-directory-desktop.png', fullPage: true });
   ck('no page errors', !p.errs.length && !ph.errs.length && !fl.errs.length && !ic.errs.length);

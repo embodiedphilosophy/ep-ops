@@ -33,7 +33,7 @@ export default async function DirectoryView({ searchParams } = {}) {
       head={<form className="td-find" action="/ops/teachers" method="get">
         <input type="hidden" name="view" value="directory" />{f !== 'all' && <input type="hidden" name="f" value={f} />}
         <input name="q" defaultValue={q} placeholder="Search by name or topic" aria-label="Search teachers" />
-        {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations&new=1">Invite a teacher</a>}
+        {editor && <a className="sf-btn primary" href="/ops/teachers?view=invitations&new=1">Write to a teacher</a>}
       </form>}>
       <div className="sf td">
         {needs.length > 0 && (

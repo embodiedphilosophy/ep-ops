@@ -45,7 +45,7 @@ export default async function Directory({ searchParams }) {
   const head = (
     <div className="pp-actions">
       {manage && <a className="chip" href="/ops/staff?add=1#add">Add someone</a>}
-      {manage && <a className="chip primary" href="/ops/teachers?view=invitations">Invite a teacher</a>}
+      {manage && <a className="chip primary" href="/ops/teachers?view=invitations&new=1">Write to a teacher</a>}
       <a className="chip" href={user.director ? '/ops/staff?view=hours' : personHref(me, 'hours')}>{user.director ? 'Team hours' : 'My hours'}</a>
     </div>);
 
