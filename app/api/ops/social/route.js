@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSocial, canPublishSocial, canDeleteSocial, canApproveSocial } from '@/lib/ops/nav';
 import { readPlain, updatePlain, updatePlainMany, addPlain, ensureColumns, createTab, ConflictError } from '@/lib/ops/store';
-import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES } from '@/lib/ops/socialengine';
+import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold } from '@/lib/ops/socialengine';
 import { loadCalendar, loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -109,12 +109,19 @@ export async function GET(req) {
       for (const r of rows) { const id = r.values[idCol], d = String(r.values.last_used || '').slice(0, 10); if (id && /^\d{4}-\d{2}-\d{2}$/.test(d) && (!used[id] || d > used[id])) used[id] = d; }
       rows = rows.map(r => ({ ...r, used: used[r.values[idCol]] || '' }));
     }
-    // The Library's filters (category, deity, program, and the Use checkboxes) run on the whole table, so counts and paging stay right
+    // The Library's filters (category, deity, program, style, and the Use checkboxes) run on the whole table, so counts and paging stay right
     let facets;
-    if (v.images && !url.searchParams.get('pick')) {
+    const sp = url.searchParams;
+    if (v.images && sp.get('pick')) {
+      // The picker: the styles of what it can offer, then only the chosen family / style
+      facets = { styles: styleFacets(rows.map(r => r.values)) };
+      rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
+    }
+    if (v.images && !sp.get('pick')) {
       const distinct = c => Object.entries(rows.reduce((m, r) => { const x = String(r.values[c] || '').trim(); if (x) m[x] = (m[x] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
-      facets = { category: distinct('category'), deity: distinct('deity'), program: distinct('program') };
-      const sp = url.searchParams, f = new Set(String(sp.get('f') || '').split(',').filter(Boolean)), t = todayET();
+      facets = { category: distinct('category'), deity: distinct('deity'), program: distinct('program'), styles: styleFacets(rows.map(r => r.values)) };
+      rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
+      const f = new Set(String(sp.get('f') || '').split(',').filter(Boolean)), t = todayET();
       const daysAgo = d => Math.round((Date.parse(t + 'T12:00:00Z') - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5);
       for (const c of ['category', 'deity', 'program']) if (sp.get(c)) rows = rows.filter(r => String(r.values[c] || '').trim() === sp.get(c));
       if (f.has('reuse')) rows = rows.filter(r => String(r.values.reuse_ok).toUpperCase() === 'TRUE' && String(r.values.hidden).toUpperCase() !== 'TRUE');
@@ -122,7 +129,13 @@ export async function GET(req) {
       if (f.has('gap')) rows = rows.filter(r => !r.used || !/^\d{4}-\d{2}-\d{2}/.test(r.used) || daysAgo(r.used) > 90);
       if (f.has('licence')) rows = rows.filter(r => String(r.values.license || r.values.licence || '').trim());
     }
-    if (q && v.search) rows = rows.filter(r => v.search.some(c => String(r.values[c] || '').toLowerCase().includes(q)));
+    // Pictures: a deity or place is found however its name is spelt (Śiva / Shiva / Siva), see fold()
+    if (q && v.search) { const fq = v.images ? fold(q) : q; rows = rows.filter(r => v.search.some(c => (v.images ? fold(r.values[c]) : String(r.values[c] || '').toLowerCase()).includes(fq))); }
+    // Remix (&seed=): shuffled by the seed, so the next page of the same remix carries on; pictures used in the last 60 days go last
+    if (v.images && /^\w{1,24}$/.test(sp.get('seed') || '')) {
+      const t = todayET(), recent = r => /^\d{4}-\d{2}-\d{2}/.test(r.used || '') && (Date.parse(t + 'T12:00:00Z') - Date.parse(String(r.used).slice(0, 10) + 'T12:00:00Z')) / 864e5 <= 60;
+      rows = remix(rows, sp.get('seed'), { recent });
+    }
     const total = rows.length, page = v.key === 'plan' ? rows : rows.slice(offset, offset + 60);
     if (v.key === 'history') {
       // Instagram's history has no picture of its own: borrow it from the plan row that published it, or the archive image
@@ -349,7 +362,7 @@ export async function POST(req) {
     if (body.bulk && v.images) {
       if (!canEditSocial(user)) return NextResponse.json({ error: 'Only the social team can change the Library' }, { status: 403 });
       const { out, errors } = clean(body.bulk.changes);
-      const ok = ['category', 'program', 'deity', 'hidden', 'reuse_ok', 'has_text'];
+      const ok = ['category', 'program', 'deity', 'hidden', 'reuse_ok', 'has_text', 'style_family', 'style'];
       for (const k of Object.keys(out)) if (!ok.includes(k)) errors[k] = 'Can’t be changed in bulk';
       if (!Object.keys(out).length && !Object.keys(errors).length) errors.changes = 'Choose what to change';
       if (Object.keys(errors).length) return NextResponse.json({ error: 'Some fields need fixing', errors }, { status: 400 });

@@ -488,14 +488,36 @@ function ConceptInserter({ week, onPick }) {
   );
 }
 
-// Every picture that may be reused, newest first, 60 at a time; the grid scrolls inside the editor
+// Every picture that may be reused, newest first, 60 at a time; the grid scrolls inside the editor.
+// Chips narrow it to one style (and a style within it); Remix shuffles what comes to the top, least used lately first.
+export const newSeed = () => Math.random().toString(36).slice(2, 10);
+export function StyleChips({ facets, family, style, onFamily, onStyle, seed, onRemix, label = 'Styles' }) {
+  const fams = facets?.styles || [], open = fams.find(f => f.name === family);
+  return (
+    <div className="ops-se-styles">
+      <div className="row" role="group" aria-label={label}>
+        {onRemix && <button type="button" className={`chip remix${seed ? ' on' : ''}`} onClick={onRemix} title="Shuffle the pictures so different ones come to the top (ones used lately go last)">⟳ {seed ? 'Remix again' : 'Remix'}</button>}
+        <button type="button" className={`chip${!family ? ' on' : ''}`} aria-pressed={!family} onClick={() => onFamily('')}>All styles</button>
+        {fams.map(f => <button key={f.name} type="button" className={`chip${family === f.name ? ' on' : ''}`} aria-pressed={family === f.name} onClick={() => onFamily(family === f.name ? '' : f.name)}>{f.name} <span className="mono">{f.n}</span></button>)}
+      </div>
+      {open && open.styles.length > 1 && <div className="row sub" role="group" aria-label={`Within ${open.name}`}>
+        <button type="button" className={`chip${!style ? ' on' : ''}`} aria-pressed={!style} onClick={() => onStyle('')}>All {open.name}</button>
+        {open.styles.map(x => <button key={x.name} type="button" className={`chip${style === x.name ? ' on' : ''}`} aria-pressed={style === x.name} onClick={() => onStyle(style === x.name ? '' : x.name)}>{x.name} <span className="mono">{x.n}</span></button>)}
+      </div>}
+    </div>
+  );
+}
 export function ImagePicker({ onPick }) {
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState([]);
   const [fresh, setFresh] = useState(false); // hide pictures used in the last 60 days
-  const [data] = useView('art', q, offset, '&pick=1');
-  useEffect(() => { setOffset(0); setRows([]); }, [q]);
+  const [family, setFamily] = useState(''), [style, setStyle] = useState(''), [seed, setSeed] = useState('');
+  const [facets, setFacets] = useState(null);  // kept while a page loads, so the chips don't flicker
+  const extra = `&pick=1&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}${seed ? `&seed=${seed}` : ''}`;
+  const [data] = useView('art', q, offset, extra);
+  useEffect(() => { setOffset(0); setRows([]); }, [q, extra]);
+  useEffect(() => { if (data?.facets) setFacets(data.facets); }, [data]);
   useEffect(() => { if (data?.rows) setRows(r => offset === 0 ? data.rows : [...r, ...data.rows.filter(x => !r.some(y => y.row === x.row))]); }, [data]);
   const recent = r => r.used && daysBetween(r.used, today()) <= 60;
   const shown = fresh ? rows.filter(r => !recent(r)) : rows;
@@ -511,7 +533,8 @@ export function ImagePicker({ onPick }) {
   }, [more, rows.length]);
   return (
     <div className="ops-se-picker">
-      <input placeholder="Search images by name, tag, category…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      <input placeholder="Search images by name, tag, style…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      <StyleChips facets={facets} family={family} style={style} seed={seed} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} onRemix={() => setSeed(newSeed())} />
       <label className="hint fresh"><input type="checkbox" checked={fresh} onChange={e => setFresh(e.target.checked)} /> Hide pictures used in the last 2 months</label>
       {data?.error ? <p className="hint">{data.error}</p> : !rows.length && !data ? <p className="hint">Loading…</p> : !rows.length ? <p className="hint">No pictures match.</p> : (<>
         <ul className="grid">{shown.map(r => (
