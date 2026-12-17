@@ -11,7 +11,7 @@ import { readSourcebook, sourcebookVerse } from '@/lib/ops/sourcebook';
 import { passageById } from '@/lib/ops/passages';
 import { MAX_CARD_TEXT as MAX_TEXT } from '@/lib/ops/sentences';
 import { CONCEPTS, VERSES } from '@/lib/ops/sanskrit';
-import { findEvent, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
+import { findEvent, findCourse, coursesOf, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
 import { todayET } from '@/lib/events';
 
@@ -121,7 +121,7 @@ async function buildPainted(f, t, out, still_ = '') {
     out.data.credit = `${book.work} · ${book.publisher}`; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
     if (f.art2) out.arts = [await addArt(f.art2)];
   } else if (t.id === 'course') {
-    const e = await findEvent(f.event_id);
+    const e = await findCourse(f.event_id);
     if (!e) throw new Bad('Choose the course from the Calendar');
     const facts = eventFacts(e);
     if (facts.missing) throw new Bad(`The Calendar is missing: ${facts.missing.join(', ')}. Add ${facts.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
@@ -269,8 +269,10 @@ export async function GET(req) {
     if (what === 'events') {
       const { loadCalendar } = await import('@/lib/calendar');
       const today = todayET(), end = new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10);
-      const rows = (await loadCalendar()).filter(e => e.date >= today && e.date <= end && /public/i.test(e.audience || 'public') && e.newsletter !== 'hide' && !/cancel/i.test(e.status) && !/s[āa]dhana school.*(weekly|session|wk\s*\d+)|weekly.*s[āa]dhana school/i.test([e.program, e.series, e.internal_title].join(' '))).slice(0, 80);
-      return NextResponse.json({ events: rows.map(e => ({ id: e.id, title: e.title, date: e.date, time: e.time, missing: eventFacts(e).missing || [] })) });
+      const cal = (await loadCalendar()).filter(e => /public/i.test(e.audience || 'public') && e.newsletter !== 'hide' && !/cancel/i.test(e.status) && !/s[āa]dhana school.*(weekly|session|wk\s*\d+)|weekly.*s[āa]dhana school/i.test([e.program, e.series, e.internal_title].join(' ')));
+      // a program of several sessions is one course (its name and price, its first session's date and time)
+      const rows = coursesOf(cal).filter(e => (e.last_date || e.date) >= today && e.date <= end).slice(0, 80);
+      return NextResponse.json({ events: rows.map(e => ({ id: e.id, title: e.title, date: e.date, last_date: e.last_date || '', sessions: e.sessions || 0, time: e.time, missing: eventFacts(e).missing || [] })) });
     }
     if (what === 'teachers') { const { listTeachers } = await import('@/lib/ops/templates/facts'); return NextResponse.json({ teachers: await listTeachers() }); }
     if (what === 'week') {
