@@ -11,4 +11,7 @@ t('tiles count each state', r.tiles.confirmed === 1 && r.tiles.waiting === 1 && 
 t('an open session within 30 days is flagged', r.groups[0].rows[0].soon === true && r.tiles.soon === 3);
 t('a waiting session names who was asked', /Onika Mays/.test(r.groups[1].rows[0].note));
 t('"filled" counts confirmed only', r.groups[0].filled === 1 && r.groups[0].total === 2);
+// A LAUNCH row (ENROLLMENT OPENS) marks a launch moment, not a session: it never needs a teacher (Jake, 17 Dec 2026)
+const l = sessionsToFill([ev('E10', '2027-01-06', { series: '', track: 'LAUNCH', program_name: '', title: 'ENROLLMENT OPENS — Winter 2027' })], { today });
+t('an ENROLLMENT OPENS launch row is not a session to fill', l.groups.length === 0 && l.tiles.open === 0, l);
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);
