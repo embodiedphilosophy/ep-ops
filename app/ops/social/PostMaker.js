@@ -130,10 +130,38 @@ function CourseStep({ f, set }) {
   useEffect(() => { json('/api/ops/social/render?what=events').then(j => setList(j.events || [])); }, []);
   return (
     <ul className="pm-list tall">{(list || []).map(e => (
-      <li key={e.id}><button type="button" disabled={e.missing.length > 0} className={f.event_id === e.id ? 'on' : ''} aria-pressed={f.event_id === e.id} onClick={() => set({ event_id: e.id, eventTitle: e.title })}>
+      <li key={e.id}><button type="button" disabled={e.missing.length > 0} className={f.event_id === e.id ? 'on' : ''} aria-pressed={f.event_id === e.id} onClick={() => set({ event_id: e.id, eventTitle: e.title, eventFacts: e.facts })}>
         <b>{e.title}</b><span>{day(e.date)}{e.last_date ? ` – ${day(e.last_date)}` : ''}{e.sessions > 1 ? ` · ${e.sessions} sessions` : ''}{e.missing.length ? ` · the Calendar is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
       {!list && <li className="pm-empty">Loading the Calendar…</li>}
       {list && !list.length && <li className="pm-empty">Nothing on the Calendar in the next four months.</li>}</ul>);
+}
+
+// A course post's colours: each part takes one of the feed's four grounds
+const COURSE_PARTS = [['band', 'The cover band and the last slide', 'Pine'], ['whatGround', 'The “What it is” slide', 'Ivory'], ['withGround', 'The “With” slide', 'Terra']];
+function CourseColoursStep({ f, set }) {
+  return (<>{COURSE_PARTS.map(([k, label, def]) => (
+    <div key={k} className="pm-field"><span className="cap">{label}</span>
+      <div className="pm-row" role="group" aria-label={label}>{FLAT_GROUNDS.map(([c, hex]) => (
+        <button key={c} type="button" className={`chip pm-swatch${(f[k] || def) === c ? ' on' : ''}`} aria-pressed={(f[k] || def) === c} onClick={() => set({ [k]: c })}>
+          <i style={{ background: hex }} aria-hidden="true" />{c}</button>))}</div></div>))}
+    <span className="sub">Flip through the slides on the left to see each one.</span></>);
+}
+
+// A course post's words: each starts as the Calendar has it; anything typed here is for this post only (the Calendar stays as it is)
+const COURSE_WORDS = [['label', 'Above the title (cover)', 48, () => 'New course · the month'], ['t_title', 'Title (cover)', 90, x => x.title],
+  ['t_whatHead', 'Heading (“What it is” slide)', 30, () => 'What it is'], ['t_when', 'When (“What it is” slide)', 90, x => x.when],
+  ['t_withHead', 'Heading (“With” slide)', 30, () => 'With'], ['t_teacher', 'Teacher (“With” slide)', 80, x => x.teacher], ['t_price', 'Price (“With” slide)', 60, x => x.price],
+  ['t_end', 'Last slide, large', 60, x => x.price || 'Join us'], ['t_endStep', 'Last slide, small', 30, () => 'Link in bio']];
+function CourseWordsStep({ f, set }) {
+  const [facts, setFacts] = useState(f.eventFacts || null);
+  useEffect(() => { if (!facts && f.event_id) json('/api/ops/social/render?what=events').then(j => setFacts((j.events || []).find(e => e.id === f.event_id)?.facts || {})); }, [f.event_id]);
+  return (<>{COURSE_WORDS.map(([k, label, max, def]) => {
+    const d = def(facts || {}) || '', v = f[k] ?? '';
+    return (<label key={k} className="pm-field"><span className="cap">{label}</span>
+      <input value={v} maxLength={max} placeholder={d} onChange={e => set({ [k]: e.target.value || undefined })} />
+      {v ? <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ [k]: undefined })}>Back to {d ? `“${d}”` : 'the Calendar'}</button></span> : null}</label>);
+  })}
+    <span className="sub">Empty boxes use what the Calendar says. What you type changes this post only.</span></>);
 }
 
 // The video: a clip from the library (Reel clips from Videos arrive there with a caption in the teacher's words) or a new upload
@@ -384,7 +412,7 @@ const STEPS = {
     ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the style', StyleStep, () => true], UPADESA_PAINTING, LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
-  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
+  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], ['Choose the colours', CourseColoursStep, () => true], ['The words on the card', CourseWordsStep, () => true], CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
 const startCaption = (type, f) => type === 'stotra' && f.verse ? (f.src === 'sourcebook' ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn}, ${f.verse.ref}, from the Sādhaka’s Sourcebook, our study companion for Sādhana School.` : `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`)
@@ -416,7 +444,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const renamed = names[type]?.name || '';
   const fields = useMemo(() => ({ ...(renamed && type !== 'course' && f.label == null && { label: renamed }),
-    ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k))) }), [f, renamed]);
+    ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k))) }), [f, renamed]);
   // What is kept with a post or example: its answers and the short labels that show them again, never embedded picture data
   const keepable = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !(typeof v === 'string' && (v.startsWith('data:') || v.length > 4000))));
   const key = JSON.stringify(fields), fieldsNow = fields;
@@ -457,7 +485,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
       if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
       if (example) {
-        const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k)));
+        const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k)));
         const res = await api({ view: 'plan', feedExample: { type, slides: ex.map(e => ({ drive_file_id: e.drive_file_id, image_url: e.image_url })), caption, fields: keepable({ ...fields, ...keep }) } });
         if (!res.ok) throw new Error(res.error || 'Couldn’t save the example');
         onDone(`The ${T.name} example is saved. Everyone sees it now.`, res.examples);
@@ -467,7 +495,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
-        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
+        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
         quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', link: f._link || '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
