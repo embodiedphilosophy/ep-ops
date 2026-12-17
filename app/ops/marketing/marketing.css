@@ -145,6 +145,16 @@
 .ops-shell .mk-link:hover { color: var(--accent-hover) }
 .ops-shell .mk-skip { font-size: 13px; color: var(--mute) }
 .ops-shell .mk-t .end { text-align: right; white-space: nowrap; padding-right: 18px }
+/* Email Promotions' table fits the page (no sideways scroll) so the last column is always in view; phones still scroll it */
+.ops-shell .mk-t.fit { min-width: 0; table-layout: fixed }
+.ops-shell .mk-t.fit td, .ops-shell .mk-t.fit th { overflow-wrap: anywhere }
+.ops-shell .mk-t.fit .end { overflow-wrap: normal; white-space: normal }
+@media (max-width: 700px) { .ops-shell .mk-t.fit { min-width: 720px } }
+.ops-shell .mk-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--r-ctl); background: var(--ink); color: #fff; font-size: 13.5px; box-shadow: var(--shadow) } .ops-shell .mk-toast .mk-link { color: #fff; margin-left: 8px }
+.ops-shell .mk-aud summary { list-style: none; cursor: pointer } .ops-shell .mk-aud summary::-webkit-details-marker { display: none }
+.ops-shell .mk-aud .more { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: var(--r-pill); background: var(--sand); color: var(--ink-soft); font-size: 11.5px; white-space: nowrap }
+.ops-shell .mk-aud[open] .more { background: var(--pine); color: #fff }
+.ops-shell .mk-aud .rest { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink-soft) }
 
 /* Ad Campaigns: the funnel (Dec 17 2026). The left column narrows rung by rung, cold to hottest; the words beside it stay full width */
 .ops-shell .mk-funnel { display: flex; flex-direction: column; gap: 10px }

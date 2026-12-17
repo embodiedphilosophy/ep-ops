@@ -47,6 +47,7 @@ import { keyOf } from '@/lib/ops/parts';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { addressBook } from '@/lib/ops/addressbook';
+import { knownTeachers } from '@/lib/ops/teacherknown';
 import { getAllTeachers } from '@/lib/content';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -104,9 +105,11 @@ async function landingPageOf(r, all) {
 
 // The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
 // The address book for the Teachers step: everyone who has taught (past events), the website's teachers, and everyone invited
-async function bookFor() {
-  const [cal, site, invites] = await Promise.all([loadCalendar().catch(() => []), getAllTeachers().catch(() => []), loadInvites().catch(() => [])]);
-  return addressBook({ cal, site, invites, today: todayET() });
+// …and what is already known about each event's teacher: the schedule, the faculty plan for this year (placed, or offered the date), the invitations
+async function teachersFor(c, events) {
+  const [cal, site, invites, d] = await Promise.all([loadCalendar().catch(() => []), getAllTeachers().catch(() => []), loadInvites().catch(() => []), loadPlan('', { light: true }).catch(() => null)]);
+  const board = d?.plan && planMatches(d.plan, c.title, c.part_of) ? d.board || [] : [];
+  return { book: addressBook({ cal, site, invites, today: todayET() }), known: knownTeachers({ events, board, invites }), planHref: board.length ? `/ops/teachers?view=planning&plan=${encodeURIComponent(d.plan.id)}` : '' };
 }
 
 // Wisdom School Plus adds the Library: the website's Learning Pathways (Website copy › Pathways), the archive of past courses
@@ -145,13 +148,13 @@ export default async function ProgramPage({ params, searchParams }) {
       const offs = await listOfferings().catch(() => []), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
       const evs = rows.flatMap(x => x.events || []);
       const moments = await listMoments().catch(() => []);
-      const events = moments.filter(m => keyOf(m.program) === keyOf(key)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return e ? { sid: m.sid, title: e.title || m.title || '', date: e.date || '', time: e.time || '', track: e.track || '', kind: kindLabel(m.kind), kindId: m.kind || 'other', launch: e.launch_date || '' } : null; })
+      const events = moments.filter(m => keyOf(m.program) === keyOf(key)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return e ? { sid: m.sid, title: e.title || m.title || '', date: e.date || '', time: e.time || '', track: e.track || '', teachers: e.teachers || '', kind: kindLabel(m.kind), kindId: m.kind || 'other', launch: e.launch_date || '' } : null; })
         .filter(Boolean).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
       const tracks = [...new Set(evs.map(e => String(e.track || '').toUpperCase()).filter(Boolean))].sort();
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} book={stepQ === 3 && first(sp.step) ? await bookFor() : []} />
+          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} />
         </Shell>);
     }
   }
