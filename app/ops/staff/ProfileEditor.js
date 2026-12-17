@@ -42,7 +42,7 @@ export function BiosReview() {
   const [rev, setRev] = useState(null); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
   const load = useCallback(async () => { const res = await fetch(`${API}?what=review`).catch(() => null), j = await res?.json().catch(() => ({})) || {}; if (!res?.ok) { setErr(j.error || 'Couldn’t read the teachers'); return; } setRev(j); }, []);
   useEffect(() => { load(); }, [load]);
-  const run = async (fn, ok) => { setErr(''); setMsg(''); try { const j = await fn(); setMsg(typeof ok === 'function' ? ok(j) : ok || ''); await load(); } catch (e) { setErr(e.message); } };
+  const run = async (fn, ok) => { setErr(''); setMsg(''); try { const j = await fn(); await load(); setMsg(typeof ok === 'function' ? ok(j) : ok || ''); } catch (e) { setErr(e.message); } };
   return (
     <Layout embedded title="" intro="" panel={false} setPanel={() => {}} d={null}>
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
@@ -68,13 +68,18 @@ function Review({ rev, d, run }) {
           {x.diff ? <Diff parts={x.diff} /> : <p>{x.bio || <i>No bio yet.</i>}</p>}
           <div className="soc-act"><button className="soc-btn primary" disabled={!d?.canApprove || !x.bio || !x.photo_url} title={d?.canApprove ? '' : 'Only Jake, Irene and Floss can approve'} onClick={() => confirm(`Put ${x.name}’s bio${x.new_photo ? ' and headshot' : ''} on the website?`) && run(() => post({ action: 'approve', email: x.email }), `${x.name} is live on the website.`)}>Approve for the website</button>
             <a className="soc-btn" href={`/ops/staff/${encodeURIComponent(x.email)}?tab=profile`}>Edit, then approve</a>
-            <button className="soc-btn" onClick={() => { const note = prompt(`What should ${x.name} change?`); if (note && confirm(`This emails ${x.name} your note and puts the profile back to “on file”.`)) run(() => post({ action: 'sendBack', email: x.email, note, confirm: true }), j => j.mailed ? 'Sent back, and emailed.' : 'Sent back (the email couldn’t be sent).'); }}>Send back</button></div></li>))}</ul>}
+            <button className="soc-btn" onClick={() => { const note = prompt(`What should ${x.name} change?`); if (note && confirm(`This emails ${x.name} your note and puts the profile back to “on file”.`)) run(() => post({ action: 'sendBack', email: x.email, note, confirm: true }), j => j.mailed ? 'Sent back, and emailed.' : 'Sent back (the email couldn’t be sent).'); }}>Send back</button>
+            {d?.canEdit && <button className="soc-btn" title="Takes it off this list and Today. It comes back if they send a new bio." onClick={() => run(() => post({ action: 'dismiss', email: x.email }), `${x.name}’s bio is dismissed for now. Nothing was emailed.`)}>Dismiss for now</button>}</div></li>))}</ul>}
+      {rev.dismissed?.length > 0 && <details><summary>Dismissed for now ({rev.dismissed.length})</summary><ul className="em-list">{rev.dismissed.map(x => (
+        <li key={x.email} className="em-row"><div className="b">{x.name || x.email}<br /><span className="sub">Dismissed {x.dismissed}. It comes back by itself if they send a new bio.</span></div>
+          {d?.canEdit && <button className="soc-btn small" onClick={() => run(() => post({ action: 'undismiss', email: x.email }), `${x.name || 'It'} is back in the list.`)}>Bring back</button>}</li>))}</ul></details>}
     </section>
     <section className="soc-panel" aria-label="Course pages"><div className="ph"><h2>Course pages</h2><span className="sub">Moved here from Content → Review.</span></div>
       {!pages ? <p className="ops-empty">Reading…</p> : !waitingPages.length ? <p className="ops-empty">No course pages waiting.</p> : <ul className="em-list">{waitingPages.map(r => (
         <li key={r.row} className="em-row"><div className="b"><b>{r.values.title || r.values.offering}</b><br /><span className="sub">{String(r.values.summary || '').slice(0, 200)}</span><br /><span className="mono meta">Teachers: {r.values.teacher_emails || '—'}</span></div>
           <span className="soc-act">{r.values.slug && <a className="soc-btn small" href={`/teach/preview/${r.values.slug}`} target="_blank" rel="noreferrer">Preview</a>}
-            <button className="soc-btn small primary" disabled={!d?.canApprove || !r.values.slug} onClick={() => confirm(`Put ${r.values.title} live on the website?`) && setPage(r, 'published', `${r.values.title} is live.`)}>Publish</button></span></li>))}</ul>}
+            <button className="soc-btn small primary" disabled={!d?.canApprove || !r.values.slug} onClick={() => confirm(`Put ${r.values.title} live on the website?`) && setPage(r, 'published', `${r.values.title} is live.`)}>Publish</button>
+            {d?.canApprove && <button className="soc-btn small danger" onClick={() => confirm(`Delete “${r.values.title || r.values.offering}”?\n\nIts course page is removed for good (the Change Log keeps a copy of what it said). It was never on the website, and nothing is emailed.`) && run(async () => { await post({ action: 'deletePage', row: r.row, before: r.values, confirm: true }); await loadPages(); }, `${r.values.title || 'The course page'} is deleted.`)}>Delete</button>}</span></li>))}</ul>}
       {live.length > 0 && <details><summary>Live course pages ({live.length})</summary><ul className="em-list">{live.map(r => <li key={r.row} className="em-row"><div className="b">{r.values.title}</div>{d?.canApprove && <button className="soc-btn small" onClick={() => confirm(`Take ${r.values.title} off the website?`) && setPage(r, 'submitted', `${r.values.title} is off the website.`)}>Take down</button>}</li>)}</ul></details>}
     </section></>);
 }

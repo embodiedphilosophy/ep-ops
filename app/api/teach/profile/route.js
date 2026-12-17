@@ -31,7 +31,7 @@ export async function POST(req) {
     if (w < 60 || w > 100) return NextResponse.json({ error: `Your bio is ${w} words. Please keep it between 60 and 100.` }, { status: 400 });
     if (!/^https:\/\//.test(String(b.photo_url || ''))) return NextResponse.json({ error: 'Please add a headshot.' }, { status: 400 });
     const site = await siteTeacher(name);
-    const row = { name, role: existing?.role || site?.role || 'Guest teacher', bio: String(b.bio).trim(), photo_url: b.photo_url, status: 'submitted' };
+    const row = { name, role: existing?.role || site?.role || 'Guest teacher', bio: String(b.bio).trim(), photo_url: b.photo_url, status: 'submitted', review_dismissed: '' };
     saved = dry ? row : await saveProfile(ctx.email, row);
     // Let the directors know there's a profile to approve (status → approved puts it on the site)
     if (!ctx.actingAs) {

@@ -4,10 +4,10 @@ import { isStaff, canEditEmail, canEditSite } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { loadPages } from '@/lib/teach';
 import { todayET } from '@/lib/events';
-import { updatePlain, addPlain } from '@/lib/ops/store';
+import { updatePlain, addPlain, removePlain, ConflictError } from '@/lib/ops/store';
 import { planRows } from '@/lib/ops/emailplan';
 import { sendEmail, layout, esc } from '@/lib/ops/email';
-import { directory, teacherRows, sessionsFor, EDITABLE, lower, words, parse, diffWords, STALE_DAYS } from '@/lib/ops/teachers';
+import { directory, teacherRows, sessionsFor, EDITABLE, lower, words, parse, diffWords, STALE_DAYS, awaitingReview } from '@/lib/ops/teachers';
 import { refreshSite } from '@/lib/ops/refresh';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,10 @@ export async function GET(req) {
   try {
     if (what === 'review') {
       const [rows, pages] = await Promise.all([teacherRows(), loadPages().catch(() => [])]);
-      const bios = rows.filter(r => r.values.status === 'submitted').map(r => { const v = r.values; return { email: v.email, name: v.name, bio: v.bio, live_bio: v.live_bio || '', photo_url: v.photo_url, live_photo_url: v.live_photo_url || '', new_photo: !!v.photo_url && v.photo_url !== (v.live_photo_url || ''),
+      const dismissed = rows.filter(r => lower(r.values.status) === 'submitted' && !awaitingReview(r.values)).map(r => ({ email: r.values.email, name: r.values.name, dismissed: r.values.review_dismissed }));
+      const bios = rows.filter(r => awaitingReview(r.values)).map(r => { const v = r.values; return { email: v.email, name: v.name, bio: v.bio, live_bio: v.live_bio || '', photo_url: v.photo_url, live_photo_url: v.live_photo_url || '', new_photo: !!v.photo_url && v.photo_url !== (v.live_photo_url || ''),
         first: !v.live_bio && !v.live_photo_url, diff: v.live_bio ? diffWords(v.live_bio, v.bio) : null, words: words(v.bio), review_note: v.review_note || '' }; });
-      return NextResponse.json({ ...meta, bios, pages: pages.filter(p => ['submitted', 'published'].includes(lower(p.status))).map(p => ({ offering: p.offering, title: p.title || p.offering, slug: p.slug, status: lower(p.status), teachers: p.teacher_emails })) });
+      return NextResponse.json({ ...meta, bios, dismissed, pages: pages.filter(p => ['submitted', 'published'].includes(lower(p.status))).map(p => ({ offering: p.offering, title: p.title || p.offering, slug: p.slug, status: lower(p.status), teachers: p.teacher_emails })) });
     }
     if (!email) { const list = await directory(); return NextResponse.json({ ...meta, teachers: list, counts: { submissions: list.filter(t => t.flags.includes('submission')).length, photo: list.filter(t => t.flags.includes('photo')).length, update: list.filter(t => t.flags.includes('update') || t.flags.includes('bio')).length, test: list.filter(t => t.test).length } }); }
     const r = await find(email); if (!r) return NextResponse.json({ error: 'No profile for that teacher yet' }, { status: 404 });
@@ -45,7 +46,7 @@ export async function GET(req) {
   } catch (e) { console.error('Teachers read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the teachers' }, { status: 502 }); }
 }
 
-// POST { action: create | save | approve | sendBack | archive | restore | photoMeta | restoreVersion }
+// POST { action: create | save | approve | sendBack | dismiss | undismiss | archive | restore | photoMeta | restoreVersion | deletePage }
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditEmail(user)) return NextResponse.json({ error: 'Only the email team can change this' }, { status: 403 });
@@ -64,6 +65,16 @@ export async function POST(req) {
       if (!onTeam) await addPerson({ name, email, type: 'teacher' }, user);
       const mail = await sendOnboardingLink({ name, email }, process.env.OPS_URL || new URL(req.url).origin);
       return NextResponse.json({ ok: true, message: mail.sent ? `Added. ${name}’s onboarding link is on its way.` : `Added, but the onboarding link wasn’t sent: ${mail.why}` });
+    }
+    // A course page that isn't real (a test, say): its row comes off the Course Pages tab. Never a live one: take it down first.
+    if (b.action === 'deletePage') {
+      if (!canEditSite(user)) return bad('Only Jake, Irene and Floss can delete course pages', 403);
+      if (!b.confirm) return bad('Please confirm first');
+      const row = Number(b.row); if (!(row > 1)) return bad('Which course page?');
+      if (lower(b.before?.status) === 'published') return bad('This page is live on the website. Take it down first.');
+      try { await removePlain('Course Pages', row, { before: b.before || {}, who: me }); }
+      catch (e) { if (e instanceof ConflictError) return bad('Someone changed this course page just now. Refresh and try again.', 409); throw e; }
+      return ok();
     }
     const r = await find(b.email); if (!r) return bad('No such teacher', 404);
     const v = r.values, write = (ch, before) => updatePlain('Teachers', r.row, ch, { before: before ?? Object.fromEntries(Object.keys(ch).map(k => [k, v[k]])), who: me });
@@ -86,6 +97,10 @@ export async function POST(req) {
       await write({ status: 'on file', review_note: note.slice(0, 500), review_by: me, review_at: now });
       let mailed = false; try { if (v.email) { await sendEmail({ to: v.email, subject: 'A note on your Embodied Philosophy profile', html: layout('A note on your profile', `<p>Thank you for sending your profile. Before it goes on the website, we’d like one change:</p><p><i>${esc(note)}</i></p><p>You can update it any time from your onboarding link.</p>`) }); mailed = true; } } catch (e) { console.error('Send-back email failed', e.message); }
       refreshSite(); return NextResponse.json({ ok: true, mailed });
+    }
+    // Dismiss for now: out of the review queue (and Today) until they send a new bio, or someone brings it back. Nothing is changed on the website.
+    if (b.action === 'dismiss' || b.action === 'undismiss') {
+      await write(b.action === 'dismiss' ? { review_dismissed: now, review_by: me } : { review_dismissed: '' }); return ok();
     }
     if (b.action === 'archive' || b.action === 'restore') { // hides a profile (a test entry, say). Nothing is deleted.
       if (!b.confirm) return bad('Please confirm first');
