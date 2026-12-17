@@ -2,14 +2,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import CalendarEvent from './CalendarEvent';
 import MoveItem from './MoveItem';
+import EmailPop from './EmailPop';
 import { TaskPop, InfoPop } from './CalendarInfo';
 
 // Programming › Master Schedule (Dec 15 2026): one calendar, Google Calendar style. Month, week or day, and four layers
 // that can be shown or hidden: Sessions (every program session), Meetings (the Team Meetings Google Calendar, only the
 // ones you're a guest on), My tasks (your own open tasks, by due date), Launches (launch dates and promo emails) and The Scaffolding
 // (each Sunday's newsletter and the Friday it must be finished by, lib/ops/scaffoldcal.js).
-// Every item opens a pop-up (17 Dec 2026): sessions the session editor (CalendarEvent.js), launch emails and steps the move
-// pop-up (MoveItem.js), tasks and everything else CalendarInfo.js. An item that needs something carries a ! (its warn list).
+// Every item opens a pop-up (17 Dec 2026): sessions the session editor (CalendarEvent.js), promo emails the email editor
+// (EmailPop.js, with Move… inside), launch steps the move pop-up (MoveItem.js), tasks and everything else CalendarInfo.js. An item that needs something carries a ! (its warn list).
 const LAYERS = [
   ['sessions', 'Sessions'],
   ['meetings', 'Meetings'],
@@ -125,6 +126,7 @@ function Item({ x, timed, team }) {
   const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}${warn.length ? ' warn' : ''}`;
   const inner = <>{label}{timed && x.sub && <small>{x.sub}</small>}</>;
   if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</CalendarEvent></span>;
+  if (x.email && !x.cont) return <span className={`sc-edit L-${x.layer}`}><EmailPop id={x.email} move={x.move} title={x.title} cls={cls} kit={x.kit} warn={warn}>{inner}</EmailPop></span>;
   if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} kit={x.kit} warn={warn}>{inner}</MoveItem></span>;
   if (x.task) return <span className={`sc-edit L-${x.layer}`}><TaskPop task={x.task} title={x.title} date={x.date} warn={warn} team={team} cls={cls} href={x.href}>{inner}</TaskPop></span>;
   return <span className={`sc-edit L-${x.layer}`}><InfoPop x={{ ...x, warn }} when={when} cls={cls}>{inner}</InfoPop></span>;

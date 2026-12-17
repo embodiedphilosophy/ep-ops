@@ -52,7 +52,8 @@ function Audience({ aud, set, kit, disabled }) {
     </section>);
 }
 
-export function EmailEditor() {
+// id + embedded (17 Dec 2026): the Master Schedule calendar opens one email in a pop-up (programs/EmailPop.js), without the page frame.
+export function EmailEditor({ id: givenId = '', embedded = false, onDone = null, onDirty = null } = {}) {
   const [id, setId] = useState(null); const [d, setD] = useState(null);
   const [f, setF] = useState(null); const [blocks, setBlocks] = useState([]); const [aud, setAud] = useState({ include: [], exclude: [] });
   const [html, setHtml] = useState(''); const [mobile, setMobile] = useState(false); const [panel, setPanel] = useState(false); const side = useSide(panel);
@@ -66,21 +67,22 @@ export function EmailEditor() {
     setD(j); setF({ ...j.plan }); setBlocks(j.blocks); setAud(j.audience.include ? j.audience : { include: [], exclude: [] }); setHtml(j.preview); setMeta({ events: j.events, kit: j.kit, teachers: j.teachers }); setDirty(false);
   }, []);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search), want = q.get('id');
+    const q = new URLSearchParams(window.location.search), want = givenId || q.get('id');
     if (want) { setId(want); load(want); return; }
     // a new email: nothing is saved until the first Save
     fetch(`${API}?what=meta`).then(r => r.json()).then(m => {
       setMeta({ events: m.events || [], kit: m.kit || { tags: [], segments: [] }, teachers: m.teachers || [] });
       setF({ event_id: q.get('event') || '', type: 'Promo', step: '', subject: '', preview_text: '', planned_date: q.get('date') || '', planned_time_et: '09:00', status: 'Draft', _new: true }); setBlocks([NEW.text, NEW.facts, NEW.button]);
     }).catch(() => setErr('Couldn’t open a new email'));
-  }, [load]);
+  }, [load, givenId]);
+  useEffect(() => { if (onDirty) onDirty(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   // Redraw the preview as the copy changes
   useEffect(() => {
     if (!f) return undefined; const my = ++seq.current;
     const t = setTimeout(async () => { try { const j = await post({ action: 'preview', blocks, event_id: f.event_id }); if (my === seq.current) setHtml(j.html); } catch {} }, 450); return () => clearTimeout(t);
   }, [blocks, f?.event_id]);
 
-  if (!f) return <Layout title="Email" intro="" panel={false} setPanel={() => {}} d={null}>{err ? <p className="hint err" role="alert">{err}</p> : <p className="ops-empty">Opening…</p>}</Layout>;
+  if (!f) return <Layout embedded={embedded} title="Email" intro="" panel={false} setPanel={() => {}} d={null}>{err ? <p className="hint err" role="alert">{err}</p> : <p className="ops-empty">Opening…</p>}</Layout>;
   const edit = (k, v) => { setF(x => ({ ...x, [k]: v })); setDirty(true); };
   const setBlock = (i, b) => { setBlocks(bs => bs.map((x, j) => j === i ? b : x)); setDirty(true); };
   const locked = f.status === 'Sent', canEdit = d ? d.canEdit : true;
@@ -95,8 +97,8 @@ export function EmailEditor() {
   const schedule = () => run('sched', async () => { await post({ action: 'schedule', id, confirm: true, override_note: note }); setDlg(null); setNote(''); await load(id, true); }, 'Scheduled in Kit.');
   const rev = d?.revisions || [];
   return (
-    <Layout title={<>{f._new ? 'New' : 'Edit'} <em>email</em></>} intro={f._new ? 'Write it here. It reaches Kit as a draft when you save it to Kit.' : `${f.id} · ${f.status}${f.kit_id ? ' · in Kit' : ' · not in Kit yet'}`} panel={panel} setPanel={setPanel} d={side}>
-      <p><a href="/ops/emails?view=kit">← All emails</a> · <a href="/ops/marketing">Marketing Calendar</a></p>
+    <Layout title={<>{f._new ? 'New' : 'Edit'} <em>email</em></>} intro={f._new ? 'Write it here. It reaches Kit as a draft when you save it to Kit.' : `${f.id} · ${f.status}${f.kit_id ? ' · in Kit' : ' · not in Kit yet'}`} panel={panel} setPanel={setPanel} d={side} embedded={embedded}>
+      {!embedded && <p><a href="/ops/emails?view=kit">← All emails</a> · <a href="/ops/marketing">Marketing Calendar</a></p>}
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
       {locked && <p className="em-banner" role="status">This email has been sent, so it can’t be changed.</p>}
       {d && (f.conflict === 'kit' || f.conflict === 'both') && <section className="em-banner bad" role="alert">
@@ -141,7 +143,7 @@ export function EmailEditor() {
           <button className="soc-btn" disabled={dis || !f.subject} onClick={() => save(false)}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
           <button className="soc-btn" disabled={dis || !f.subject} onClick={() => save(true)}>{busy === 'kit' ? 'Sending to Kit…' : 'Save draft to Kit'}</button>
           {!f._new && <button className="soc-btn" disabled={dis || dirty || f.status === 'Ready for Jake' || f.status === 'Scheduled'} onClick={() => run('ready', async () => { await post({ action: 'ready', id }); await load(id, true); }, 'Marked ready for Jake.')}>Mark ready for Jake</button>}
-          {!f._new && canEdit && !['Scheduled', 'Sent'].includes(f.status) && <button className="soc-btn" disabled={!!busy} onClick={() => confirm('Mark this email as not needed?\n\nIt leaves the plan and the calendar. Nothing is deleted, and Kit is not changed.') && run('nn', async () => { await post({ action: 'notNeeded', id, confirm: true }); window.location.href = '/ops/emails?view=kit'; })}>Not needed</button>}
+          {!f._new && canEdit && !['Scheduled', 'Sent'].includes(f.status) && <button className="soc-btn" disabled={!!busy} onClick={() => confirm('Mark this email as not needed?\n\nIt leaves the plan and the calendar. Nothing is deleted, and Kit is not changed.') && run('nn', async () => { await post({ action: 'notNeeded', id, confirm: true }); if (onDone) onDone(); else window.location.href = '/ops/emails?view=kit'; })}>Not needed</button>}
           {!f._new && <button className="soc-btn primary" disabled={dis || dirty || f.status === 'Scheduled'} onClick={openSchedule}>Schedule in Kit…</button>}
         </span>
       </div>
