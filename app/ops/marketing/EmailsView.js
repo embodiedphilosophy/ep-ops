@@ -62,7 +62,6 @@ export default async function EmailsView({ searchParams }) {
       desc="Every promotional email in Kit: what still needs scheduling, what’s set to go, and how the sent ones did. Scheduling happens in Kit."
       head={<div className="mk-links">
         {canEditEmail(user) && <a className="btn btn-primary" href="/ops/emails?view=compose-email">+ New email</a>}
-        <a className="btn btn-ghost" href="/ops/marketing">Marketing Calendar</a>
       </div>}>
       <div className="mk">
         {!list && <p className="mk-alert">Couldn’t read Kit just now. Try again in a minute.</p>}
