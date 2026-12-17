@@ -1,4 +1,6 @@
 import PartPick from './PartPick';
+import { Rail } from './Builder';
+import { STEPS } from '@/lib/ops/programtree';
 import MomentPick from '../MomentPick';
 import SaveTemplate from './SaveTemplate';
 import Foundation from './Foundation';
@@ -10,7 +12,8 @@ import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 
-const TABS = [[0, 'Parts'], [1, 'Foundation'], [4, 'Mood board'], [5, 'Words'], [7, 'Promotion']];
+// The same steps every program has. A program made of parts keeps Parts, Foundation, Mood board, Words and Promotion here; the rest happen in each part.
+const HERE = [0, 1, 4, 5, 7];
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Foundation, Mood board and Words are written once here and shared by every part.
@@ -23,13 +26,14 @@ export default function Container({ entry, series, step, parts, attached = [], c
   const Ev = ({ a, at }) => (
     <div className="pc-part pc-ev"><span>{a.title}<br /><small>{a.kind}{a.date ? ` · ${span(a.date, a.date)}` : ''}</small></span>
       {editor && <span className="pc-acts"><MoveEvent sid={a.sid} kind={a.kindId} current={at} options={homes} /><MomentPick mode="take" sid={a.sid} /></span>}</div>);
+  const rail = STEPS.map(x => HERE.includes(x.n) ? { ...x, name: x.n === 0 ? 'Parts' : x.name, state: 'todo', note: x.n === 0 ? `${parts.length} part${parts.length === 1 ? '' : 's'}` : x.n === 7 ? 'Whole program and each part' : 'Shared by every part', pieces: [] } : { ...x, state: 'todo', off: true, note: 'In each part', pieces: [] });
   return (
     <div className="pc">
       <a href="/ops/programs" className="pf-back">← Program Design</a>
       {(parent?.title || (editor && parent?.options?.length > 0)) && <div className="pt-partline">{editor
         ? <PartPick mode="parent" series={series} current={parent.key} label={parent.title} options={parent.options} />
         : <span>Part of <a href={`/ops/programs/${encodeURIComponent(parent.key)}`}>{parent.title}</a></span>}</div>}
-      <nav className="pc-tabs" aria-label="This program">{TABS.map(([n, t]) => <a key={n} href={n ? `${base}?step=${n}` : base} aria-current={step === n ? 'page' : undefined}>{t}</a>)}</nav>
+      <div className="pd-layout"><Rail base={base} noOverview nowN={step} current={step} steps={rail} /><div className="pd-body">
       {step === 0 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
           <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Foundation, Mood board and Words.</p>
@@ -58,5 +62,6 @@ export default function Container({ entry, series, step, parts, attached = [], c
       {step === 1 && <Foundation series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
+      </div></div>
     </div>);
 }
