@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { colourOf } from '@/lib/ops/emailprograms';
 import AdsStrip from '../marketing/AdsStrip';
 
-// Email Promotions › Email calendar (Dec 17 2026: restyled as the Marketing Calendar). Every email by the day it goes out, with program
-// sessions, launch dates and the ads around them; each layer can be hidden. A planned email can be dragged to another day (a scheduled one
-// asks first, and Kit then sends on the new day). Data: GET /api/ops/email/plan?what=calendar.
+// Marketing › Marketing Calendar (Dec 17 2026; the one calendar: it replaced Email Promotions' Email calendar). Every email by the day it goes
+// out, program sessions, launch dates and ads, in the old Email calendar's compact chips coloured by programme, so a busy day still fits.
+// Each layer can be hidden. A planned email can be dragged to another day (a scheduled one asks first, and Kit then sends on the new day).
+// children: the count cards, shown between the ads strip and the controls. Data: GET /api/ops/email/plan?what=calendar.
 const iso = d => d.toISOString().slice(0, 10);
 const at = s => new Date(s + 'T12:00:00Z');
 const add = (s, n) => { const d = at(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
@@ -15,7 +16,7 @@ const long = s => at(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'nu
 const post = async body => { const res = await fetch('/api/ops/email/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || 'Couldn’t save that'); return j; };
 const DOWS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const LAYERS = [['emails', 'Emails'], ['sessions', 'Program sessions'], ['launches', 'Launch dates'], ['ads', 'Ads']];
-const KEY = 'ops-emcal-hide';
+const KEY = 'ops-mkcal-hide';
 
 function range(view, cursor) {
   if (view === 'week') { const m = mondayOf(cursor); return [m, add(m, 6)]; }
@@ -24,10 +25,11 @@ function range(view, cursor) {
 }
 // An email's look: sent, scheduled, or still to schedule (dashed)
 const emailClass = i => (i.status === 'Sent' ? 'sent' : i.status === 'Scheduled' ? 'sched' : 'draft');
-const mark = i => (i.status === 'Sent' ? 'Sent ' : i.status === 'Scheduled' ? '✓ ' : '');
+const mark = i => (i.status === 'Sent' ? '✓' : i.status === 'Scheduled' ? '●' : '○');
+const paint = key => { const [bg, fg] = colourOf(key); return { background: bg, color: fg }; };
 
-export function EmailCalendar() {
-  const [view, setView] = useState('month'); const [cursor, setCursor] = useState(today());
+export default function MonthCalendar({ start, children }) {
+  const [view, setView] = useState('month'); const [cursor, setCursor] = useState(start || today());
   const [d, setD] = useState(null); const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [hide, setHide] = useState('');
   const [from, to] = range(view, cursor), month = cursor.slice(0, 7);
   const load = useCallback(async (fresh = false) => {
@@ -61,19 +63,19 @@ export function EmailCalendar() {
   };
   const Email = ({ i }) => {
     const draggable = canEdit && i.kind === 'plan' && i.status !== 'Sent';
-    return <button type="button" className={`mk-chip ${emailClass(i)}${i.conflict ? ' warn' : ''}`} draggable={draggable} title={`${i.title} · ${i.status}${i.audience ? ' · ' + i.audience : ''}${draggable ? ' · drag to move' : ''}`}
-      onDragStart={e => e.dataTransfer.setData('text/plain', JSON.stringify(i))} onClick={() => open(i)}>{mark(i)}{i.title}{i.conflict ? ' ⚠' : ''}</button>;
+    return <button type="button" className={`mk-c ${emailClass(i)}${i.conflict ? ' warn' : ''}`} style={paint(i.program)} draggable={draggable} title={`Email: ${i.title} · ${i.status}${i.audience ? ' · ' + i.audience : ''}${draggable ? ' · drag to move' : ''}`}
+      onDragStart={e => e.dataTransfer.setData('text/plain', JSON.stringify(i))} onClick={() => open(i)}><span className="s">{mark(i)}</span> {i.title}{i.conflict ? ' ⚠' : ''}</button>;
   };
   const itemsOn = date => {
     const out = [];
-    if (shown('launches')) for (const l of (d?.launches || []).filter(l => l.date === date)) out.push(<a key={l.key} className="mk-chip launch" href={l.href}>▲ {l.title}</a>);
-    if (shown('ads') && ads) for (const a of ads.starts.filter(a => a.date === date)) out.push(<a key={a.key} className={`mk-chip ${a.built || a.date < today() ? 'ad' : 'adlate'}`} href={`/ops/campaigns?view=calendar#r${a.row}`}>◆ {a.title} starts{a.built ? '' : ' · not built'}</a>);
+    if (shown('launches')) for (const l of (d?.launches || []).filter(l => l.date === date)) out.push(<a key={l.key} className="mk-c" style={paint('LAUNCH')} href={l.href} title={`Launch: ${l.title}`}><span className="s">▲</span> {l.title}</a>);
+    if (shown('ads') && ads) for (const a of ads.starts.filter(a => a.date === date)) out.push(<a key={a.key} className={`mk-c ${a.built || a.date < today() ? 'ad' : 'adlate'}`} href={`/ops/campaigns?view=calendar#r${a.row}`} title={`Ad campaign starts: ${a.title}${a.built ? '' : ' (not built in Meta yet)'}`}><span className="s">◆</span> {a.title}{a.built ? '' : ' · not built'}</a>);
     if (shown('emails')) {
       const its = (d?.items || []).filter(i => i.date === date), auto = its.filter(i => i.kind === 'auto').length;
       for (const i of its.filter(i => i.kind !== 'auto')) out.push(<Email key={i.key} i={i} />);
-      if (auto) out.push(<span key="auto" className="mk-chip auto" title="Meditation Monday and session reminders Kit sends on its own">{auto} automatic</span>);
+      if (auto) out.push(<span key="auto" className="mk-c auto" title="Meditation Monday and session reminders Kit sends on its own">{auto} automatic</span>);
     }
-    if (shown('sessions')) for (const e of (d?.events || []).filter(e => e.date === date)) out.push(<a key={e.id} className="mk-chip session" style={{ borderLeftColor: colourOf(e.program)[0] }} href={`/ops/programs/${encodeURIComponent(e.id)}`}>{e.title}</a>);
+    if (shown('sessions')) for (const e of (d?.events || []).filter(e => e.date === date)) out.push(<a key={e.id} className="mk-c session" style={{ borderLeftColor: colourOf(e.program)[0] }} href={`/ops/programs/${encodeURIComponent(e.id)}`} title={`Session: ${e.title}`}>{e.title}</a>);
     return out;
   };
   const Day = ({ date, out: dim }) => {
@@ -97,6 +99,7 @@ export function EmailCalendar() {
         {view === 'month' && <AdsStrip strip={ads.strip} />}
         {!ads.ok && <p className="mk-alert">Couldn’t read the ads plan (the Ads Schedule tab) just now.</p>}
       </>)}
+      {children}
       <div className="mk-row mk-above">
         <nav className="mk-links" aria-label="Dates">
           <button type="button" className="btn btn-ghost" onClick={() => step(-1)} aria-label="Earlier">‹</button>
@@ -129,6 +132,6 @@ export function EmailCalendar() {
       {d?.warnings.length > 0 && (
         <section aria-label="Worth a look"><h2 className="mk-h3">Worth a look</h2>
           <ul className="mk-warns">{d.warnings.map((w, k) => <li key={k}><span className="dnum">{long(w.date)}</span> {w.text}</li>)}</ul></section>)}
-      <p className="mk-note">Dashed emails aren’t scheduled in Kit yet. ▲ is a launch date, ◆ an ad campaign’s first day. Each item opens where it’s worked on.</p>
+      <p className="mk-note">Colours are programmes. Emails: ● scheduled, ✓ sent, ○ not scheduled yet (outlined). ▲ is a launch date, ◆ an ad campaign’s first day, and a line with a coloured edge a program session. Each item opens where it’s worked on.</p>
     </div>);
 }

@@ -45,18 +45,18 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const v of ['', '?view=hours', '?show=needs', '?q=floss']) { const r = await get('/ops/staff' + v); t(`/ops/staff${v} loads`, r.status === 200, String(r.status)); }
   t('a teacher is not shown a person record', (await get('/ops/staff/abha%40example.com', cookie('abha@example.com'))).status === 307);
   console.log('-- social, YouTube, The Scaffolding; launch emails and student reminders in Programs; teacher reminders in Teachers (Dec 2026)');
-  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/emails', 'view=email-calendar'], ['/ops/email/edit?id=EM001&event=E002', '/ops/emails', 'view=compose-email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
+  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/marketing', ''], ['/ops/email/edit?id=EM001&event=E002', '/ops/emails', 'view=compose-email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
     ['/ops/email/emails?show=draft', '/ops/emails', 'view=kit'], ['/ops/social/sources', '/ops/publish', 's=quotes'], ['/ops/email/newsletter', '/ops/scaffolding', ''],
     ['/ops/publish?view=newsletter&date=2026-12-20', '/ops/scaffolding', 'date=2026-12-20'], ['/ops/publish?view=video&tab=review', '/ops/youtube', 'tab=review'], ['/ops/publish?view=compose&kind=video&id=c1', '/ops/youtube', 'view=cut'],
-    ['/ops/publish?view=compose&kind=email&id=EM001', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=compose-email', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=email-calendar', '/ops/emails', 'view=email-calendar'],
-    ['/ops/publish?show=email', '/ops/emails', 'view=email-calendar'], ['/ops/publish?view=promo', '/ops/emails', 'view=emails'], ['/ops/publish?view=reminders', '/ops/programs', 'view=reminders'],
+    ['/ops/publish?view=compose&kind=email&id=EM001', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=compose-email', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=email-calendar', '/ops/marketing', ''],
+    ['/ops/publish?show=email', '/ops/marketing', ''], ['/ops/publish?view=promo', '/ops/emails', 'view=emails'], ['/ops/publish?view=reminders', '/ops/programs', 'view=reminders'],
     ['/ops/publish?view=email&show=tidy', '/ops/emails', 'view=kit'], ['/ops/publish?view=week', '/ops/programs', 'view=email-week'], ['/ops/content?tab=email', '/ops/emails', 'view=emails']]) {
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to ${to}`, res.status === 307 && g && g.pathname === to && loc.includes(q), `${res.status} ${loc}`);
     if (g) { const fin = await get(g.pathname + g.search); t(`${u} lands on a page that loads`, fin.status === 200, `${fin.status} ${fin.headers.get('location')}`); }
   }
   for (const v of ['', '?view=compose', '?view=compose&row=3', '?view=review', '?view=this-week', '?view=library', '?view=library&s=sources', '?view=published']) { const r = await get('/ops/publish' + v); t(`/ops/publish${v} loads`, r.status === 200, String(r.status)); }
-  for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/emails?view=emails', '/ops/emails?view=email-calendar', '/ops/emails?view=compose-email',
+  for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/emails?view=emails', '/ops/emails?view=compose-email',
     '/ops/programs?view=reminders', '/ops/emails?view=kit', '/ops/programs?view=email-week', '/ops/teachers?view=reminders', '/ops/teachers?view=reminders&problems=1']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
   { const h = await (await get('/ops/publish')).text(), tabs = [...(h.match(/aria-label="publish views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Social shows only its six views, Calendar first', tabs.join('|') === 'Calendar|Review and approve|This Week at EP|Library|Published|Settings', tabs.join('|')); }

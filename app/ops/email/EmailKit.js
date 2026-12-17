@@ -50,7 +50,7 @@ export function useSide(panel) {
 }
 // Programs › Launch emails has two views: the promo emails by launch, and the email calendar (drag a draft to another day). The full Kit list
 // (?view=kit) is still there by address, for the tidy-up links, but isn't a tab.
-export const EMAIL_VIEWS = [['promo', 'By launch', '/ops/emails?view=emails'], ['calendar', 'Email calendar', '/ops/emails?view=email-calendar']];
+export const EMAIL_VIEWS = [['promo', 'By launch', '/ops/emails?view=emails'], ['calendar', 'Marketing Calendar', '/ops/marketing']];
 export const EmailViews = ({ on }) => <nav className="ops-filters em-views" aria-label="Emails view">{EMAIL_VIEWS.map(([k, l, h]) => <a key={k} href={h} aria-current={k === on ? 'page' : undefined}>{l}</a>)}</nav>;
 // bare: the page frame shows the title (a view inside Programs), so only the Show Programming button is drawn here, with `lead` (a
 // launch's own name) beside it

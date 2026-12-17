@@ -27,7 +27,7 @@ const LOADERS = {
   marketing: { month: () => import('./marketing/CalendarView') },
   emails: {
     promotions: () => import('./marketing/EmailsView'),
-    launches: () => import('./programs/LaunchesView'), emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'),
+    launches: () => import('./programs/LaunchesView'), emails: () => import('./content/page'),
     'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
   },
   campaigns: {
@@ -88,7 +88,7 @@ const paramsFor = (place, view, sp, extra) => (place === 'publish' && view === '
 
 // Views that moved to Marketing › Campaigns (Dec 15 2026). An older address (in an email, an alert, a task, a link inside another page)
 // still lands: same view and query, new path. Ads' older Suggestions and Experiments addresses are parts of Next steps.
-const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], campaigns: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'],
+const MOVED = { programs: ['launches', 'emails', 'compose-email', 'kit'], campaigns: ['launches', 'emails', 'compose-email', 'kit'],
   ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments', 'live', 'overview', 'works', 'settings', 'learned', 'creative', 'library', 'insights', 'customers', 'safety', 'autonomy'] };
 // Dec 17 2026: Performance's older tabs live on Ad Campaigns. Live is a view there; What works and Settings are its side panels (Settings is
 // "Rules & automation"); each older part (?view=learned, ?view=safety…) opens its panel on that part.
