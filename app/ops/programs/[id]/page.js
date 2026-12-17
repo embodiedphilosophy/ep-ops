@@ -56,7 +56,7 @@ import { FORGET } from '@/lib/ops/foundation';
 import { getTeachers } from '@/lib/content';
 import { entryFor } from '@/lib/ops/programentry';
 import { foundationOf } from '@/lib/ops/foundation';
-import { planOf } from '@/lib/ops/plan';
+import { planOf, workStarts } from '@/lib/ops/plan';
 import { launchRows } from '@/lib/ops/launchtasks';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { buildTree, STEPS, TAB_STEP, dayLabel } from '@/lib/ops/programtree';
@@ -251,7 +251,7 @@ export default async function ProgramPage({ params, searchParams }) {
       : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
-  const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
+  const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, plan: planNow,
     facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} />, isPart: !!parentEntry };
   if (!builder) return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
@@ -383,7 +383,7 @@ async function TeacherStep({ r, all, title, base, editor, today, plan, sp }) {
 }
 
 // part: undefined = the whole page in one go (teachers, anyone not using the builder, and the builder's Checklist tab); a number = that step of the builder
-async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard, isPart, part }) {
+async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard, isPart, plan, part }) {
   // Enrolled = people carrying the program's Enrolled Tag in Kit (the biggest tag if there are several). Staff only; Kit is only read.
   const tagsOf = [...new Set(r.events.flatMap(e => e.enrolled_tags || []))];
   const counts = staff && kitConfigured() && tagsOf.length ? await tagCounts(tagsOf).catch(() => ({})) : {};
@@ -417,17 +417,32 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
   const missing = r.program ? r.checks.filter(c => !c.ready).sort((a, b) => a.due.localeCompare(b.due)) : [];
   const whole = part === undefined, num = typeof part === 'number';
   const showTiles = whole, showEdit = whole || part === 1 || part === 2, showSide = whole || part === 1 || part === 2 || part === 6 || part === 7;
-  const showTwo = whole || part === 3;
+  const showTwo = part === 3;
   const foldIds = whole ? null : { 2: ['circle'], 6: ['landing', 'library'], 7: ['launch'], 8: ['student-emails', 'recordings'] }[part] || [];
   const shownFolds = (foldIds ? folds.filter(f => foldIds.includes(f.props.id)).map(f => cloneElement(f, { open: true, scroll: false })) : folds);
   if (num && !STEPS[part].built) return (
     <div className="ops-wsp pg-one"><section className="pg-card pd-soon"><div className="pg-card-head"><h2>{STEPS[part].name}</h2><span className="ops-status none">Coming soon</span></div>
       <p className="ops-empty">This step is built in a later update. Until then, nothing is lost: what it will hold is made on the other pages, and it shows on the tree once it exists.</p></section></div>);
+  const tasksCard = (
+    <section id="tasks" className="pg-card" aria-label="Tasks">
+      <div className="pg-card-head"><h2>Tasks</h2><span className="sub">{r.done} of {r.total} done</span></div>
+      <TaskList tasks={r.tasks.filter(t => !t.completed).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))} showWho={!teacherView} team={teamNames} roleNames={roleNames} short
+        empty={r.total ? 'Everything is done.' : 'No tasks yet. The daily job makes them about four weeks ahead.'} />
+      {r.done > 0 && <details className="ops-done"><summary>Done ({r.done})</summary><TaskList tasks={r.tasks.filter(t => t.completed)} showWho={!teacherView} short done empty="" /></details>}
+    </section>);
+  const dm = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const dfull = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(',', '');
+  const began = plan?.launch && plan.window ? workStarts(plan.launch, plan.window) : '';
   return (
     <div className="ops-wsp pg-one">
       {showTiles && <div className="ops-tiles" role="list">
         {cards.map(c => <div key={c.l} role="listitem" className={`ops-tile${c.late ? ' late' : ''}`}><span className="l">{c.l}</span><span className="n">{c.n}</span><span className="l sub">{c.c || ' '}</span></div>)}
       </div>}
+      {whole && staff && plan?.launch && (
+        <section className="pg-plan" aria-label="Plan">
+          <div><h2>Plan</h2><p>Launch {dfull(plan.launch)}{plan.window ? ` · ${plan.window}-month plan (work ${began && began > today ? 'begins' : 'began'} ${dm(began)})` : ''}</p></div>
+          <a className="ph-btn" href={`${base}?step=0`}>Open the plan</a>
+        </section>)}
       {(showEdit || showSide) && <div className="pg-main">
         {showEdit && <div className="pg-edit">
           {sessions}
@@ -446,6 +461,8 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
                   <span>{c.label}<span className="sub"> · {short(c.event.date)} · {c.detail ? `${c.detail}, ` : ''}due {short(c.due)}{c.field && editor ? ' · fix it in Sessions above' : ''}</span></span></li>))}</ul>
             </details>)}
         </section>
+        {whole && facultyCard}
+        {whole && tasksCard}
         <section className="pg-card" aria-label="Links">
           <div className="pg-card-head"><h2>Links</h2></div>
           <dl className="pg-dl">
@@ -468,12 +485,7 @@ async function Overview({ r, all, user, tasks, today, launch, staff, teacherView
         </aside>}
       </div>}
       {showTwo && <div className="pg-two">
-        <section id="tasks" className="pg-card" aria-label="Tasks">
-          <div className="pg-card-head"><h2>Tasks</h2><span className="sub">{r.done} of {r.total} done</span></div>
-          <TaskList tasks={r.tasks.filter(t => !t.completed).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))} showWho={!teacherView} team={teamNames} roleNames={roleNames} short
-            empty={r.total ? 'Everything is done.' : 'No tasks yet. The daily job makes them about four weeks ahead.'} />
-          {r.done > 0 && <details className="ops-done"><summary>Done ({r.done})</summary><TaskList tasks={r.tasks.filter(t => t.completed)} showWho={!teacherView} short done empty="" /></details>}
-        </section>
+        {tasksCard}
         {facultyCard}
       </div>}
       {shownFolds}

@@ -2671,3 +2671,13 @@
   .ops-shell .ib-strip { gap: 8px } .ops-shell .ib-strip a { flex: 1 1 calc(50% - 4px); min-width: 0 }
   .ops-shell .ib-track li span { font-size: 11px }
 }
+/* Program page body (board 39): the Plan strip under the four boxes */
+.ops-shell .pg-plan { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--panel); border: 1px solid #E7E0D2; border-radius: 14px; box-shadow: var(--shadow); padding: 14px 20px; margin: 0 0 16px }
+.ops-shell .pg-plan h2 { margin: 0 0 2px; font-size: 18px; font-weight: 600 }
+.ops-shell .pg-plan p { margin: 0; font-size: 14px }
+.ops-shell .pg-plan h2 { font-family: var(--sans) }
+.ops-shell .pg-side .pg-table, .ops-shell .pg-side .pg-table tbody, .ops-shell .pg-side .pg-table tr, .ops-shell .pg-side .pg-table td { display: block; width: auto }
+.ops-shell .pg-side .pg-table thead { display: none }
+.ops-shell .pg-side .pg-table td { padding: 2px 0; border: 0 }
+.ops-shell .pg-side .pg-table tr { padding: 6px 0 }
+.ops-shell .pg-side .pg-fac { white-space: normal; font-size: 13px; color: var(--ink-soft) }
