@@ -20,6 +20,7 @@ const KINDS = [
   { k: 'enrolment', lbl: 'Moments', h: 'Events, enrolments, retreats', p: 'Short pushes with an end date: Meditation Resolution, each Sādhana School term, Navarātri, retreats. They stop when the doors close.' },
 ];
 const PANELS = {
+  live: { title: 'Live in Meta', desc: 'What is running in your Meta account, whether it is making money, and the buttons to pause or change it.', load: () => import('../ads/LiveView') },
   rules: { title: 'Rules & automation', desc: 'What changes by itself each morning, who does it, and the defaults every new campaign gets.', load: () => import('../ads/SettingsView') },
   works: { title: 'What works', desc: 'Read from the ads already run: patterns, not proof. Nothing here changes anything in Meta.', load: () => import('../ads/WorksView') },
 };
@@ -30,7 +31,8 @@ const BY = { ops: 'Ops', make: 'Make’s Ad Agent', nobody: 'nobody (people pres
 
 // Marketing › Ad Campaigns: the four kinds of campaign, the timeline from this month to six months on, the lessons from past ads, the
 // next campaigns with what each still needs, and what's running. Rules & automation (the old Ads › Settings) and What works open as side
-// panels over this page (?panel=rules|works&part=), each showing the same parts it always had.
+// panels over this page (?panel=rules|works&part=), each showing the same parts it always had. Live in Meta opens the same way
+// (?panel=live; its older address ?view=live lands here too).
 export default async function AdsView(props) {
   const user = await opsUser(canAds);
   const sp = (await props.searchParams) || {}, today = todayET();
@@ -52,7 +54,7 @@ export default async function AdsView(props) {
   const late = campaigns.filter(c => c.starts && c.starts < today && ['', 'planned'].includes(c.status) && (!c.ends || c.ends >= today));
 
   // A side panel: the Settings or What works group, its own page's content (and its row of parts), over this page
-  const P = PANELS[sp.panel];
+  const P = PANELS[sp.panel || (sp.view === 'live' ? 'live' : '')];
   let panel = null;
   if (P) { const el = await (await P.load()).default(props); panel = el?.props?.children; }
 
@@ -60,9 +62,9 @@ export default async function AdsView(props) {
     <Shell user={user} current="campaigns" eyebrow="Marketing" title="Ad Campaigns"
       desc="What’s running, what’s coming, and what each campaign needs before it can start. Nothing reaches Meta until someone presses a button."
       head={<div className="mk-links">
+        <a className="btn btn-primary" href="/ops/campaigns?panel=live">Live in Meta</a>
         <a className="btn btn-ghost" href="/ops/campaigns?panel=rules">Rules &amp; automation</a>
         <a className="btn btn-ghost" href="/ops/campaigns?panel=works">What works</a>
-        <a className="btn btn-primary" href="/ops/campaigns?view=live">Live in Meta</a>
       </div>}>
       <div className="mk">
         <section className="mk-kinds" aria-label="The kinds of campaign">
@@ -114,12 +116,12 @@ export default async function AdsView(props) {
         </section>
 
         <section className="mk" style={{ gap: 12 }} aria-labelledby="mk-run">
-          <div className="mk-row"><h2 className="mk-h" id="mk-run">Running now</h2><a href="/ops/campaigns?view=live">Open Live in Meta to pause or change one →</a></div>
+          <div className="mk-row"><h2 className="mk-h" id="mk-run">Running now</h2><a href="/ops/campaigns?panel=live">Open Live in Meta to pause or change one →</a></div>
           {!live ? <p className="mk-note">Couldn’t read Meta just now.</p> : running.length === 0 ? <p className="mk-note">Nothing is running in Meta right now.</p> : (
             <div className="mk-scroll"><table className="mk-t">
               <thead><tr><th scope="col" style={{ width: '40%' }}>Campaign</th><th scope="col" style={{ width: '14%' }}>Spent, 7 days</th><th scope="col" style={{ width: '14%' }}>Results</th><th scope="col" style={{ width: '14%' }}>Return</th><th scope="col" style={{ width: '18%' }}>Needs</th></tr></thead>
               <tbody>{running.map(c => (
-                <tr key={c.id}><th scope="row"><a href="/ops/campaigns?view=live">{c.name}</a>{c.end && <span className="sub">to {shortDay(c.end)}</span>}</th>
+                <tr key={c.id}><th scope="row"><a href="/ops/campaigns?panel=live">{c.name}</a>{c.end && <span className="sub">to {shortDay(c.end)}</span>}</th>
                   <td className="num">{money(c.w.spend_cents)}</td><td className="num">{results(c.kind, c.w)}</td><td className="num">{ret(c.w.measure)}</td>
                   <td>{c.needs?.length ? <span className="mk-pill risk">{c.needs.length} thing{c.needs.length === 1 ? '' : 's'}</span> : <span className="mk-pill ok">Nothing</span>}</td></tr>))}
               </tbody></table></div>)}
