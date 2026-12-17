@@ -5,6 +5,8 @@ mkdir -p "$K/out"
 [ -s "$K/out/ops_secret" ] || (umask 077; openssl rand -hex 32 > "$K/out/ops_secret")   # throwaway, local only
 export M=http://localhost:4555
 export GOOGLE_TOKEN_URL=$M/token SHEETS_BASE=$M CALENDAR_API_BASE=$M MOTION_BASE=$M/motion
+# copy-first.sh counts the app's sheet reads through a small counter on :4556 (scripts/ops-test/sheetcount.mjs) in front of the mock
+if [ -n "$SHEETS_COUNT" ]; then export SHEETS_BASE=http://localhost:4556; fi
 export RESEND_BASE=$M/resend KIT_BASE=$M/kit/v4 KIT_API_KEY=mock ZOOM_API_BASE=$M/zoom ZOOM_OAUTH_BASE=$M/zoomauth ZOOM_ACCOUNT_ID=mock ZOOM_CLIENT_ID=mock ZOOM_CLIENT_SECRET=mock ZOOM_HOST_EMAIL=support@example.com
 export SOCIAL_IMAGES_HOOK=$M/make-hook
 # the team mailbox (Gmail API) is the mock's, and every reply goes to the test address
@@ -20,7 +22,7 @@ export PLAID_BASE=$M/plaid PLAID_CLIENT_ID=mock PLAID_SECRET=mock-plaid-secret
 unset PLAID_ENV PLAID_REDIRECT_URI BANK_TOKEN_KEY
 # Tasks and the time clock live in Neon when DATABASE_URL is set: unset it so tests never touch the real database
 # (tasks then come read-only from Motion through the mock; the time clock shows as unavailable).
-unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND
+unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND SHEET_COPY_FIRST SHEETCOPY_TEST_DB
 # Ads database outage flows (ads-outage.sh): MOCK_DBFAIL=quota | auth | timeout makes every Ads database query throw what the real host says (honoured only with ADS_TEST_DB=pglite);
 # MOCK_RESEND=1 gives the app a throwaway mail key (mail goes to the recorder in the mock, nowhere else); MOCK_FALLBACK_EMAIL sets ADS_ALERT_FALLBACK_EMAIL (made-up addresses).
 unset ADS_TEST_DB_FAIL ADS_ALERT_FALLBACK_EMAIL
@@ -108,3 +110,6 @@ true
 # Page visits (lib/ops/pagevisits.js): Vercel Web Analytics answered by the mock's /vercel (set with /__visits). Test only.
 export VERCEL_API_BASE=$M/vercel
 export VERCEL_ANALYTICS_TOKEN=mock-vercel-token
+# Sheets read from the database copy first (lib/ops/sheetcopy.js, Dec 17 2026): COPY_FIRST=1 run.sh switches it on, with the copy in an
+# in-process Postgres (never Neon). Off by default, as in production until SHEET_COPY_FIRST=1 is set there.
+if [ "$COPY_FIRST" = 1 ]; then export SHEET_COPY_FIRST=1 SHEETCOPY_TEST_DB=pglite CRON_SECRET=mock-cron-secret; fi
