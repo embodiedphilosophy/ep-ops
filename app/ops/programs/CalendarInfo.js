@@ -77,7 +77,7 @@ export function InfoPop({ x, when, cls, children }) {
   const { dlg, open, setOpen } = usePop();
   const close = () => setOpen(false);
   const meeting = x.layer === 'meetings';
-  const go = meeting ? 'Change it in Google Calendar' : x.layer === 'launches' ? 'Open the launch' : 'Open the full page';
+  const go = meeting ? 'Change it in Google Calendar' : x.layer === 'launches' ? 'Open the launch' : x.layer === 'scaffolding' ? 'Open this issue' : 'Open the full page';
   return (<>
     <button type="button" className={cls} title={x.title} onClick={() => setOpen(true)}>{children}</button>
     <dialog ref={dlg} className="pg-pop" aria-label={x.title} onCancel={close} onClose={close}>

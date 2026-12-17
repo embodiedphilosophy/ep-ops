@@ -6,7 +6,8 @@ import { TaskPop, InfoPop } from './CalendarInfo';
 
 // Programming › Master Schedule (Dec 15 2026): one calendar, Google Calendar style. Month, week or day, and four layers
 // that can be shown or hidden: Sessions (every program session), Meetings (the Team Meetings Google Calendar, only the
-// ones you're a guest on), My tasks (your own open tasks, by due date) and Launches (launch dates and promo emails).
+// ones you're a guest on), My tasks (your own open tasks, by due date), Launches (launch dates and promo emails) and The Scaffolding
+// (each Sunday's newsletter and the Friday it must be finished by, lib/ops/scaffoldcal.js).
 // Every item opens a pop-up (17 Dec 2026): sessions the session editor (CalendarEvent.js), launch emails and steps the move
 // pop-up (MoveItem.js), tasks and everything else CalendarInfo.js. An item that needs something carries a ! (its warn list).
 const LAYERS = [
@@ -14,6 +15,7 @@ const LAYERS = [
   ['meetings', 'Meetings'],
   ['tasks', 'My tasks'],
   ['launches', 'Launches & promotions'],
+  ['scaffolding', 'The Scaffolding'],
 ];
 const MODES = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
 const KEEP = 'ops-schedule-cal';

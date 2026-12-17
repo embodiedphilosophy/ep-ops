@@ -44,6 +44,8 @@ import { statusFor } from '@/lib/ops/teacherstatus';
 import { teamMeetingsFor, teamCalendarId } from '@/lib/ops/teamcal';
 import { loadTeam } from '@/lib/calendar';
 import ScheduleCalendar from './ScheduleCalendar';
+import { issueList } from '@/lib/ops/newsletter';
+import { scaffoldingItems } from '@/lib/ops/scaffoldcal';
 import AddToCalendar from './AddToCalendar';
 import { pencilledRows, pencilledHref } from '@/lib/ops/pencilled';
 const OUTLINE_CHIPS = ['all', 'sadhana', 'wisdom', 'meditation', 'lrl', 'special'];
@@ -90,6 +92,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const pIdeas = staff && canAds(user) ? sentIdeas().catch(() => []) : null;
   // Master Schedule calendar: team meetings (Google Calendar, only the ones this person is a guest on), from a month back
   const pMeet = !design && layout === 'calendar' ? teamMeetingsFor(user, 380, { back: 35 }).catch(e => ({ meetings: [], error: e.message })) : null;
+  // ...and The Scaffolding: each Sunday's send and the Friday it must be finished by (staff)
+  const pNews = !design && layout === 'calendar' && staff ? issueList().then(r => r.list).catch(() => []) : null;
   let pFaculty = null; const faculty$ = () => (pFaculty ||= facultyNames().catch(() => []));
   pTasks.catch(() => {}); // its failure is reported below, where it's awaited
   let tasks = [], error = '';
@@ -340,7 +344,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           move: canEditEmail(user) && !['Scheduled', 'Sent'].includes(p.status) ? { launch: p.launch_id || '', kind: 'email', ref: p.id, date: d } : null });
       }
     }
-    calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches'] : [])];
+    if (staff) calItems.push(...scaffoldingItems((await pNews) || [], today));
+    calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches', 'scaffolding'] : [])];
     if (staff) calTeam = (await loadTeam().catch(() => [])).filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
   }
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
