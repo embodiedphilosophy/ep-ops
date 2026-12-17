@@ -36,7 +36,7 @@ import Words from './Words';
 import Mood from './Mood';
 import Curriculum from './Curriculum';
 import FillFromPlan from './FillFromPlan';
-import { curriculumOf } from '@/lib/ops/curriculum';
+import { curriculumOf, isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 import Container from './Container';
 import PartPick from './PartPick';
 import SaveTemplate from './SaveTemplate';
@@ -101,6 +101,9 @@ async function landingPageOf(r, all) {
 }
 
 // The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
+// Wisdom School includes the Meditation Pass: its Curriculum links there instead of listing the meditations
+const passFor = (offs, title) => { if (!isWisdom(title)) return null; const o = offs.find(x => /^meditation pass$/i.test(String(x.title || '').trim()) && x.series); return o ? { key: o.series, title: o.title } : null; };
+
 async function fillFor(c) {
   const d = await loadPlan('', { light: true }).catch(() => null);
   if (!d?.plan || !planMatches(d.plan, c.title, c.part_of)) return null;
@@ -136,7 +139,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
+          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
         </Shell>);
     }
   }
@@ -359,7 +362,7 @@ export default async function ProgramPage({ params, searchParams }) {
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 2 · Curriculum</h1></div>
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
       {!parentEntry && editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
-      {!parentEntry && <Curriculum themes={entry?.themes || []} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {!parentEntry && <Curriculum wisdom={isWisdom(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {

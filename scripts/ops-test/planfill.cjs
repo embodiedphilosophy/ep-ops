@@ -23,14 +23,14 @@ const post = (p, url, body) => p.evaluate(async ([u, b]) => { const r = await fe
   ok(await p.locator('.cu-fill').count() === 0, 'the general Wisdom School program does not get the card');
   await p.goto(url, { waitUntil: 'networkidle' });
   const t = await p.locator('.cu-fill').innerText().catch(() => '');
-  ok(/12 lectures/.test(t) && /meditations/.test(t) && /The Scattered Mind/.test(t), 'the preview lists the 12 lectures, the Meditation Mondays and the themes', t.slice(0, 300));
+  ok(/12 lectures/.test(t) && !/meditation/i.test(t) && /The Scattered Mind/.test(t), 'the preview lists the 12 lectures titled with the themes, and no meditations (they belong to the Meditation Pass)', t.slice(0, 300));
   await p.goto(url, { waitUntil: 'networkidle' });
   ok(await p.locator('.cu-row').count() === 0, 'nothing is saved before Confirm');
   await p.getByRole('button', { name: 'Confirm and add' }).click(); await p.waitForTimeout(1500);
   await p.goto(url, { waitUntil: 'networkidle' });
   const sum = await p.locator('.cu-sum').innerText();
-  ok(/12 lectures/.test(sum) && /meditations/.test(sum), 'the Curriculum has the lectures and the meditations', sum);
-  ok(await p.locator('.cu-panel-themes, .cu-themes').count() >= 1 && /The Attentive Life/.test(await p.locator('.cu').innerText()), 'the 12 themes show in the Curriculum');
+  ok(/12 lectures/.test(sum) && !/meditation/.test(sum), 'the Curriculum has the 12 lectures and no meditations', sum);
+  ok(await p.locator('.cu-row').count() === 12 && await p.locator('.cu-title').first().inputValue() === 'The Scattered Mind', 'one row per lecture, titled with its theme');
   ok(/already here/.test(await p.locator('.cu-fill').innerText()), 'a second look says everything is already here');
   await p.goto(url.replace('step=2', 'step=1'), { waitUntil: 'networkidle' });
   ok(/Attention Project|attention/i.test(await p.locator('#pf-sum').inputValue()), 'the longer summary was filled in');
