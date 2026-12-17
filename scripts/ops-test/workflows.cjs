@@ -90,6 +90,17 @@ const WF = U + '/ops/programs?show=workflows';
   await p.waitForFunction(() => !document.querySelector('form.wf-form'), null, { timeout: 15000 });
   ck('Remove clears the step’s row and logs it', /Task Templates/.test(logNow()) && /row removed/.test(logNow()), logNow());
 
+  // A suggested step, one click
+  await p.goto(WF + '&track=WSML', { waitUntil: 'networkidle' });
+  const sug = p.locator('.wf-suggest li', { hasText: 'Invite a teacher' });
+  ck('suggested steps are offered', await sug.count() === 1);
+  fs.writeFileSync(LOG, '');
+  await sug.getByRole('button', { name: 'Add' }).click();
+  await p.waitForTimeout(2500);
+  ck('Add writes the suggested step with its tick-off rule', /Task Templates/.test(logNow()) && /Invite a teacher/.test(logNow()) && /teacher/.test(logNow()), logNow());
+  await p.reload({ waitUntil: 'networkidle' });
+  ck('once added, it is a step and no longer a suggestion', await p.locator('.wf-step', { hasText: 'Invite a teacher' }).count() === 1 && await p.locator('.wf-suggest li', { hasText: 'Invite a teacher' }).count() === 0);
+
   // Someone who can't edit events is sent back to Program Design
   const q = await open(as('ichha@example.com'));
   await q.goto(WF, { waitUntil: 'networkidle' });

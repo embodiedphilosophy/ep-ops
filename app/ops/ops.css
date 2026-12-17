@@ -2845,3 +2845,7 @@
   .ops-shell .wf-step { grid-template-columns: minmax(0, 1fr) auto }
   .ops-shell .wf-step .when { grid-column: 1 / -1 }
 }
+.ops-shell .wf-suggest { padding: 12px 14px; border: 1px dashed var(--dashed); border-radius: 10px; background: var(--ground) }
+.ops-shell .wf-suggest .hint { margin: 0 0 8px }
+.ops-shell .wf-suggest ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px }
+.ops-shell .wf-suggest li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px }
