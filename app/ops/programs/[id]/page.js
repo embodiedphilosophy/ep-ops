@@ -26,7 +26,7 @@ import ZoomLink from '../ZoomLink';
 import { zoomMode } from '@/lib/zoomplan';
 import SessionEditor from '../SessionEditor';
 import LandingEditor from '../LandingEditor';
-import { sharedPageOf } from '@/lib/ops/sharedpages';
+import { sharedPageOf, sharedPageForTitle } from '@/lib/ops/sharedpages';
 import SessionsTable from '../SessionsTable';
 import CourseHost from '../CourseHost';
 import Fold from '../Fold';
@@ -60,7 +60,8 @@ import { Plan } from './Plan';
 import Foundation from './Foundation';
 import Structure from './Structure';
 import Pages from './Pages';
-import { landingFor } from '@/lib/ops/landing';
+import { landingFor, landingRows, siteContent } from '@/lib/ops/landing';
+import { copyProposal, themeFor } from '@/lib/ops/copyfill';
 import { modulesOf, teachersOf } from '@/lib/ops/structure';
 import { FORGET } from '@/lib/ops/foundation';
 import { getTeachers } from '@/lib/content';
@@ -105,7 +106,6 @@ async function landingPageOf(r, all) {
   return pageForProgram(pages, { series: r.program, firstDay: all[0]?.date });
 }
 
-// The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
 // Promotion: the program's emails from the Email Plan and its lectures' ad campaigns from the Ads Schedule (read only; neither tab is made here)
 async function promoFor(c, events) {
   const [plan, ads] = await Promise.all([readPlain('Email Plan', { light: true }).catch(() => null), readPlain('Ads Schedule', { light: true }).catch(() => null)]);
@@ -132,6 +132,18 @@ async function plusLibrary(title) {
 // Wisdom School includes the Meditation Pass: its Curriculum links there instead of listing the meditations
 const passFor = (offs, title) => { if (!isWisdom(title)) return null; const o = offs.find(x => /^meditation pass$/i.test(String(x.title || '').trim()) && x.series); return o ? { key: o.series, title: o.title } : null; };
 
+// Copy: what the words already in use could fill in (the year's theme, the landing page's questions, the Email Plan's subject lines). Read only.
+async function copyFor(c, events) {
+  const shared = sharedPageForTitle(c.title);
+  const [themes, promo, own] = await Promise.all([readPlain('Site Annual Themes', { light: true }).catch(() => null), promoFor(c, events),
+    shared ? null : landingRows().then(rows => rows.find(r => r.series === c.series && String(r.status).toLowerCase() !== 'linked')).catch(() => null)]);
+  const slug = shared?.slug || own?.slug || '';
+  const site = slug ? await siteContent(slug) : null;
+  return copyProposal({ words: wordsOf(c), theme: themeFor(c.title, (themes?.rows || []).map(r => r.values)), emails: promo.emails,
+    page: site?.content ? { name: shared ? `the ${shared.name} page` : 'its landing page', content: site.content } : null });
+}
+
+// The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
 async function fillFor(c) {
   const d = await loadPlan('', { light: true }).catch(() => null);
   if (!d?.plan || !planMatches(d.plan, c.title, c.part_of)) return null;
@@ -163,7 +175,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} promo={stepQ === 7 && first(sp.step) ? await promoFor(c, events) : null} />
+          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} promo={stepQ === 7 && first(sp.step) ? await promoFor(c, events) : null} copy={editor && stepQ === 5 && first(sp.step) ? await copyFor(c, events) : null} />
         </Shell>);
     }
   }

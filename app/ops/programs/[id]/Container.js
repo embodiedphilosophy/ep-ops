@@ -5,6 +5,7 @@ import Curriculum from './Curriculum';
 import FillFromPlan from './FillFromPlan';
 import Mood from './Mood';
 import Words from './Words';
+import CopyFill from './CopyFill';
 import ContainerDates from './ContainerDates';
 import { launchesOf } from '@/lib/ops/launchdates';
 import DeleteProgram from './DeleteProgram';
@@ -25,7 +26,7 @@ const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on it
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '', promo = null }) {
+export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '', promo = null, copy = null }) {
   const fo = foundationOf(entry), page = sharedPageForTitle(entry.title);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -67,7 +68,8 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} known={known} planHref={planHref} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
       {(step === 4 || step === 5) && <MadeBy key={step} series={series} part={step === 4 ? 'mood' : 'copy'} current={entry.made_by?.[step === 4 ? 'mood' : 'copy'] || 'teacher'} updated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
-      {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
+      {step === 5 && copy && editor && <CopyFill series={series} proposal={copy} words={wordsOf(entry)} updated={entry.updated_at || ''} />}
+      {step === 5 && <Words key={entry.updated_at || 'w'} series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 7 && (
         <section className="pf-panel pc-promo"><h2>Promotion</h2>
           <p className="pc-note">{launches.start ? <>{entry.title || series} starts <b>{day(launches.start)}</b>. The Weekly Scaffolding newsletter tells people from <b>{day(launches.newsletter)}</b>, ads and emails from <b>{day(launches.ads)}</b>.</> : <>No start date yet.</>} The dates are set in <a href={`${base}?step=1`}>Program Details</a>. Each event can be promoted on its own too, from its own Promotion step.</p>

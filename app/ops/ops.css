@@ -2742,6 +2742,9 @@
 .ops-shell .cu-fill-acts { display: flex; gap: 12px; align-items: center }
 .ops-shell .cu-fill-acts .pk-send:disabled { opacity: .6 }
 @media (max-width: 760px) { .ops-shell .cu-themes { grid-template-columns: 1fr } }
+.ops-shell .cf-more { font-size: 13.5px }
+.ops-shell .cf-more summary { cursor: pointer; font-weight: 600; padding: 2px 0 }
+.ops-shell .cf-more .cu-themes { grid-template-columns: 1fr }
 
 /* Phone width: the planning window buttons stay inside the card */
 @media (max-width: 760px) { .ops-shell .pd-seg { display: flex; max-width: 100% } .ops-shell .pd-seg button { flex: 1 1 0; min-width: 0; padding: 6px 4px } }

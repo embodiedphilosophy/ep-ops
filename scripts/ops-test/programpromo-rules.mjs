@@ -12,3 +12,7 @@ const p = promoOf({ title: 'Wisdom School 2027', events, plan, ads });
 ok(p.emails.map(e => e.id).join() === 'EM019,EM017,EM097', 'its emails: by event or by section, in date order, undated last; others and Not needed left out', p.emails.map(e => e.id).join());
 ok(p.campaigns.length === 2 && p.campaigns[0].main.starts === '2026-12-29' && p.campaigns[0].retarget.ends === '2027-01-19', 'two lectures with dates: 14 days before, 7 days after; no pathway, no undated');
 ok(p.campaigns[0].main.status === 'built' && p.campaigns[0].retarget.status === 'planned' && p.campaigns[1].main.status === '', 'what the Ads Schedule holds for each');
+// The live program's title has its theme after a colon; sections are named with the part before it ("Wisdom School 2027 · …")
+const full = promoOf({ title: 'Wisdom School 2027: The Attention Project', events, plan: [...plan, { id: 'EM096', step: 'Wisdom School 2027 Retreat', subject: 'Not ours', status: 'Draft', planned_date: '2027-01-03' }], ads });
+ok(full.emails.map(e => e.id).join() === 'EM019,EM017,EM097', 'a full title with a colon still finds the sections named before the colon, and not a look-alike', full.emails.map(e => e.id).join());
+ok(promoOf({ title: 'Retreat: Spring', plan: [{ id: 'EM1', step: 'Retreat · x', subject: 's' }] }).emails.length === 1 && promoOf({ title: '', plan }).emails.length === 0, 'any program works the same way; no title, no section matches');
