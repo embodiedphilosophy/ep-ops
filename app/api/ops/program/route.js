@@ -181,6 +181,7 @@ export async function POST(req) {
     if (body.action === 'launch-date') return await saveContainerLaunch(body, who);
     if (body.action === 'delete-program') return await deleteProgram(body, who);
     if (body.action === 'picks') return await savePicks(body, who);
+    if (body.action === 'made-by') return await saveMadeBy(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
@@ -347,6 +348,17 @@ async function makeContainer({ name, parent = '' }, who) {
 }
 
 // A program made of parts promotes as a whole on its own launch date (each part has its own too, in its own Promotion step). Kept on the entry; the sheet is not touched.
+// Program Design › Mood board and Copy: made in house, or asked of the teacher in their onboarding (lib/ops/onboarding.js MADE). Ops only.
+async function saveMadeBy({ series, part, by, before = '' }, who) {
+  const key = String(series || '').trim();
+  if (!['mood', 'copy'].includes(part) || !['house', 'teacher'].includes(by)) return fail('In house, or by the teacher?');
+  const o = key ? await entryFor(key) : null;
+  if (!o) return fail('That program isn’t here.', 404);
+  if (o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this program a moment ago. Reload to see their changes, then try again.', 409);
+  const saved = await saveOffering({ ...o, made_by: { ...(o.made_by || {}), [part]: by }, history: [{ at: new Date().toISOString(), who, what: `${part === 'mood' ? 'Mood board' : 'Copy'}: ${by === 'house' ? 'made in house' : 'asked of the teacher'}` }, ...(o.history || [])].slice(0, 50) });
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at });
+}
+
 // Program Design › Teachers: each curriculum row's (and module's) 1st, 2nd and 3rd choice of teacher, on the program's entry in Ops only
 async function savePicks({ series, picks, before = '' }, who) {
   const key = String(series || '').trim();
