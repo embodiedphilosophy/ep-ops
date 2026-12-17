@@ -252,7 +252,7 @@ export default async function ProgramPage({ params, searchParams }) {
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
   const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds,
-    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} /> };
+    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} />, isPart: !!parentEntry };
   if (!builder) return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
       {await Overview(props)}
@@ -383,14 +383,14 @@ async function TeacherStep({ r, all, title, base, editor, today, plan, sp }) {
 }
 
 // part: undefined = the whole page in one go (teachers, anyone not using the builder, and the builder's Checklist tab); a number = that step of the builder
-async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard, part }) {
+async function Overview({ r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, facultyCard, isPart, part }) {
   // Enrolled = people carrying the program's Enrolled Tag in Kit (the biggest tag if there are several). Staff only; Kit is only read.
   const tagsOf = [...new Set(r.events.flatMap(e => e.enrolled_tags || []))];
   const counts = staff && kitConfigured() && tagsOf.length ? await tagCounts(tagsOf).catch(() => ({})) : {};
   const ns = tagsOf.map(t => counts[t.toLowerCase()]).filter(n => n != null), enrolled = ns.length ? Math.max(...ns) : null;
   const doors = launch?.dates?.open || '';
   const titleDue = r.checks.filter(c => c.key === 'title' && !c.ready).map(c => c.due).sort()[0] || '';
-  const titled = all.filter(e => e.module_title || ((!r.program || parentEntry) && e.public_title)).length; // a weekly sit in a part (a month of Meditation Mondays) is named by its public title, not a module title
+  const titled = all.filter(e => e.module_title || ((!r.program || isPart) && e.public_title)).length; // a weekly sit in a part (a month of Meditation Mondays) is named by its public title, not a module title
   const taught = all.filter(e => names(e.teachers).length).length;
   const teacherLate = r.checks.some(c => c.key === 'teacher' && !c.ready && c.due < today);
   const first = r.date;
