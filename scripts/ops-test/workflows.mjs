@@ -1,5 +1,5 @@
 // Program Design → Workflows, the pure rules (lib/ops/workflows.js). node scripts/ops-test/workflows.mjs
-import { groupWorkflows, checkStep, whenLabel, phaseOf, doneLabel, nameOf } from '../../lib/ops/workflows.js';
+import { groupWorkflows, checkStep, whenLabel, phaseOf, doneLabel, nameOf, suggestionsFor } from '../../lib/ops/workflows.js';
 let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
 const rows = [
   { row: 2, values: { track: 'ALL', task: 'Send bio and headshot', assign_to: 'Teacher', offset_days: '-28' } },
@@ -22,4 +22,8 @@ t('a second step with the same name is refused (tasks are matched by name)', dup
 const badOnes = checkStep({ track: 'NOPE', task: '', assign_to: '', offset_days: 'soon', done_when: 'whenever' }, { tracks: ['WSML'] });
 t('every bad field gets a plain reason', ['track', 'task', 'assign_to', 'offset_days', 'done_when'].every(k => badOnes.errors?.[k]), badOnes);
 t('more than a year is refused', checkStep({ track: 'ALL', task: 'x', assign_to: 'Teacher', offset_days: '-400' }).errors?.offset_days);
+const sug = suggestionsFor({ track: 'WSML', steps: [{ task: 'Check the Zoom link' }] });
+t('suggestions leave out steps the kind already has', sug.length === 4 && !sug.some(x => x.task === 'Check the Zoom link'), sug.map(x => x.task));
+t('no suggestions for Every program or launches', !suggestionsFor({ track: 'ALL', steps: [] }).length && !suggestionsFor({ track: 'LAUNCH', steps: [] }).length);
+t('every suggestion passes the step check', sug.every(x => checkStep({ track: 'WSML', ...x }, { tracks: ['WSML'] }).values));
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

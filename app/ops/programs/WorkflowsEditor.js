@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, DONE, doneLabel, whenLabel, phaseOf } from '@/lib/ops/workflows';
+import { WHO, DONE, doneLabel, whenLabel, phaseOf, suggestionsFor } from '@/lib/ops/workflows';
 
 // Program Design → Workflows: pick a kind of program on the left; its steps, in date order, on the right. Each step opens in place
 // to edit; "Add a step" opens an empty one. Saves through /api/ops/workflows (Task Templates, Change Log, conflict check).
@@ -36,6 +36,7 @@ export default function WorkflowsEditor({ kinds, start }) {
         </div>
         {open === 'new' && <StepForm key={`new-${track}`} step={blank(track)} onDone={() => { setOpen(null); router.refresh(); }} onClose={() => setOpen(null)} />}
         {!kind?.steps.length && open !== 'new' && <p className="ops-empty">No steps yet. Add the first one.</p>}
+        {kind && <Suggested kind={kind} onDone={() => router.refresh()} />}
         {phases.map(ph => (
           <div key={ph.label} className="wf-phase">
             <h3>{ph.label}</h3>
@@ -102,5 +103,30 @@ function StepForm({ step, onDone, onClose }) {
         {msg && <span className="hint" role="status">{msg}</span>}
       </div>
     </form>
+  );
+}
+
+// Steps the sheet never had, one click each (lib/ops/workflows.js SUGGESTED)
+function Suggested({ kind, onDone }) {
+  const [busy, setBusy] = useState('');
+  const list = suggestionsFor(kind);
+  if (!list.length) return null;
+  const add = async x => {
+    setBusy(x.task);
+    const res = await fetch('/api/ops/workflows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', step: { track: kind.track, details: '', ...x } }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setBusy('');
+    if (!res?.ok) { alert(j?.error || 'Couldn’t add it. Try again.'); return; }
+    onDone();
+  };
+  return (
+    <div className="wf-suggest" aria-label="Suggested steps">
+      <p className="hint">Suggested for this kind of program. Each ticks itself off where Ops can tell it’s done:</p>
+      <ul>{list.map(x => (
+        <li key={x.task}>
+          <span><strong>{x.task}</strong> · {x.assign_to} · {whenLabel(x.offset_days)}{x.done_when !== 'manual' ? ' · ticks itself off' : ''}</span>
+          <button type="button" className="chip" disabled={!!busy} onClick={() => add(x)}>{busy === x.task ? 'Adding…' : 'Add'}</button>
+        </li>))}</ul>
+    </div>
   );
 }
