@@ -34,6 +34,14 @@ before merging.
 | `ads-kitaudiences.cjs` | Ads › Settings › Kit audiences: the Ads role reads, switches and checks but can't approve; a director approves and withdraws; phone width. Fresh `run.sh` (MOCK_META=ready), cookies minted with env.sh sourced. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
+## Two things that look like failures but aren't
+- **A refused /ops page answers 200, not 403.** The /ops layout streams its Loading frame before the page decides, so `forbidden()` arrives
+  as Next's 403 fallback inside a 200 (`NEXT_HTTP_ERROR_FALLBACK;403` in the page). Check for that, not the status code: see `refused` /
+  `allowed` in `teachers-nav.mjs`. A page-level `redirect()` is the same (a refresh inside a 200), so old addresses belong in
+  `lib/ops/redirects.mjs`, which answers a real 307 before any page runs.
+- **A tab that doesn't exist yet is remembered for a minute** (`lib/google.js`, per server bundle). On a fresh mock, the first save makes
+  the tab, but pages keep saying it's missing for up to 60 s. Wait for the first read after a tab appears (`until` in `inbox.mjs`).
+
 ## Typical loop
 ```bash
 bash scripts/ops-test/run.sh                    # mock + build + start

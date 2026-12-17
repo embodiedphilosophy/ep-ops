@@ -5,27 +5,32 @@ import fs from 'node:fs';
 const B = 'http://localhost:3100', secret = fs.readFileSync(new URL('./out/ops_secret', import.meta.url), 'utf8').trim();
 const ck = email => { const b = Buffer.from(JSON.stringify({ email, exp: Date.now() + 864e5 })).toString('base64url'); return `${b}.${crypto.createHmac('sha256', secret).update(b).digest('base64url')}`; };
 const get = (u, who = 'jacob@embodiedphilosophy.com') => fetch(B + u, { redirect: 'manual', headers: { Cookie: `ep_ops=${ck(who)}` } });
+// Refused: a 403, or (because /ops streams its Loading frame before the page decides) a 200 carrying Next's 403 fallback and none of the page
+const allowed = async r => r.status === 200 && !/NEXT_HTTP_ERROR_FALLBACK;403/.test(await r.text());
+const refused = async r => r.status === 403 || (r.status === 200 && /NEXT_HTTP_ERROR_FALLBACK;403/.test(await r.text()));
 let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + x}`); if (!ok) bad++; };
 const links = html => [...html.matchAll(/<nav class="ops-nav[^"]*"[^>]*>(.*?)<\/nav>/gs)].map(m => [...m[1].matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)/g)].map(x => x[2].trim()));
 const J = 'jacob@embodiedphilosophy.com', IRENE = 'irene@example.com', FLOSS = 'floss@example.com';
 
 const jh = await (await get('/ops')).text(), [jm, jmore] = links(jh);
-// Dec 15 2026: grouped into Programs, Marketing, Content and Support; Helpdesk is Customer Service
-t('director sidebar: Today, EP A–Z, then Program Design, Teacher Outreach, Mentorship, Campaigns…; Customer Service', ['Today', 'EP A–Z', 'Program Design', 'Teacher Outreach', 'Mentorship', 'Campaigns'].every((l, i) => jm[i] === l) && jm.includes('Customer Service') && !jm.includes('Students') && !jm.includes('People'), jm.join(','));
+// Dec 17 2026 (lib/ops/nav.js): Today and EP A–Z, then the groups in this order: Content, Programming, Marketing, Website, Support. Checked by the
+// first place of each group, so a place renamed or added inside a group doesn't break it; Helpdesk is Customer Service, no Students or People
+const firsts = ['Social Media', 'Calendar', 'Campaigns', 'Course Library', 'Customer Service'].map(l => jm.indexOf(l));
+t('director sidebar: Today, EP A–Z, then Content, Programming, Marketing, Website, Support', jm[0] === 'Today' && jm[1] === 'EP A–Z' && firsts.every((x, k) => x > 1 && (k === 0 || x > firsts[k - 1])) && ['Program Design', 'Teacher Outreach', 'Mentorship'].every(l => jm.includes(l)) && !jm.includes('Students') && !jm.includes('People'), jm.join(','));
 t('under the line: Staff, Business, Settings', JSON.stringify(jmore) === JSON.stringify(['Staff', 'Business', 'Settings']), jmore.join(','));
 const ih = await (await get('/ops', IRENE)).text(), [, imore] = links(ih);
 t('the GM sees Staff under the line', (imore || []).includes('Staff'), (imore || []).join(','));
 const fh = await (await get('/ops', FLOSS)).text(), [fm, fmore] = links(fh);
 t('a project manager does not see Staff', !(fmore || []).includes('Staff') && !fm.includes('Staff'), `${fm} | ${fmore}`);
 
-t('/ops/staff: 200 for the director', (await get('/ops/staff')).status === 200);
-t('/ops/staff: 200 for the GM', (await get('/ops/staff', IRENE)).status === 200);
-t('/ops/staff: 403 for everyone else', (await get('/ops/staff', FLOSS)).status === 403);
-t('/ops/staff/<someone else>: 403 for a non-director', (await get(`/ops/staff/${J}`, FLOSS)).status === 403);
-t('/ops/staff/<self>: 200 (own hours)', (await get(`/ops/staff/${FLOSS}`, FLOSS)).status === 200);
+t('/ops/staff: open for the director', await allowed(await get('/ops/staff')));
+t('/ops/staff: open for the GM', await allowed(await get('/ops/staff', IRENE)));
+t('/ops/staff: refused (403) for everyone else', await refused(await get('/ops/staff', FLOSS)));
+t('/ops/staff/<someone else>: refused (403) for a non-director', await refused(await get(`/ops/staff/${J}`, FLOSS)));
+t('/ops/staff/<self>: open (own hours)', await allowed(await get(`/ops/staff/${FLOSS}`, FLOSS)));
 const h = await get('/ops/hours', FLOSS); t('/ops/hours sends staff to their own record', h.status === 307 && h.headers.get('location').includes(`/ops/staff/${encodeURIComponent(FLOSS)}`), h.headers.get('location'));
-const bz = await get('/ops/business', FLOSS); t('/ops/business: 403 without the right', bz.status === 403, bz.status);
-t('/ops/business: 200 for the director', (await get('/ops/business')).status === 200);
+t('/ops/business: refused (403) without the right', await refused(await get('/ops/business', FLOSS)));
+t('/ops/business: open for the director', await allowed(await get('/ops/business')));
 
 for (const [old, want] of [['/ops/students', '/ops/helpdesk'], ['/ops/students?view=support', '/ops/helpdesk?view=support'], ['/ops/people', '/ops/staff'],
   ['/ops/people?view=invitations', '/ops/teachers?view=invitations'], ['/ops/people?view=review', '/ops/teachers?view=review'], ['/ops/people?tab=onboarding', '/ops/teachers'], ['/ops/people/a@b.co', '/ops/staff/a@b.co']]) {
