@@ -146,3 +146,6 @@
 .ops-shell .mk-orders a[aria-current=page] { background: var(--pine); color: #fff }
 .ops-shell .mk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px }
 @media (max-width: 700px) { .ops-shell .mk-orders { border-radius: var(--r-ctl) } .ops-shell .mk-orders a { padding: 0 10px } }
+.ops-shell .mk-link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; min-height: 24px }
+.ops-shell .mk-link:hover { color: var(--accent-hover) }
+.ops-shell .mk-skip { font-size: 13px; color: var(--mute) }
