@@ -13,7 +13,7 @@ const etWhen = iso => (iso ? new Date(iso).toLocaleString('en-GB', { weekday: 's
 const dayName = iso => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
 const num = n => Number(n || 0).toLocaleString('en-US');
 const where = x => x.event_title || (x.program === 'Scaffolding' ? 'The Scaffolding' : '') || '—';
-const Open = ({ x }) => (x.plan_id ? <a href={`/ops/emails?view=compose-email&id=${x.plan_id}`}>Edit in Ops</a> : <a href={x.url} target="_blank" rel="noopener">Open in Kit ↗</a>);
+const Open = ({ x }) => (<>{x.plan_id && <><a href={`/ops/emails?view=compose-email&id=${x.plan_id}`}>Edit in Ops</a>{x.url && <br />}</>}{x.url && <a href={x.url} target="_blank" rel="noopener">Open in Kit ↗</a>}</>);
 
 // Marketing › Email Promotions: every promotional email in Kit, in three groups (not scheduled yet, scheduled, sent in the last 30
 // days), each with where to edit it. A draft's date and what it still needs come from the team's note on it in Kit (lib/ops/marketing.js);

@@ -37,6 +37,7 @@ import { landingRows, pageUrl } from '@/lib/ops/landing';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
 import { evId } from '@/lib/ops/emailkit';
+import { draftUrl } from '@/lib/kit';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
 import { statusFor } from '@/lib/ops/teacherstatus';
@@ -335,7 +336,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         const d = String(p.planned_date || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
         calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, time: p.planned_time_et || '', title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
-          href: p.launch_id ? `/ops/emails?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/emails?view=launches', done: p.status === 'Sent',
+          href: p.launch_id ? `/ops/emails?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/emails?view=launches', done: p.status === 'Sent', kit: p.kit_id ? draftUrl(p.kit_id) : '',
           move: canEditEmail(user) && !['Scheduled', 'Sent'].includes(p.status) ? { launch: p.launch_id || '', kind: 'email', ref: p.id, date: d } : null });
       }
     }

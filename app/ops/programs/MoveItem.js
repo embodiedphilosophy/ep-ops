@@ -12,7 +12,7 @@ const post = async body => {
   return { ok: !!res?.ok, j: (await res?.json().catch(() => ({}))) || {} };
 };
 
-export default function MoveItem({ move, title, cls, href, warn = [], children }) {
+export default function MoveItem({ move, title, cls, href, kit = '', warn = [], children }) {
   const router = useRouter(), dlg = useRef(null);
   const [open, setOpen] = useState(false), [date, setDate] = useState(move.date), [mode, setMode] = useState('one'), [pre, setPre] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { const el = dlg.current; if (!el) return; if (open && !el.open) el.showModal(); if (!open && el.open) el.close(); }, [open]);
@@ -48,7 +48,8 @@ export default function MoveItem({ move, title, cls, href, warn = [], children }
         {msg && <p role="alert" className="mv-err">{msg}</p>}
         <div className="mv-btns"><button type="button" className="ph-sbtn" onClick={() => setOpen(false)}>Cancel</button>
           <button type="button" className="ph-sbtn primary" disabled={busy || !date || date === move.date} onClick={save}>{busy ? 'Saving…' : 'Move'}</button>
-          {href && <a href={href} className="mv-open">Open the launch</a>}</div>
+          {href && <a href={href} className="mv-open">Open the launch</a>}
+          {kit && <a href={kit} className="mv-open" target="_blank" rel="noopener">Open in Kit ↗</a>}</div>
       </dialog>
     </>);
 }
