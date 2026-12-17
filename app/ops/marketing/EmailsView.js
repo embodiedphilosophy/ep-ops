@@ -36,7 +36,7 @@ export default async function EmailsView({ searchParams }) {
       head={<div className="mk-links">
         {canEditEmail(user) && <a className="btn btn-primary" href="/ops/emails?view=compose-email">+ New email</a>}
         <a className="btn btn-ghost" href="/ops/emails?view=launches">Launches</a>
-        <a className="btn btn-ghost" href="/ops/emails?view=email-calendar">Email calendar</a>
+        <a className="btn btn-ghost" href="/ops/marketing">Marketing Calendar</a>
       </div>}>
       <div className="mk">
         {!list && <p className="mk-alert">Couldn’t read Kit just now. Try again in a minute.</p>}

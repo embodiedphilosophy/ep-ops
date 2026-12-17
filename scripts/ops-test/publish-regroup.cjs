@@ -52,9 +52,9 @@ const DIRECTOR = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8')
   ck('Launches: its parts are Launches, Promo emails and Email calendar', (await p.locator('nav.ops-parts a').allInnerTexts()).join('|') === 'Launches|Promo emails|Email calendar');
   ck('Launch emails lists the promo emails by launch', /Promo emails/.test(await p.locator('main.ops').innerText()) && !/The Weekly Scaffolding/.test(await p.locator('main.ops').innerText()));
   await p.goto(U + '/ops/publish?view=promo'); ck('the older Promo emails address lands on Launch emails', p.url().includes('/ops/programs') && p.url().includes('view=emails'));
-  await p.goto(U + '/ops/programs?view=email-calendar'); await p.waitForSelector('.em-grid');
-  ck('the email calendar (drag to move) is under Launch emails', await p.locator('nav.ops-parts a[aria-current=page]').innerText() === 'Email calendar');
-  await p.goto(U + '/ops/publish?show=email'); await p.waitForSelector('.em-grid'); ck('the older Email calendar address lands there', p.url().includes('view=email-calendar'));
+  await p.goto(U + '/ops/programs?view=email-calendar'); await p.waitForSelector('.mk-layers');
+  ck('the email calendar (drag to move) is now the Marketing Calendar', new URL(p.url()).pathname === '/ops/marketing');
+  await p.goto(U + '/ops/publish?show=email'); await p.waitForSelector('.mk-layers'); ck('the older Email calendar address lands there', new URL(p.url()).pathname === '/ops/marketing');
   await p.goto(U + '/ops/publish?view=compose&kind=email&date=2026-12-09'); await p.waitForSelector('.em-edit');
   ck('the email editor opens in Programs, ?date= kept', new URL(p.url()).pathname === '/ops/programs' && await p.locator('input[type=date]').first().inputValue() === '2026-12-09');
   ck('the email editor still saves only with a subject (Save disabled)', await p.getByRole('button', { name: 'Save', exact: true }).isDisabled());

@@ -96,7 +96,7 @@ export function EmailEditor() {
   const rev = d?.revisions || [];
   return (
     <Layout title={<>{f._new ? 'New' : 'Edit'} <em>email</em></>} intro={f._new ? 'Write it here. It reaches Kit as a draft when you save it to Kit.' : `${f.id} · ${f.status}${f.kit_id ? ' · in Kit' : ' · not in Kit yet'}`} panel={panel} setPanel={setPanel} d={side}>
-      <p><a href="/ops/emails?view=kit">← All emails</a> · <a href="/ops/emails?view=email-calendar">Email calendar</a></p>
+      <p><a href="/ops/emails?view=kit">← All emails</a> · <a href="/ops/marketing">Marketing Calendar</a></p>
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
       {locked && <p className="em-banner" role="status">This email has been sent, so it can’t be changed.</p>}
       {d && (f.conflict === 'kit' || f.conflict === 'both') && <section className="em-banner bad" role="alert">

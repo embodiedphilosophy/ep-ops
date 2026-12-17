@@ -1,7 +1,7 @@
 // Marketing (Dec 2026): the pure rules in lib/ops/marketing.js. No network.
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/marketing.mjs
 import assert from 'node:assert/strict';
-import { plannedDateOf, needsOf, emailGroups, programStarts, monthWeeks, shiftMonth, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
+import { plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
 
 const today = '2026-12-17';
 let n = 0, id = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -47,24 +47,7 @@ ok('the three groups of emails', () => {
   assert.equal(g.stale, 1);
 });
 
-ok('a program begins once', () => {
-  const ev = [
-    { date: '2027-01-27', title: 'The Many Faces of Kālī', series: 'kali', track: 'SS' },
-    { date: '2027-02-03', title: 'The Many Faces of Kālī', series: 'kali', track: 'SS' },
-    { date: '2027-01-04', title: 'Meditation Mondays', track: 'MM' },
-    { date: '2027-01-12', title: 'The Scattered Mind', track: 'WS' },
-    { date: '2027-01-14', title: 'Cancelled thing', track: 'WS', status: 'Cancelled' },
-    { date: '2026-12-02', title: 'Fall term', series: 'fall', track: 'SS' }, { date: '2027-01-06', title: 'Fall term', series: 'fall', track: 'SS' },
-  ];
-  assert.deepEqual(programStarts(ev, '2027-01-01', '2027-01-31').map(x => x.title), ['The Scattered Mind', 'The Many Faces of Kālī']);
-});
 
-ok('a month as weeks', () => {
-  const w = monthWeeks('2027-01');
-  assert.equal(w[0][0].date, '2026-12-28'); assert.equal(w[0][4].date, '2027-01-01');
-  assert.equal(w.length, 5); assert.equal(w[4][6].date, '2027-01-31');
-  assert.equal(shiftMonth('2026-12', 1), '2027-01'); assert.equal(shiftMonth('2027-01', -1), '2026-12');
-});
 
 const C = (o) => ({ campaign: 'x', kind: 'pwyc', status: 'planned', starts: '', ends: '', meta_campaign_id: '', landing: '', slug: '', feeds: '', ...o });
 ok('the month strip', () => {
