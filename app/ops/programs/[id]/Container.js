@@ -9,6 +9,7 @@ import ContainerDates from './ContainerDates';
 import DeleteProgram from './DeleteProgram';
 import TeacherPicks from './TeacherPicks';
 import MadeBy from './MadeBy';
+import Tiers from './Tiers';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -22,7 +23,7 @@ const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on it
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, book = [] }) {
+export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [] }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -47,9 +48,12 @@ export default function Container({ entry, series, step, events = [], tracks = [
           <p className="pc-note">When {entry.title || series} begins, and when promotion of the whole begins. Each event can still have its own launch for its own promotion.</p>
           <ContainerDates series={series} start={entry.start_date || ''} launch={entry.launch_date || ''} updated={entry.updated_at || ''} editable={editor} />
         </section>)}
+      {step === 1 && <Tiers series={series} start={entry.tiers || []} updated={entry.updated_at || ''} editable={editor}
+        suggest={isWisdom(entry.title) ? [{ name: 'Wisdom School', price: '', includes: `The lectures, workshops and learning pathways planned in the Curriculum${pass ? `, and the ${pass.title}` : ''}.` },
+          { name: 'Wisdom School Plus', price: '$497', includes: `Everything in Wisdom School, plus the Library${library ? `: ${library.count} Learning Pathway${library.count === 1 ? "" : "s"}` : ''}, the archive of past courses and programs. Each new pathway joins it when it ends.` }] : []} />}
       {step === 1 && editor && events.length === 0 && rows === 0 && <DeleteProgram series={series} title={entry.title || series} />}
       {step === 2 && fill && editor && <FillFromPlan series={series} proposal={fill} curriculum={fo.curriculum} updated={entry.updated_at || ''} />}
-      {step === 2 && <Curriculum wisdom={isWisdom(entry.title)} pass={pass} old={isOldCurriculum(entry)} events={events} tracks={tracks} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
+      {step === 2 && <Curriculum wisdom={isWisdom(entry.title)} pass={pass} library={library} old={isOldCurriculum(entry)} events={events} tracks={tracks} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
       {ON_EVENT[step] && (
         <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2><p className="pc-note">{ON_EVENT[step]}</p>{list(step)}</section>)}
       {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
