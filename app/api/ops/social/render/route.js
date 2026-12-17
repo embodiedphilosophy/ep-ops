@@ -11,7 +11,7 @@ import { readSourcebook, sourcebookVerse } from '@/lib/ops/sourcebook';
 import { passageById } from '@/lib/ops/passages';
 import { MAX_CARD_TEXT as MAX_TEXT } from '@/lib/ops/sentences';
 import { CONCEPTS, VERSES } from '@/lib/ops/sanskrit';
-import { findEvent, findCourse, coursesOf, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
+import { findEvent, findCourse, coursesOf, namesOf, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
 import { todayET } from '@/lib/events';
 
@@ -131,7 +131,9 @@ async function buildPainted(f, t, out, still_ = '') {
     const grounds = ['Pine', 'Terra', 'Ivory', 'Sand'], ground = k => (grounds.includes(f[k]) ? f[k] : '');
     Object.assign(out.data, facts.data, { month, line: clip(f.line, 110) || (preview ? 'What it is, in one line' : need('', 'Say what it is in one line')) });
     Object.assign(out.data, {
-      title: own('t_title', 90) || facts.data.title, when: own('t_when', 90) || facts.data.when, teacher: own('t_teacher', 80) || facts.data.teacher,
+      title: own('t_title', 90) || facts.data.title, when: own('t_when', 90) || facts.data.when,
+      // the teachers: as typed for this post (one per line), else the Calendar's; at most twelve on the slide
+      teachers: namesOf(own('t_teachers', 900) || own('t_teacher', 80) || facts.data.teacher).map(n => n.slice(0, 60)).slice(0, 12),
       price: own('t_price', 60) || facts.data.price, whatHead: own('t_whatHead', 30), withHead: own('t_withHead', 30),
       endLine: own('t_end', 60) || own('t_price', 60) || facts.data.price || 'Join us', linkLabel: own('t_endStep', 30) || facts.data.linkLabel,
       band: ground('band'), whatGround: ground('whatGround'), withGround: ground('withGround') });
