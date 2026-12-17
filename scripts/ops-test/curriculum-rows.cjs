@@ -12,7 +12,7 @@ const saved = p => p.waitForFunction(() => /Saved/.test(document.querySelector('
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
   const pass = await post(p, '/api/ops/program', { action: 'container', name: 'Meditation Pass' });
   const mk = await post(p, '/api/ops/program', { action: 'container', name: 'Wisdom School: The Attention Project' });
@@ -42,9 +42,9 @@ const saved = p => p.waitForFunction(() => /Saved/.test(document.querySelector('
   const lp = p.locator('.cu-sec').first().locator('.cu-row');
   ok(await lp.locator('.cu-mods li').count() === 4, 'the learning pathway has 4 modules');
   await lp.locator('.cu-mods li input').first().fill('Week one'); await lp.locator('.cu-title').click(); await saved(p);
-  await lp.getByRole('button', { name: '+ Add a module' }).click(); await saved(p);
+  await lp.getByRole('button', { name: 'One module more' }).click(); await saved(p);
   ok(await lp.locator('.cu-mods li').count() === 5, 'a module can be added');
-  await lp.getByRole('button', { name: 'Remove module 5' }).click(); await saved(p);
+  await lp.getByRole('button', { name: 'One module fewer' }).click(); await saved(p);
   // Add a lecture, remove one, add a Workshops section
   await p.getByRole('button', { name: '+ Add a lecture' }).click(); await saved(p);
   await p.locator('.cu-sec').nth(1).locator('.cu-row').first().getByRole('button', { name: 'Remove' }).click(); await saved(p);

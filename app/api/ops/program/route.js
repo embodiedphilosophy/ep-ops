@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ensureEntry, entryFor } from '@/lib/ops/programentry';
-import { saveOffering, saveCurriculumType } from '@/lib/ops/offerings';
+import { saveOffering, saveCurriculumType, deleteOffering } from '@/lib/ops/offerings';
 import { foundationChanges } from '@/lib/ops/foundation';
 import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
@@ -179,6 +179,7 @@ export async function POST(req) {
     if (body.action === 'template-delete') { await deleteTemplate(String(body.id || '')); return NextResponse.json({ ok: true }); }
     if (body.action === 'mood') return await saveMood(body, who);
     if (body.action === 'launch-date') return await saveContainerLaunch(body, who);
+    if (body.action === 'delete-program') return await deleteProgram(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
@@ -345,12 +346,27 @@ async function makeContainer({ name, parent = '' }, who) {
 }
 
 // A program made of parts promotes as a whole on its own launch date (each part has its own too, in its own Promotion step). Kept on the entry; the sheet is not touched.
+// Delete a program that holds nothing: no sessions on the schedule, no events attached, nothing in its Curriculum. Only its Ops entry goes.
+async function deleteProgram({ series }, who) {
+  const key = String(series || '').trim();
+  const o = key ? await entryFor(key) : null;
+  if (!o) return fail('That program isn’t here.', 404);
+  if (!o.container) return fail('Only a program with no sessions of its own can be deleted here.', 409);
+  if (Array.isArray(o.curriculum) && o.curriculum.length) return fail('Its Curriculum still has rows. Remove them first.', 409);
+  const k = key.toLowerCase();
+  if ((await listMoments()).some(m => String(m.program || '').toLowerCase() === k)) return fail('It still has events. Take them out of its Curriculum first.', 409);
+  if ((await loadCalendar({ fresh: true })).some(e => String(e.series || '').toLowerCase() === k)) return fail('It has sessions on the schedule.', 409);
+  await deleteOffering(o.offering_id);
+  console.log('Program deleted', o.offering_id, 'by', who);
+  return NextResponse.json({ ok: true });
+}
+
 async function saveContainerLaunch({ series, launch_date = '', before = '' }, who) {
   const key = String(series || '').trim(), d = String(launch_date || '').trim();
   if (!key) return fail('Which program?');
   if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick a date.');
   const o = await entryFor(key);
-  if (!o?.container) return fail('Only a program made of parts has its own launch date here. A program with sessions sets its launch date in its own Promotion step.', 409);
+  if (!o?.container) return fail('A program with sessions sets its launch date in its own Promotion step.', 409);
   if (before !== undefined && o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
   const saved = await saveOffering({ ...o, launch_date: d, history: [{ at: new Date().toISOString(), who, what: d ? `Set the launch date to ${d} in Program Design` : 'Cleared the launch date in Program Design' }, ...(o.history || [])].slice(0, 30) });
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });

@@ -38,12 +38,11 @@ import Curriculum from './Curriculum';
 import FillFromPlan from './FillFromPlan';
 import { curriculumOf, isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 import Container from './Container';
-import PartPick from './PartPick';
 import SaveTemplate from './SaveTemplate';
 import CategoryPick from '../CategoryPick';
 import { listCategories } from '@/lib/ops/offerings';
 import { categoryLabel, allCategories } from '@/lib/ops/categories';
-import { keyOf, below, partProblem, partKey } from '@/lib/ops/parts';
+import { keyOf } from '@/lib/ops/parts';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { moodOf } from '@/lib/ops/mood';
@@ -125,21 +124,17 @@ export default async function ProgramPage({ params, searchParams }) {
     // A program made of parts has no sessions of its own, so it has no row above: its page is its entry
     const c = await entryFor(key).catch(() => null);
     if (c?.container) {
-      const offs = await listOfferings().catch(() => []), mine = offs.filter(o => keyOf(o.part_of) === keyOf(key)), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
-      const parts = mine.map(o => { const row = rows.find(x => keyOf(partKey(x)) === keyOf(o.series)), ds = (row?.events || []).map(e => e.date).filter(Boolean).sort();
-        return { key: o.series || o.offering_id, title: row?.title || o.title, sessions: (row?.events || []).filter(e => e.sched_id).length, launch: (row?.events || []).map(e => e.launch_date).filter(Boolean).sort()[0] || '', first: ds[0] || '', last: (row?.events || []).map(e => e.end_date || e.date).filter(Boolean).sort().pop() || '' }; });
-      const under = below(key, offs), candidates = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !keyOf(o.part_of) && !under.has(keyOf(o.series)) && !partProblem({ child: o.series, parent: key, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
+      // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it, and its Curriculum lists them
+      const offs = await listOfferings().catch(() => []), rows = await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []);
       const evs = rows.flatMap(x => x.events || []);
       const moments = await listMoments().catch(() => []);
-      const eventsOf = k => moments.filter(m => keyOf(m.program) === keyOf(k)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return { sid: m.sid, title: e?.title || m.title || m.label || 'An event', date: e?.date || '', kind: kindLabel(m.kind), kindId: m.kind || 'other' }; }).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
-      const attached = eventsOf(key);
-      for (const p of parts) p.events = eventsOf(p.key);
+      const events = moments.filter(m => keyOf(m.program) === keyOf(key)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return e ? { sid: m.sid, title: e.title || m.title || '', date: e.date || '', time: e.time || '', track: e.track || '', kind: kindLabel(m.kind), kindId: m.kind || 'other', launch: e.launch_date || '' } : null; })
+        .filter(Boolean).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+      const tracks = [...new Set(evs.map(e => String(e.track || '').toUpperCase()).filter(Boolean))].sort();
       const stepQ = Number(first(sp.step) || 0);
-      const parentOf = c.part_of ? offs.find(o => keyOf(o.series) === keyOf(c.part_of)) : null;
-      const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
+          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} />
         </Shell>);
     }
   }
@@ -184,22 +179,7 @@ export default async function ProgramPage({ params, searchParams }) {
   const toCancel = editor ? all.filter(e => e.sched_id && e.date >= today).map(e => ({ id: e.sched_id, date: e.date })) : [];
   // The builder's tree: what exists for this program, coloured from the same checks "Is it ready?" runs (nothing is written here)
   let tree = null, planTasks = [], planNow = null;
-  // A part shares its program's Foundation, Mood board and Words; a program can say which program it is a part of
-  let own = null, parentEntry = null, partOpts = [];
-  const pk = partKey(r);
-  if (builder && pk) {
-    own = await entryFor(pk).catch(() => null);
-    const offs0 = await listOfferings().catch(() => []);
-    parentEntry = own?.part_of ? await entryFor(own.part_of).catch(() => null) : null;
-    const under = below(pk, offs0);
-    partOpts = offs0.filter(o => o.series && keyOf(o.series) !== keyOf(pk) && !under.has(keyOf(o.series)) && !partProblem({ child: pk, parent: o.series, offerings: offs0 })).map(o => ({ key: o.series, title: o.title || o.series }));
-  }
-  const partLine = builder && pk && (parentEntry || partOpts.length) ? (
-    <div className="pt-partline">{editor ? <PartPick mode="parent" series={pk} current={own?.part_of || ''} label={parentEntry?.title || ''} options={partOpts} />
-      : parentEntry ? <span>Part of <a href={`/ops/programs/${encodeURIComponent(own.part_of)}`}>{parentEntry.title}</a></span> : null}</div>) : null;
-  const sharedNote = (n, what) => (
-    <section className="pf-panel pc-shared"><h2>{what} is shared</h2><p>This part uses {parentEntry.title}’s {what.toLowerCase()}. Change it once, on the program, and every part follows.</p>
-      <a className="pf-next" href={`/ops/programs/${encodeURIComponent(own.part_of)}?step=${n}`}>Open {parentEntry.title}’s {what.toLowerCase()} →</a></section>);
+  // Programs are no longer made of parts (Jacob, 17 Dec 2026): every program uses its own Program Details, Mood board and Copy
   if (builder) {
     const offerings = can.library ? await listOfferings().catch(() => []) : [];
     const se = await readPlain('Program Emails', { light: true }).catch(() => null); // read only: never creates the tab
@@ -208,7 +188,7 @@ export default async function ProgramPage({ params, searchParams }) {
     const plan = planOf(all), lids = (await launchRows({ light: true }).catch(() => [])).filter(l => ids.includes(String(l.event_id || '').toUpperCase())).map(l => l.id);
     planTasks = [...r.tasks, ...tasks.filter(t => lids.includes(eventIdFromTag(t.description)))];
     planNow = plan;
-    tree = buildTree({ part: !!parentEntry, kind: groupLabel, r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: parentEntry ? [parentEntry] : libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
+    tree = buildTree({ part: false, kind: groupLabel, r, all, today, lp, launch, plan, planTasks: planTasks.length, mine: libraryFor(r, all, offerings), circleIds: all.filter(e => e.sched_id && inCircle(e)).map(e => e.sched_id),
       studentOn: r.program && se ? mineRow?.values.welcome_state === 'on' : null });
   }
   const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
@@ -267,7 +247,7 @@ export default async function ProgramPage({ params, searchParams }) {
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
   // Wisdom School's yearly teacher plan (Teachers › Faculty plan), shown read-only when this program is the one the plan is for
-  const planFor = staff && !teacherView && canEditEvents(user) && !parentEntry && r.program ? await loadPlan('', { light: true }).catch(() => null) : null;
+  const planFor = staff && !teacherView && canEditEvents(user) && r.program ? await loadPlan('', { light: true }).catch(() => null) : null;
   const planOk = planFor?.plan && planMatches(planFor.plan, title, '');
   const planCard = planOk ? (() => { const d = planFor;
     return (<section className="pg-card" aria-label="Faculty plan">
@@ -278,7 +258,7 @@ export default async function ProgramPage({ params, searchParams }) {
         <dt>This week</dt><dd>{d.steps.length ? `${d.steps.length} step${d.steps.length === 1 ? '' : 's'} waiting` : 'Nothing waiting'}</dd></dl>
     </section>); })() : null;
   const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, plan: planNow,
-    facultyCard: <>{<Faculty all={all} staff={staff} teacherView={teacherView} />}{planCard}</>, isPart: !!parentEntry };
+    facultyCard: <>{<Faculty all={all} staff={staff} teacherView={teacherView} />}{planCard}</>, isPart: false };
   if (!builder) return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
       {await Overview(props)}
@@ -286,7 +266,7 @@ export default async function ProgramPage({ params, searchParams }) {
 
   const bar = <div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>;
   // Part of, the category and Save as a template are not on the boards: they sit at the foot of the page
-  const tools = <div className="pd-tools">{partLine}{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</div>;
+  const tools = <div className="pd-tools">{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</div>;
   const bd = (d, y) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace(',', '');
   const treeDesc = [planNow?.launch ? `Launches ${bd(planNow.launch, true)}` : '', `first session ${bd(planNow?.start || r.date)}`, planNow?.window ? `${planNow.window}-month plan` : ''].filter(Boolean).join(' · ');
   const desc = builder && ['tree', 'connections', 'timeline'].includes(view) && step === null ? treeDesc : onTree ? treeDesc : when;
@@ -325,7 +305,7 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 1 · Program Details</h1></div>
         <a className="pf-next" href={`${base}?step=2`}>Next: structure →</a></div>
-      {parentEntry ? sharedNote(1, 'Program Details') : <Foundation base={base} series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {<Foundation base={base} series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 1)}</>;
   } else if (step === 6 && r.program) {
     const entry = await entryFor(r.program);
@@ -335,7 +315,7 @@ export default async function ProgramPage({ params, searchParams }) {
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 6 · Pages, checkout and after-purchase</h1></div>
         <a className="pf-next" href={`${base}?step=7`}>Next: promotion →</a></div>
       <div className="pp">
-        <Pages title={title} entry={parentEntry || entry} mods={modulesOf(all)} page={page} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} previewUrl={page?.preview || ''} pageUrl={page?.url || lp?.url || ''} base={base} />
+        <Pages title={title} entry={entry} mods={modulesOf(all)} page={page} tag={[...new Set(all.flatMap(e => e.enrolled_tags || []))][0] || ''} previewUrl={page?.preview || ''} pageUrl={page?.url || lp?.url || ''} base={base} />
         <div className="ops-wsp pg-one">{edit}</div>
       </div>
     </>, 6)}</>;
@@ -344,14 +324,14 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board &amp; pictures</h1></div>
         <a className="pf-next" href={`${base}?step=5`}>Next: copy →</a></div>
-      {parentEntry ? sharedNote(4, 'Mood board') : <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {<Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 4)}</>;
   } else if (step === 5 && r.program) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Copy</h1></div>
         <a className="pf-next" href={`${base}?step=6`}>Next: pages →</a></div>
-      {parentEntry ? sharedNote(5, 'Copy') : <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {<Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 5)}</>;
   } else if (step === 3 && r.program) {
     content = <>{bar}{withRail(await TeacherStep({ r, all, title, base, editor, today, plan: planNow, sp }), 3)}</>;
@@ -361,8 +341,8 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 2 · Curriculum</h1></div>
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
-      {!parentEntry && editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
-      {!parentEntry && <Curriculum wisdom={isWisdom(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
+      {<Curriculum wisdom={isWisdom(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {
