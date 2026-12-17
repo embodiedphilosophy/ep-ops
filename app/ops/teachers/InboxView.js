@@ -173,7 +173,7 @@ async function onboardingFor(series, inv, user, today, rows = null) {
   const r = (rows || await readinessRows(user, [], { weeks: 104 }).catch(() => [])).find(x => x.key === series || x.program === series);
   if (!r) return null;
   const all = r.events || [], plan = planOf(all), entry = await entryFor(series).catch(() => null);
-  const steps = stepsOf({ invite: inv, checks: r.checks, mods: modulesOf(all), launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });
+  const steps = stepsOf({ invite: inv, checks: r.checks, mods: modulesOf(all), launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, made: entry?.made_by || {}, today });
   const now = steps.find(x => x.now);
   const sent = now ? await onboardSent(`inv:${inv.id}:${now.key}`).catch(() => null) : null;
   const rem = now ? remindersOf(now.due).map((x, i) => ({ ...x, sent: (sent || []).find(y => y.stage === STAGES[i][0])?.day || '' })) : [];

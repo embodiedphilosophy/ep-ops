@@ -8,6 +8,7 @@ import Words from './Words';
 import ContainerLaunch from './ContainerLaunch';
 import DeleteProgram from './DeleteProgram';
 import TeacherPicks from './TeacherPicks';
+import MadeBy from './MadeBy';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -50,6 +51,7 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {ON_EVENT[step] && (
         <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2><p className="pc-note">{ON_EVENT[step]}</p>{list(step)}</section>)}
       {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
+      {(step === 4 || step === 5) && <MadeBy key={step} series={series} part={step === 4 ? 'mood' : 'copy'} current={entry.made_by?.[step === 4 ? 'mood' : 'copy'] || 'teacher'} updated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 7 && (

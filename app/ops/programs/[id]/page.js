@@ -39,6 +39,7 @@ import FillFromPlan from './FillFromPlan';
 import { curriculumOf, isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 import Container from './Container';
 import SaveTemplate from './SaveTemplate';
+import MadeBy from './MadeBy';
 import CategoryPick from '../CategoryPick';
 import { listCategories } from '@/lib/ops/offerings';
 import { categoryLabel, allCategories } from '@/lib/ops/categories';
@@ -332,6 +333,7 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board &amp; pictures</h1></div>
         <a className="pf-next" href={`${base}?step=5`}>Next: copy →</a></div>
+      {r.program && <MadeBy series={r.program} part="mood" current={entry?.made_by?.mood || 'teacher'} updated={entry?.updated_at || ''} editable={editor} />}
       {<Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 4)}</>;
   } else if (step === 5 && r.program) {
@@ -339,6 +341,7 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Copy</h1></div>
         <a className="pf-next" href={`${base}?step=6`}>Next: pages →</a></div>
+      {r.program && <MadeBy series={r.program} part="copy" current={entry?.made_by?.copy || 'teacher'} updated={entry?.updated_at || ''} editable={editor} />}
       {<Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 5)}</>;
   } else if (step === 3 && r.program) {
@@ -383,7 +386,7 @@ async function TeacherStep({ r, all, title, base, editor, today, plan, sp }) {
   const pick = people.find(p => p.name === first(sp.t)) || people[0] || null;
   const invites = (await loadInvites().catch(() => [])).filter(i => i.offering === `series:${r.program}` && i.status !== 'cancelled');
   const mine = pick ? invites.find(i => String(i.name).trim().toLowerCase() === pick.name.toLowerCase()) : null;
-  const steps = stepsOf({ invite: mine, checks: r.checks, mods, launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, today });
+  const steps = stepsOf({ invite: mine, checks: r.checks, mods, launch: plan?.launch || r.date, saved: entry?.onboard_due || {}, made: entry?.made_by || {}, today });
   const inbox = '/ops/teachers?view=invitations';
   const thread = mine ? `${inbox}&e=${encodeURIComponent(mine.email)}` : invites.length ? `${inbox}&p=${encodeURIComponent(title)}` : '';
   return (<>
