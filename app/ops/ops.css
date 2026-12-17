@@ -2539,8 +2539,6 @@
 .ops-shell .ph-newc { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
 .ops-shell .ph-newc input { width: 220px !important; min-height: 38px !important; padding: 6px 10px !important; font: 14px var(--sans) !important; background: #fff !important }
 .ops-shell .pt-partline { margin: 0 0 10px; font-size: 13px }
-.ops-shell .pt-partof, .ops-shell .pt-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
-.ops-shell .pt-partof select, .ops-shell .pt-add select { min-height: 34px !important; padding: 4px 8px !important; font: 13px var(--sans) !important; background: #fff !important; max-width: 280px }
 .ops-shell .pt-take { border: 0; background: transparent; color: var(--accent); font: 600 12.5px var(--sans); cursor: pointer; min-height: 0; padding: 0 }
 .ops-shell .pc { display: flex; flex-direction: column; gap: 14px }
 .ops-shell .pc-tabs { display: flex; gap: 6px; flex-wrap: wrap }
@@ -2747,3 +2745,8 @@
 .ops-shell .ib-msg p.ib-subj { font-weight: 600 }
 .ops-shell .ib-next { margin: 14px 0 0; padding: 10px 14px; border: 1.5px solid var(--pine); border-radius: 12px; background: #F1EEE6; font-size: 13.5px }
 .ops-shell .ib-next a { font-weight: 600 } .ops-shell .ib-next small { display: block; color: var(--ink-soft); font-size: 12px }
+.ops-shell .cu-when { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px }
+.ops-shell .cu-when label { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-soft) } .ops-shell .cu-when input[type=date] { width: auto }
+.ops-shell .cu-time { width: 110px } .ops-shell .cu-on { color: var(--ink-soft) }
+.ops-shell .cu-adding { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px }
+.ops-shell .cu-count { display: inline-flex; gap: 8px; align-items: center } .ops-shell .cu-count button { border: 1px solid var(--line); background: #fff; border-radius: 8px; min-height: 0; padding: 0 8px; font: 600 15px var(--sans); cursor: pointer } .ops-shell .cu-count button:disabled { opacity: .4; cursor: default }

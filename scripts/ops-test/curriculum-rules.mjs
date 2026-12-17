@@ -1,7 +1,7 @@
 // Program Design › Curriculum rows, the pure rules (lib/ops/curriculum.js, lib/ops/planfill.js): old lines shown one row per thing, Wisdom School's
 // meditations left to the Meditation Pass, Learning Pathways with their modules, the checks on save, Genre and the summary. No network.
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/curriculum-rules.mjs
-import { curriculumOf, isOldCurriculum, curriculumChanges, genreOf, summaryOf, modulesOfCurriculum, kindsFor, isWisdom } from '../../lib/ops/curriculum.js';
+import { curriculumOf, isOldCurriculum, curriculumChanges, genreOf, summaryOf, modulesOfCurriculum, kindsFor, isWisdom, linkEvents, isCourseName } from '../../lib/ops/curriculum.js';
 import { planProposal } from '../../lib/ops/planfill.js';
 
 const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
@@ -49,3 +49,18 @@ const pr = planProposal(plan, { lectures: [], mondays: Array(52).fill({}) }, { c
 ok(pr.add.length === 12 && pr.add.every(c => c.type === 'lecture') && pr.add[0].title === 'Theme 1' && pr.add[0].description === 'Question 1?', 'the plan adds 12 lecture rows titled with the themes', JSON.stringify(pr.add[0]));
 ok(!pr.add.some(c => c.type === 'meditation') && !pr.lines.join(' ').match(/meditation/i), 'the plan adds no meditations');
 ok(planProposal(plan, {}, { curriculum: rows, themes, summary: 'x' }).empty, 'nothing to add once the lectures are there');
+
+// Rows and events (17 Dec 2026): a row takes the event of its title; an event no row holds becomes a row; rows keep their event
+const evs = [{ sid: 'E053', title: 'Theme 1', kindId: 'c-monthly-lecture' }, { sid: 'E900', title: 'Astrology', kindId: 'c-learning-pathway' }, { sid: 'E901', title: 'Weekend', kindId: 'other' }];
+const lk = linkEvents(rows, evs, true);
+ok(lk.changed && lk.rows.find(r => r.title === 'Theme 1').sid === 'E053', 'a lecture row takes the event with its title');
+ok(lk.rows.find(r => r.sid === 'E900')?.type === 'course' && lk.rows.find(r => r.sid === 'E900').modules.length === 4, 'an unheld pathway event becomes a learning pathway row');
+ok(lk.rows.find(r => r.sid === 'E901')?.type === 'workshop' && lk.rows.length === 14, 'any other event becomes a workshop row');
+ok(!linkEvents(lk.rows, evs, true).changed, 'a second look changes nothing');
+ok(curriculumChanges([{ type: 'lecture', title: 'x', sid: 'e053' }]).curriculum[0].sid === 'E053', 'a row keeps its event');
+ok(curriculumChanges([{ type: 'lecture', title: 'x', sid: 'nope' }]).error, 'a row can’t point at something that isn’t an event');
+// "Learning Pathway" made as a new kind is the course
+ok(isCourseName('Learning Pathway') && isCourseName('courses') && !isCourseName('Retreat'), 'course-like names are recognised');
+const made = curriculumOf({ title: 'Wisdom School 2027', curriculum: [{ id: 'x', type: 'learning-pathway', label: 'Learning Pathway', title: 'Astrology', description: '', modules: [] }] });
+ok(made[0].type === 'course' && made[0].modules.length === 4 && made[0].title === 'Astrology', 'a saved “Learning Pathway” kind row is the real one, with 4 modules');
+ok(curriculumChanges([{ type: 'learning-pathway', label: 'Learning Pathway', title: 'A', modules: [{ title: '' }] }]).curriculum[0].type === 'course', 'and saves as the course');

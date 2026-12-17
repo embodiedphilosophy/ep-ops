@@ -342,19 +342,19 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const [offerings, feed, moments, hiddenList, notes] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => []), listNotes().catch(() => new Map())]);
     const hidden = new Set(hiddenList.map(h => h.key));
     // who plans it is answered once, on the top program (Sādhana School), and every part under it shares that answer
-    const plannedBy = (o, all) => { const seen = new Set(); let x = o; while (x?.part_of && !seen.has(x.series)) { seen.add(x.series); const up = all.find(y => String(y.series || '').toLowerCase() === String(x.part_of).toLowerCase()); if (!up) break; x = up; } return x?.planned_by || ''; };
+    const plannedBy = o => o?.planned_by || ''; // programs are no longer parts of other programs (17 Dec 2026)
     const entryOf = r => offerings.find(o => partKey(r) && String(o.series || '').toLowerCase() === partKey(r).toLowerCase());
     const genre = o => (GENRES.find(g => g[0] === o?.genre) || [])[1] || '';
     const built = shown.filter(r => !hidden.has(r.key)).map(r => {
       const o = entryOf(r), fo = o ? foundationOf(o) : null, ev0 = r.events.find(e => e.sched_id) || r.events[0];
       const hasPage = !!pageForProgram(feed.pages || [], { series: r.program, firstDay: ev0?.date || r.date });
-      return { key: r.key, group: r.group, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: partKey(r), partOf: o?.part_of || '', title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
+      return { key: r.key, group: r.group, note: notes.get(r.key) || '', sid: r.events.length === 1 ? r.events[0].sched_id || '' : '', series: partKey(r),  title: r.title, href: target(r), sub: sub(r), shape: genre(o) || '—', by: plannedBy(o, offerings),
         stages: stagesOf({ r, entry: o, hasPage, launch: r.launch, circle: r.circle, today }),
         next: r.nextCheck ? `${r.nextCheck.label}${r.nextCheck.detail ? ` (${r.nextCheck.detail})` : ''}` : '', launch: r.events.map(e => e.launch_date).find(Boolean) || '', date: r.date || '' };
     });
     const pencilled = held.map(h => ({ key: h.id, title: h.name, href: pencilledHref(h.id), sub: `${h.count} session${h.count === 1 ? '' : 's'} · held, nothing public yet`, shape: '—', by: 'teacher',
       stages: ['h', '', '', '', '', '', '', ''], next: 'Waiting on the teacher’s yes', launch: '', tentative: true, date: h.start || '' }));
-    const list = [...pencilled, ...groupRows({ rows: attachMoments({ rows: nest({ rows: built, offerings, notes }), moments }), label: labelOf })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
+    const list = [...pencilled, ...groupRows({ rows: attachMoments({ rows: nest({ rows: built, offerings: offerings.map(o => ({ ...o, part_of: '' })), notes }), moments }), label: labelOf })].sort((a, b) => (a.tentative ? 0 : 1) - (b.tentative ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
     return (
       <Shell user={user} current="programs">
         {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
