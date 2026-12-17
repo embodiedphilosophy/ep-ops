@@ -137,31 +137,49 @@ function CourseStep({ f, set }) {
 }
 
 // A course post's colours: each part takes one of the feed's four grounds
-const COURSE_PARTS = [['band', 'The cover band and the last slide', 'Pine'], ['whatGround', 'The “What it is” slide', 'Ivory'], ['withGround', 'The “With” slide', 'Terra']];
-function CourseColoursStep({ f, set }) {
-  return (<>{COURSE_PARTS.map(([k, label, def]) => (
+const COURSE_PARTS = [['band', 'The cover band and the last slide', 'Pine', 0], ['whatGround', 'The “What it is” slide', 'Ivory', 1], ['withGround', 'The “With” slide', 'Terra', 2]];
+function CourseColoursStep({ f, set, show }) {
+  return (<>{COURSE_PARTS.map(([k, label, def, n]) => (
     <div key={k} className="pm-field"><span className="cap">{label}</span>
       <div className="pm-row" role="group" aria-label={label}>{FLAT_GROUNDS.map(([c, hex]) => (
-        <button key={c} type="button" className={`chip pm-swatch${(f[k] || def) === c ? ' on' : ''}`} aria-pressed={(f[k] || def) === c} onClick={() => set({ [k]: c })}>
+        <button key={c} type="button" className={`chip pm-swatch${(f[k] || def) === c ? ' on' : ''}`} aria-pressed={(f[k] || def) === c} onClick={() => { set({ [k]: c }); show?.(n); }}>
           <i style={{ background: hex }} aria-hidden="true" />{c}</button>))}</div></div>))}
-    <span className="sub">Flip through the slides on the left to see each one.</span></>);
+    <span className="sub">The preview turns to the slide you are colouring.</span></>);
 }
 
 // A course post's words: each starts as the Calendar has it; anything typed here is for this post only (the Calendar stays as it is)
-const COURSE_WORDS = [['label', 'Above the title (cover)', 48, () => 'New course · the month'], ['t_title', 'Title (cover)', 90, x => x.title],
-  ['t_whatHead', 'Heading (“What it is” slide)', 30, () => 'What it is'], ['t_when', 'When (“What it is” slide)', 90, x => x.when],
-  ['t_withHead', 'Heading (“With” slide)', 30, () => 'With'], ['t_teacher', 'Teacher (“With” slide)', 80, x => x.teacher], ['t_price', 'Price (“With” slide)', 60, x => x.price],
-  ['t_end', 'Last slide, large', 60, x => x.price || 'Join us'], ['t_endStep', 'Last slide, small', 30, () => 'Link in bio']];
-function CourseWordsStep({ f, set }) {
+const COURSE_WORDS = [['label', 'Above the title (cover)', 48, () => 'New course · the month', 0], ['t_title', 'Title (cover)', 90, x => x.title, 0],
+  ['t_whatHead', 'Heading (“What it is” slide)', 30, () => 'What it is', 1], ['t_when', 'When (“What it is” slide)', 90, x => x.when, 1],
+  ['t_withHead', 'Heading (“With” slide)', 30, () => 'With', 2], ['t_price', 'Price (“With” slide)', 60, x => x.price, 2],
+  ['t_end', 'Last slide, large', 60, x => x.price || 'Join us', 3], ['t_endStep', 'Last slide, small', 30, () => 'Link in bio', 3]];
+function CourseWordsStep({ f, set, show }) {
   const [facts, setFacts] = useState(f.eventFacts || null);
   useEffect(() => { if (!facts && f.event_id) json('/api/ops/social/render?what=events').then(j => setFacts((j.events || []).find(e => e.id === f.event_id)?.facts || {})); }, [f.event_id]);
-  return (<>{COURSE_WORDS.map(([k, label, max, def]) => {
+  return (<>{COURSE_WORDS.map(([k, label, max, def, n]) => {
     const d = def(facts || {}) || '', v = f[k] ?? '';
-    return (<label key={k} className="pm-field"><span className="cap">{label}</span>
-      <input value={v} maxLength={max} placeholder={d} onChange={e => set({ [k]: e.target.value || undefined })} />
-      {v ? <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ [k]: undefined })}>Back to {d ? `“${d}”` : 'the Calendar'}</button></span> : null}</label>);
+    const teachers = k === 't_price' && <TeachersField key="teachers" f={f} set={set} show={show} calendar={facts?.teacher || ''} />;
+    return [teachers, (<label key={k} className="pm-field"><span className="cap">{label}</span>
+      <input value={v} maxLength={max} placeholder={d} onFocus={() => show?.(n)} onChange={e => set({ [k]: e.target.value || undefined })} />
+      {v ? <span className="sub"><button type="button" className="pm-linkbtn" onClick={() => set({ [k]: undefined })}>Back to {d ? `“${d}”` : 'the Calendar'}</button></span> : null}</label>)];
   })}
     <span className="sub">Empty boxes use what the Calendar says. What you type changes this post only.</span></>);
+}
+
+// The “With” slide's teachers: one box each, as many as the course has. Starts from the Calendar's; typed, they are this post's.
+const splitNames = v => String(v || '').split(/\s*(?:\n|;|,| · )\s*/).map(x => x.trim()).filter(Boolean);
+function TeachersField({ f, set, show, calendar }) {
+  const typed = f.t_teachers != null || f.t_teacher != null;
+  const [list, setList] = useState(() => (typed ? String(f.t_teachers ?? f.t_teacher).split('\n') : splitNames(calendar)));
+  useEffect(() => { if (!typed) setList(splitNames(calendar)); }, [calendar]);
+  const save = next => { setList(next); set({ t_teachers: next.map(x => x.trim()).filter(Boolean).join('\n') || undefined, t_teacher: undefined }); show?.(2); };
+  const rows = list.length ? list : [''];
+  return (<fieldset className="pm-field pm-teachers"><legend className="cap">Teachers (“With” slide)</legend>
+    {rows.map((n, i) => (<div key={i} className="pm-row">
+      <input value={n} maxLength={60} aria-label={`Teacher ${i + 1}`} placeholder={i === 0 ? 'A teacher’s name' : 'Another teacher'} onFocus={() => show?.(2)} onChange={e => save(rows.map((x, j) => (j === i ? e.target.value : x)))} />
+      {rows.length > 1 && <button type="button" className="chip" aria-label={`Remove ${n || `teacher ${i + 1}`}`} onClick={() => save(rows.filter((_, j) => j !== i))}>Remove</button>}</div>))}
+    <div className="pm-row">{rows.length < 12 && <button type="button" className="chip" onClick={() => save([...rows, ''])}>+ Add a teacher</button>}
+      {typed && <button type="button" className="pm-linkbtn" onClick={() => { set({ t_teachers: undefined, t_teacher: undefined }); setList(splitNames(calendar)); }}>Back to {calendar ? `the Calendar’s (${calendar})` : 'the Calendar'}</button>}</div>
+    <span className="sub">{calendar ? 'Starts with the teachers on the Calendar.' : 'The Calendar names no teachers for this course: add them here.'} Up to twelve; with several, the slide lists them.</span></fieldset>);
 }
 
 // The video: a clip from the library (Reel clips from Videos arrive there with a caption in the teacher's words) or a new upload
@@ -412,7 +430,7 @@ const STEPS = {
     ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the style', StyleStep, () => true], UPADESA_PAINTING, LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
-  course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], ['Choose the colours', CourseColoursStep, () => true], ['The words on the card', CourseWordsStep, () => true], CAPTION, LINK, WHEN],
+  course: [['Choose the course', CourseStep, f => !!f.event_id, 0], ['Choose the painting', PaintingStep, f => !!f.art, 0], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5, 1], ['Choose the colours', CourseColoursStep, () => true], ['The words on the card', CourseWordsStep, () => true], CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
 const startCaption = (type, f) => type === 'stotra' && f.verse ? (f.src === 'sourcebook' ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn}, ${f.verse.ref}, from the Sādhaka’s Sourcebook, our study companion for Sādhana School.` : `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`)
@@ -464,6 +482,8 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
     return () => clearTimeout(tm);
   }, [key, slide, colourway, f._still, f.art]);
   useEffect(() => { if (slide >= slides) setSlide(Math.max(0, slides - 1)); }, [slides]);
+  // A step that is about one slide shows that slide (the fourth entry of a step: its slide number)
+  useEffect(() => { const n = steps[step]?.[3]; if (typeof n === 'number') setSlide(n); }, [step, type]);
   useEffect(() => { const k = e => { if (e.key === 'Escape' && !busy) onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [busy]);
 
   // Make the pictures (saved to Drive and the Image Library), then add or update the post
@@ -537,7 +557,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} director={director} /></div>
+            <div className="pm-body"><Step f={f} set={set} show={setSlide} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} director={director} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
