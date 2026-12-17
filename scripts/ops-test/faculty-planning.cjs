@@ -23,7 +23,7 @@ const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > wi
   // 1. No plan yet: one button loads it
   await p.goto(PLAN, { waitUntil: 'networkidle' });
   ok(/Load this plan/.test(await p.locator('main.ops').innerText()), 'empty state offers to load the plan');
-  ok(/^Inbox$/.test((await p.locator('nav[aria-label="teachers views"] a[aria-current="page"]').innerText().catch(() => '')).trim()), 'Faculty planning opens under Teachers › Inbox');
+  ok(/← Inbox/.test(await p.locator('.ops-back').innerText().catch(() => '')) && await p.locator('nav[aria-label="teachers views"]').count() === 0, 'Faculty planning opens under Teachers › Inbox (no tab row, a link back)');
   await p.locator('button', { hasText: 'Load this plan' }).click();
   await p.waitForSelector('.fp-overview', { timeout: 20000 });
   const top = await p.locator('main.ops').innerText();

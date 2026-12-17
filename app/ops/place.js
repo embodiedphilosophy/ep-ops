@@ -136,6 +136,9 @@ export async function renderPlace(place, { searchParams, params } = {}) {
     <nav className="sf-chips ops-parts" aria-label={`In ${parent.label}`} key="parts">
       {[parent, ...parts].map(v => <a key={v.key} href={`/ops/${place}${v === home ? '' : `?${qs({ view: v.key })}`}`} aria-current={v.key === view.key ? 'page' : undefined}>{v === parent ? parent.partLabel || parent.label : v.label}</a>)}
     </nav>);
+  // A view that opens from the Inbox's quiet links (`back`) has no tab row to return by: a small link goes back to the tab it lights
+  const backTo = view.back && lit !== view.key ? views.find(v => v.key === lit) : null;
+  const backLink = backTo && <p className="ops-back" key="back"><a href={`/ops/${place}${backTo === home ? '' : `?${qs({ view: backTo.key })}`}`}>← {backTo.label}</a></p>;
   // Unwrap: the old page returned <Shell ...>content</Shell>. Keep its content, title and own header actions; the place's tabs go in the
   // header's fixed tab row, so they sit in the same spot on every view
   if (el?.type === Shell) {
@@ -143,7 +146,7 @@ export async function renderPlace(place, { searchParams, params } = {}) {
     // Dec 15 2026: the ads views still call themselves "Ads". Under Campaigns and Performance they take the place's name, and the
     // small line above it says which category they're in.
     const named = RENAME[place] && (p.title === 'Ads' || p.title === 'Launches') ? { title: RENAME[place].title, eyebrow: RENAME[place].eyebrow } : {};
-    return <Shell {...p} {...named} current={place} tabs={tabs || undefined}>{subnav}{p.children}</Shell>;
+    return <Shell {...p} {...named} current={place} tabs={tabs || undefined}>{backLink}{subnav}{p.children}</Shell>;
   }
   return el;
 }

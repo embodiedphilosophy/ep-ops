@@ -65,7 +65,7 @@ const call = (p, path, body) => p.evaluate(async ([u, b]) => { const r = await f
   ok(/Faculty invitation","Schedule".*Teachers & Hosts/.test(log) || /WROTE 'Schedule'![F]\d+ \[\[".*Tova Olsson/.test(log), 'teacher name written to the season’s sessions');
   ok(/tova@example\.com/.test(log.split('\n').filter(l => /Event Details/.test(l)).join('\n')), 'reminder email written to the season’s sessions');
   let list = ''; for (let k = 0; k < 8; k++) { await p.goto(`${BASE}/ops/teachers?view=invitations`, { waitUntil: 'networkidle' }); list = await p.locator('.ib-list').innerText(); if (/Tova Olsson/.test(list) && /Confirmed/.test(list)) break; await p.waitForTimeout(10000); } // the list read is cached for a short while
-  ok(/Tova Olsson/.test(list) && /Confirmed/.test(list), 'the inbox shows the signed teacher as Confirmed');
+  ok(/Tova Olsson/.test(list) && /Said yes/.test(list), 'the inbox shows the signed teacher as Said yes');
 
   // 5. A flat fee for a session already taught shows on Finance → To pay; mark it paid
   await p.goto(`${BASE}/ops/teachers?view=invitations&new=1`, { waitUntil: 'networkidle' });
