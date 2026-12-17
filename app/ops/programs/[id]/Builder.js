@@ -18,11 +18,12 @@ export function Legend() {
 }
 
 // The rail down the left: Overview, then Steps 0 to 8. Done is Pine with a tick, the first step not done is Terra, the rest are grey.
-export function Rail({ base, steps, nowN, current, onOverview, locked = false }) {
+export function Rail({ base, steps, nowN, current, onOverview, locked = false, noOverview = false }) {
   const items = [{ k: 'ov', href: `${base}?view=tree`, name: 'Overview', note: 'Tree and connections', cls: 'sel', mark: '★', cur: onOverview }]
-    .concat(steps.map(s => ({ k: s.n, href: `${base}?step=${s.n}`, name: s.name, note: railNote(s), cls: s.state === 'done' ? 'done' : s.n === nowN ? 'now' : s.state === 'soon' ? 'soon' : 'todo',
+    .concat(steps.map(s => ({ k: s.n, href: `${base}?step=${s.n}`, name: s.name, note: s.note ?? railNote(s), off: !!s.off, cls: s.state === 'done' ? 'done' : s.n === nowN ? 'now' : s.state === 'soon' ? 'soon' : 'todo',
       mark: s.state === 'done' ? '✓' : String(s.n), cur: current === s.n })));
-  if (locked) items[0].cls = 'todo'; // the Overview has nothing to show before the program exists
+  if (noOverview) items.shift();
+  else if (locked) items[0].cls = 'todo'; // the Overview has nothing to show before the program exists
   return (
     <nav aria-label="Build this program" className="pd-rail">
       {items.map((it, i) => {
@@ -32,7 +33,7 @@ export function Rail({ base, steps, nowN, current, onOverview, locked = false })
           {i < items.length - 1 && <span className="line" aria-hidden="true" />}
         </>);
         // Before the program exists the steps can't be opened yet: same rail, same look, no links
-        return locked ? <span key={it.k} className={`${it.cls} pd-locked`} aria-current={it.cur ? 'step' : undefined}>{inner}</span>
+        return locked || it.off ? <span key={it.k} className={`${it.cls} pd-locked`} aria-current={it.cur ? 'step' : undefined}>{inner}</span>
           : <a key={it.k} href={it.href} className={it.cls} aria-current={it.cur ? 'page' : undefined}>{inner}</a>;
       })}
     </nav>);
