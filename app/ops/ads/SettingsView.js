@@ -3,6 +3,7 @@ import { groupView } from './GroupView';
 // Ad Campaigns › Rules & automation: the morning rules (who pauses and raises: Make, Ops or nobody), the safety net (its checks, ceilings and who is alerted), and the older step-by-step controls
 export const PARTS = [
   { key: 'rules', label: 'Morning rules', hint: 'Who pauses and raises budgets', load: () => import('./RulesView') },
+  { key: 'pwyc', label: 'Pay-what-you-can plan', hint: 'Run longer or move up, by itself', load: () => import('./PwycPlanView') },
   { key: 'autostart', label: 'Auto-start', hint: 'Start planned campaigns on their day', load: () => import('./AutostartView') },
   { key: 'wisdom', label: 'Wisdom drafts', hint: 'Lecture campaigns drafted ahead', load: () => import('./WisdomView') },
   { key: 'pass', label: 'Meditation Pass', hint: 'Cost per drop-in or trial, Monday ad', load: () => import('./PassView') },
