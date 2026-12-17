@@ -2794,3 +2794,5 @@
 .ops-shell .cd-launch small { color: var(--ink-soft) } .ops-shell .cd-launch > small { grid-column: 1 / -1 }
 .ops-shell .cd-acts { display: flex; gap: 10px; align-items: center }
 @media (max-width: 760px) { .ops-shell .cd-launch { grid-template-columns: 1fr } }
+.ops-shell .tp-known { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 2px }
+.ops-shell .tp-known p { margin: 0 } .ops-shell .tp-known.done { border-style: solid; border-color: #9DB3A6; background: #F3F7F4 }
