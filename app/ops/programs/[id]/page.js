@@ -274,7 +274,7 @@ export default async function ProgramPage({ params, searchParams }) {
 
   const bar = <div className="pd-bar"><ViewTabs base={base} view={step !== null ? '' : view} /><Legend /></div>;
   // Part of, the category and Save as a template are not on the boards: they sit at the foot of the page
-  const tools = <div className="pd-tools">{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={own?.title || ''} /></div>}</div>;
+  const tools = <div className="pd-tools">{editor && <div className="pt-partline"><CategoryPick k={r.key} current={catInfo.by.get(r.key) || ''} options={allCategories(catInfo.custom)} guessed={categoryLabel(groupOf(r), catInfo.custom)} /></div>}{editor && r.program && <div className="pt-partline"><SaveTemplate series={r.program} suggest={r.title || ''} /></div>}</div>;
   const bd = (d, y) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace(',', '');
   const treeDesc = [planNow?.launch ? `Launches ${bd(planNow.launch, true)}` : '', `first session ${bd(planNow?.start || r.date)}`, planNow?.window ? `${planNow.window}-month plan` : ''].filter(Boolean).join(' · ');
   const desc = builder && ['tree', 'connections', 'timeline'].includes(view) && step === null ? treeDesc : onTree ? treeDesc : when;
