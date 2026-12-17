@@ -7,6 +7,7 @@ import { emailsOf, todayET, zoomLinkOf } from '@/lib/events';
 import { joinUrlFor, seriesLinksOf, upcomingMeetings, inCircle } from '@/lib/ops/joinurl';
 import { readinessRows, labelOf } from '@/lib/ops/readiness';
 import { kitConfigured, tagCounts } from '@/lib/kit';
+import { loadPlan } from '@/lib/ops/facultyplan';
 import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
@@ -251,8 +252,19 @@ export default async function ProgramPage({ params, searchParams }) {
       : <LandingEditor key={`lp-${r.key}`} series={lpOwner} slug={lp?.editable && !lp.series ? lp.slug : ''} />}</Fold>);
   if (can.library) folds.push(<Fold key="lib" id="library" title="Course Library & Circle" open={tab === 'library'}>{await Library({ r, all, group })}</Fold>);
 
+  // Wisdom School's yearly teacher plan (Teachers › Faculty plan), shown read-only when this program is the one the plan is for
+  const planFor = staff && !teacherView && canEditEvents(user) && !parentEntry && r.program ? await loadPlan('', { light: true }).catch(() => null) : null;
+  const planOk = planFor?.plan && String(planFor.plan.program || '').trim().toLowerCase() === String(title || '').trim().toLowerCase();
+  const planCard = planOk ? (() => { const d = planFor;
+    return (<section className="pg-card" aria-label="Faculty plan">
+      <div className="pg-card-head"><h2>Faculty plan</h2><a href={`/ops/teachers?view=planning&plan=${encodeURIComponent(d.plan.id)}`}>Open the plan</a></div>
+      <p className="sub">{d.plan.name}</p>
+      <dl className="pg-dl"><dt>Lecture dates</dt><dd>{d.board.filter(x => x.placed).length} of {d.board.length} have a teacher placed</dd>
+        <dt>Invitations</dt><dd>{d.people.filter(x => x.sent_at).length} sent, {d.people.filter(x => x.replied_at).length} replied</dd>
+        <dt>This week</dt><dd>{d.steps.length ? `${d.steps.length} step${d.steps.length === 1 ? '' : 's'} waiting` : 'Nothing waiting'}</dd></dl>
+    </section>); })() : null;
   const props = { r, all, user, tasks, today, launch, staff, teacherView, editor, base, full, lp, sessions, oneSession, folds, plan: planNow,
-    facultyCard: <Faculty all={all} staff={staff} teacherView={teacherView} />, isPart: !!parentEntry };
+    facultyCard: <>{<Faculty all={all} staff={staff} teacherView={teacherView} />}{planCard}</>, isPart: !!parentEntry };
   if (!builder) return (
     <Shell user={user} current="programs" eyebrow={crumb} titleEl={titleEl} desc={when} head={head}>
       {await Overview(props)}
