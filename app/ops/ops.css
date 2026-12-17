@@ -81,18 +81,18 @@
 }
 
 /* ---------- Section headers: one style everywhere ---------- */
-.ops-shell .ops-col h2, .ops-shell .ops-sub, .ops-shell .ops-week h2 {
+.ops-shell .ops-col h2, .ops-shell .ops-sub {
   font-family: var(--font-sans), sans-serif; font-size: 12px; font-weight: 700; text-transform: none; line-height: 1.3;
   display: flex; gap: 8px; align-items: baseline; margin: 28px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--edge); color: var(--ink)
 }
-.ops-shell .ops-col > h2:first-child, .ops-shell .ops-week section > h2 { margin-top: 0 }
-.ops-shell .ops-col h2 span, .ops-shell .ops-sub span, .ops-shell .ops-week h2 span { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--soft) }
+.ops-shell .ops-col > h2:first-child { margin-top: 0 }
+.ops-shell .ops-col h2 span, .ops-shell .ops-sub span { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--soft) }
 .ops-shell .ops-col h2.late { color: var(--ink) }
 .ops-shell .ops-col h2.late span { color: var(--risk) }
 .ops-shell .ops-group h3, .ops-shell .ops-res h3 { font-family: var(--font-serif), serif; font-size: 20px; font-weight: 600; margin: 20px 0 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap }
 .ops-shell .ops-group h3 span { font-family: var(--font-sans), sans-serif; font-size: 12.5px; font-weight: 400; color: var(--soft) }
 .ops-shell .ops-empty { font-size: 13.5px; color: var(--soft) }
-.ops-shell .ops-col > .ops-empty, .ops-shell .ops-week .ops-empty { padding: 12px 0; border-bottom: 1px solid var(--hair) }
+.ops-shell .ops-col > .ops-empty { padding: 12px 0; border-bottom: 1px solid var(--hair) }
 .ops-shell .ops-note, .ops-login .ops-note { background: var(--paper); border: 1px solid var(--edge); border-radius: var(--r-ctl); padding: 10px 12px; font-size: 13px; margin-bottom: 14px }
 .ops-shell .ops-more { margin-top: 14px; font-size: 13px }
 .ops-shell .ops-more a, .ops-shell .ops-res a, .ops-shell .ops-dir a { color: var(--accent); font-weight: 600 }
@@ -179,20 +179,6 @@
 @media (max-width: 860px) { .ops-shell .ops-tasks .main { flex-direction: row; flex-wrap: wrap; gap: 2px 12px; padding: 10px 0 } .ops-shell .ops-tasks label { flex: 1 1 100% } .ops-shell .ops-tasks .meta { padding-left: 29px; white-space: normal } .ops-shell .ops-act { margin-left: 0 } }
 
 /* ---------- Sessions and meetings ---------- */
-.ops-shell .ops-week.stacked { gap: 28px }
-.ops-shell .ops-meet { border-top: 0 }
-.ops-shell .ops-meet li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--hair) }
-.ops-shell .ops-meet .d { grid-row: span 2; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.25 }
-.ops-shell .ops-meet .d small { display: block; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--soft) }
-.ops-shell .ops-meet .t { font-family: var(--font-sans), sans-serif; font-size: 14px; font-weight: 600 }
-.ops-shell .ops-meet .w { grid-column: 2; font-size: 12.5px; color: var(--soft) }
-.ops-shell .ops-meet .z { grid-column: 3; grid-row: 1 / span 2; font-size: 12.5px; color: var(--soft); text-align: right }
-.ops-shell .ops-meet .join { height: 30px; padding: 0 12px; border-radius: var(--r-ctl); background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center }
-.ops-shell .ops-meet .join:hover { background: var(--accent-hover); color: #fff }
-.ops-shell .ops-meet .join.quiet { background: var(--paper); color: var(--ink); border: 1px solid var(--edge) }
-.ops-shell .ops-meet .nolink { color: var(--soft) }
-.ops-shell .ops-meet .nolink.bad { color: var(--risk); font-weight: 600 }
-.ops-shell .ops-meet li > .d:only-child, .ops-shell .ops-meet li .d + .t:last-child { grid-column: auto }
 
 /* ---------- Status: always a dot and a word ---------- */
 .ops-shell .dot { width: 9px; height: 9px; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--none) }
@@ -356,7 +342,6 @@
 .ops-shell .ops-shifts li.flag .note { color: var(--risk); font-weight: 600 }
 .ops-shell .ops-shifts .more { height: 28px; padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--paper); font: inherit; font-size: 12px; cursor: pointer }
 .ops-shell .ops-shifts .fix { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
-.ops-shell .ops-week h2 span.risk { color: var(--risk) }
 @media (max-width: 860px) {
   .ops-shell .ops-hours-team li { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 8px 0 }
   .ops-shell .ops-hours-team .bar { grid-column: 1 / -1; order: 3 }
@@ -365,7 +350,6 @@
 }
 
 /* Publish → Overview */
-.ops-shell .ops-meet .z.late { color: var(--risk); font-weight: 600 }
 
 /* Business: funnel */
 
@@ -1073,7 +1057,7 @@
 .ops-shell .ops-head h1, .soc .soc-head h1 { font-family: var(--sans); font-weight: 600; font-size: 26px; line-height: 32px; letter-spacing: -.01em; margin: 2px 0 0 }
 .soc .soc-head h1 em { font-style: normal; color: inherit }
 .ops-shell .ops-head h1.ops-name, .ops-shell .ops-name { font-family: var(--serif); font-weight: 600; font-size: 40px; line-height: 42px; letter-spacing: 0 }
-.ops-shell .ops-col h2, .ops-shell .ops-sub, .ops-shell .ops-week h2, .soc .soc-panel .ph h2 { font-family: var(--sans); font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink) }
+.ops-shell .ops-col h2, .ops-shell .ops-sub, .soc .soc-panel .ph h2 { font-family: var(--sans); font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink) }
 .soc .cap, .soc .ops-k, .ops-shell .ops-k, .ops-shell .ops-ro dt { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-soft) }
 .ops-shell h1, .ops-shell h2, .ops-shell h3 { text-transform: none }
 
@@ -1306,7 +1290,6 @@
 }
 
 /* ---------- Today (EP Ops 2, step 9): count cards, Waiting on your yes, this week, what happened overnight ---------- */
-.ops-shell .td-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; margin: 0 0 4px }
 .ops-shell .td-card { text-decoration: none; color: var(--ink); min-width: 0; min-height: 96px; padding: 14px 16px; gap: 3px }
 .ops-shell .td-card:hover { box-shadow: 0 0 0 1px var(--dashed) }
 .ops-shell .td-card:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px }
@@ -1318,7 +1301,6 @@
 .ops-shell .td-panel > h2:first-child, .ops-shell .td-panel > section > h2:first-child { margin-top: 0 }
 .ops-shell .td-panel .ops-empty { padding: 8px 0 }
 .ops-shell .td-grid { align-items: start; gap: 16px 20px; margin-top: 16px }
-.ops-shell .td-side .ops-week { margin: 0 }
 .ops-shell .td-wait ul, .ops-shell .td-night ul { list-style: none; margin: 0; padding: 0 }
 .ops-shell .td-wait li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line-in); font-size: 13.5px }
 .ops-shell .td-wait li:last-child { border-bottom: 0 }
@@ -1332,7 +1314,6 @@
 .ops-shell .td-night .what { overflow-wrap: anywhere }
 .ops-shell .td-night li a { color: var(--accent); font-weight: 600; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 24px }
 @media (max-width: 700px) {
-  .ops-shell .td-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .ops-shell .td-card { padding: 12px 14px }
   .ops-shell .td-panel { padding: 14px }
   .ops-shell .td-wait li { grid-template-columns: 1fr; gap: 8px }
@@ -2849,3 +2830,44 @@
 .ops-shell .wf-suggest .hint { margin: 0 0 8px }
 .ops-shell .wf-suggest ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px }
 .ops-shell .wf-suggest li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px }
+
+/* Today, calendar first (17 Dec 2026): the Master Schedule calendar, and a drawer beside it with Today's lists in three tabs.
+   The drawer keeps to the screen's height and scrolls inside, so the page itself never runs long. */
+.ops-shell .tb { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; margin-top: 8px }
+.ops-shell .tb-cal { min-width: 0 }
+.ops-shell .tb-drawer { position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow); min-width: 0 }
+.ops-shell .tb-tabs { display: flex; border-bottom: 1px solid var(--line) }
+.ops-shell .tb-tabs button { flex: 1; min-height: 46px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.ops-shell .tb-tabs button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--pine) }
+.ops-shell .tb-tabs .n { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill); background: var(--line-in); color: var(--ink-soft); font-variant-numeric: tabular-nums }
+.ops-shell .tb-tabs .n.late { background: #F5D9D2; color: var(--accent-hover) }
+.ops-shell .tb-body { overflow-y: auto; padding: 16px 18px }
+.ops-shell .tb-body .td-panel { box-shadow: none; padding: 0; margin: 0 0 20px; background: none }
+.ops-shell .tb-date { margin: 0 0 10px; font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.15 }
+.ops-shell .tb-day, .ops-shell .tb-join, .ops-shell .tb-counts, .ops-shell .tb-due ul { list-style: none; margin: 0 0 14px; padding: 0 }
+.ops-shell .tb-day li { padding: 3px 0 }
+.ops-shell .tb-day .sc-edit { display: block }
+.ops-shell .sc.tb-day .ev { font-size: 13px; line-height: 1.35; padding: 7px 10px; white-space: normal }
+.ops-shell .sc.tb-day .ev small { font-size: 12px; white-space: normal }
+.ops-shell .tb .sc-month { min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)) }
+.ops-shell .tb .sc-month .cell { min-height: 92px }
+.ops-shell .tb-join li, .ops-shell .tb-due li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--line-in); font-size: 13.5px }
+.ops-shell .tb-join .join { flex: none; height: 32px; padding: 0 14px; border-radius: var(--r-ctl); background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center }
+.ops-shell .tb-due h3 { margin: 4px 0 4px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .tb-due small { flex: none; font-size: 12px; color: var(--ink-soft) }
+.ops-shell .tb-due small.late { color: var(--risk); font-weight: 600 }
+.ops-shell .tb-wait { margin: 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--ground); font-size: 13px }
+.ops-shell .tb-counts { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .tb-counts a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 12.5px; color: var(--ink); text-decoration: none }
+.ops-shell .tb-counts a.late { border-color: #E8B9AA; color: var(--accent-hover) }
+.ops-shell .tb-counts b { font-variant-numeric: tabular-nums }
+.ops-shell .tb-link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px }
+.ops-shell .sc-month .cell.picked { box-shadow: inset 0 0 0 2px var(--pine); border-radius: 4px }
+.ops-shell .sc-head .dh.picked b { text-decoration: underline; text-underline-offset: 4px }
+@media (max-width: 1100px) {
+  .ops-shell .tb { grid-template-columns: 1fr }
+  .ops-shell .tb-drawer { position: static; max-height: none }
+}
+.ops-shell .tb-body .td-health li { flex-wrap: wrap }
+.ops-shell .tb-body .td-health .acts { width: 100%; justify-content: flex-start; padding-left: 24px }
+@media (max-width: 600px) { .ops-shell .tb-drawer { order: -1 } }

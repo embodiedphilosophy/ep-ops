@@ -43,7 +43,17 @@ function readTime(s) {
   return { start, end };
 }
 
-export default function ScheduleCalendar({ items, today, layers, team = [], initialMode = '', initialDate = '' }) {
+// The same items, for one day (Today's day drawer): times read, multi-day items on each of their days, untimed first
+export function itemsOn(items, d) {
+  return items.map(x => x.time && !x.start ? { ...x, ...readTime(x.time) } : x)
+    .filter(x => x.date === d || (x.endDate && x.date < d && x.endDate >= d))
+    .map(x => x.date === d ? x : { ...x, cont: true })
+    .sort((a, b) => (a.start ? 1 : 0) - (b.start ? 1 : 0) || String(a.start).localeCompare(String(b.start)) || a.title.localeCompare(b.title));
+}
+
+// Today (17 Dec 2026) shows this calendar too: onPick sends a clicked day to its drawer (instead of opening the day view), picked
+// marks it, keep is where this page remembers its view, and Today leaves the address alone (url={false}).
+export default function ScheduleCalendar({ items, today, layers, team = [], initialMode = '', initialDate = '', onPick = null, picked = '', keep = KEEP, url = true }) {
   const [mode, setMode] = useState(MODES.some(([k]) => k === initialMode) ? initialMode : 'month');
   const [anchor, setAnchor] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : today);
   const [on, setOn] = useState(() => Object.fromEntries(layers.map(k => [k, true])));
@@ -51,15 +61,15 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
   // Remember the layers and the view in this browser (a light convenience; it can come back empty)
   useEffect(() => {
     try {
-      const s = JSON.parse(localStorage.getItem(KEEP) || '{}');
+      const s = JSON.parse(localStorage.getItem(keep) || '{}');
       if (s.on) setOn(o => Object.fromEntries(Object.keys(o).map(k => [k, s.on[k] !== false])));
       if (!initialMode && s.mode) setMode(s.mode);
       else if (!initialMode && window.innerWidth < 600) setMode('day'); // a phone starts on one day
     } catch {}
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    try { localStorage.setItem(KEEP, JSON.stringify({ on, mode })); } catch {}
-    try {
+    try { localStorage.setItem(keep, JSON.stringify({ on, mode })); } catch {}
+    if (url) try {
       const u = new URL(window.location.href);
       u.searchParams.set('cal', mode); u.searchParams.set('d', anchor);
       window.history.replaceState(null, '', u.toString());
@@ -81,7 +91,7 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
   }, [shown]);
 
   const step = n => setAnchor(a => mode === 'month' ? addMonths(a, n) : add(a, mode === 'week' ? 7 * n : n));
-  const openDay = d => { setAnchor(d); setMode('day'); };
+  const openDay = d => { if (onPick) { onPick(d); return; } setAnchor(d); setMode('day'); };
   const title = mode === 'month' ? fmt(anchor, { month: 'long', year: 'numeric' })
     : mode === 'week' ? (() => { const a = monday(anchor), b = add(a, 6); return `${fmt(a, { day: 'numeric', ...(a.slice(5, 7) !== b.slice(5, 7) ? { month: 'short' } : {}) })} – ${fmt(b, { day: 'numeric', month: 'short', year: 'numeric' })}`; })()
     : fmt(anchor, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -89,7 +99,7 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
   return (
     <div className="sc">
       <div className="sc-bar">
-        <button type="button" className="chip" onClick={() => setAnchor(today)}>Today</button>
+        <button type="button" className="chip" onClick={() => { setAnchor(today); onPick?.(today); }}>Today</button>
         <span className="sc-step">
           <button type="button" className="sc-arrow" aria-label="Previous" onClick={() => step(-1)}>‹</button>
           <button type="button" className="sc-arrow" aria-label="Next" onClick={() => step(1)}>›</button>
@@ -110,14 +120,14 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
             </label>))}
         </div>)}
       {mode === 'month'
-        ? <Month anchor={anchor} today={today} byDay={byDay} openDay={openDay} team={team} />
-        : <TimeGrid days={mode === 'week' ? Array.from({ length: 7 }, (_, i) => add(monday(anchor), i)) : [anchor]} today={today} byDay={byDay} openDay={openDay} team={team} />}
+        ? <Month anchor={anchor} today={today} byDay={byDay} openDay={openDay} team={team} picked={picked} />
+        : <TimeGrid days={mode === 'week' ? Array.from({ length: 7 }, (_, i) => add(monday(anchor), i)) : [anchor]} today={today} byDay={byDay} openDay={openDay} team={team} picked={picked} />}
     </div>
   );
 }
 
 // One item. Everything opens a pop-up; a ! marks what still needs something (the pop-up says what).
-function Item({ x, timed, team }) {
+export function Item({ x, timed, team }) {
   const lead = !timed && x.start ? <b className="t">{clock(x.start)}</b> : null;
   const warn = !x.cont && x.warn?.length ? x.warn : [];
   const bang = warn.length ? <span className="sc-bang" title={warn.join('\n')} aria-label={`Needs attention: ${warn.join('; ')}`}>!</span> : null;
@@ -134,7 +144,7 @@ function Item({ x, timed, team }) {
 }
 
 const MAX = 4;
-function Month({ anchor, today, byDay, openDay, team }) {
+function Month({ anchor, today, byDay, openDay, team, picked }) {
   const m = anchor.slice(0, 7), start = monday(`${m}-01`);
   const weeks = []; for (let w = start; w.slice(0, 7) <= m || weeks.length < 5; w = add(w, 7)) { weeks.push(w); if (weeks.length === 6) break; }
   return (
@@ -143,7 +153,7 @@ function Month({ anchor, today, byDay, openDay, team }) {
       {weeks.flatMap(w => Array.from({ length: 7 }, (_, i) => {
         const d = add(w, i), list = byDay[d] || [], out = d.slice(0, 7) !== m;
         return (
-          <div key={d} role="gridcell" className={`cell${out ? ' out' : ''}${d === today ? ' today' : ''}`}>
+          <div key={d} role="gridcell" className={`cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === picked ? ' picked' : ''}`}>
             <button type="button" className="num" onClick={() => openDay(d)} aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}>{Number(d.slice(8))}</button>
             {list.slice(0, list.length > MAX ? MAX - 1 : MAX).map((x, j) => <Item key={`${x.id}-${j}`} x={x} team={team} />)}
             {list.length > MAX && <button type="button" className="more" onClick={() => openDay(d)}>{list.length - MAX + 1} more</button>}
@@ -156,7 +166,7 @@ function Month({ anchor, today, byDay, openDay, team }) {
 // Week and day: an all-day row on top, then the hours (New York time). Untimed items (tasks, launches, sessions with no
 // readable time) go in the all-day row.
 const HOUR = 44;
-function TimeGrid({ days, today, byDay, openDay, team }) {
+function TimeGrid({ days, today, byDay, openDay, team, picked }) {
   const timed = days.flatMap(d => (byDay[d] || []).filter(x => x.start && !x.cont));
   const lo = Math.min(7 * 60, ...timed.map(x => mins(x.start))), hi = Math.max(21 * 60, ...timed.map(x => mins(x.end) || mins(x.start) + 60));
   const h0 = Math.floor(lo / 60), h1 = Math.min(24, Math.ceil(hi / 60));
@@ -166,7 +176,7 @@ function TimeGrid({ days, today, byDay, openDay, team }) {
     <div className="sc-scroll"><div className={`sc-grid${days.length === 1 ? ' one' : ''}`}>
       <div className="sc-head" style={cols}>
         <span />
-        {days.map(d => <button key={d} type="button" className={`dh${d === today ? ' today' : ''}`} onClick={() => openDay(d)}><small>{fmt(d, { weekday: 'short' })}</small><b>{Number(d.slice(8))}</b></button>)}
+        {days.map(d => <button key={d} type="button" className={`dh${d === today ? ' today' : ''}${d === picked ? ' picked' : ''}`} onClick={() => openDay(d)}><small>{fmt(d, { weekday: 'short' })}</small><b>{Number(d.slice(8))}</b></button>)}
       </div>
       <div className="sc-allday" style={cols}>
         <span className="lbl">All day</span>
