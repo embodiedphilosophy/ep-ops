@@ -40,12 +40,12 @@ const sheet = async tab => (await S.readPlain(tab)).rows.map(r => ({ row: r.row,
 const today = F.addDays(pw[0].values.starts, 7);
 let seen = { adsets: sets(['ACTIVE']), insights: { spend: 120, value: 90 } }, asked = [];
 const lookAt = async id => { asked.push(id); return seen; };
-let r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), preview: true, lookAt });
+let r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), preview: true, lookAt, auto: false });
 ck('a preview says it failed and records nothing', r.results.length === 1 && r.results[0].failed && !r.results[0].proposalId && !(await P.readProposals()).length);
-r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), lookAt });
+r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), lookAt, auto: false });
 const pend = await P.pendingProposals();
 ck('the real run records one pending proposal with the reason', r.results[0].failed && pend.length === 1 && pend[0].kind === 'fail-early' && /0\.75×/.test(pend[0].why), JSON.stringify(pend));
-r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), lookAt });
+r = await P.morningDayEight({ now: new Date(`${today}T13:30:00Z`), lookAt, auto: false });
 ck('the next morning it isn’t judged twice', r.results.length === 0 && (await P.readProposals()).length === 1);
 let threw2 = ''; try { await P.decide(pend[0].id, 'approve', { who: 'x', today, pause: async () => { throw new Error('Meta said no'); }, move: async () => {} }); } catch (e) { threw2 = e.message; }
 ck('if Meta says no on approval, nothing is moved and it can be tried again', /Meta said no/.test(threw2) && (await P.readProposals())[0].status === 'applying' && (await sheet('Ads Schedule')).find(x => x.row === pw[1].row).starts === pw[1].values.starts);
@@ -64,10 +64,10 @@ console.log('-- dismissing');
 seen = { adsets: sets(['PAUSED']), insights: { spend: 0, value: 0 } };
 const second = pw[1], t2 = F.addDays((await sheet('Ads Schedule')).find(x => x.row === second.row).starts, 7);
 await S.updatePlain('Ads Schedule', second.row, { status: 'running' }, { who: 'test' });
-r = await P.morningDayEight({ now: new Date(`${t2}T13:30:00Z`), lookAt });
+r = await P.morningDayEight({ now: new Date(`${t2}T13:30:00Z`), lookAt, auto: false });
 const p2 = (await P.pendingProposals())[0];
 ck('every ad set paused → a proposal', r.results.length === 1 && r.results[0].failed && !!p2);
 await P.decide(p2.id, 'dismiss', { who: 'Irene' });
-ck('dismissed: nothing moved, nobody asked again', (await P.readProposals()).find(p => p.id === p2.id).status === 'dismissed' && !(await P.pendingProposals()).length && (await P.morningDayEight({ now: new Date(`${t2}T13:30:00Z`), lookAt })).results.length === 0);
+ck('dismissed: nothing moved, nobody asked again', (await P.readProposals()).find(p => p.id === p2.id).status === 'dismissed' && !(await P.pendingProposals()).length && (await P.morningDayEight({ now: new Date(`${t2}T13:30:00Z`), lookAt, auto: false })).results.length === 0);
 
 console.log(bad ? `\n${bad} FAILED` : '\nall ok'); process.exit(bad ? 1 : 0);

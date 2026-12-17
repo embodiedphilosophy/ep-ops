@@ -7,6 +7,8 @@ import { comingUp, needsFor, hintFor, isRunning, shortDay, addDays } from '@/lib
 import '../social/social.css';
 import '../ads/ads.css';
 import './marketing.css';
+import Proposals from '../ads/Proposals';
+import { pendingProposals, recentAutoChanges } from '@/lib/ops/adsproposals';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +35,7 @@ export default async function AdsView(props) {
   const user = await opsUser(canAds);
   const sp = (await props.searchParams) || {}, today = todayET();
   const from = `${today.slice(0, 7)}-01`, to = addDays(`${addDays(from, 190).slice(0, 7)}-01`, -1);
+  const [proposals, changes] = await Promise.all([pendingProposals().catch(() => []), recentAutoChanges().catch(() => [])]);
   const [sched, windows, history, live] = await Promise.all([
     readPlain('Ads Schedule', { light: true }).catch(() => null),
     readPlain('Site PWYC Windows', { light: true }).then(t => t.rows.map(r => r.values)).catch(() => []),
@@ -66,6 +69,7 @@ export default async function AdsView(props) {
           {KINDS.map(x => <div key={x.k} className={`mk-kind k-${x.k}`}><div className="lbl">{x.lbl.toUpperCase()}</div><h3>{x.h}</h3><p>{x.p}</p></div>)}
         </section>
 
+        <Proposals items={proposals} changes={changes} />
         {late.length > 0 && <p className="mk-alert">{late.map(c => c.campaign).join(', ')} {late.length === 1 ? 'was' : 'were'} planned to start by now and {late.length === 1 ? 'isn’t' : 'aren’t'} marked running. Start {late.length === 1 ? 'it' : 'them'} in Meta, or change the dates in <a href="/ops/campaigns?view=calendar">the plan</a>.</p>}
 
         {t && <section className="ops-ads-tl mk-tl" aria-label="Campaign timeline" style={{ margin: 0 }}>

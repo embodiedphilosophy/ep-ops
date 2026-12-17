@@ -59,7 +59,7 @@ export async function GET(req) {
     const sync = preview ? null : await runResultsSync({ now, adoptedMs: 40000 });   // fresh numbers first
     // Planned campaigns whose day has come: started only if every check passes (lib/ops/adsautostart.js); otherwise held, with the reasons in an email
     const start = await runAutoStart({ now, preview }).catch(e => (console.error('ads-rules autostart', String(e.message || e).slice(0, 120)), null));
-    // Pay-what-you-can campaigns on their 8th morning: judged, and a failing one becomes a proposal for a person to approve (lib/ops/adsproposals.js). Changes nothing in Meta by itself.
+    // Pay-what-you-can campaigns on their 8th morning: judged; one failing or doing well changes the plan by itself on Automatic (with an Undo), or waits for a person's yes on Ask first (lib/ops/adsproposals.js)
     const dayEight = await morningDayEight({ now, preview }).catch(e => (console.error('ads-rules day-8', String(e.message || e).slice(0, 120)), null));
     // Wisdom School lectures coming up: a paused draft campaign and a retargeting draft from the templates (lib/ops/adsdrafts.js); off until a person switches it on
     const drafts = await morningDrafts({ now, preview }).catch(e => (console.error('ads-rules drafts', String(e.message || e).slice(0, 120)), null));

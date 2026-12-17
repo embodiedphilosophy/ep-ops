@@ -4,7 +4,7 @@ import { readPlain } from '@/lib/ops/store';
 import { timeline, kindLabel, kindKey, KEY_KINDS } from '@/lib/ops/adscalendar';
 import { todayET } from '@/lib/events';
 import Proposals from './Proposals';
-import { pendingProposals } from '@/lib/ops/adsproposals';
+import { pendingProposals, recentAutoChanges } from '@/lib/ops/adsproposals';
 import SiteEditor from '../content/SiteEditor';
 import '../social/social.css';
 import './ads.css';
@@ -18,12 +18,12 @@ export default async function CalendarView() {
   const user = await opsUser(canAds);
   // A fresh read: the 60-second copy each server keeps would show a change as missing
   const data = await readPlain('Ads Schedule').catch(() => null);
-  const proposals = await pendingProposals().catch(() => []);
+  const [proposals, changes] = await Promise.all([pendingProposals().catch(() => []), recentAutoChanges().catch(() => [])]);
   const t = data ? timeline(data.rows, RANGE[0], RANGE[1], todayET()) : null;
   return (
     <Shell user={user} current="ads" eyebrow="Dec 2026 to May 2027" title="Ads"
       desc="Every campaign, when it starts and ends, and the program it sends people to. Nothing here starts or stops an ad.">
-      <Proposals items={proposals} />
+      <Proposals items={proposals} changes={changes} />
       {t && <section className="ops-ads-tl" aria-label="Campaign timeline">
         <p className="ads-kinds">{KEY_KINDS.map(k => <span key={k} className={`k-${k}`}><i />{kindLabel(k)}</span>)}</p>
         <div className="scroll"><div className="grid">
