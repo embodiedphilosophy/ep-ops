@@ -7,6 +7,9 @@ const ck = email => { const b = Buffer.from(JSON.stringify({ email, exp: Date.no
 const J = 'jacob@embodiedphilosophy.com', FLOSS = 'floss@example.com', CAROLYN = 'carolyn@example.com';
 const post = async (u, body, who = J) => { const r = await fetch(B + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `ep_ops=${ck(who)}` }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
 const page = async (u, who = J) => { const r = await fetch(B + u, { redirect: 'manual', headers: { Cookie: `ep_ops=${ck(who)}` } }); return { status: r.status, text: await r.text() }; };
+// On a fresh mock the Faculty Invitations and Inbox Messages tabs don't exist until the first save makes them, and the page remembers a
+// missing tab for a minute (lib/google.js). So the first reads after each tab appears wait for it: up to 80 s, read every 5 s.
+const until = async (u, ok, who = J) => { let r; for (let k = 0; k < 17; k++) { r = await page(u, who); if (ok(r.text)) break; await new Promise(z => setTimeout(z, 5000)); } return r; };
 let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
 const offs = (await page('/ops/teachers?view=invitations&new=1')).text;
 const keys = [...offs.matchAll(/value="((?:series|event):[^"]+)"/g)].map(m => m[1]);
@@ -15,12 +18,12 @@ const mk = (name, i, extra = {}) => post('/api/ops/faculty', { action: 'create',
 const a = await mk('Onika Test', 0), b = await mk('Abba Test', 1), c = await mk('Nataraj Test', 2);
 t('three invitations made', a.ok && b.ok && c.ok, [a, b, c]);
 const ida = a.id || a.invite?.id;
-const home = await page('/ops/teachers?view=invitations');
+const home = await until('/ops/teachers?view=invitations', h => /Onika Test/.test(h) && /Abba Test/.test(h) && /Nataraj Test/.test(h));
 t('the inbox opens with the three conversations', home.status === 200 && /Onika Test/.test(home.text) && /Abba Test/.test(home.text) && /Nataraj Test/.test(home.text));
 t('each is "waiting on them" at first', /0 need our reply · 3 waiting on them/.test(home.text.replace(/<[^>]+>/g, '')), home.text.match(/\d need our reply[^<]*/)?.[0]);
 const th = `inv:${ida}`;
 t('logging their reply makes it need ours', (await post('/api/ops/inbox', { action: 'logreply', thread: th, body: 'Yes in principle! What is the honorarium?' })).ok);
-const after = await page('/ops/teachers?view=invitations&folder=needs');
+const after = await until('/ops/teachers?view=invitations&folder=needs', h => /Onika Test/.test(h));
 t('the Needs our reply folder shows it', /Onika Test/.test(after.text) && !/Abba Test/.test(after.text.replace(/.*ib-list/s, '')) , after.status);
 t('a private note is kept and marked team only', (await post('/api/ops/inbox', { action: 'note', thread: th, body: '@Jake offer our standard rate' }, FLOSS)).ok && /team note/.test((await page(`/ops/teachers?view=invitations&t=${encodeURIComponent(th)}`)).text));
 const rep = await post('/api/ops/inbox', { action: 'reply', thread: th, body: 'Thank you! Our standard rate applies.' });
