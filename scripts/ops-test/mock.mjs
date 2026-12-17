@@ -1180,18 +1180,24 @@ http.createServer(async (req, res) => {
     if (p === '/gmail/__reset') { gmailIn.length = 0; gmailSent.length = 0; return send(res, 200, {}); }
     if (p === '/gmail/__log') return send(res, 200, { sent: gmailSent, inbox: gmailIn.length });
     if (p === '/gmail/__inject' && req.method === 'POST') {
+      // box: a person's mailbox (a conversation started from their own Gmail) instead of team@; threadId: the thread it answers in that mailbox
       const b = await body(req).catch(() => ({})), n = gmailIn.length + 1;
-      gmailIn.push({ id: 'g' + n, threadId: 't' + n, internalDate: String(Date.now()), payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `${b.name || 'Teacher'} <${b.from}>` }, { name: 'Subject', value: b.subject || 'Re: invitation' }, { name: 'Message-ID', value: `<in${n}@mock>` }], body: { data: Buffer.from(b.text || '').toString('base64url') } } });
+      gmailIn.push({ id: 'g' + n, threadId: b.threadId || 't' + n, box: b.box || '', internalDate: String(Date.now()), payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `${b.name || 'Teacher'} <${b.from}>` }, { name: 'Subject', value: b.subject || 'Re: invitation' }, { name: 'Message-ID', value: `<in${n}@mock>` }], body: { data: Buffer.from(b.text || '').toString('base64url') } } });
       return send(res, 200, { id: 'g' + n });
     }
     if (p.startsWith('/gmail/gmail/v1/users/me/')) {
       const rest = p.slice('/gmail/gmail/v1/users/me/'.length);
       if (rest === 'profile') return send(res, 200, { emailAddress: 'team@example.com' });
-      if (rest === 'messages' && req.method === 'GET') { log('GMAIL list'); return send(res, 200, { messages: gmailIn.map(m => ({ id: m.id, threadId: m.threadId })) }); }
+      // the team mailbox's inbox: only mail that came to team@ (not what was injected into a person's mailbox)
+      if (rest === 'messages' && req.method === 'GET') { log('GMAIL list'); return send(res, 200, { messages: gmailIn.filter(m => !m.box).map(m => ({ id: m.id, threadId: m.threadId })) }); }
+      // one thread (a conversation Ops started from a person's Gmail): the messages that answered in it
+      const th = rest.match(/^threads\/([^/?]+)$/);
+      if (th && req.method === 'GET') { const id = decodeURIComponent(th[1]); log('GMAIL thread', id); const ms = gmailIn.filter(m => m.threadId === id); return ms.length ? send(res, 200, { id, messages: ms }) : send(res, 404, {}); }
       if (rest === 'messages/send' && req.method === 'POST') {
         const b = await body(req).catch(() => ({})), raw = Buffer.from(b.raw || '', 'base64url').toString('utf8'), head = raw.split(/\r?\n\r?\n/)[0];
-        gmailSent.push({ from: (head.match(/^From: (.*)$/m) || [])[1], to: (head.match(/^To: (.*)$/m) || [])[1], subject: (head.match(/^Subject: (.*)$/m) || [])[1], inReplyTo: (head.match(/^In-Reply-To: (.*)$/m) || [])[1] || '', threadId: b.threadId || '' });
-        log('GMAIL sent to', (head.match(/^To: (.*)$/m) || [])[1]); return send(res, 200, { id: 'sent' + gmailSent.length, threadId: b.threadId || 'newthread' + gmailSent.length });
+        const tid = b.threadId || 'newthread' + (gmailSent.length + 1);   // threadId: the thread it went in (a new one for a first email)
+        gmailSent.push({ from: (head.match(/^From: (.*)$/m) || [])[1], to: (head.match(/^To: (.*)$/m) || [])[1], subject: (head.match(/^Subject: (.*)$/m) || [])[1], inReplyTo: (head.match(/^In-Reply-To: (.*)$/m) || [])[1] || '', threadId: tid, continued: !!b.threadId });
+        log('GMAIL sent to', (head.match(/^To: (.*)$/m) || [])[1]); return send(res, 200, { id: 'sent' + gmailSent.length, threadId: tid });
       }
       const m = gmailIn.find(x => rest === 'messages/' + x.id); if (m) return send(res, 200, m);
       return send(res, 404, {});

@@ -46,7 +46,7 @@ if (!up) console.log('SKIP  the flow (start run.sh first)');
 else {
   const secret = fs.readFileSync(sf, 'utf8').trim();
   const ck = email => { const b = Buffer.from(JSON.stringify({ email, exp: Date.now() + 864e5 })).toString('base64url'); return `${b}.${crypto.createHmac('sha256', secret).update(b).digest('base64url')}`; };
-  const J = 'jacob@embodiedphilosophy.com', ICHHA = 'ichha@example.com';
+  const J = 'jacob@embodiedphilosophy.com', ICHHA = 'ichha@example.com', FLOSS2 = 'floss@example.com';
   const page = (u, who = J) => fetch(B + u, { redirect: 'manual', headers: { Cookie: `ep_ops=${ck(who)}` } }).then(r => r.text());
   const post = (u, body, who = J) => fetch(B + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `ep_ops=${ck(who)}` }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
   // a fresh mock has no invitation or message tabs yet, and a missing tab is remembered for a minute: wait for the first read after one appears
@@ -99,6 +99,32 @@ else {
   const d = await post('/api/ops/inbox', { action: 'decline', thread: `inv:${ask2.id}` });
   t('"They’re not available" closes an asked conversation, and nothing is sent to them', d.status === 200 && !(await gl()).sent.some(x => x.to === 'bo.two@example.com' && /not this time/i.test(JSON.stringify(x))), d);
   t('… it is in Declined', (await until('/ops/teachers?view=invitations&folder=declined', x => x.includes('Bo Lind'))).includes('Bo Lind'));
+
+  // From whom: the team, or Jacob's or Floss's own Gmail; replies to a person come back from that one thread in their mailbox
+  const JB = 'jacob@embodiedphilosophy.com', FL = 'floss@embodiedphilosophy.com';
+  t('the pop-up offers the team, Jacob and Floss as senders', /id="iv-from"/.test(pop) && pop.includes('The team (') && pop.includes(`Jacob Kyle (${JB})`) && pop.includes(`Floss Harry (${FL})`));
+  t('it starts from the signed-in person’s own address', new RegExp(`<option selected="" value="${JB}"|<option value="${JB}" selected=""`).test(pop), (pop.match(/<select id="iv-from"[\s\S]*?<\/select>/) || [''])[0].slice(0, 300));
+  t('an address that can’t send from here is refused', (await post('/api/ops/faculty', { action: 'ask', name: 'Cy Lee', email: 'cy.three@example.com', offering: series, from: 'someone@gmail.com', subject: 'Hi', body: 'Dear Cy' })).status >= 400);
+  const n0 = (await gl()).sent.length;
+  const ask3 = await post('/api/ops/faculty', { action: 'ask', name: 'Dana Ruiz', email: 'dana.three@example.com', offering: series, from: JB, subject: 'Would you teach with us?', body: 'Dear Dana,\n\nWould you?\n\nJacob' });
+  const s3 = (await gl()).sent.slice(n0);
+  t('from Jacob: it goes from his Gmail, in a new thread', ask3.status === 200 && s3.length === 1 && s3[0].from.includes(`<${JB}>`) && /^newthread/.test(s3[0].threadId), s3);
+  const th3 = `inv:${ask3.id}`, tu3 = `/ops/teachers?view=invitations&t=${encodeURIComponent(th3)}`;
+  h = await until(tu3, x => x.includes('Would you teach with us?'));
+  t('the thread says where it went from, and replies go from there too', h.includes(`from ${JB}`) && h.includes('Send from jacob@'));
+  // the teacher answers Jacob (in his mailbox, in that thread); other mail in his mailbox, even from her, is not read
+  await fetch(M + '/gmail/__inject', { method: 'POST', body: JSON.stringify({ box: JB, threadId: s3[0].threadId, from: 'dana.three@example.com', name: 'Dana Ruiz', subject: 'Re: Would you teach with us?', text: 'Yes please, tell me more.' }) });
+  await fetch(M + '/gmail/__inject', { method: 'POST', body: JSON.stringify({ box: JB, threadId: s3[0].threadId, from: 'colleague@example.com', name: 'Someone Else', subject: 'Re: Would you teach with us?', text: 'Not from the teacher.' }) });
+  await fetch(M + '/gmail/__inject', { method: 'POST', body: JSON.stringify({ box: JB, from: 'dana.three@example.com', name: 'Dana Ruiz', subject: 'Something personal', text: 'A private note to Jacob.' }) });
+  const s4 = await post('/api/ops/inbox', { action: 'sync' });
+  t('her answer to Jacob comes into the conversation (and only that)', s4.status === 200 && s4.added === 1, s4);
+  t('checking again adds nothing', (await post('/api/ops/inbox', { action: 'sync' })).added === 0);
+  h = await page(tu3);
+  t('it is on the thread; the other mail is not', h.includes('Yes please, tell me more.') && !h.includes('A private note to Jacob.') && !h.includes('Not from the teacher.'));
+  const r3 = await post('/api/ops/inbox', { action: 'reply', thread: th3, body: 'Wonderful. Details soon.' }, FLOSS2);
+  const last3 = (await gl()).sent.at(-1);
+  t('a reply (even by Floss) goes from Jacob’s Gmail, in the same thread, answering her', r3.status === 200 && last3.from.includes(`<${JB}>`) && last3.threadId === s3[0].threadId && last3.continued && last3.inReplyTo.includes('@mock'), last3);
+  t('… and the thread says who sent it', (await page(tu3)).includes(`from ${JB} by Floss`));
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall passed');
 process.exit(bad ? 1 : 0);

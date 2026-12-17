@@ -10,6 +10,7 @@ import { statusFor, teamHours, pendingRequests, clockAvailable } from '@/lib/ops
 import { peopleRows, personHref } from '@/lib/ops/peopledir';
 import { PersonActions } from '../Invitations';
 import { WriteToTeacher } from '../../teachers/WriteToTeacher';
+import { inviteSenders } from '@/lib/ops/gmail';
 import InviteList, { newestFirst } from '../InviteList';
 import OnboardingStudio from '../OnboardingStudio';
 import ChangeEmail from '../ChangeEmail';
@@ -74,7 +75,7 @@ export default async function PersonPage({ params, searchParams }) {
           <p className="ops-empty">{name} doesn’t have a bio or headshot on file. {editEmail && email ? 'Start one here, or they can send their own through onboarding.' : 'They can send their own through onboarding.'}</p>
           {editEmail && email && <StartProfile email={email} name={name} />}</section>}
     </div>);
-  else if (tab === 'invitations') body = await Invitations({ email, name, mine, me: user.name || '' });
+  else if (tab === 'invitations') body = await Invitations({ email, name, mine, me: user.name || '', meEmail: user.email });
   else if (tab === 'hours') body = await Hours({ user, m, self, month: monthOf(sp), name, email });
   else if (tab === 'access') body = (
     <div className="ops-wsp">
@@ -138,7 +139,7 @@ async function Overview({ row, email, t, m, off, mine, manage, rename, base, typ
 }
 
 // Invitations and onboarding: their invitations (invite them to something), and their onboarding as they will see it
-async function Invitations({ email, name, mine, me }) {
+async function Invitations({ email, name, mine, me, meEmail }) {
   const offs = await offerings().catch(() => []);
   return (
     <div className="ops-wsp">
@@ -149,8 +150,8 @@ async function Invitations({ email, name, mine, me }) {
         </section>
         <section className="pg-card" aria-label="Invite them">
           <div className="pg-card-head"><h2>Write to them about a program</h2></div>
-          <p className="ops-meta">An informal first email from team@. The formal invitation, with the fee, agreement and Yes button, follows from the conversation in the Inbox.</p>
-          <WriteToTeacher offerings={offs} prefill={{ name, email }} me={me} />
+          <p className="ops-meta">An informal first email, from team@ or your own Gmail. The formal invitation, with the fee, agreement and Yes button, follows from the conversation in the Inbox.</p>
+          <WriteToTeacher offerings={offs} prefill={{ name, email }} me={me} meEmail={meEmail} senders={inviteSenders()} />
         </section>
       </div>
       <section className="pg-card" aria-label="Their onboarding">

@@ -4,7 +4,7 @@ import { loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { buildThreads, folderCounts, inFolder, FOLDERS, STRIP, MORE } from '@/lib/ops/inboxthreads';
 import { Composer, Rail, SyncMailbox, InvitePop } from './InboxActions';
-import { gmailConfigured } from '@/lib/ops/gmail';
+import { gmailConfigured, inviteSenders } from '@/lib/ops/gmail';
 import { loadPlan } from '@/lib/ops/facultyplan';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { OfferForm } from '../staff/Invitations';
@@ -132,7 +132,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   </div>)}
                 {editor && cur.inv.status === 'asked' && (
                   <p className="ib-next">{cur.msgs.some(m => m.dir === 'in') ? 'Are they in?' : 'When they’re interested:'} <a href={href({ t: cur.id, offer: '1' })}>Send the formal invitation →</a> <small>fee, agreement and the Yes button</small></p>)}
-                <Composer thread={cur.id} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
+                <Composer thread={cur.id} from={cur.inv.sent_from || 'team@embodiedphilosophy.com'} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
               </article>
               <aside className="ib-rail" aria-label="About this conversation">
                 {onb && (
@@ -150,8 +150,8 @@ export default async function InboxView({ searchParams, invite } = {}) {
       {drawer && invite && (
         <InvitePop label="Write to a teacher" closeHref={href({ new: '', for: '', t: first(sp.t) })}>
           <h2>Write to a teacher</h2>
-          <p className="when">An informal first email about the program, from team@, with room for their questions. Their reply lands on the conversation; once they’re interested, you send the formal invitation from there.</p>
-          <WriteToTeacher offerings={drawer[1]} forOffering={invite.forOffering} prefill={invite.prefill} me={user.name || ''} />
+          <p className="when">An informal first email about the program, from team@ or from Jacob’s or Floss’s own Gmail, with room for their questions. Their reply lands on the conversation; once they’re interested, you send the formal invitation from there.</p>
+          <WriteToTeacher offerings={drawer[1]} forOffering={invite.forOffering} prefill={invite.prefill} me={user.name || ''} meEmail={user.email} senders={inviteSenders()} />
         </InvitePop>)}
       {drawer && !invite && cur && cur.inv.status === 'asked' && (
         <InvitePop label="Send the formal invitation" closeHref={href({ t: cur.id, offer: '' })}>
