@@ -12,7 +12,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
   ok(await p.locator('.ph-top h1', { hasText: 'Program Design' }).count() === 1, 'the front page is titled Program Design');
-  ok(await p.getByRole('button', { name: 'Design a new program' }).count() === 1, '"Design a new program" is there');
+  ok(await p.getByRole('link', { name: 'Start from Scratch' }).count() === 1, '"Start from Scratch" is there');
   const head = await p.locator('.ph-th h2').innerText();
   ok(/^Needs filling in · \d+$/.test(head), 'the table says how many need filling in', head);
   const n = await p.locator('.ph-table tbody tr').count();

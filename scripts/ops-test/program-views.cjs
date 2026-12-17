@@ -28,7 +28,8 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
     }
     ok(!bad.length, `${label}: every view opens (${views.length})`, bad.join(', '));
   }
-  ok(await p.goto(series + '?step=0').then(() => p.getByRole('button', { name: 'Save as a template' }).count()) === 1, 'Save as a template is on a program with sessions');
+  await p.goto(series + '?step=0', { waitUntil: 'networkidle' }); const st = p.getByRole('button', { name: 'Save as a template' }); await st.waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await st.count() === 1, 'Save as a template is on a program with sessions', series);
   ok(!errs.length, 'no page errors', errs.join(' | '));
   await b.close();
 })();
