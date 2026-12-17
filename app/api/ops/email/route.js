@@ -3,7 +3,7 @@ import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditEmail } from '@/lib/ops/nav';
 import { emailList, weekData, forgetKit, evId } from '@/lib/ops/emailkit';
 import { saveLink } from '@/lib/ops/emaildata';
-import { getBroadcast, setDescription } from '@/lib/kit';
+import { getBroadcast, setDescription, updateBroadcast } from '@/lib/kit';
 import { loadCalendar } from '@/lib/calendar';
 import { refreshSite } from '@/lib/ops/refresh';
 
@@ -22,6 +22,9 @@ export async function GET(req) {
 
 // POST { action: 'attach', kit_id, event_id, confirm }   put an email under an event (writes the ID into Kit's internal description)
 //      { action: 'archive' | 'restore', kit_ids: [..], note, confirm }   put emails away in Ops. Nothing is deleted, and nothing in Kit changes.
+//      { action: 'skip' | 'unskip', kit_id, confirm }   Email Promotions' Skip / Undo. A draft is put away (Kit unchanged). A scheduled email is
+//        unscheduled in Kit first (back to a draft, its send time kept on its link), then put away; Undo schedules it again for that time
+//        if it is still ahead, and puts it back. A sent email can't be skipped.
 export async function POST(req) {
   const user = await currentUser();
   if (!canEditEmail(user)) return NextResponse.json({ error: 'Only the email team can change this' }, { status: 403 });
@@ -56,6 +59,33 @@ export async function POST(req) {
       }
       forgetKit(); refreshSite();
       return NextResponse.json({ ok: true, changed: n });
+    }
+    if (b.action === 'skip' || b.action === 'unskip') {
+      if (!b.confirm) return bad('Please confirm first');
+      const id = String(b.kit_id || ''), x = (await emailList({ fresh: true })).emails.find(e => e.kit_id === id);
+      if (!x) return bad('Kit doesn’t have that email any more. Refresh the list.', 404);
+      if (b.action === 'skip') {
+        if (x.state === 'sent') return bad('That email has already gone out, so it can’t be skipped.');
+        let note = 'Skipped in Email Promotions';
+        if (x.state === 'scheduled') {
+          const cur = await getBroadcast(id).catch(() => null);
+          if (!cur) return bad('Kit didn’t answer, so nothing was changed. Try again in a minute.', 502);
+          if (cur.published_at && new Date(cur.published_at) <= new Date()) return bad('That email has already gone out, so it can’t be skipped.');
+          try { await updateBroadcast(id, { send_at: null }); }
+          catch (e) { console.error('Kit unschedule failed', e.message); return bad('Kit wouldn’t unschedule it, so nothing was changed.', 502); }
+          note = `Skipped in Email Promotions; was scheduled for ${cur.send_at}`;
+        }
+        await saveLink(id, { archived: 'TRUE', note }, me); forgetKit(); refreshSite();
+        return NextResponse.json({ ok: true, unscheduled: x.state === 'scheduled' });
+      }
+      const was = (String(x.note || '').match(/was scheduled for (\S+)/) || [])[1] || '';
+      let rescheduled = false;
+      if (was && new Date(was) > new Date(Date.now() + 5 * 60e3) && x.state === 'draft') {
+        try { await updateBroadcast(id, { send_at: was }); rescheduled = true; }
+        catch (e) { console.error('Kit reschedule failed', e.message); return bad('Kit wouldn’t schedule it again, so it is still skipped. Schedule it in Kit.', 502); }
+      }
+      await saveLink(id, { archived: '', note: '' }, me); forgetKit(); refreshSite();
+      return NextResponse.json({ ok: true, rescheduled, past: !!was && !rescheduled });
     }
     return bad('Unknown request');
   } catch (e) {
