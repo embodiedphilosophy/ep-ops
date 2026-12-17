@@ -5,6 +5,7 @@ import { FIELDS, WHERE, STATUSES, whereOf } from '@/lib/ops/eventfields';
 import { Warnings } from './CalendarInfo';
 
 // Programs → Calendar: an event chip that opens a pop-up with the session's details, for the people who edit events.
+// Move it (the Date field) or cancel it here too, so nobody has to open the sheet to take a session off.
 // It saves through the same /api/ops/event as the program page's drawer (Schedule + Event Details, conflict check,
 // Change Log, website refresh), so the title, subtitle and description reach the website within a minute.
 // The website shows Public Title as the title, Public Note as the subtitle and Summary as the description.
@@ -80,6 +81,18 @@ export default function CalendarEvent({ id, date, track, title, cls, href, warn 
     router.refresh();
   };
 
+  // Cancel, through the same action as the program page's "Cancel this session": off the website, reminders and the
+  // newsletter, its open tasks closed, logged, and restorable from Program Design → Cancelled. Not a delete: nothing leaves the sheet.
+  const cancel = async () => {
+    if (busy || !confirm(`Cancel “${(orig?.['Public Title']) || title}” on ${nice(date)}? It comes off the calendar, the website, reminders and the newsletter, and its open tasks are closed. You can restore it from Program Design → Cancelled.`)) return;
+    setBusy(true); setMsg('');
+    const res = await fetch('/api/ops/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', id }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setBusy(false);
+    if (!res?.ok) { setMsg(j?.error || 'Couldn’t cancel. Try again.'); return; }
+    close(); alert(j.message || 'Cancelled.'); router.refresh();
+  };
+
   const set = (k, v) => setVals(s => ({ ...s, [k]: v }));
   const input = (key, idAttr) => {
     const f = field(key), v = vals[key] ?? '', dis = busy || locked.includes(key);
@@ -121,6 +134,7 @@ export default function CalendarEvent({ id, date, track, title, cls, href, warn 
               <button type="submit" className="chip primary" disabled={busy || !count}>{busy ? 'Saving…' : count ? `Save ${count} change${count === 1 ? '' : 's'}` : 'No changes'}</button>
               <button type="button" className="chip" disabled={busy} onClick={() => { setVals(orig); setDay(date); setErrors({}); setMsg(''); }}>Reset</button>
               <a className="chip" href={href}>Open the full page</a>
+              {!/cancel/i.test(orig?.Status || '') && <button type="button" className="chip danger pg-pop-cancel" disabled={busy} onClick={cancel}>Cancel this session</button>}
               {msg && <span className="hint" role="status">{msg}</span>}
             </div>
           </>)}

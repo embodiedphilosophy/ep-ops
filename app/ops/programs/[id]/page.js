@@ -239,7 +239,8 @@ export default async function ProgramPage({ params, searchParams }) {
     <div className={builder ? 'pd-headside' : 'pg-head-row'}>
       {builder ? <span className="pd-count">{tree.ready} of {tree.total} pieces ready</span>
         : <nav className="pg-jump" aria-label="On this page">{jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}</nav>}
-      {toCancel.length > 0 && !(builder && step === null && view !== 'checklist') && <CancelEvent sessions={toCancel} title={title} />}
+      {/* On every view of the program, the builder's overview included, so a session can be taken off without the sheet */}
+      {toCancel.length > 0 && <CancelEvent sessions={toCancel} title={title} />}
     </div>);
 
   // Everything on one page (Jake, 8 Dec 2026: the tabs hid the editing). The sessions are editable straight away; launch, Circle,
