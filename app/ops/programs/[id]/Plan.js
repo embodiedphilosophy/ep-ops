@@ -3,7 +3,7 @@
 import PlanEditor from './PlanEditor';
 import { timeline, workStarts } from '@/lib/ops/plan';
 
-const day = (d, year) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+const day = (d, year) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace(',', ''); // Mon 15 Mar 2027
 // "14 Dec", "21", "28", "4 Jan": the month shows on the first week and when it changes
 const weekLabels = ws => ws.map((d, i) => { const x = new Date(`${d}T12:00:00Z`), m = x.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
   return !i || m !== new Date(`${ws[i - 1]}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) ? `${x.getUTCDate()} ${m}` : String(x.getUTCDate()); });
@@ -19,8 +19,7 @@ export function Plan({ series, plan, tasks, today, editable, teachers }) {
       <section className="pg-card pd-plan" id="plan" aria-label="Plan">
         <div className="pg-card-head"><h2>Plan</h2></div>
         <div className="pd-plan-set">
-          <span>Start date <b>{day(plan.start, true)}</b></span>
-          <span>Launch date <b>{day(plan.launch, true)}</b>{!plan.launchSaved && <span className="sub"> · two weeks before the start, until chosen</span>}</span>
+          <span>Launch date <b>{day(plan.launch, true)}</b>{!plan.launchSaved && <span className="sub"> · until chosen</span>}</span>
           <span>Planning window <b>{plan.window ? `${plan.window} month${plan.window === 1 ? '' : 's'}` : 'not chosen'}</b>{plan.window ? <span className="sub"> (work began {day(workStarts(plan.launch, plan.window))})</span> : null}</span>
           {teachers && <span>Who’s teaching <b>{teachers}</b></span>}
           {editable && <PlanEditor series={series} start={plan.start} launch={plan.launch} launchSaved={plan.launchSaved} window={plan.window} />}

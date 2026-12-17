@@ -2681,3 +2681,8 @@
 .ops-shell .pg-side .pg-table td { padding: 2px 0; border: 0 }
 .ops-shell .pg-side .pg-table tr { padding: 6px 0 }
 .ops-shell .pg-side .pg-fac { white-space: normal; font-size: 13px; color: var(--ink-soft) }
+
+/* Plan (board 37): week labels wrap to two lines ("14" over "Dec") instead of running into the next week */
+.ops-shell .pd-weeks { height: 34px }
+.ops-shell .pd-wk { white-space: normal; line-height: 1.15; overflow: hidden }
+.ops-shell .pd-plan .pg-card-head h2 { font-family: var(--sans); font-size: 20px }
