@@ -1,4 +1,4 @@
-// Create Post (Dec 17 2026), mock only, fresh run.sh: the button beneath the Schedule View / Template View toggle, the chooser (the feed's types and Image, Video,
+// Create Post (Dec 17 2026), mock only, fresh run.sh: the button at the right end of the Schedule View's bar, the chooser (the feed's types and Image, Video,
 // Quote), each type's example and steps, Next into the guided steps and Back out to the example, a Quote made start to finish (words
 // typed, a flat colour, sized and placed, the caption from the words), the day's suggestion kept beside it, and an Image post from an
 // upload cropped to 4:5. The step that saves finished pictures (render with export) is answered here, as the mock's Drive has none.
@@ -26,7 +26,7 @@ async function run(width) {
   await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
   await p.locator('.sw-views button:has-text("Schedule View")').click(); await p.waitForTimeout(500);
 
-  await p.locator('.soc-head a:has-text("Create Post")').click(); await p.waitForTimeout(600);
+  await p.locator('.sw-bar a:has-text("Create Post")').click(); await p.waitForTimeout(600);
   t(`${width}: Create Post opens the chooser`, /What kind of post do you want to make/.test(await p.locator('.cp h2').innerText()) && /view=create/.test(p.url()));
   t(`${width}: ...the feed's eight types and Image, Video, Quote`, await p.locator('.cp-grid').first().locator('li').count() === 8 && (await p.locator('.cp-grid').nth(1).locator('li b').allInnerTexts()).join('|') === 'Image|Video|Quote');
   await p.waitForTimeout(1500);

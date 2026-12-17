@@ -113,12 +113,12 @@ export default function SocialCalendar({ plan }) {
           {stage === 'look' ? <p>How our Instagram grid looks. Study it before you make a post.</p>
             : data && !data.error && <p>{toMake ? `${toMake} of the next 14 days still to make` : 'The next 14 days are all made'}</p>}
         </div>
-        {/* Dec 17 2026: the two views as one toggle, the one in use shaded; Create Post beneath it, on the Schedule View only */}
-        <div className="soc-act sw-acts">
+        {/* Dec 17 2026: the two views as one toggle, the one in use shaded. It alone sits here, so it never moves between views;
+            Create Post is at the right end of the Schedule View's bar, level with the week arrows. */}
+        <div className="soc-act">
           <div className="sw-views" role="group" aria-label="View">
             {[['schedule', 'Schedule View'], ['look', 'Template View']].map(([k, l]) => <button key={k} type="button" className={stage === k ? 'on' : ''} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
           </div>
-          {stage === 'schedule' && data?.canEdit && <a className="soc-btn primary" href="/ops/publish?view=create">Create Post</a>}
         </div>
       </header>
 
@@ -169,6 +169,7 @@ export default function SocialCalendar({ plan }) {
             <button className="soc-btn small" onClick={() => setMonth(t.slice(0, 7))} disabled={month === t.slice(0, 7)}>This month</button>
             <button className="soc-btn small" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Later month">→</button>
           </>}
+          {data.canEdit && <a className="soc-btn primary sw-create" href="/ops/publish?view=create">Create Post</a>}
         </div>
         {mode === 'weeks' && weeks.map(week)}
         {mode === 'month' && <MonthView month={month} posts={posts} mix={mix} t={t} canEdit={data.canEdit} />}
