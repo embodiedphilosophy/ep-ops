@@ -65,7 +65,7 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
   const load = async () => {
     setErr('');
     const res = await fetch(`/api/ops/social/render?what=week&monday=${monday}`), j = await res.json().catch(() => ({}));
-    if (!res.ok) { setErr(j.error || 'Couldn’t read the Master Schedule'); setEvents([]); return; }
+    if (!res.ok) { setErr(j.error || 'Couldn’t read the Calendar'); setEvents([]); return; }
     const all = [...(j.events || []), ...(j.others || [])].sort((a, b) => a.date.localeCompare(b.date) || String(a.time).localeCompare(String(b.time)));
     setEvents(all.map(e => { const k = kept.current[keyOf(e)] || {}; return { ...e, base_line: e.line, line: k.line ?? e.line, on: k.on ?? (e.listed && !e.missing.length) }; }));
   };
@@ -122,7 +122,7 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
     <div className="soc">
       <header className="soc-head">
         <div><span className="eyebrow">Content · Social</span><h1>This Week at <em>EP</em></h1>
-          <p>A standing post every Sunday at 9:00 ET, built from the Master Schedule for {short(monday)} – {short(addD(monday, 6))}. {canSchedule ? 'Fix anything here and it’s saved to the Master Schedule, so the website, the newsletter and next week’s post get the fix too.' : 'Titles, dates and times come from the Master Schedule; Jacob, Irene or Floss can fix them here.'} Nothing posts until you press Schedule.</p></div>
+          <p>A standing post every Sunday at 9:00 ET, built from the Calendar for {short(monday)} – {short(addD(monday, 6))}. {canSchedule ? 'Fix anything here and it’s saved to the Calendar, so the website, the newsletter and next week’s post get the fix too.' : 'Titles, dates and times come from the Calendar; Jacob, Irene or Floss can fix them here.'} Nothing posts until you press Schedule.</p></div>
         <div className="soc-act">{onClose ? <button type="button" className="chip" onClick={onClose} aria-label="Close">✕</button> : <a className="soc-btn" href="/ops/publish">← Social</a>}</div>
       </header>
       <div className="soc-act">
@@ -135,7 +135,7 @@ export default function ThisWeek({ canEdit, canSchedule, monday: first, onClose,
         <div className="main">
           <section className="soc-panel">
             <div className="ph"><h2>Events this week</h2><span className="sub">Untick any you don’t want in this post. Open “Edit” to fix an event at the source.</span></div>
-            {!events ? <p className="ops-empty">Reading the Master Schedule…</p> : !shown.length ? <p className="ops-empty">Nothing public is scheduled for this week.</p> : (
+            {!events ? <p className="ops-empty">Reading the Calendar…</p> : !shown.length ? <p className="ops-empty">Nothing public is scheduled for this week.</p> : (
               <ul className="soc-rev">{shown.map(e => <EventRow key={keyOf(e)} e={e} canEdit={canEdit} canSchedule={canSchedule} onTick={on => edit(e, { on })} onLine={line => edit(e, { line })} onSaved={text => saved(e, text)} />)}</ul>)}
             {others.length > 0 && (
               <details className="tw-others">
@@ -235,7 +235,7 @@ function EventRow({ e, canEdit, canSchedule, onTick, onLine, onSaved }) {
         <span className="chips">
           <span className="gchip">{KIND[e.kind]}{e.later ? ` · ${e.later} later session${e.later === 1 ? '' : 's'}` : ''}</span>
           {!e.listed && <span className="gchip flag">Added by hand for this post{canSchedule ? ' · open Edit to list it every week' : ''}</span>}
-          {e.missing.length > 0 && <span className="gchip bad">Missing in the Master Schedule: {e.missing.join(', ')}</span>}
+          {e.missing.length > 0 && <span className="gchip bad">Missing in the Calendar: {e.missing.join(', ')}</span>}
           {(canSchedule && e.sched_id) && <button type="button" className="tw-link" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : dirty.length ? 'Edit · unsaved change' : 'Edit'}</button>}
           {!canSchedule && e.missing.length > 0 && <a href="/ops/programs">Fix in Programming</a>}
         </span>
@@ -263,7 +263,7 @@ function EventRow({ e, canEdit, canSchedule, onTick, onLine, onSaved }) {
               </fieldset>)}
             {err && <p className="hint err" role="alert">{err}</p>}
             <span className="soc-act">
-              <button className="soc-btn primary small" disabled={busy || !dirty.length} onClick={save}>{busy ? 'Saving…' : 'Save to the Master Schedule'}</button>
+              <button className="soc-btn primary small" disabled={busy || !dirty.length} onClick={save}>{busy ? 'Saving…' : 'Save to the Calendar'}</button>
               <button className="soc-btn small" disabled={busy} onClick={() => { setD(draftOf(e)); setOpen(false); }}>Cancel</button>
             </span>
           </div>)}
@@ -294,7 +294,7 @@ function AddEvent({ monday, onCancel, onAdded }) {
   };
   return (
     <div className="tw-edit tw-add">
-      <span className="cap">Add an event to the Master Schedule</span>
+      <span className="cap">Add an event to the Calendar</span>
       <fieldset className="tw-scope"><legend className="cap">What is it?</legend>
         {[['one-off', 'A one-off event'], ['recurring', 'A recurring event (same title each time)'], ['course', 'A course with several modules']].map(([v, l]) => (
           <label key={v}><input type="radio" name="tw-kind" checked={f.kind === v} onChange={() => set({ kind: v })} /> {l}</label>))}

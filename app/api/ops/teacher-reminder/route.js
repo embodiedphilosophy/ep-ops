@@ -22,7 +22,7 @@ async function prepare(id) {
   if (!ID.test(String(id))) return { error: 'Unknown session', status: 400 };
   const [cal, team, find] = await Promise.all([reminderRows(), loadTeam({ fresh: true }), emailBook()]);
   const ev = cal.find(e => e.sched_id === id || e.id === id);
-  if (!ev) return { error: 'That session isn’t on the Master Schedule', status: 404 };
+  if (!ev) return { error: 'That session isn’t on the Calendar', status: 404 };
   const today = todayET(), end = ev.end_date && ev.end_date > ev.date ? ev.end_date : ev.date;
   if (end < today) return { error: 'That session is already over', status: 400 };
   const byEmail = Object.fromEntries(team.filter(t => t.email).map(t => [t.email.trim(), t]));

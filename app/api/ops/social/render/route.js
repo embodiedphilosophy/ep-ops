@@ -102,9 +102,9 @@ async function buildPainted(f, t, out, still_ = '') {
     if (f.art2) out.arts = [await addArt(f.art2)];
   } else if (t.id === 'course') {
     const e = await findEvent(f.event_id);
-    if (!e) throw new Bad('Choose the course from the Master Schedule');
+    if (!e) throw new Bad('Choose the course from the Calendar');
     const facts = eventFacts(e);
-    if (facts.missing) throw new Bad(`The Master Schedule is missing: ${facts.missing.join(', ')}. Add ${facts.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
+    if (facts.missing) throw new Bad(`The Calendar is missing: ${facts.missing.join(', ')}. Add ${facts.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
     const month = new Date(e.date + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
     Object.assign(out.data, facts.data, { month, line: clip(f.line, 110) || (preview ? 'What it is, in one line' : need('', 'Say what it is in one line')) });
   }
@@ -126,9 +126,9 @@ async function build(b, t) {
     if (t.needs.includes('art')) { const a = await artOf(b.art, (await readPlain('Image Library', SHOW)).rows); out.art = a.url; out.credit = a.credit; }
   } else if (t.needs.includes('event')) {
     const e = await findEvent(b.event_id);
-    if (!e) throw new Bad('Pick an event from the Master Schedule');
+    if (!e) throw new Bad('Pick an event from the Calendar');
     const f = eventFacts(e);
-    if (f.missing) throw new Bad(`The Master Schedule is missing: ${f.missing.join(', ')}. Add ${f.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
+    if (f.missing) throw new Bad(`The Calendar is missing: ${f.missing.join(', ')}. Add ${f.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
     out.data = f.data;
   } else if (t.needs.includes('teacher')) {
     const f = await teacherFacts(b.teacher_email);
@@ -156,7 +156,7 @@ async function build(b, t) {
     const all = await weekEventList(w.monday, { all: true }), want = new Set((w.events || []).map(x => x.id)), lines = Object.fromEntries((w.events || []).map(x => [x.id, clip(x.line, 160)]));
     const chosen = all.filter(e => want.has(e.id));
     if (!chosen.length && b.export) throw new Bad('Tick at least one event');   // a preview with none ticked draws the template's cover and closing slide
-    const bad = chosen.find(e => e.missing.length); if (bad) throw new Bad(`${bad.title || 'An event'} is missing from the Master Schedule: ${bad.missing.join(', ')}.`);
+    const bad = chosen.find(e => e.missing.length); if (bad) throw new Bad(`${bad.title || 'An event'} is missing from the Calendar: ${bad.missing.join(', ')}.`);
     const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     const sun = new Date(w.monday + 'T12:00:00Z'); sun.setUTCDate(sun.getUTCDate() + 6);
     out.data = { title: clip(w.title, 80) || 'This week at Embodied Philosophy', subtitle: clip(w.subtitle, 80) || `${f(w.monday)} – ${f(sun.toISOString().slice(0, 10))}`, cta: clip(w.cta, 200) || 'Details and registration for every session are at the link in our bio.',
@@ -251,5 +251,5 @@ export async function GET(req) {
       return NextResponse.json({ events: list.filter(e => e.listed), others: list.filter(e => !e.listed) });
     }
     return NextResponse.json({ error: 'Unknown request' }, { status: 400 });
-  } catch (e) { console.error('Card facts failed', e.message); return NextResponse.json({ error: 'Couldn’t read the Master Schedule' }, { status: 502 }); }
+  } catch (e) { console.error('Card facts failed', e.message); return NextResponse.json({ error: 'Couldn’t read the Calendar' }, { status: 502 }); }
 }

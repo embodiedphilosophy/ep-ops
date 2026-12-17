@@ -17,16 +17,17 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
 
   await p.goto(U + '/ops/schedule');
   const cats = await p.$$eval('.ops-nav-cat', ds => ds.map(d => `${d.querySelector('summary').textContent.trim()}: ${[...d.querySelectorAll('.ops-nav-cat-items a')].map(a => a.textContent.trim()).join(', ')}`));
-  ck('sidebar: Programming has Master Schedule, Program Design, Teacher Outreach, Mentorship', cats.some(c => /^Programming: Master Schedule, Program Design, Teacher Outreach, Mentorship$/.test(c)), cats.join(' / '));
+  ck('sidebar: Programming has Calendar, Program Design, Teacher Outreach', cats.some(c => /^Programming: Calendar, Program Design, Teacher Outreach$/.test(c)), cats.join(' / '));
+  ck('sidebar: Support has Customer Service, Tech Issues, Mentorship, Retreat Bookings', cats.some(c => /^Support: Customer Service, Tech Issues, Mentorship, Retreat Bookings$/.test(c)), cats.join(' / '));
   ck('sidebar: Website has Course Library and Landing Pages', cats.some(c => /^Website: Course Library, Landing Pages$/.test(c)), cats.join(' / '));
   ck('Master Schedule tabs: Calendar, Programs, All Sessions', (await tabs()) === 'Calendar|Programs|All Sessions', await tabs());
-  ck('it opens on the month calendars', (await p.locator('.pg-month').count()) > 0 && (await p.locator('h1').innerText()) === 'Master Schedule');
+  ck('it opens on the month calendars', (await p.locator('.pg-month').count()) > 0 && (await p.locator('h1').innerText()) === 'Calendar');
   ck('no Year view anywhere on it', !/\bYear\b/.test(await p.locator('nav').allInnerTexts().then(x => x.join(' '))));
   await p.goto(U + '/ops/schedule?view=programs'); ck('Programs tab: every program', (await p.locator('.ol-item, .pg-table').count()) > 0);
   await p.goto(U + '/ops/schedule?view=sessions'); ck('All Sessions tab: session by session', (await p.locator('.ol-item, .pg-table').count()) > 0);
 
   await p.goto(U + '/ops/programs');
-  ck('Program Design tabs: Needs filling in, Student reminders, Retreat bookings (no Replays)', (await tabs()) === 'Needs filling in|Student reminders|Retreat bookings', await tabs());
+  ck('Program Design has no tab row (Dec 17 2026)', (await tabs()) === '', await tabs());
   ck('it opens on Needs filling in', (await p.locator('h1').innerText()) === 'Needs filling in');
   const rows = await p.locator('.pg-table tbody tr:not(.pg-group)').allInnerTexts();
   ck('every program listed is missing something', rows.length > 0 && rows.every(r => /Missing/.test(r)), `${rows.length} rows`);

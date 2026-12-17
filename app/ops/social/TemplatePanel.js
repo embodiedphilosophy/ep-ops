@@ -62,7 +62,7 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
   const why = (() => {
     if (t.needs.includes('quote')) { if (!quote) return 'Choose a quote to see the card.'; if (!boldOk(chosen?.quote || '', boldUse)) return 'Fix the bold phrase to see the card.'; if (t.needs.includes('art') && !art) return 'Choose art to see the card.'; }
     if (t.needs.includes('concept') && !conceptId) return 'Choose a concept to see the card.';
-    if (t.needs.includes('event')) { if (!eventId) return 'Choose an event to see the card.'; if (ev?.missing?.length) return `The Master Schedule is missing: ${ev.missing.join(', ')}. Add ${ev.missing.length === 1 ? 'it' : 'them'} in Programming.`; }
+    if (t.needs.includes('event')) { if (!eventId) return 'Choose an event to see the card.'; if (ev?.missing?.length) return `The Calendar is missing: ${ev.missing.join(', ')}. Add ${ev.missing.length === 1 ? 'it' : 'them'} in Programming.`; }
     if (t.needs.includes('teacher')) { if (!teacher) return 'Choose a teacher to see the card.'; if (tc && (!tc.has_photo || !tc.has_bio)) return `This teacher’s profile is missing: ${[!tc.has_photo && 'headshot', !tc.has_bio && 'bio'].filter(Boolean).join(', ')}.`; }
     if (t.carousel) { if (!car.title.trim()) return 'Write the cover title to see the slides.'; if (!slides.length || slides.some(s => !(s.body || '').trim() && !(tpl === 'story' && s.art))) return 'Every slide needs its words.'; if (tpl === 'story' && slides.some(s => !s.art)) return 'Every slide needs art.'; if (t.keyword && !car.keyword.trim()) return 'Add the campaign keyword.'; }
     return '';
@@ -155,10 +155,10 @@ export default function TemplatePanel({ kind = 'single', value, recent = [], use
         <div className="grp"><span className="cap">Layout</span><div className="row">{t.fields.find(f => f.key === 'layout').options.map(([k, l]) => <button key={k} type="button" className={`chip${layout === k ? ' on' : ''}`} aria-pressed={layout === k} onClick={() => setLayout(k)}>{l}</button>)}</div></div>)}
 
       {t.needs.includes('event') && (
-        <div className="grp"><label className="cap" htmlFor="tpl-event">Event · from the Master Schedule</label>
+        <div className="grp"><label className="cap" htmlFor="tpl-event">Event · from the Calendar</label>
           <select id="tpl-event" value={eventId} onChange={e => setEventId(e.target.value)}><option value="">{events ? 'Choose an event' : 'Loading…'}</option>
             {(events || []).map(e => <option key={e.id} value={e.id}>{e.date} · {e.title}{e.missing.length ? ` (missing ${e.missing.join(', ')})` : ''}</option>)}</select>
-          {ev?.missing?.length > 0 && <span className="hint err">Missing in the Master Schedule: {ev.missing.join(', ')}. This card won’t be drawn until it’s added in Programming.</span>}</div>)}
+          {ev?.missing?.length > 0 && <span className="hint err">Missing in the Calendar: {ev.missing.join(', ')}. This card won’t be drawn until it’s added in Programming.</span>}</div>)}
       {t.needs.includes('teacher') && (
         <div className="grp"><label className="cap" htmlFor="tpl-teacher">Teacher · from onboarding</label>
           <select id="tpl-teacher" value={teacher} onChange={e => setTeacher(e.target.value)}><option value="">{teachers ? 'Choose a teacher' : 'Loading…'}</option>

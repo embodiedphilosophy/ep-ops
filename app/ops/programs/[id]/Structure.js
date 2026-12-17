@@ -64,7 +64,7 @@ export default function Structure({ series, mods, opens, teachers, forget, edita
             <div className="pf-seg" role="group" aria-label="Modules open">{OPENS.map(([k, t]) => <button key={k} type="button" className={mode === k ? 'on' : undefined} aria-pressed={mode === k} disabled={!editable}
               onClick={() => { const v = mode === k ? '' : k; setMode(v); meta({ opens: v }); }}>{t}</button>)}</div></div></div>
         {mods.map(m => <Module key={m.id + m.date} m={m} first={first} series={series} editable={editable} onSaved={saved} onErr={setErr} />)}
-        <div className="ps-foot">{editable && <button type="button" className="pf-add" onClick={add}>+ Add module</button>}<span>· Each module becomes a Circle lesson group, a line on the landing page and a row in the Master Schedule</span></div>
+        <div className="ps-foot">{editable && <button type="button" className="pf-add" onClick={add}>+ Add module</button>}<span>· Each module becomes a Circle lesson group, a line on the landing page and a row in the Calendar</span></div>
         <div className="pf-saved" role="status" aria-live="polite">{err ? <span className="ps-err">{err}</span> : msg}</div>
       </section>
       <aside className="pf-side">
@@ -75,7 +75,7 @@ export default function Structure({ series, mods, opens, teachers, forget, edita
           <a href="/ops/teachers" className="ps-btn2">Send permission requests from Teacher Outreach</a></section>
         <section className="ps-forget"><b>Easy to forget for recorded programs</b>
           {FORGET.map((f, i) => <label key={f}><input type="checkbox" checked={!!ticks[i]} disabled={!editable} onChange={e => { const n = ticks.map((x, j) => (j === i ? e.target.checked : x)); setTicks(n); meta({ forget: n }); }} /><span>{f}</span></label>)}</section>
-        <section className="ps-live"><b>For live programs</b> this step also asks for each session’s date and time (shown in the student’s time zone), the Zoom link, the host, and whether a replay is posted, which then feeds the Master Schedule and the reminder emails.</section>
+        <section className="ps-live"><b>For live programs</b> this step also asks for each session’s date and time (shown in the student’s time zone), the Zoom link, the host, and whether a replay is posted, which then feeds the Calendar and the reminder emails.</section>
       </aside>
     </div>);
 }

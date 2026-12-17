@@ -614,7 +614,7 @@ async function attachEvent({ sid, program, kind, new_program = '', new_kind = ''
   const key = String(sid || '').trim();
   const cal = await loadCalendar({ fresh: true });
   const e = key ? cal.find(x => x.sched_id === key && !/cancel/i.test(x.status || '')) : null;
-  if (!e) return fail('That event isn’t on the Master Schedule.');
+  if (!e) return fail('That event isn’t on the Calendar.');
   if (e.series) return fail('This is already a session of a program.', 409);
   // A type that isn't in the list yet is added to it (and kept for next time); the same goes for a program that isn't there yet (a program with
   // no sessions of its own, which parts and events can then belong to)

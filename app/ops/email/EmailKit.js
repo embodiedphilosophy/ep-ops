@@ -88,7 +88,7 @@ export function ThisWeek() {
     <Layout title={<>This <em>week</em></>} intro="What is on this week, which emails are in Kit for it, and what needs tidying first." panel={panel} setPanel={setPanel} d={d}>
       {err && <p className="hint err" role="alert">{err}</p>}
       <Banner d={d} reload={reload} busy={busy} />
-      {!d ? <p className="ops-empty">Reading Kit and the Master Schedule…</p> : (<>
+      {!d ? <p className="ops-empty">Reading Kit and the Calendar…</p> : (<>
         <section className="soc-panel" aria-label="Needs attention">
           <div className="ph"><h2>Needs attention</h2></div>
           {!d.attention.length ? <p className="ops-empty">Nothing is waiting. Every email matches an event.</p> : <ul className="em-list">{d.attention.map(a => <li className="em-row" key={a.key}><div className="b">{a.text}</div><a className="soc-btn small" href={a.href}>Open</a></li>)}</ul>}

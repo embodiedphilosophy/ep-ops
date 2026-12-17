@@ -62,7 +62,7 @@ async function save({ id, scope = 'one', changes = {}, before = {} }, who) {
   if (!ID.test(String(id))) return fail('Unknown event');
   const cal = await loadCalendar({ fresh: true });
   const ev = cal.find(e => e.sched_id === id);
-  if (!ev) return fail(`${id} isn’t on the Master Schedule`, 404);
+  if (!ev) return fail(`${id} isn’t on the Calendar`, 404);
   // Conflict check against the values the page showed
   const now = shown(ev);
   const moved = Object.keys(changes).filter(k => k in before && clean(before[k]) !== clean(now[k]));
@@ -167,5 +167,5 @@ async function add({ kind = 'one-off', name, track, date, time = '', teachers = 
   } })), { who, create: true });
   refreshSite();
   const span = dates.length > 1 ? `${dates.length} sessions, ${dates[0]} to ${dates.at(-1)}` : `on ${dates[0]}`;
-  return NextResponse.json({ ok: true, ids, series, message: `Added to the Master Schedule: ${title}, ${span}. It shows in This Week at EP from now on; finish its details (link, price, teachers’ emails) in Programming.` });
+  return NextResponse.json({ ok: true, ids, series, message: `Added to the Calendar: ${title}, ${span}. It shows in This Week at EP from now on; finish its details (link, price, teachers’ emails) in Programming.` });
 }

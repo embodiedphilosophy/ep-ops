@@ -28,7 +28,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   const fl = await p.locator('.pm-funnel').innerText();
   ok(/Purchases · pay what you can/.test(fl) && /Finishers → next program/.test(fl), 'the funnel follows the program’s price', fl);
   const push = (await p.locator('.pm-push').innerText()).replace(/\s+/g, ' ');
-  ok(/Master Schedule.*Circle.*Website.*Kit.*Social Media.*Campaigns.*Teacher Outreach.*Today/.test(push), 'go live lists the eight places', push);
+  ok(/Calendar.*Circle.*Website.*Kit.*Social Media.*Campaigns.*Teacher Outreach.*Today/.test(push), 'go live lists the eight places', push);
   ok(await p.locator('.pm-col').count() === 5, 'the launch calendar has five columns');
   ok(await p.locator('.pm-node').count() > 0, 'the calendar has pieces (suggested from the Course playbook)');
   ok(/easy to forget/.test(await p.locator('.pm-after').innerText()), 'the easy-to-forget list is here');
