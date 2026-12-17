@@ -343,15 +343,15 @@ export default async function ProgramPage({ params, searchParams }) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 4 · Mood board &amp; pictures</h1></div>
-        <a className="pf-next" href={`${base}?step=5`}>Next: words →</a></div>
+        <a className="pf-next" href={`${base}?step=5`}>Next: copy →</a></div>
       {parentEntry ? sharedNote(4, 'Mood board') : <Mood series={r.program} start={moodOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 4)}</>;
   } else if (step === 5 && r.program) {
     const entry = await entryFor(r.program);
     content = <>{bar}{withRail(<>
-      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Words</h1></div>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 5 · Copy</h1></div>
         <a className="pf-next" href={`${base}?step=6`}>Next: pages →</a></div>
-      {parentEntry ? sharedNote(5, 'Words') : <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {parentEntry ? sharedNote(5, 'Copy') : <Words series={r.program} start={wordsOf(entry || {})} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 5)}</>;
   } else if (step === 3 && r.program) {
     content = <>{bar}{withRail(await TeacherStep({ r, all, title, base, editor, today, plan: planNow, sp }), 3)}</>;
