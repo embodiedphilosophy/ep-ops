@@ -9,6 +9,8 @@ import { loadPlan } from '@/lib/ops/facultyplan';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { OfferForm } from '../staff/Invitations';
 import { WriteToTeacher } from './WriteToTeacher';
+import InviteDraft from './InviteDraft';
+import { defaultReplyBy } from '@/lib/ops/invitechain';
 import Shell, { opsUser } from '../Shell';
 import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
@@ -109,9 +111,12 @@ export default async function InboxView({ searchParams, invite } = {}) {
                 <header className="ib-head">
                   <small className="ib-eyebrow" title={cur.subject}>{cur.subject}</small>
                   <h2>{cur.name}</h2>
-                  <p className="ib-with">{cur.email.replace(/@.*/, '@…')} · assigned to {cur.assigned} <span className={`ib-wait ${waitingOn(cur, onb).hot ? 'hot' : ''}`}>{waitingOn(cur, onb).text}</span></p>
+                  <p className="ib-with">{cur.email.replace(/@.*/, '@…')} · assigned to {cur.assigned} <span className={`ib-wait ${waitingOn(cur, onb).hot ? 'hot' : ''}`}>{waitingOn(cur, onb).text}</span>{cur.inv.reply_by && cur.inv.status === 'sent' && <span className="ib-wait"> · reply by {stamp(`${cur.inv.reply_by}T12:00:00Z`)}</span>}</p>
                   <ol className="ib-track" aria-label="Where this stands">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{(s.when || s.next) && <small>{s.when || 'next'}</small>}</span></li>)}</ol>
                 </header>
+                {['draft', 'held'].includes(cur.inv.status) && <InviteDraft key={cur.id} inv={cur.inv} senders={editor ? inviteSenders() : []} editable={editor} replyBy={defaultReplyBy(today)}
+                  programHref={`/ops/programs/${encodeURIComponent(cur.inv.program || '')}?step=3`}
+                  before={invites.filter(i => i.chain && i.chain === cur.inv.chain && Number(i.pick) < Number(cur.inv.pick) && i.status !== 'cancelled').sort((a, b) => Number(a.pick) - Number(b.pick)).map(i => ({ name: i.name, status: i.status }))} />}
                 {cur.msgs.map((m, i) => m.kind === 'note' ? (
                   <div key={i} className="ib-msg-note"><b>{m.author} · team note</b><small>only the team sees this · {stamp(m.at)}</small><p>{m.body}</p></div>
                 ) : (
@@ -132,7 +137,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   </div>)}
                 {editor && cur.inv.status === 'asked' && (
                   <p className="ib-next">{cur.msgs.some(m => m.dir === 'in') ? 'Are they in?' : 'When they’re interested:'} <a href={href({ t: cur.id, offer: '1' })}>Send the formal invitation →</a> <small>fee, agreement and the Yes button</small></p>)}
-                <Composer thread={cur.id} from={cur.inv.sent_from || 'team@embodiedphilosophy.com'} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
+                {!['draft', 'held'].includes(cur.inv.status) && <Composer thread={cur.id} from={cur.inv.sent_from || 'team@embodiedphilosophy.com'} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />}
               </article>
               <aside className="ib-rail" aria-label="About this conversation">
                 {onb && (
@@ -187,6 +192,9 @@ function planSummary({ plan, people = [], board = [] }) {
 function waitingOn(t, onb) {
   const first = String(t.name || '').split(' ')[0] || 'them';
   if (t.archived) return { text: 'Archived' };
+  if (t.inv.status === 'draft') return { text: 'Draft · not sent yet', hot: true };
+  if (t.inv.status === 'held') return { text: 'Held back' };
+  if (t.inv.status === 'expired') return { text: 'No answer in time' };
   if (t.folder.needs) return { text: 'Waiting on us', hot: true };
   if (t.folder.declined) return { text: 'Declined' };
   if (t.folder.confirmed) return onb?.steps.some(x => x.late > 0) ? { text: `Waiting on ${first} · onboarding behind`, hot: true } : { text: 'Said yes' };
@@ -196,6 +204,11 @@ function waitingOn(t, onb) {
 // "In Program Design": the program this invitation is for, its dates, whether they're on the sessions, and where to see it
 function ProgramBox({ cur }) {
   const o = String(cur.inv.offering || ''), kind = o.startsWith('series:') ? 'series' : o.startsWith('pencil:') ? 'pencil' : 'event', agreed = ['accepted', 'signed'].includes(cur.inv.status);
+  if (cur.inv.program) return (
+    <div className="ib-prog"><h4 className="ib-lab">In Program Design</h4><b>{cur.inv.offering_title || o}</b>
+      <small>{cur.inv.dates ? stamp(`${String(cur.inv.dates).split(',')[0].trim()}T12:00:00Z`) : 'No date yet'} · choice {cur.inv.pick || 1}</small>
+      <small className={agreed ? 'ok' : ''}>{agreed ? (o.startsWith('plan:') ? 'Said yes · goes on the event once it has a date' : 'On the event') : 'Not on the event yet · added when they say yes'}</small>
+      <a className="ib-person" href={`/ops/programs/${encodeURIComponent(cur.inv.program)}?step=3`}>The choices in Program Design →</a></div>);
   const link = kind === 'series' ? [`/ops/programs/${encodeURIComponent(o.slice(7))}?step=3`, 'Open in Program Design →'] : kind === 'pencil' ? ['/ops/programs', 'Open Program Design →'] : ['/ops/schedule', 'See it on the Calendar →'];
   const dates = String(cur.inv.dates || '').split(',').map(d => d.trim()).filter(Boolean).map(d => /^\d{4}-\d\d-\d\d$/.test(d) ? stamp(d + 'T12:00:00Z') : d);
   return (

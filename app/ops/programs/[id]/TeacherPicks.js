@@ -29,7 +29,7 @@ export default function TeacherPicks({ series, rows, book, start = {}, startUpda
     const j = await r?.json().catch(() => ({}));
     setBusy(false);
     if (!r?.ok) return setMsg(j?.error || 'Couldn’t save. Try again.');
-    setUpd(j.updated_at); setPicks(j.picks); setDirty(false); setMsg('Saved');
+    setUpd(j.updated_at); setPicks(j.picks); setDirty(false); setMsg(j.message || 'Saved');
   };
   const slots = slotsOf(rows);
   const slotView = s => (

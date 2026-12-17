@@ -357,7 +357,13 @@ async function savePicks({ series, picks, before = '' }, who) {
   const k = picksChanges(picks, curriculumOf(o));
   if (k.error) return fail(k.error);
   const saved = await saveOffering({ ...o, picks: k.picks, history: [{ at: new Date().toISOString(), who, what: 'Chose teachers in Program Design' }, ...(o.history || [])].slice(0, 50) });
-  return NextResponse.json({ ok: true, updated_at: saved.updated_at, picks: k.picks });
+  // The invitation drafts in Teacher Outreach: the first choice ready to edit and send, the others held back (nothing is sent here)
+  let d = null;
+  try { d = await (await import('@/lib/ops/invitedrafts')).syncDrafts(o.series || key, { ...o, picks: k.picks }, who); }
+  catch (e) { console.error('Making the invitation drafts failed', e.message); return NextResponse.json({ ok: true, updated_at: saved.updated_at, picks: k.picks, message: 'Saved, but the drafts in Teacher Outreach couldn’t be made just now. Save again in a minute.' }); }
+  const bits = [d.ready && `${d.ready} draft${d.ready === 1 ? '' : 's'} ready to send`, d.held && `${d.held} held back`].filter(Boolean).join(' and ');
+  const message = `Saved.${bits ? ` In Teacher Outreach: ${bits}.` : ''}${d.cancelled ? ` ${d.cancelled} unsent draft${d.cancelled === 1 ? '' : 's'} for changed choices taken away.` : ''}${d.skipped.length ? ` No draft for ${d.skipped.join(', ')}: add their email.` : ''}`;
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at, picks: k.picks, message });
 }
 
 // Delete a program that holds nothing: no sessions on the schedule, no events attached, nothing in its Curriculum. Only its Ops entry goes.

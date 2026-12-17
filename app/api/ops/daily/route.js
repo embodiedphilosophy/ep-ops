@@ -124,6 +124,8 @@ export async function GET(req) {
 
   // ---- The real daily run ----
   const out = { tasks: null, reminders: [], errors: [] };
+  // A program's teacher choices: no answer by the reply-by date, or a no, makes the next choice's draft ready (with a task). Nothing is sent.
+  try { out.invitations = await (await import('@/lib/ops/invitedrafts')).advanceChains('Daily check'); } catch (e) { out.errors.push('Next teacher choices: ' + e.message); }
   try { out.recurring = await runRecurring(); } catch (e) { out.errors.push('Recurring tasks: ' + e.message); }
   try { out.tasks = await syncTasks(); } catch (e) { out.errors.push('Task sync: ' + e.message); }
   try { out.auto = (await runAutoComplete()).closed.map(c => `${c.task}: ${c.why}`); } catch (e) { out.errors.push('Auto-complete: ' + e.message); }
