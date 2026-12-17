@@ -5,6 +5,7 @@ import Cropper, { shrink } from '../content/Cropper';
 import { typesWith } from '@/lib/ops/feedplan';
 import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
 import { useStills, bestStill } from './stills';
+import PassagePicker from './PassagePicker';
 
 // The painted feed's guided pop-up (Dec 16 2026). Each grid day has a type (lib/ops/feedplan.js); this makes that one type of post,
 // asking for one thing at a time: the term, the painting, a line… with the real card drawn beside it as it fills in, then the caption,
@@ -56,15 +57,29 @@ function TermStep({ f, set, date }) {
   </>);
 }
 
-function PassageStep({ f, set }) {
-  const [q, setQ] = useState(''), [list, setList] = useState(null);
-  useEffect(() => { const tm = setTimeout(() => json(`/api/ops/social/translations?${new URLSearchParams({ passages: q })}`).then(j => setList(j.passages || [])), 250); return () => clearTimeout(tm); }, [q]);
+// The words of a teaching post, chosen in the passage picker (./PassagePicker.js): the step shows what was chosen and opens the picker,
+// straight away the first time. mode 'verse' (Stotra) offers verses with Sanskrit; 'any' (Upadeśa) offers every source.
+const credited = p => [p.work, p.ref].filter(Boolean).join(' ');
+function ChooseStep({ f, set, mode, type }) {
+  const chosen = mode === 'verse' ? (f.verse_id && f.verse) : (f.passage_id && f.passage);
+  const [open, setOpen] = useState(!chosen);
+  const pick = i => {
+    setOpen(false);
+    if (mode === 'verse') set({ src: i.src, group: i.group, verse_id: i.id, verse: { hymn: i.work, hymnEn: i.hymnEn || i.label || '', ref: i.src === 'song' ? i.verseRef : i.ref, iast: i.iast, translation: i.text, devanagari: i.devanagari, checked: i.checked, src: i.src },
+      ...(!f._link && i.src === 'song' && { _link: 'https://press.embodiedphilosophy.com/products/song-of-sadhana' }) });
+    else set({ src: i.src, group: i.group, passage_id: i.id, line: '', passage: { work: i.work, ref: i.ref, translation: i.text, iast: i.iast, devanagari: i.devanagari, needsCheck: i.needsCheck, checked: i.checked, kind: i.kind, credit: i.credit },
+      ...(!f._captionTouched && { _caption: `${i.text}\n\n— ${i.kind === 'quote' || i.kind === 'sentence' ? i.credit.replace(/ · Embodied Philosophy$/, '') : credited(i)}` }) });
+  };
+  const v = chosen || {};
   return (<>
-    <input className="pm-search" placeholder="Search the translations: a word, a theme, a text…" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Search the translations" />
-    <ul className="pm-list tall">{(list || []).map(p => (
-      <li key={p.id}><button type="button" className={f.passage_id === p.id ? 'on' : ''} aria-pressed={f.passage_id === p.id} onClick={() => set({ passage_id: p.id, passage: { work: p.work, ref: p.ref, translation: p.translation }, line: '', _caption: f._captionTouched ? f._caption : `${p.translation}\n\n— ${[p.work, p.ref].filter(Boolean).join(' ')}` })}>
-        <span className="cap">{[p.work, p.ref].filter(Boolean).join(' ')}</span><span>{p.translation.slice(0, 220)}{p.translation.length > 220 ? '…' : ''}</span></button></li>))}
-      {list && !list.length && <li className="pm-empty">No passage matches. Try another word.</li>}</ul>
+    {chosen ? (<div className="pm-passage">
+      <span className="pp-ref">{mode === 'verse' ? `${v.hymn} · ${f.src === 'song' ? `verse ${v.ref}` : v.ref}` : credited(v) || v.credit}</span>
+      {v.iast && <i className="pp-iast">{v.iast.split('\n')[0]}</i>}
+      <span className="pp-text">{v.translation}</span>
+    </div>) : <p className="pm-note">Nothing chosen yet.</p>}
+    <div className="pm-upload"><button type="button" className="soc-btn small primary" onClick={() => setOpen(true)}>{chosen ? 'Choose a different one' : 'Open the library'}</button>
+      <span className="sub">{mode === 'verse' ? 'Song of Sādhana and the Sādhaka’s Sourcebook, by hymn and text.' : 'EP articles, the translations, Song of Sādhana and the Sādhaka’s Sourcebook.'}</span></div>
+    {open && <PassagePicker mode={mode} type={type} value={chosen ? { src: f.src || (mode === 'verse' ? 'song' : 'translations'), group: f.group, id: mode === 'verse' ? f.verse_id : f.passage_id } : null} onPick={pick} onClose={() => setOpen(false)} />}
   </>);
 }
 
@@ -76,42 +91,25 @@ function LineStep({ f, set }) {
   </>);
 }
 
-// Stotra: a verse from Song of Sādhana (the book's own IAST and translation, never retyped)
-function VerseStep({ f, set }) {
-  const [q, setQ] = useState(''), [data, setData] = useState(null);
-  useEffect(() => { const tm = setTimeout(() => json(`/api/ops/social/stotra?${new URLSearchParams({ q })}`).then(setData), 250); return () => clearTimeout(tm); }, [q]);
-  const list = data?.verses;
-  return (<>
-    <input className="pm-search" placeholder="Search Song of Sādhana: a hymn, a word, a verse number…" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Search Song of Sādhana" />
-    {data && !data.error && <p className="pm-note">{data.checked} of {data.total} verses checked so far. A verse that isn’t checked yet needs a director’s check before it can go further.</p>}
-    {data?.error && <p className="pm-note warn" role="alert">{data.error}</p>}
-    <ul className="pm-list tall">{(list || []).map(v => (
-      <li key={v.id}><button type="button" className={f.verse_id === v.id ? 'on' : ''} aria-pressed={f.verse_id === v.id} onClick={() => set({ verse_id: v.id, verse: { hymn: v.hymn, hymnEn: v.hymn_en, ref: v.ref, iast: v.iast, translation: v.translation, devanagari: v.devanagari, checked: v.checked }, ...(!f._link && data?.url && { _link: data.url }) })}>
-        <span className="cap">{v.hymn} · verse {v.ref}{v.checked ? ' · checked' : ' · not checked yet'}</span><span>{v.translation.slice(0, 200)}{v.translation.length > 200 ? '…' : ''}</span></button></li>))}
-      {!list && !data?.error && <li className="pm-empty">Opening Song of Sādhana…</li>}
-      {list && !list.length && <li className="pm-empty">No verse matches. Try another word.</li>}</ul>
-  </>);
-}
-
 // The check: the converted Devanāgarī beside the book's IAST and translation. A director corrects it if needed and confirms, or sets
 // the verse aside when the book was misread (the wrong translation paired with it, say). Everyone else sees whether it has been checked.
 function CheckStep({ f, set, director }) {
-  const v = f.verse || {};
+  const k = f.verse_id ? 'verse' : 'passage', v = f[k] || {}, id = f.verse_id || f.passage_id;
   const [deva, setDeva] = useState(v.devanagari || ''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
-  useEffect(() => { setDeva(v.devanagari || ''); }, [f.verse_id]);
+  useEffect(() => { setDeva(v.devanagari || ''); }, [id]);
   const send = async status => {
     setBusy(true); setMsg('');
-    const r = await json('/api/ops/social/stotra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: f.verse_id, status, devanagari: deva }) });
+    const r = await json('/api/ops/social/stotra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, devanagari: deva }) });
     setBusy(false);
     if (r.error) { setMsg(r.error); return; }
-    if (status === 'set aside') { set({ verse_id: '', verse: null }); setMsg('Set aside. Go back and choose another verse.'); return; }
-    set({ verse: { ...v, devanagari: r.verse.devanagari, checked: r.verse.checked } });
+    if (status === 'set aside') { set({ [`${k}_id`]: '', [k]: null }); setMsg('Set aside. Go back and choose another verse.'); return; }
+    set({ [k]: { ...v, devanagari: r.verse.devanagari, checked: r.verse.checked } });
     setMsg(status === 'checked' ? 'Checked. It can be posted now.' : 'Marked as not checked.');
   };
-  if (!f.verse_id) return <p className="pm-note">{msg || 'Choose a verse first.'}</p>;
+  if (!id) return <p className="pm-note">{msg || 'Choose a verse first.'}</p>;
   return (<>
     <p className="pm-note">{v.checked ? 'A director has checked this verse.' : 'The book prints this verse in IAST only, so its Devanāgarī was converted letter by letter. A director checks it before it can be posted.'}</p>
-    <div className="pm-field"><span className="cap">IAST, as printed in the book</span><p className="pm-verse">{v.iast}</p></div>
+    <div className="pm-field"><span className="cap">IAST, as printed in {f.src === 'sourcebook' ? 'the Sourcebook' : 'the book'}</span><p className="pm-verse">{v.iast}</p></div>
     <div className="pm-field"><span className="cap">Translation, as printed in the book</span><p className="pm-verse">{v.translation}</p></div>
     {director ? (<>
       <label className="pm-field"><span className="cap">Devanāgarī</span>
@@ -271,7 +269,7 @@ function WhenStep({ f, set }) {
 
 // The small label at the top of the card: its default words, which can be changed (an empty box keeps the default)
 // A post type renamed on the Template View gives its cards its new name as their default label.
-const LABELS = { stotra: () => 'Stotra · Song of Sādhana', sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
+const LABELS = { stotra: f => (f.src === 'sourcebook' ? 'Stotra · The Sourcebook' : 'Stotra · Song of Sādhana'), sabda: () => 'Śabda · Yoga concept', rsi: f => (f.layout === 'arch' ? 'Ṛṣi · The sages' : 'Ṛṣi'), shelf: () => 'On the shelf', upadesa: () => 'Upadeśa · Teaching', course: () => '' };
 const labelDefault = (type, f, renamed) => (renamed && type !== 'course' ? renamed : LABELS[type]?.(f) || '');
 function LabelStep({ f, set, type, renamed }) {
   const def = labelDefault(type, f, renamed);
@@ -356,20 +354,22 @@ const LINK = ['Where it leads', LinkStep, f => !f._link || /^https:\/\/\S+$/.tes
 const PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '').trim()];
 const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') && /^\d{2}:\d{2}$/.test(f._time || '')];
+// Upadeśa from Song of Sādhana or the Sourcebook's verses: their Devanāgarī is checked first, as on a Stotra post (dropped for other passages)
+const CHECK_PASSAGE = ['Check the verse', CheckStep, f => !f.passage?.needsCheck || !!f.passage?.checked];
 const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover', ReelCoverStep, f => !!f.art || !!f._still], ['Name it in three words', CoverWordsStep, f => words(f.title) <= 4], CAPTION, LINK, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ...SHELF_STEPS,
     ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
-  stotra: [['Choose the verse', VerseStep, f => !!f.verse_id], ['Check the verse', CheckStep, f => !!f.verse?.checked], PAINTING,
+  stotra: [['Choose the verse', props => <ChooseStep {...props} mode="verse" />, f => !!f.verse_id], ['Check the verse', CheckStep, f => !!f.verse?.checked], PAINTING,
     ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
-  upadesa: [['Choose the passage', PassageStep, f => !!f.passage_id], ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
+  upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
-const startCaption = (type, f) => type === 'stotra' && f.verse ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`
+const startCaption = (type, f) => type === 'stotra' && f.verse ? (f.src === 'sourcebook' ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn}, ${f.verse.ref}, from the Sādhaka’s Sourcebook, our study companion for Sādhana School.` : `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`)
   : type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.questions || ''}`.trim()
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
 
@@ -387,7 +387,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [step, setStep] = useState(editing && !example ? Math.max(0, (STEPS[type] || []).indexOf(CAPTION)) : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
-  const steps = (STEPS[type] || []).filter(st => !example || (st !== WHEN && st !== LINK && st[1] !== VideoStep));
+  const steps = (STEPS[type] || []).filter(st => (!example || (st !== WHEN && st !== LINK && st[1] !== VideoStep)) && (st !== CHECK_PASSAGE || f.passage?.needsCheck));
   const [title, Step, ready] = steps[step] || [];
   // A Reel's cover stills, drawn from its video as soon as there is one; the clearest becomes the cover until another is chosen
   const stills = useStills(type === 'reel' && !example ? f.video?.id : '');
