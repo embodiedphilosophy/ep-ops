@@ -2722,3 +2722,10 @@
 .ops-shell .cu-note { flex: 1 1 200px; width: auto }
 .ops-shell .cu-new { display: inline-flex; gap: 8px; flex-wrap: wrap }
 .ops-shell .cu-sum { margin: 0; font-size: 13.5px }
+.ops-shell .cu-fill { padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; border-style: dashed }
+.ops-shell .cu-fill h2 { margin: 0; font: 600 17px var(--sans) } .ops-shell .cu-fill p { margin: 0; font-size: 13.5px }
+.ops-shell .cu-fill-list { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px }
+.ops-shell .cu-themes { margin: 4px 0 0; padding-left: 22px; font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 24px }
+.ops-shell .cu-fill-acts { display: flex; gap: 12px; align-items: center }
+.ops-shell .cu-fill-acts .pk-send:disabled { opacity: .6 }
+@media (max-width: 760px) { .ops-shell .cu-themes { grid-template-columns: 1fr } }

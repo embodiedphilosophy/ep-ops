@@ -10,7 +10,7 @@ const Step = ({ v, set, min = 1, label }) => (
   <span className="cu-step"><button type="button" aria-label={`One fewer ${label}`} onClick={() => set(Math.max(min, v - 1))}>−</button><b>{v}</b><button type="button" aria-label={`One more ${label}`} onClick={() => set(Math.min(99, v + 1))}>+</button></span>);
 
 // Step 2 · Curriculum (was Structure and Parts): what the program is made of. Saved on the program's entry as it is changed. It plans only: nothing is made on the schedule.
-export default function Curriculum({ series, start, custom, startUpdated, editable }) {
+export default function Curriculum({ series, start, custom, startUpdated, editable, themes = [] }) {
   const [items, setItems] = useState(start), [types, setTypes] = useState(custom), [upd, setUpd] = useState(startUpdated), [msg, setMsg] = useState(''), [naming, setNaming] = useState(''), [name, setName] = useState('');
   const save = async next => {
     setItems(next); setMsg('');
@@ -55,6 +55,7 @@ export default function Curriculum({ series, start, custom, startUpdated, editab
             {editable && <button type="button" className="pk-x" onClick={() => save(items.filter(x => x.id !== c.id))}>Remove</button>}
           </li>))}
       </ul>
+      {themes.length > 0 && <div><span className="pf-lbl">Themes of the year</span><ol className="cu-themes">{themes.map(t => <li key={t.title}><b>{t.title}</b>{t.question && <span> · {t.question}</span>}</li>)}</ol></div>}
       {editable && items.length > 0 && <button type="button" className="pf-add" onClick={() => add()}>+ Add another kind of session</button>}
       {items.length > 0 && <p className="cu-sum"><b>{summaryOf(items, types)}</b>{genre && <span> · counts as a {genre.toLowerCase()}</span>}</p>}
       <p className="pf-help">This plans the program. It doesn’t add anything to the schedule or the website; the real dates and sessions are made below, the way they always have been.</p>

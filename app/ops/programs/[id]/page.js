@@ -8,6 +8,7 @@ import { joinUrlFor, seriesLinksOf, upcomingMeetings, inCircle } from '@/lib/ops
 import { readinessRows, labelOf } from '@/lib/ops/readiness';
 import { kitConfigured, tagCounts } from '@/lib/kit';
 import { loadPlan } from '@/lib/ops/facultyplan';
+import { planProposal } from '@/lib/ops/planfill';
 import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
@@ -98,6 +99,13 @@ async function landingPageOf(r, all) {
   return pageForProgram(pages, { series: r.program, firstDay: all[0]?.date });
 }
 
+// The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
+async function fillFor(c) {
+  const d = await loadPlan('', { light: true }).catch(() => null);
+  if (!d?.plan || String(d.plan.program || '').trim().toLowerCase() !== String(c.title || '').trim().toLowerCase()) return null;
+  return planProposal(d.plan, d.sessions, foundationOf(c));
+}
+
 export default async function ProgramPage({ params, searchParams }) {
   const key = decodeURIComponent((await params).id), sp = (await searchParams) || {};
   const user = await opsUser();
@@ -127,7 +135,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={[1, 2, 4, 5, 7].includes(stepQ) ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
+          <Container fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={[1, 2, 4, 5, 7].includes(stepQ) ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
         </Shell>);
     }
   }
