@@ -72,6 +72,7 @@ const labelOfGroup = k => (GROUPS.find(g => g[0] === k) || [])[1] || '';
 export default async function ProgramsIndex({ searchParams, mode = 'design', layout = '' }) {
   const sp = (await searchParams) || {};
   // The older lists of Programming: Past, Cancelled, Recently done. One program is its own page now (an old ?event= link is sent there).
+  if (first(sp.show) === 'workflows') return (await import('./Workflows')).default({ searchParams: Promise.resolve(sp) });
   if (first(sp.show)) return (await import('./Older')).default({ searchParams: Promise.resolve(sp) });
   if (first(sp.event)) redirect(`/ops/programs/${encodeURIComponent(first(sp.event))}`);
 
@@ -388,6 +389,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} templates={templates} pick={pick}
           ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} openAll={first(sp.open) === 'all'} feedHref={list[0]?.href && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
+          {editor && <a href="/ops/programs?show=workflows">Workflows</a>}
           {editor && <a href="/ops/programs?show=past">Past events</a>}
           {editor && <a href="/ops/retreats">Retreat bookings</a>}
           {editor && <a href="/ops/programs/consolidate">Tidy up programs</a>}
@@ -437,6 +439,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
         {long && !calendar && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
+        {editor && <a href="/ops/programs?show=workflows">Workflows</a>}
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/retreats">Retreat bookings</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
