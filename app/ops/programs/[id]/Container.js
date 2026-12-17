@@ -5,6 +5,7 @@ import MomentPick from '../MomentPick';
 import SaveTemplate from './SaveTemplate';
 import Foundation from './Foundation';
 import Curriculum from './Curriculum';
+import FillFromPlan from './FillFromPlan';
 import Mood from './Mood';
 import Words from './Words';
 import ContainerLaunch from './ContainerLaunch';
@@ -18,7 +19,7 @@ const HERE = [1, 2, 4, 5, 7];
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Program Details, Mood board and Words are written once here and shared by every part.
-export default function Container({ entry, series, step, parts, attached = [], candidates, parent, editor, custom = [] }) {
+export default function Container({ entry, series, step, parts, attached = [], candidates, parent, editor, custom = [], fill = null }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`;
@@ -35,7 +36,8 @@ export default function Container({ entry, series, step, parts, attached = [], c
         ? <PartPick mode="parent" series={series} current={parent.key} label={parent.title} options={parent.options} />
         : <span>Part of <a href={`/ops/programs/${encodeURIComponent(parent.key)}`}>{parent.title}</a></span>}</div>}
       <div className="pd-layout"><Rail base={base} noOverview nowN={step} current={step} steps={rail} /><div className="pd-body">
-      {step === 2 && <Curriculum series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
+      {step === 2 && fill && editor && <FillFromPlan series={series} proposal={fill} curriculum={fo.curriculum} updated={entry.updated_at || ''} />}
+      {step === 2 && <Curriculum themes={fo.themes} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 2 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
           <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Program Details, Mood board and Words.</p>
