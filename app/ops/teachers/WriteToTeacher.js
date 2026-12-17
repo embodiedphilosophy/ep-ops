@@ -4,13 +4,17 @@ import { useRouter } from 'next/navigation';
 import { LETTERS, fillLetter } from '@/lib/ops/inviteletters';
 
 // Teacher Outreach › Write to a teacher: the informal first email, before any formal invitation. Pick the program, start from one of the
-// pre-written letters (they fill in the name, program and dates) and change anything. It goes from team@ with nothing for them to click;
-// their reply lands on the conversation, and the formal invitation (fee, agreement, Yes) is sent from there once they're interested.
-export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '' }) {
+// pre-written letters (they fill in the name, program and dates) and change anything. It goes from team@, or from Jacob's or Floss's own
+// Gmail (senders), with nothing for them to click; their reply lands on the conversation either way, and the formal invitation (fee,
+// agreement, Yes) is sent from there once they're interested.
+export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', meEmail = '', senders = [] }) {
   const router = useRouter();
   const start = offerings.some(o => o.key === forOffering) ? forOffering : '';
-  const [f, setF] = useState({ name: prefill?.name || '', email: prefill?.email || '', offering: start, letter: LETTERS[0].key });
-  const fresh = (x = f) => { const o = offerings.find(o => o.key === x.offering); return fillLetter(LETTERS.find(l => l.key === x.letter) || LETTERS[0], { name: x.name, program: o?.title || '', dates: o?.dates || [], me }); };
+  const own = senders.find(s => !s.team && s.email === String(meEmail).toLowerCase());
+  const [f, setF] = useState({ name: prefill?.name || '', email: prefill?.email || '', offering: start, letter: LETTERS[0].key, from: own?.email || senders.find(s => s.team)?.email || '' });
+  // the letter is signed by whoever it goes from: the person, or (from the team) whoever is writing
+  const signer = x => { const s = senders.find(y => y.email === x.from); return s && !s.team ? s.name : me; };
+  const fresh = (x = f) => { const o = offerings.find(o => o.key === x.offering); return fillLetter(LETTERS.find(l => l.key === x.letter) || LETTERS[0], { name: x.name, program: o?.title || '', dates: o?.dates || [], me: signer(x) }); };
   const [mail, setMail] = useState(() => fresh());
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sent, setSent] = useState(null);
@@ -19,12 +23,14 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '' }
     const x = { ...f, [k]: e.target.value };
     if (k === 'letter' && edited && !window.confirm('Start again from this letter? What you’ve written will be replaced.')) return;
     setF(x);
-    if (!edited || k === 'letter') { setMail(fresh(x)); if (k === 'letter') setEdited(false); }
+    if (!edited || k === 'letter') { setMail(fresh(x)); if (k === 'letter') setEdited(false); return; }
+    // already written in, and now from someone else: only the signature changes (their first name where the old one signed off)
+    if (k === 'from') { const was = signer(f).split(' ')[0], now = signer(x).split(' ')[0]; if (was && now && was !== now) setMail(m => ({ ...m, body: m.body.replace(new RegExp(`\\n${was}(\\n|$)(?![\\s\\S]*\\n${was}(\\n|$))`), `\n${now}$1`) })); }
   };
   const write = k => e => { setMail(m => ({ ...m, [k]: e.target.value })); setEdited(true); };
   const send = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    const res = await fetch('/api/ops/faculty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ask', name: f.name, email: f.email, offering: f.offering, ...mail }) }).catch(() => null);
+    const res = await fetch('/api/ops/faculty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ask', name: f.name, email: f.email, offering: f.offering, from: senders.find(s => s.email === f.from && !s.team) ? f.from : '', ...mail }) }).catch(() => null);
     const j = await res?.json().catch(() => ({})) || {};
     setBusy(false);
     if (!res?.ok) return setErr(j.error || 'Couldn’t send. Try again.');
@@ -33,7 +39,7 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '' }
   if (sent) return (
     <div className="ops-edit">
       <p className="ops-edit-title">{/^sent/.test(sent.email_status) ? `Sent to ${f.name.split(' ')[0]}` : 'Saved, not sent'}</p>
-      <p className="hint">{/^sent/.test(sent.email_status) ? 'It went from team@. Their reply lands on the conversation; when they’re interested, send the formal invitation from there.' : `The email didn’t go (${sent.email_status}). The conversation is in the inbox: copy the message into your own email.`}</p>
+      <p className="hint">{/^sent/.test(sent.email_status) ? `${sent.email_status.replace(/^sent/, 'It went')}. Their reply lands on the conversation; when they’re interested, send the formal invitation from there.` : `The email didn’t go (${sent.email_status}). The conversation is in the inbox: copy the message into your own email.`}</p>
       <div className="bar">
         <a className="chip primary" href={`/ops/teachers?view=invitations&t=${encodeURIComponent(`inv:${sent.id}`)}`}>Open the conversation</a>
         <button type="button" className="chip" onClick={() => { setSent(null); const x = { ...f, name: '', email: '' }; setF(x); setMail(fresh(x)); setEdited(false); }}>Write to someone else</button>
@@ -41,6 +47,10 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '' }
     </div>);
   return (
     <form className="ops-edit ops-add ops-invite-form ib-write" onSubmit={send}>
+      {senders.length > 1 && (
+        <div className="row"><label htmlFor="iv-from">From</label>
+          <select id="iv-from" value={f.from} onChange={change('from')}>{senders.map(s => <option key={s.email} value={s.email}>{s.label}</option>)}</select>
+          <span className="hint">{(s => !s || s.team ? 'Their reply comes to team@ and into this inbox.' : `It goes from ${s.name.split(' ')[0]}’s own Gmail and sits in its Sent folder. The teacher’s reply comes back to ${s.name.split(' ')[0]}, and Ops brings this one conversation into the inbox here (nothing else in that mailbox is read).`)(senders.find(s => s.email === f.from))}</span></div>)}
       <div className="row"><label htmlFor="iv-name">To</label><input id="iv-name" value={f.name} onChange={change('name')} placeholder="Their name" required /></div>
       <div className="row"><label htmlFor="iv-email">Email</label><input id="iv-email" type="email" value={f.email} onChange={e => setF(s => ({ ...s, email: e.target.value }))} required /></div>
       <div className="row"><label htmlFor="iv-off">About</label>

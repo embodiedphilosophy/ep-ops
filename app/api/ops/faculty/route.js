@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 
-// POST { action: 'ask', name, email, offering, subject, body }  → the informal first email from the team mailbox; the conversation starts 'asked'
+// POST { action: 'ask', name, email, offering, from?, subject, body }  (from: blank for team@, or Jacob's or Floss's address)  → the informal first email from the team mailbox; the conversation starts 'asked'
 //      { action: 'offer', id, name, email, offering, kind, title?, fee?, fee_unit, message?, template?, terms? }  → that conversation's formal invitation (Yes / Not this time)
 //      { action: 'create', name, email, kind, offering, title?, fee?, fee_unit, message?, template?, terms? }  (both at once, as Faculty planning does; no template: no agreement to sign)
 //      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink' | 'welcomeLink', name, email }
@@ -73,7 +73,7 @@ export async function POST(req) {
       const name = String(b.name || '').trim(), email = String(b.email || '').trim().toLowerCase();
       if (!name) return fail('Their name, please');
       if (!EMAIL.test(email)) return fail('A valid email address, please');
-      const inv = await askTeacher({ name, email, offering: b.offering, subject: String(b.subject || '').slice(0, 200), body: String(b.body || '').slice(0, 8000) }, who);
+      const inv = await askTeacher({ name, email, offering: b.offering, from: b.from, subject: String(b.subject || '').slice(0, 200), body: String(b.body || '').slice(0, 8000) }, who);
       return NextResponse.json({ ok: true, id: inv.id, email_status: inv.email_status });
     }
     const f = {

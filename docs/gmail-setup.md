@@ -26,5 +26,11 @@ Redeploy. The inbox then shows a **Check for replies** button; pressing it says 
 ## 3. Trying it safely first
 Add `INBOX_TEST_TO` = an address you control. While it is set, **every reply goes only to that address**, never to a teacher. Remove it to go live.
 
+## Sending as Jacob or Floss
+Teacher Outreach can also start a conversation from Jacob's or Floss's own Gmail (Write to a teacher → From; the list is `FACULTY_SENDERS`,
+by default Jacob and Floss). It uses the same delegation and the same two permissions, acting as that person: the email is in their Sent
+folder and the teacher's reply comes back to them. To bring that reply into the inbox, Ops reads **only the Gmail thread of that
+conversation** in their mailbox, never the rest of it. No new setting is needed.
+
 ## What stays on Resend
 Automatic mail (invitation links, reminders, notifications) keeps going through Resend as now. Set its Reply-To to team@ so a teacher answering one of those lands in this inbox too. In DNS, SPF must be one record that lists both Google and Resend; each service has its own DKIM key.
