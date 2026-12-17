@@ -69,7 +69,8 @@ const labelOfGroup = k => (GROUPS.find(g => g[0] === k) || [])[1] || '';
 
 // mode 'schedule' (Programming › Master Schedule, Dec 15 2026): layout 'calendar' (the month calendars), '' (every program) or 'sessions'.
 // mode 'design' (Program Design › Needs filling in): only the programs still missing something, soonest and most urgent first.
-export default async function ProgramsIndex({ searchParams, mode = 'design', layout = '' }) {
+// dataOnly (Today, 17 Dec 2026): return the calendar's items instead of the page, so Today shows the very same calendar
+export default async function ProgramsIndex({ searchParams, mode = 'design', layout = '', dataOnly = false }) {
   const sp = (await searchParams) || {};
   // The older lists of Programming: Past, Cancelled, Recently done. One program is its own page now (an old ?event= link is sent there).
   if (first(sp.show) === 'workflows') return (await import('./Workflows')).default({ searchParams: Promise.resolve(sp) });
@@ -349,6 +350,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches', 'scaffolding'] : [])];
     if (staff) calTeam = (await loadTeam().catch(() => [])).filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
   }
+  if (dataOnly) return { items: calItems, layers: calLayers, team: calTeam, meetError, error };
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
   const faculty = weekendSeries.length ? await faculty$() : [];
