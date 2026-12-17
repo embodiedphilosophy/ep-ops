@@ -113,11 +113,13 @@ export default function SocialCalendar({ plan }) {
           {stage === 'look' ? <p>How our Instagram grid looks. Study it before you make a post.</p>
             : data && !data.error && <p>{toMake ? `${toMake} of the next 14 days still to make` : 'The next 14 days are all made'}</p>}
         </div>
-        <div className="soc-act">
-          {data?.canEdit && <a className={`soc-btn${stage === 'look' ? '' : ' primary'}`} href="/ops/publish?view=create">Create Post</a>}
-          {stage === 'look'
-            ? <button type="button" className="soc-btn primary" onClick={() => setStage('schedule')}>Schedule posts</button>
-            : <button type="button" className="soc-btn" onClick={() => setStage('look')}>Template View</button>}</div>
+        {/* Dec 17 2026: the two views as one toggle, the one in use shaded; Create Post beneath it, on the Schedule View only */}
+        <div className="soc-act sw-acts">
+          <div className="sw-views" role="group" aria-label="View">
+            {[['schedule', 'Schedule View'], ['look', 'Template View']].map(([k, l]) => <button key={k} type="button" className={stage === k ? 'on' : ''} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
+          </div>
+          {stage === 'schedule' && data?.canEdit && <a className="soc-btn primary" href="/ops/publish?view=create">Create Post</a>}
+        </div>
       </header>
 
       {failed.length > 0 && (
@@ -149,7 +151,7 @@ export default function SocialCalendar({ plan }) {
           <p className="sw-lib">{lib.missing === lib.total ? `The Sanskrit library (${lib.total} verses) isn’t in the Quote Library yet, so its verses can’t go on a post or a Sanskrit card.`
             : `The Sanskrit library file (${lib.date}) has ${lib.missing ? `${lib.missing} verses not yet in the Quote Library` : ''}${lib.missing && lib.changed ? ' and ' : ''}${lib.changed ? `${lib.changed} verses changed` : ''}.`}
             {' '}<button type="button" className="soc-btn small primary" disabled={loading} onClick={loadLib}>{loading ? 'Loading…' : lib.missing === lib.total ? 'Load the Sanskrit library' : 'Bring it up to date'}</button></p>)}
-        <div className="sw-bar">
+        <div className={`sw-bar${mode === 'grid' || mode === 'feed' ? ` split ${mode}` : ''}`}>
           <div className="ops-kinds" role="group" aria-label="View">{MODES.map(([k, l]) => <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>)}</div>
           {mode === 'weeks' && <>
             <button className="soc-btn small" onClick={() => setStart(addD(start, -7))} aria-label="Earlier week">←</button>

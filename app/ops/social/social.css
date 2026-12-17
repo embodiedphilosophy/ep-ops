@@ -457,7 +457,18 @@
 /* Scheduling: the next two weeks and the stories, as cards with aligned rows */
 .ops-shell .fs { flex: 1 1 380px; max-width: 640px; display: flex; flex-direction: column; gap: 18px }
 /* The two-week list's arrows sit in the view bar, so the first week's card lines up with the top of the phone */
-.ops-shell .sw-nav { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px }
+.ops-shell .sw-nav { display: flex; align-items: center; gap: 8px; font-size: 13px }
+/* Grid and Feed: the view chips over the phone, the week arrows at the left top of the This week / Next week cards (Dec 17 2026) */
+.ops-shell .sw-bar.split { gap: 24px }
+.ops-shell .sw-bar.split .ops-kinds { flex: 0 0 360px; margin-right: 0 }
+.ops-shell .sw-bar.split.feed .ops-kinds { flex-basis: 400px }
+/* The Schedule View / Template View toggle, with Create Post beneath it */
+.ops-shell .sw-acts { flex-direction: column; align-items: flex-end; gap: 10px }
+.ops-shell .sw-views { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--card) }
+.ops-shell .sw-views button { font: inherit; font-size: 14px; font-weight: 600; padding: 0 18px; min-height: 42px; border: 0; background: none; color: var(--ink-soft); cursor: pointer }
+.ops-shell .sw-views button + button { border-left: 1px solid var(--line) }
+.ops-shell .sw-views button:hover { background: var(--paper) }
+.ops-shell .sw-views button.on { background: var(--pine); color: #fff }
 .ops-shell .sw-nav b { font-weight: 600; white-space: nowrap }
 .ops-shell .fs-extra { display: block; font-size: 12px; color: var(--accent); text-decoration: none; margin-top: 2px }
 .ops-shell .fs-extra:hover { text-decoration: underline }
@@ -665,5 +676,6 @@
 @media (max-width: 600px) {
   .ops-shell .pub .ops-se-modal .ops-se-comp.cp { padding: 16px }
   .ops-shell .cp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .ops-shell .sw-nav { margin-left: 0 }
+  .ops-shell .sw-bar.split .ops-kinds { flex-basis: 100% }
+  .ops-shell .sw-acts { align-items: flex-start }
 }
