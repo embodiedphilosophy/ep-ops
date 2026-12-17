@@ -109,6 +109,14 @@ async function bookFor() {
   return addressBook({ cal, site, invites, today: todayET() });
 }
 
+// Wisdom School Plus adds the Library: the website's Learning Pathways (Website copy › Pathways), the archive of past courses
+async function plusLibrary(title) {
+  if (!isWisdom(title)) return null;
+  const t = await readPlain('Site Pathways', { light: true }).catch(() => null);
+  const count = (t?.rows || []).filter(r => String(r.values.title || '').trim() && !/^(false|no|0)$/i.test(String(r.values.publish ?? '').trim())).length;
+  return count ? { count, href: '/ops/settings?view=website&s=pathways' } : null;
+}
+
 // Wisdom School includes the Meditation Pass: its Curriculum links there instead of listing the meditations
 const passFor = (offs, title) => { if (!isWisdom(title)) return null; const o = offs.find(x => /^meditation pass$/i.test(String(x.title || '').trim()) && x.series); return o ? { key: o.series, title: o.title } : null; };
 
@@ -143,7 +151,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} book={stepQ === 3 && first(sp.step) ? await bookFor() : []} />
+          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} book={stepQ === 3 && first(sp.step) ? await bookFor() : []} />
         </Shell>);
     }
   }
@@ -353,7 +361,7 @@ export default async function ProgramPage({ params, searchParams }) {
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 2 · Curriculum</h1></div>
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
       {editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
-      {<Curriculum wisdom={isWisdom(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {<Curriculum wisdom={isWisdom(entry?.title || title)} library={await plusLibrary(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {
