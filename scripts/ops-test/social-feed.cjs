@@ -1,4 +1,4 @@
-// Social (Dec 16 2026): the painted feed. The page opens on the look (an example grid, guidelines and post types); Schedule posts moves to
+// Social (Dec 16 2026): the painted feed. The page opens on the look (an example grid, guidelines and post types); Schedule View moves to
 // the grid with the planned days in it and the next two weeks, stories and the mix beside it; each planned day opens the guided pop-up for its type, one question at a time. Mock only, fresh run.sh.
 // The mock's Drive serves no real pictures, so the step that saves the finished pictures (render with export) is answered here in the
 // browser; the post itself is saved through the real API into the mock sheet.
@@ -89,8 +89,9 @@ const BASE = 'http://localhost:3100';
   t('the original name can come back', sent.some(x => x.feedName?.reset && x.feedName.type === 'rsi') && /Ṛṣi/.test(await p.locator('.ex-pop h2').innerText()));
   await p.locator('.ex-pop button:has-text("Close")').click();
 
-  await p.locator('.soc-head button:has-text("Schedule posts")').click(); await p.waitForTimeout(800);
-  t('Schedule posts moves to the grid', await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
+  t('the look: Template View is the shaded one, and no Create Post', await p.locator('.sw-views button.on').innerText() === 'Template View' && await p.locator('.soc-head a:has-text("Create Post")').count() === 0);
+  await p.locator('.sw-views button:has-text("Schedule View")').click(); await p.waitForTimeout(800);
+  t('Schedule View moves to the grid, and is the shaded one now', await p.locator('.sw-views button.on').innerText() === 'Schedule View' && await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
   t('the views run Grid, Feed, Week, Month', (await p.locator('.sw-bar .ops-kinds button').allInnerTexts()).join('|') === 'Grid|Feed|Week|Month');
   await p.locator('.sw-bar .ops-kinds button:text-is("Month")').click(); await p.waitForTimeout(600);
   const thisMonth = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'America/New_York' });
@@ -113,7 +114,9 @@ const BASE = 'http://localhost:3100';
   // Dec 17 2026: the list's arrows sit in the view bar, so This week's card starts level with the phone
   const [phoneBox, wk] = await Promise.all([p.locator('.soc-phone').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
   t('the This week card starts level with the top of the phone', Math.abs(phoneBox.y - wk.y) <= 2, `phone ${Math.round(phoneBox.y)} · card ${Math.round(wk.y)}`);
-  t('Create Post sits left of Template View', (await p.locator('.soc-head .soc-act > *').allInnerTexts()).join('|') === 'Create Post|Template View');
+  t('the toggle on top, Create Post beneath it on the right', (await p.locator('.sw-views button').allInnerTexts()).join('|') === 'Schedule View|Template View' && await (async () => { const [v, c] = await Promise.all([p.locator('.sw-views').boundingBox(), p.locator('.soc-head a:has-text("Create Post")').boundingBox()]); return c.y > v.y + v.height - 1 && Math.abs((c.x + c.width) - (v.x + v.width)) <= 2; })());
+  const [navBox, cardBox] = await Promise.all([p.locator('.sw-nav').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
+  t('the week arrows sit at the left top of the This week card', Math.abs(navBox.x - cardBox.x) <= 2 && navBox.y < cardBox.y, `arrows ${Math.round(navBox.x)} · card ${Math.round(cardBox.x)}`);
   // The grid: the days ahead above the newest posts on Instagram (the mock's Post History), the latest outlined
   t('the grid shows the newest posts on Instagram beneath the coming ones', await p.locator('.soc-g3 li.ig').count() >= 3 && await p.locator('.soc-g3 li.ig.latest').count() === 1, String(await p.locator('.soc-g3 li.ig').count()));
   const order = await p.locator('.soc-g3 li').evaluateAll(els => els.map(e => (e.classList.contains('ig') ? 'i' : 'u')).join(''));
@@ -141,7 +144,7 @@ const BASE = 'http://localhost:3100';
   t('the mix is no longer in the schedule list', await p.locator('aside.fs h2:has-text("The mix")').count() === 0);
 
   // The mix lives on the post type cards (the look): change it, save it (Rules tab)
-  await p.locator('.soc-head button:has-text("Template View")').click(); await p.waitForTimeout(500);
+  await p.locator('.sw-views button:has-text("Template View")').click(); await p.waitForTimeout(500);
   await p.locator('.fl-typehead button:has-text("Change the mix")').click();
   await p.locator('.fl-types button[aria-label="More Reel"]').click();
   await p.locator('.fl-typehead button:has-text("Save the mix")').click(); await p.waitForTimeout(2500);
@@ -234,7 +237,7 @@ const BASE = 'http://localhost:3100';
   await q.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500);
   t('phone: the look stacks', await q.locator('aside.fl').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
   await q.screenshot({ path: `${O}/social-feed-phone-look.png`, fullPage: true });
-  await q.locator('.soc-head button:has-text("Schedule posts")').click(); await q.waitForTimeout(800);
+  await q.locator('.sw-views button:has-text("Schedule View")').click(); await q.waitForTimeout(800);
   t('phone: the grid and the weeks stack', await q.locator('aside.fs').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);
   await q.locator('.sw-bar .ops-kinds button:text-is("Month")').click(); await q.waitForTimeout(500);
   t('phone: the month scrolls inside its box, not the page', await q.locator('.sm-cal').isVisible() && await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 2);

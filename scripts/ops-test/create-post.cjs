@@ -1,4 +1,4 @@
-// Create Post (Dec 17 2026), mock only, fresh run.sh: the button left of Template View, the chooser (the feed's types and Image, Video,
+// Create Post (Dec 17 2026), mock only, fresh run.sh: the button beneath the Schedule View / Template View toggle, the chooser (the feed's types and Image, Video,
 // Quote), each type's example and steps, Next into the guided steps and Back out to the example, a Quote made start to finish (words
 // typed, a flat colour, sized and placed, the caption from the words), the day's suggestion kept beside it, and an Image post from an
 // upload cropped to 4:5. The step that saves finished pictures (render with export) is answered here, as the mock's Drive has none.
@@ -24,7 +24,7 @@ async function run(width) {
   await p.route('**/api/ops/social/image', route => route.request().method() === 'POST' && ups.push(JSON.parse(route.request().postData() || '{}').kind) ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, image_id: 'IMG-0999', image_url: 'https://lh3.googleusercontent.com/d/TESTUPLOADabcdefghijklmnop' }) }) : route.continue());
   p.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/ops/social')) sent.push(JSON.parse(r.postData() || '{}')); });
   await p.goto(`${BASE}/ops/publish`, { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
-  await p.locator('.soc-head button:has-text("Schedule posts")').click(); await p.waitForTimeout(500);
+  await p.locator('.sw-views button:has-text("Schedule View")').click(); await p.waitForTimeout(500);
 
   await p.locator('.soc-head a:has-text("Create Post")').click(); await p.waitForTimeout(600);
   t(`${width}: Create Post opens the chooser`, /What kind of post do you want to make/.test(await p.locator('.cp h2').innerText()) && /view=create/.test(p.url()));
