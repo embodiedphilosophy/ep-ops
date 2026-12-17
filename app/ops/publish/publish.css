@@ -13,6 +13,8 @@
   .ops-shell .pub .ops-se-modal .cmp-details { order: 1 } .ops-shell .pub .ops-se-modal .cmp-phone { order: 2 } .ops-shell .pub .ops-se-modal .cmp-media { order: 3 }
 }
 @media (min-width: 1201px) { .ops-shell .pub-compose.k-email .em-edit { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px) minmax(220px, 280px) } }
+@media (min-width: 1201px) { .ops-shell .pub-compose.k-email .em-edit.kit { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) } }
+.ops-shell .pub-compose.k-email .em-edit.kit .em-checks { grid-column: auto; position: static }
 @media (max-width: 1200px) { .ops-shell .pub-compose.k-email .em-checks { grid-column: 1 / -1 } }
 .ops-shell .pub-compose .em-checks { position: sticky; top: 12px; align-self: start }
 .ops-shell .pub-compose .em-checks ul, .ops-shell .pub-yt-checks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }

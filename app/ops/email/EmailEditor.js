@@ -1,11 +1,13 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chip, Layout, useSide } from './EmailKit';
+import KitHtmlEditor from './KitHtmlEditor';
+import { guessEvent } from '@/lib/ops/emailguess';
 
 const API = '/api/ops/email/plan';
 const post = async body => { const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await res.json().catch(() => ({})); if (!res.ok) throw Object.assign(new Error(j.error || 'Couldn’t save that'), j); return j; };
 const NEW = { text: { type: 'text', text: '' }, facts: { type: 'facts' }, member: { type: 'member', member: '', nonmember: '' }, teacher: { type: 'teacher', teacher: '' }, button: { type: 'button', label: 'Join us →', url: '' }, image: { type: 'image', url: '', alt: '' }, html: { type: 'html', html: '' } };
-const NAMES = { text: 'Text', facts: 'Event facts', member: 'Member / non-member', teacher: 'Teacher', button: 'Button', image: 'Image', html: 'Kit HTML' };
+const NAMES = { text: 'Text', facts: 'Event facts', member: 'Member / non-member', teacher: 'Teacher', button: 'Button', image: 'Image', html: 'The email (from Kit)' };
 const londonOf = (date, time) => { try { const g = new Date(`${date}T${time}:00Z`), ny = new Date(g.toLocaleString('en-US', { timeZone: 'America/New_York' })); return new Date(g.getTime() + (g - ny)).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); } catch { return ''; } };
 
 function BlockEditor({ b, i, n, set, move, del, teachers, disabled }) {
@@ -27,7 +29,7 @@ function BlockEditor({ b, i, n, set, move, del, teachers, disabled }) {
       {b.type === 'teacher' && <label className="em-f"><span className="cap">Teacher (their short bio is used)</span><select value={b.teacher} disabled={disabled} onChange={e => set({ ...b, teacher: e.target.value })}><option value="">Choose…</option>{teachers.map(t => <option key={t.email} value={t.email}>{t.name}{t.has_bio ? '' : ' (no bio yet)'}</option>)}</select></label>}
       {b.type === 'button' && <>{f('label', 'Button text')}{f('url', 'Link')}</>}
       {b.type === 'image' && <>{f('url', 'Picture link')}{f('alt', 'Describe the picture')}</>}
-      {b.type === 'html' && <><p className="sub">This is Kit’s own HTML, kept exactly as it is. Edit it in Kit if you need to change it.</p><textarea rows={5} value={b.html} disabled={disabled} onChange={e => set({ ...b, html: e.target.value })} /></>}
+      {b.type === 'html' && <KitHtmlEditor html={b.html} disabled={disabled} onChange={html => set({ ...b, html })} />}
     </div>);
 }
 
@@ -58,13 +60,15 @@ export function EmailEditor({ id: givenId = '', embedded = false, onDone = null,
   const [f, setF] = useState(null); const [blocks, setBlocks] = useState([]); const [aud, setAud] = useState({ include: [], exclude: [] });
   const [html, setHtml] = useState(''); const [mobile, setMobile] = useState(false); const [panel, setPanel] = useState(false); const side = useSide(panel);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(''); const [dirty, setDirty] = useState(false);
-  const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [comment, setComment] = useState('');
+  const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [comment, setComment] = useState(''); const [guessed, setGuessed] = useState('');
   const [meta, setMeta] = useState({ events: [], kit: { tags: [], segments: [] }, teachers: [] }); const seq = useRef(0);
 
   const load = useCallback(async (which, fresh = false) => {
     const res = await fetch(`${API}?id=${which}${fresh ? '&fresh=1' : ''}`), j = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(j.error || 'Couldn’t read this email'); return; }
-    setD(j); setF({ ...j.plan }); setBlocks(j.blocks); setAud(j.audience.include ? j.audience : { include: [], exclude: [] }); setHtml(j.preview); setMeta({ events: j.events, kit: j.kit, teachers: j.teachers }); setDirty(false);
+    // No event yet: fill it in from the email's own words (lib/ops/emailguess.js); it shows as an unsaved change to check
+    const guess = !j.plan.event_id && j.plan.status !== 'Sent' ? guessEvent({ ...j.plan, blocks: j.blocks }, j.events) : '';
+    setD(j); setF({ ...j.plan, ...(guess ? { event_id: guess } : {}) }); setGuessed(guess); setBlocks(j.blocks); setAud(j.audience.include ? j.audience : { include: [], exclude: [] }); setHtml(j.preview); setMeta({ events: j.events, kit: j.kit, teachers: j.teachers }); setDirty(!!guess);
   }, []);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search), want = givenId || q.get('id');
@@ -96,6 +100,8 @@ export function EmailEditor({ id: givenId = '', embedded = false, onDone = null,
   const openSchedule = () => setDlg({ checks: d.checks, needNote: d.checks.length > 0 || f.status !== 'Ready for Jake' });
   const schedule = () => run('sched', async () => { await post({ action: 'schedule', id, confirm: true, override_note: note }); setDlg(null); setNote(''); await load(id, true); }, 'Scheduled in Kit.');
   const rev = d?.revisions || [];
+  // An email adopted from Kit is one block of Kit's HTML: it is edited in place where the preview would be (KitHtmlEditor.js)
+  const kitOnly = blocks.length === 1 && blocks[0].type === 'html';
   return (
     <Layout title={<>{f._new ? 'New' : 'Edit'} <em>email</em></>} intro={f._new ? 'Write it here. It reaches Kit as a draft when you save it to Kit.' : `${f.id} · ${f.status}${f.kit_id ? ' · in Kit' : ' · not in Kit yet'}`} panel={panel} setPanel={setPanel} d={side} embedded={embedded}>
       {!embedded && <p><a href="/ops/emails?view=kit">← All emails</a> · <a href="/ops/marketing">Marketing Calendar</a></p>}
@@ -106,28 +112,31 @@ export function EmailEditor({ id: givenId = '', embedded = false, onDone = null,
         <span className="soc-act"><button className="soc-btn small" disabled={!!busy || !canEdit} onClick={() => confirm('Use the version in Kit? It replaces the copy shown here (kept in the revision history).') && run('rk', async () => { await post({ action: 'resolve', id, choose: 'kit' }); await load(id, true); }, 'Using Kit’s version.')}>Use Kit’s version</button>
           <button className="soc-btn small" disabled={!!busy || !canEdit} onClick={() => confirm('Keep the Ops version? It replaces what is in Kit.') && run('ro', async () => { await post({ action: 'resolve', id, choose: 'ops' }); await load(id, true); }, 'Kit now matches Ops.')}>Keep the Ops version</button></span></section>}
       {f.conflict === 'gone' && <p className="em-banner bad" role="alert">Kit no longer has this email. It may have been deleted there.</p>}
-      <div className="em-edit">
+      <div className={`em-edit${kitOnly ? ' kit' : ''}`}>
         <div>
           <section className="soc-panel" aria-label="Details">
             <div className="ph"><h2>Details</h2></div>
-            <label className="em-f"><span className="cap">Event</span><select value={f.event_id || ''} disabled={dis} onChange={e => edit('event_id', e.target.value)}><option value="">No event</option>{meta.events.map(e => <option key={e.id} value={e.id}>{e.date} · {e.title} ({e.id})</option>)}</select></label>
+            <label className="em-f"><span className="cap">Event{guessed && f.event_id === guessed ? ' · filled in from the email’s words: check it, then Save' : ''}</span><select value={f.event_id || ''} disabled={dis} onChange={e => edit('event_id', e.target.value)}><option value="">No event</option>{meta.events.map(e => <option key={e.id} value={e.id}>{e.date} · {e.title} ({e.id})</option>)}</select></label>
             <div className="em-two"><label className="em-f"><span className="cap">Type</span><input value={f.type || ''} disabled={dis} onChange={e => edit('type', e.target.value)} /></label><label className="em-f"><span className="cap">Step</span><input value={f.step || ''} disabled={dis} placeholder="Promo #1" onChange={e => edit('step', e.target.value)} /></label></div>
             <label className="em-f"><span className="cap">Subject</span><input value={f.subject || ''} disabled={dis} maxLength={150} onChange={e => edit('subject', e.target.value)} /></label>
             <label className="em-f"><span className="cap">Preview text</span><input value={f.preview_text || ''} disabled={dis} maxLength={200} onChange={e => edit('preview_text', e.target.value)} /></label>
-            <div className="em-two"><label className="em-f"><span className="cap">Send on</span><input type="date" value={f.planned_date || ''} disabled={dis} onChange={e => edit('planned_date', e.target.value)} /></label>
-              <label className="em-f"><span className="cap">At (ET){f.planned_date && f.planned_time_et ? ` · ${londonOf(f.planned_date, f.planned_time_et)} London` : ''}</span><input type="time" value={f.planned_time_et || ''} disabled={dis} onChange={e => edit('planned_time_et', e.target.value)} /></label></div>
           </section>
           <section className="soc-panel" aria-label="Email">
             <div className="ph"><h2>The email</h2></div>
-            {blocks.map((b, i) => <BlockEditor key={i} b={b} i={i} n={blocks.length} disabled={dis} teachers={meta.teachers} set={x => setBlock(i, x)} del={() => { setBlocks(bs => bs.filter((_, j) => j !== i)); setDirty(true); }} move={dx => { setBlocks(bs => { const a = [...bs]; [a[i], a[i + dx]] = [a[i + dx], a[i]]; return a; }); setDirty(true); }} />)}
-            <div className="soc-act" role="group" aria-label="Add a block">{Object.keys(NEW).filter(k => k !== 'html').map(k => <button key={k} className="soc-btn small" disabled={dis} onClick={() => { setBlocks(bs => [...bs, NEW[k]]); setDirty(true); }}>+ {NAMES[k]}</button>)}</div>
+            {kitOnly ? <p className="sub em-kitnote">This email keeps Kit’s own design. <b>Click into the email {embedded ? 'beside this' : 'on the right'} and type</b> to change the words; Bold, Italic and Link are above it.</p> : blocks.map((b, i) => <BlockEditor key={i} b={b} i={i} n={blocks.length} disabled={dis} teachers={meta.teachers} set={x => setBlock(i, x)} del={() => { setBlocks(bs => bs.filter((_, j) => j !== i)); setDirty(true); }} move={dx => { setBlocks(bs => { const a = [...bs]; [a[i], a[i + dx]] = [a[i + dx], a[i]]; return a; }); setDirty(true); }} />)}
+            {!kitOnly && <div className="soc-act" role="group" aria-label="Add a block">{Object.keys(NEW).filter(k => k !== 'html').map(k => <button key={k} className="soc-btn small" disabled={dis} onClick={() => { setBlocks(bs => [...bs, NEW[k]]); setDirty(true); }}>+ {NAMES[k]}</button>)}</div>}
+          </section>
+          <section className="soc-panel" aria-label="When it goes out">
+            <div className="ph"><h2>When it goes out</h2></div>
+            <div className="em-two"><label className="em-f"><span className="cap">Send on</span><input type="date" value={f.planned_date || ''} disabled={dis} onChange={e => edit('planned_date', e.target.value)} /></label>
+              <label className="em-f"><span className="cap">At (ET){f.planned_date && f.planned_time_et ? ` · ${londonOf(f.planned_date, f.planned_time_et)} London` : ''}</span><input type="time" value={f.planned_time_et || ''} disabled={dis} onChange={e => edit('planned_time_et', e.target.value)} /></label></div>
           </section>
           <Audience aud={aud} set={a => { setAud(a); setDirty(true); }} kit={meta.kit} disabled={dis} />
         </div>
         <aside className="em-pre" aria-label="Preview">
           <div className="soc-act"><button className="soc-btn small" aria-pressed={!mobile} onClick={() => setMobile(false)}>Desktop</button><button className="soc-btn small" aria-pressed={mobile} onClick={() => setMobile(true)}>Mobile</button></div>
-          <iframe title="Email preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#EFE9DA"><div style="max-width:${mobile ? 360 : 600}px;margin:0 auto">${html}</div>`} style={{ width: mobile ? 380 : '100%', height: 620 }} />
-          <p className="sub">What you see is what goes to Kit. Members and everyone else get different text in Kit; both are shown here.</p>
+          {kitOnly ? <div style={{ maxWidth: mobile ? 380 : '100%' }}><KitHtmlEditor html={blocks[0].html} disabled={dis} onChange={h => setBlock(0, { ...blocks[0], html: h })} /></div> : <iframe title="Email preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#EFE9DA"><div style="max-width:${mobile ? 360 : 600}px;margin:0 auto">${html}</div>`} style={{ width: mobile ? 380 : '100%', height: 620 }} />}
+          <p className="sub">{kitOnly ? 'What you see is what goes to Kit, inside EP’s header and footer. ' : 'What you see is what goes to Kit. '}Members and everyone else get different text in Kit; both are shown here.</p>
           {d && <p>{d.event && <><Chip program={d.event.program} /> {d.event.title}</>}</p>}
         </aside>
         <aside className="em-checks soc-panel" aria-label="Checks">
