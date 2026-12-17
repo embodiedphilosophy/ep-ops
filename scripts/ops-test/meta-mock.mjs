@@ -32,6 +32,23 @@ const log = [];
 const mode = { rejectWrites: false, pixelAgeHours: 2, noPayment: false, failInsights: false, accountStatus: 1, failReads: false, rateLimitReads: false, permissionReads: false, failAdsets: false, pageSize: 0, failWriteId: '', rateLimitInsightsOnce: false, histFlip: false, slowPageMs: 0 };
 let worldName = '';
 const over = {};   // what the buttons (or /__touch) changed in the world's campaigns and ad sets: id → { status?, daily? }
+const BUILD = () => {
+  const R = { '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '1.91:1': [1200, 628] };
+  const images = [], ads = [], adsets = [];
+  const words = { bodies: [1, 2, 3, 4, 5].map(i => ({ text: `Primary text ${i} for the Meditation Resolution.` })), titles: [1, 2, 3, 4, 5].map(i => ({ text: `Headline ${i}` })), descriptions: [{ text: 'Jan 1–5 · pay what you can' }],
+    link_urls: [{ website_url: 'https://example.test/lp/meditation-resolution' }], call_to_action_types: ['SIGN_UP', 'LEARN_MORE', 'GET_OFFER'] };
+  const AUD = ['Quiz takers', 'Engaged list', 'Site visitors 30d', 'Lookalike of members 1%', 'Meditators (interests)'];
+  AUD.forEach((n, k) => adsets.push({ id: `B_S${k + 1}`, name: `MR27 · ${n}`, campaign_id: 'B_MR', effective_status: 'ACTIVE', daily_budget: '1500',
+    targeting: { geo_locations: { countries: ['US', 'GB', 'CA'] }, age_min: 25, age_max: 65, ...(k < 3 ? { custom_audiences: [{ id: `ca${k}`, name: n }] } : k === 3 ? { custom_audiences: [{ id: 'ca_l', name: n }] } : { flexible_spec: [{ interests: [{ id: '1', name: 'Meditation' }, { id: '2', name: 'Yoga' }] }] }), excluded_custom_audiences: [{ id: 'ca_m', name: 'All members' }] } }));
+  for (let a = 1; a <= 5; a++) {
+    const ratios = a === 5 ? ['4:5', '1:1'] : Object.keys(R);
+    const imgs = ratios.map(r => { const hash = `bh${a}_${r}`; images.push({ hash, url: `https://example.test/img/${a}-${r.replace(':', 'x')}.png`, width: R[r][0], height: R[r][1] }); return { hash, adlabels: [{ name: r }] }; });
+    for (const st of adsets) ads.push({ id: `B_A${a}_${st.id}`, name: `MR27 · Ad ${a}`, campaign_id: 'B_MR', adset_id: st.id, effective_status: 'ACTIVE', creative: { id: `B_CR${a}`, asset_feed_spec: { ...words, images: imgs, ad_formats: ['SINGLE_IMAGE'] } } });
+  }
+  return { campaigns: [{ id: 'B_OLD', name: 'Navarātri 2026', objective: 'OUTCOME_SALES', effective_status: 'ARCHIVED', created_time: '2026-09-20T12:00:00+0000' },
+    { id: 'B_MR', name: 'MR27 · Meditation Resolution', objective: 'OUTCOME_SALES', effective_status: 'ACTIVE', start_time: '2026-12-14T00:00:00-0500', stop_time: '2027-01-01T00:00:00-0500', created_time: '2026-12-10T12:00:00+0000' }],
+    adsets, ads, images };
+};
 const objects = { campaigns: [], adsets: [], adcreatives: [], ads: [], adimages: [], customaudiences: [], users: {} };
 let counter = 0;
 
@@ -314,6 +331,16 @@ http.createServer(async (req, res) => {
         if (c) return send(res, 200, { ...outCamp(c), account_id: 'MOCK1' });
         if (st) return send(res, 200, st);
       }
+    }
+    // Ad Campaigns › Build dashboard: GET /__world?name=build is a Meditation-Resolution-like campaign (5 ad sets × 5 ads, pictures in 4 placements on
+    // ads 1–4 and only 2 on ad 5, 5 texts, 5 headlines, a description, a link, 3 buttons) and one older campaign
+    if (worldName === 'build') {
+      const B = BUILD();
+      if (/^act_/.test(first) && second === 'campaigns') return page(res, url, B.campaigns);
+      if (/^act_/.test(first) && second === 'adimages') { let hs = []; try { hs = JSON.parse(url.searchParams.get('hashes') || '[]'); } catch {} return send(res, 200, { data: B.images.filter(i => hs.includes(i.hash)) }); }
+      if (second === 'adsets') return page(res, url, B.adsets.filter(a => a.campaign_id === first));
+      if (second === 'ads') return page(res, url, B.ads.filter(a => a.campaign_id === first));
+      if (!second) { const c = B.campaigns.find(x => x.id === first); if (c) return send(res, 200, c); }
     }
     const W = worldCampaigns(worldName);
     if (W && second === 'campaigns') return page(res, url, W.map(asMeta));
