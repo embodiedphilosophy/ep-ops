@@ -2813,3 +2813,35 @@
 .ops-shell .pp-list li { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; border-top: 1px solid #EFEAE0; padding-top: 6px; align-items: start }
 .ops-shell .pp-list small { display: block; color: var(--ink-soft) } .ops-shell .pp-note { font-style: italic } .ops-shell .pp-when { color: var(--ink-soft) }
 @media (max-width: 760px) { .ops-shell .pp-list li { grid-template-columns: 1fr } }
+
+/* ---------- Program Design → Workflows (app/ops/programs/WorkflowsEditor.js) ---------- */
+.ops-shell .wf { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start }
+.ops-shell .wf-kinds { flex: 1 1 240px; max-width: 290px; display: flex; flex-direction: column; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .wf-kinds button { display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer }
+.ops-shell .wf-kinds button:hover { background: var(--ground) }
+.ops-shell .wf-kinds button[aria-current] { background: var(--pine); color: #fff }
+.ops-shell .wf-kinds .n { font-size: 14.5px; font-weight: 500 }
+.ops-shell .wf-kinds .m { font-size: 12.5px; color: var(--mute) }
+.ops-shell .wf-kinds button[aria-current] .m { color: var(--sand) }
+.ops-shell .wf-steps { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px }
+.ops-shell .wf-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px }
+.ops-shell .wf-head h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.15 }
+.ops-shell .wf-head .hint { margin: 4px 0 0 }
+.ops-shell .wf-phase { display: flex; flex-direction: column; gap: 8px }
+.ops-shell .wf-phase h3 { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute) }
+.ops-shell .wf-step { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 14px; align-items: start; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer }
+.ops-shell .wf-step:hover { border-color: var(--dashed) }
+.ops-shell .wf-step .when { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; padding-top: 1px }
+.ops-shell .wf-step .what { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.ops-shell .wf-step .t { font-size: 14.5px; font-weight: 500 }
+.ops-shell .wf-step .d { font-size: 12.5px; color: var(--soft) }
+.ops-shell .wf-step .who { font-size: 12.5px; padding: 3px 10px; border-radius: 12px; background: var(--ground); white-space: nowrap }
+.ops-shell .wf-form { border-color: var(--pine) }
+.ops-shell .wf-when { display: flex; gap: 8px }
+.ops-shell .wf-when input { width: 72px; flex: none }
+.ops-shell .wf-when select { flex: 1; min-width: 0 }
+@media (max-width: 640px) {
+  .ops-shell .wf-kinds { max-width: none }
+  .ops-shell .wf-step { grid-template-columns: minmax(0, 1fr) auto }
+  .ops-shell .wf-step .when { grid-column: 1 / -1 }
+}
