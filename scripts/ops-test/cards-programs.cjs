@@ -17,7 +17,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   await go('social/this-week');
   t('Publish has This Week at EP as a tab', /This Week at EP/i.test(await p.locator('nav[aria-label="publish views"]').innerText()));
   t('headline and the locked-to-schedule promise', /This Week at/.test(await p.locator('.soc-head h1').innerText()) && /Nothing posts until/.test(await p.locator('.soc-head p').innerText()));
-  t('next week lists events and flags missing facts', await p.locator('.soc-rev li.blocked').count() > 0 && /Missing in the Master Schedule/.test(await p.locator('.soc-rev').first().innerText()));
+  t('next week lists events and flags missing facts', await p.locator('.soc-rev li.blocked').count() > 0 && /Missing in the Calendar/.test(await p.locator('.soc-rev').first().innerText()));
   await p.locator('button[aria-label="Earlier week"]').click(); await p.waitForTimeout(1500);
   t('this week has complete events, none of them Sādhana School weekly', await p.locator('.soc-rev li').count() >= 2 && !/Sādhana School/.test(await p.locator('.soc-rev').first().innerText()), String(await p.locator('.soc-rev li').count()));
   await p.locator('.tw-strip img').first().waitFor({ timeout: 25000 }).catch(() => {});
@@ -52,7 +52,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   const opts = await p.locator('#tpl-event option').allInnerTexts();
   t('events come from the Master Schedule and show what is missing', opts.some(o => /missing/.test(o)) && opts.some(o => /Living Room Lecture/.test(o) && !/missing/.test(o)), opts.slice(0, 4).join(' | '));
   await p.selectOption('#tpl-event', { label: opts.find(o => /missing/.test(o)) }); await p.waitForTimeout(400);
-  t('a missing fact blocks the card and says which', /Missing in the Master Schedule/.test(await p.locator('.ops-tpl .hint.err').first().innerText()));
+  t('a missing fact blocks the card and says which', /Missing in the Calendar/.test(await p.locator('.ops-tpl .hint.err').first().innerText()));
   await p.selectOption('#tpl-event', { label: opts.find(o => /Living Room Lecture/.test(o) && !/missing/.test(o)) });
   await p.locator('.ops-tpl .stage img').waitFor({ timeout: 25000 }).catch(() => {});
   t('event promo draws', await p.locator('.ops-tpl .stage img').count() === 1);

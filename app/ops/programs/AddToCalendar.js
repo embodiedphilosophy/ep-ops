@@ -37,14 +37,14 @@ export default function AddToCalendar({ tracks, canSession, calendarId, today })
       {open && (
         <div className="ops-edit">
           <div className="pg-pop-head">
-            <div><span className="sub">Master Schedule</span><h3>Add an event</h3></div>
+            <div><span className="sub">Calendar</span><h3>Add an event</h3></div>
             <button type="button" className="chip" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
           </div>
           <div className="sc-kinds" role="group" aria-label="What kind of event">
             {KINDS.filter(([k]) => k !== 'session' || canSession).map(([k, label]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{label}</button>)}
           </div>
           {kind === 'session' ? (<>
-            <p className="hint">A session of a program, on the Master Schedule. It reaches the website and Circle from there.</p>
+            <p className="hint">A session of a program, on the Calendar. It reaches the website and Circle from there.</p>
             <AddEvent tracks={tracks} startOpen onCancel={() => setOpen(false)} />
           </>) : (
             <form onSubmit={e => { e.preventDefault(); if (ok) google(); }}>

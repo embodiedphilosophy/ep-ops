@@ -30,7 +30,7 @@ export async function POST(req) {
   try {
     if (b.action === 'attach') {
       if (!b.confirm) return bad('Please confirm first');
-      const ev = (await loadCalendar()).find(e => evId(e) === String(b.event_id || '').toUpperCase()); if (!ev) return bad('That event isn’t on the Master Schedule');
+      const ev = (await loadCalendar()).find(e => evId(e) === String(b.event_id || '').toUpperCase()); if (!ev) return bad('That event isn’t on the Calendar');
       const cur = await getBroadcast(b.kit_id).catch(() => null); if (!cur) return bad('Kit doesn’t have that email any more. Refresh the list.', 404);
       const id = evId(ev), has = new RegExp(`\\[${id}\\]`, 'i').test(`${cur.subject || ''} ${cur.description || ''}`);
       // Kit won't edit an email that has already gone out, so a sent email is matched in Ops only (the Email Links tab,

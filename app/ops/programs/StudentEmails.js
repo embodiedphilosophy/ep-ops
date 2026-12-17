@@ -54,7 +54,7 @@ export default function StudentEmails({ series }) {
         </div>)}
 
       <h3>Reminders</h3>
-      <p className="sub">Every session gets an email an hour before it starts, with its Zoom link, scheduled in Kit as soon as the session is on the Master Schedule. Each session’s status is in its row under Sessions.{r.last_run ? ` Last checked ${when(r.last_run)}.` : ''}</p>
+      <p className="sub">Every session gets an email an hour before it starts, with its Zoom link, scheduled in Kit as soon as the session is on the Calendar. Each session’s status is in its row under Sessions.{r.last_run ? ` Last checked ${when(r.last_run)}.` : ''}</p>
 
       <h3>Welcome email <span className={`se-state ${on ? 'on' : ''}`}>{on ? `On since ${when(r.on_at)}` : 'Draft · not sent to anyone yet'}</span></h3>
       <p className="sub">{on ? `Students get it within 15 minutes of being tagged “${r.tag}” in Kit.${r.welcomed ? ` ${r.welcomed} welcomed so far.` : ''}` : `Drafted from EP’s welcome template with this program’s details. Read it, change anything, then turn it on: from then on, everyone tagged “${r.tag}” gets it.`}

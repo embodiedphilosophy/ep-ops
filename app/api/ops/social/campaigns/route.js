@@ -63,7 +63,7 @@ export async function POST(req) {
   try {
     if (b.action === 'state') {
       if (!STATES.includes(b.state) || !b.event_id) return bad('Pick Promote, Campaign or Skip');
-      const ev = (await loadCalendar()).find(e => e.id === b.event_id); if (!ev) return bad('That event isn’t on the Master Schedule');
+      const ev = (await loadCalendar()).find(e => e.id === b.event_id); if (!ev) return bad('That event isn’t on the Calendar');
       const cur = (await rowsOf('Coming Up')).find(r => r.values.event_id === b.event_id);
       const v = { promote_state: b.state, set_by: me, note: String(b.note ?? cur?.values.note ?? '').slice(0, 300) };
       if (cur) await update('Coming Up', cur.row, v, { promote_state: cur.values.promote_state, note: cur.values.note }, me);
@@ -71,7 +71,7 @@ export async function POST(req) {
       refreshSite(); return NextResponse.json({ ok: true });
     }
     if (b.action === 'campaign') { // start a campaign for an event: a countdown of N days ending the day before, and the launch on the day
-      const ev = (await loadCalendar()).find(e => e.id === b.event_id); if (!ev) return bad('That event isn’t on the Master Schedule');
+      const ev = (await loadCalendar()).find(e => e.id === b.event_id); if (!ev) return bad('That event isn’t on the Calendar');
       const camps = await rowsOf('Campaigns');
       if (camps.some(c => c.values.event_id === ev.id)) return bad('This event already has a campaign');
       const n = Math.min(10, Math.max(1, Number(b.days) || 5)), id = nextId(camps, 'id', 'C');

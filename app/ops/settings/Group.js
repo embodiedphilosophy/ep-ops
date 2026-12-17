@@ -26,7 +26,7 @@ export default async function SettingsGroup({ group, searchParams }) {
   if (sec.table) body = <SiteEditor key={sec.key} only={[sec.table]} initial={sec.table} base={`${href(sec.key)}&`} />;
   else if (sec.key === 'away') body = <AwaySettings initial={await readAwayRow()} />;
   else if (sec.key === 'reminders') body = (<>
-    <p className="ops-more">These are the rules: who gets which reminder, and when. Whether each one went out is in <a href="/ops/programs?view=reminders">Program Design › Reminders</a>.</p>
+    <p className="ops-more">These are the rules: who gets which reminder, and when. Whether each one went out is in <a href="/ops/programs?view=reminders">Program Design › Student reminders</a>.</p>
     <Reminders />
   </>);
   else if (sec.key === 'email-tags') body = <EmailTags />;

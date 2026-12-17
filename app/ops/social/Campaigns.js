@@ -23,7 +23,7 @@ export default function Campaigns({ embedded = false }) {
     setBusy(key); setErr(''); setMsg('');
     try { const j = await post(body); setMsg(typeof ok === 'function' ? ok(j) : ok || ''); await load(); } catch (e) { setErr(e.message); } setBusy('');
   };
-  if (!d) return <div className={embedded ? '' : 'soc'}><p className={err ? 'hint err' : 'ops-empty'} role={err ? 'alert' : undefined}>{err || 'Reading the Master Schedule…'}</p></div>;
+  if (!d) return <div className={embedded ? '' : 'soc'}><p className={err ? 'hint err' : 'ops-empty'} role={err ? 'alert' : undefined}>{err || 'Reading the Calendar…'}</p></div>;
   const edit = d.canEdit;
   const clipFor = id => d.clips.find(c => c.id === id);
   return (

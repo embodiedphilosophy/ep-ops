@@ -59,7 +59,7 @@ export default async function Tidy() {
       <div className="tu">
         <p className="tu-lead">Some things listed on their own belong to a program: “Enrollment opens” is an event of the season it opens, not a program. Attach them here. Nothing moves: dates, teachers, emails and the Circle event stay exactly as they are, and you can take any of them back out.</p>
         <nav className="tu-jump" aria-label="On this page">{[weekendSeries.length > 0 && ['#weekends', 'Weekend workshops'], ['#new', 'Make a new program'], ['#belong', 'Events and programs'], ['#kinds', 'Kind and description'], ['#parts', 'Parts of another program']].filter(Boolean).map(([h, t]) => <a key={h} href={h}>{t}</a>)}</nav>
-        {weekendSeries.length > 0 && <div id="weekends"><p className="tu-note">The Saturday Open Session and Sunday Practicum are types of weekend workshop. Give each weekend its own name here. It goes to the Master Schedule, the website and Circle, the same as editing it on the event.</p>
+        {weekendSeries.length > 0 && <div id="weekends"><p className="tu-note">The Saturday Open Session and Sunday Practicum are types of weekend workshop. Give each weekend its own name here. It goes to the Calendar, the website and Circle, the same as editing it on the event.</p>
           <Weekends series={weekendSeries} today={today} faculty={faculty} /></div>}
         <section className="pf-panel tu-sec" id="new"><h2>Make a new program</h2>
           <p className="tu-note">For something that isn’t here yet, such as a learning pathway inside Wisdom School. It starts empty; sessions and parts are added to it afterwards. Nothing goes on the schedule.</p>

@@ -133,9 +133,9 @@ function CourseStep({ f, set }) {
   return (
     <ul className="pm-list tall">{(list || []).map(e => (
       <li key={e.id}><button type="button" disabled={e.missing.length > 0} className={f.event_id === e.id ? 'on' : ''} aria-pressed={f.event_id === e.id} onClick={() => set({ event_id: e.id, eventTitle: e.title })}>
-        <b>{e.title}</b><span>{day(e.date)}{e.missing.length ? ` · the Master Schedule is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
-      {!list && <li className="pm-empty">Loading the Master Schedule…</li>}
-      {list && !list.length && <li className="pm-empty">Nothing on the Master Schedule in the next four months.</li>}</ul>);
+        <b>{e.title}</b><span>{day(e.date)}{e.missing.length ? ` · the Calendar is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
+      {!list && <li className="pm-empty">Loading the Calendar…</li>}
+      {list && !list.length && <li className="pm-empty">Nothing on the Calendar in the next four months.</li>}</ul>);
 }
 
 // The video: a clip from the library (Reel clips from Videos arrive there with a caption in the teacher's words) or a new upload

@@ -67,7 +67,7 @@ export default async function Older({ searchParams }) {
           <a href={qs({}, { show: 'past' })} aria-current={!T ? 'page' : undefined}>All tracks</a>
           {trackList.map(t => <a key={t} href={qs({}, { show: 'past', track: t })} aria-current={T === t ? 'page' : undefined}>{t}</a>)}
         </nav>
-        {list.length === 0 ? <p className="ops-empty" style={{ marginTop: 16 }}>No past events{T ? ` on ${T}` : ''} in the Master Schedule. Use “+ Add past event” for one that was never scheduled.</p> : (
+        {list.length === 0 ? <p className="ops-empty" style={{ marginTop: 16 }}>No past events{T ? ` on ${T}` : ''} in the Calendar. Use “+ Add past event” for one that was never scheduled.</p> : (
           <ul className="ops-events">
             {list.map(e => (
               <li key={e.sched_id} className={e.sched_id === pick?.sched_id ? 'is-open' : ''}>

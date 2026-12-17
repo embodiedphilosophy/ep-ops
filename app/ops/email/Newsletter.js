@@ -96,7 +96,7 @@ function Editor({ date }) {
           {hasVerse && !dis && <button className="soc-btn small" onClick={() => run('clear', async () => { await post({ action: 'save', date, changes: { clear_verse: true } }); await load(); }, 'Verse removed.')}>Remove the verse</button>}
         </section>
         <section className="soc-panel" aria-label="This week at EP">
-          <div className="ph"><h2>This week at EP</h2><span className="sub">Filled in from the Master Schedule. Fix a time or title in Programming, not here.</span></div>
+          <div className="ph"><h2>This week at EP</h2><span className="sub">Filled in from the Calendar. Fix a time or title in Programming, not here.</span></div>
           {field('events_intro', 'A line above the events (optional)')}
           {!d.events.length ? <p className="ops-empty">Nothing public is scheduled for this week.</p> : <ul className="em-list">{d.events.map(e => <li key={e.id} className="em-row"><div className="b"><span className="mono meta">{e.date} {e.time}</span><br /><b>{e.title}</b>{e.enrolled_only && <span className="gchip">Enrolled students only</span>}</div></li>)}</ul>}
           {d.left_out.length > 0 && <p className="sub">Left out on the schedule: {d.left_out.map(e => e.title).join('; ')}.</p>}

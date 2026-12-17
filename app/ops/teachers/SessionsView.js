@@ -28,7 +28,7 @@ export default async function SessionsView({ searchParams } = {}) {
   const end = all.groups.flatMap(g => g.rows).reduce((m, r) => (r.date > m ? r.date : m), today);
   return (
     <Shell user={user} current="teachers" eyebrow="Teacher Outreach" title="Gaps"
-      desc={`Which sessions still need a teacher, from the Master Schedule for the next 90 days (${day(today)} – ${day(end)}). Updates itself as people reply.`}
+      desc={`Which sessions still need a teacher, from the Calendar for the next 90 days (${day(today)} – ${day(end)}). Updates itself as people reply.`}
       head={editor && nextOpen ? <a className="sf-btn primary" href={`/ops/teachers?view=invitations&for=${encodeURIComponent(nextOpen.offering)}`}>Invite for the next open session</a> : null}>
       <div className="sf">
         <div className="sf-tiles five" aria-label="Counts">

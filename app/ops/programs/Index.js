@@ -363,7 +363,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} openAll={first(sp.open) === 'all'} feedHref={list[0]?.href && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
           {editor && <a href="/ops/programs?show=past">Past events</a>}
-          {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+          {editor && <a href="/ops/retreats">Retreat bookings</a>}
           {editor && <a href="/ops/programs/consolidate">Tidy up programs</a>}
           {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
           <a href="/ops/programs?show=done">Recently done</a>
@@ -373,14 +373,14 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   return (
     <Shell user={user} current={design ? 'programs' : 'schedule'} head={head}
-      title={design ? 'Needs filling in' : 'Master Schedule'}
+      title={design ? 'Needs filling in' : 'Calendar'}
       eyebrow={design ? `Program Design · the next ${rangeLabel}` : calendar ? `Programming${teacherView ? ' · your events' : ''}` : `Programming · next ${rangeLabel}${teacherView ? ', your events' : ''}`}
-      desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Master Schedule.'
+      desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Calendar.'
         : calendar ? 'Sessions, meetings, your tasks and launches. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
-          <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>
+          <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Calendar look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
       {staff && !calendar && (
@@ -412,7 +412,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         {long && !calendar && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
-        {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+        {editor && <a href="/ops/retreats">Retreat bookings</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
         <a href="/ops/programs?show=done">Recently done</a>
       </nav>

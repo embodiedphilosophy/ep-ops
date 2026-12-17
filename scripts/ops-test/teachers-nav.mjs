@@ -43,6 +43,20 @@ for (const [label, href] of [['Address book', 'view=directory'], ['Sessions to f
 for (const l of ['Declined', 'Sent', 'Archived']) t(`quiet link: ${l}`, new RegExp(`folder=${l.toLowerCase()}`).test(more));
 t('the old folder chips are gone', !/aria-label="Folders"/.test(tb));
 t('no "Where this stands" box in the rail', !/<aside[^>]*>[\s\S]*Where this stands<\/h4>/.test(tb));
+// Polish: a list row never says the same thing twice (pill + hint); one Program Design link in the rail; the eyebrow stays on one line
+// seed one series invitation without an agreement and have it accepted (the mock records the writes); the list read is cached up to a minute
+const post = (u, body) => fetch(B + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `ep_ops=${ck('jacob@embodiedphilosophy.com')}` }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => ({}));
+const series = [...tb.matchAll(/value="(series:[^"]+)"/g)].map(m => m[1])[0] || [...(await (await get('/ops/teachers?view=invitations&new=1')).text()).matchAll(/value="(series:[^"]+)"/g)].map(m => m[1])[0];
+const made = await post('/api/ops/faculty', { action: 'create', name: 'Polish Test', email: 'polish.nav@example.com', kind: 'Lecture', offering: series, fee: '250', fee_unit: 'session', template: '', message: 'Dear Polish, would you teach with us?' });
+const acc = made.link ? await post('/api/invite', { token: made.link.split('/invite/')[1], action: 'accept' }) : {};
+t('a series invitation without an agreement is made and accepted', made.ok && acc.status === 'accepted', [made.ok, acc]);
+let yes = '';
+for (let k = 0; k < 8; k++) { yes = await (await get('/ops/teachers?view=invitations&folder=confirmed')).text(); if (/Polish Test/.test(yes)) break; await new Promise(r => setTimeout(r, 10000)); }
+const pt = await (await get(`/ops/teachers?view=invitations&folder=confirmed&t=${encodeURIComponent(`inv:${made.id || made.invite?.id}`)}`)).text();
+t('its rail has one Program Design link', (pt.match(/<a class="ib-person"[^>]*>[^<]*Program Design →</g) || []).length === 1, (pt.match(/<a class="ib-person"[^>]*>[^<]*Program Design →</g) || []));
+t('a "Said yes" row shows it once (pill, no hint)', /ib-pill ok">Said yes</.test(yes) && !/<em[^>]*>Said yes<\/em>/.test(yes));
+t('the rail has no "Set up in Program Design" link (the box has it)', !/Set up in Program Design/.test(tb + yes + pt));
+t('the header eyebrow truncates to one line', /\.ib-eyebrow\s*\{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/.test(fs.readFileSync(new URL('../../app/ops/ops.css', import.meta.url), 'utf8')));
 t('?folder=behind loads', (await get('/ops/teachers?view=invitations&folder=behind')).status === 200);
 // the other Teacher Outreach pages open from those links, show no tab row, and offer the way back
 for (const u of ['/ops/teachers?view=planning', '/ops/teachers?view=review', '/ops/teachers?view=reminders', '/ops/teachers?view=match', '/ops/teachers?view=onboarding', '/ops/teachers?view=sessions', '/ops/teachers?view=directory']) {

@@ -121,7 +121,7 @@ function Wizard({ d, scope, start: given, close, done, saved }) {
     <section className="soc-panel" aria-label="New launch">
       <div className="ph"><h2>{draft ? 'Carry on' : 'New launch'} · step {step} of 4</h2><span className="soc-act">{d.canEdit && <button className="soc-btn small" disabled={busy} onClick={later}>Save for later</button>}<button className="soc-btn small" onClick={leave}>Cancel</button></span></div>
       {err && <p className="hint err" role="alert">{err}</p>}
-      {step === 1 && <><label className="em-f"><span className="cap">Event on the Master Schedule (optional)</span><select value={f.event_id} onChange={e => pickEvent(e.target.value)}><option value="">No event</option>{d.events.map(e => <option key={e.id} value={e.id}>{e.date} · {e.title} ({e.id})</option>)}</select></label>
+      {step === 1 && <><label className="em-f"><span className="cap">Event on the Calendar (optional)</span><select value={f.event_id} onChange={e => pickEvent(e.target.value)}><option value="">No event</option>{d.events.map(e => <option key={e.id} value={e.id}>{e.date} · {e.title} ({e.id})</option>)}</select></label>
         <label className="em-f"><span className="cap">Name</span><input value={f.name} onChange={e => set('name', e.target.value)} /></label>
         <label className="em-f"><span className="cap">Playbook</span><select value={f.playbook_id} onChange={e => set('playbook_id', e.target.value)}>{d.playbooks.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         {pb && <p className="sub">{pb.about} {pb.steps} steps.</p>}
