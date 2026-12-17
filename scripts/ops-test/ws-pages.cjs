@@ -1,0 +1,37 @@
+// Wisdom School's Pages step: the one live page (/wisdom-school), each dated lecture's ad link (?event=<title slug>), and the page's words to edit;
+// another program keeps the per-event list. Fresh mock: bash scripts/ops-test/run.sh. Mock only.
+const { chromium } = require('./pw.cjs');
+const fs = require('fs');
+const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const BASE = 'http://localhost:3100';
+const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
+const post = (p, url, body) => p.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json().catch(() => ({})) }; }, [url, body]);
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
+  const ws = (await post(p, '/api/ops/program', { action: 'container', name: 'Wisdom School 2027' })).j.series;
+  const other = (await post(p, '/api/ops/program', { action: 'container', name: 'Retreat Season' })).j.series;
+  await post(p, '/api/ops/program', { action: 'foundation', series: ws, changes: { curriculum: [{ id: 'l1', type: 'lecture', title: 'Dhāraṇā: Learning to Hold', description: '', modules: [] }] } });
+  await p.goto(`${BASE}/ops/programs/${ws}?step=2`, { waitUntil: 'networkidle' });
+  await p.getByRole('button', { name: 'Add to the schedule' }).click();
+  await p.locator('.cu-adding input[type=date]').fill('2027-03-02'); await p.getByRole('button', { name: 'Put it on the schedule' }).click();
+  await p.waitForFunction(() => /On the schedule as E/.test(document.querySelector('.cu .pf-saved')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  await p.goto(`${BASE}/ops/programs/${ws}?step=6`, { waitUntil: 'networkidle' });
+  const wp = p.locator('.wp');
+  ok(await wp.count() === 1 && /The Wisdom School page/.test(await wp.innerText()) && /wisdom-school/.test(await wp.locator('a').first().getAttribute('href')), 'Pages: the one Wisdom School page, linked live');
+  ok(/leads with the next lecture/.test(await wp.innerText()), 'it says how the page works');
+  const link = await wp.locator('.wp-links a').first().getAttribute('href').catch(() => '');
+  ok(/\/wisdom-school\?event=dharana-learning-to-hold$/.test(link), 'each dated lecture has its ad link, written the way the website reads it', link);
+  ok(await p.locator('.wp-edit').count() === 1, 'and the page’s words can be edited here');
+  await p.locator('.wp-edit input, .wp-edit textarea').first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await p.locator('.wp-edit input, .wp-edit textarea').count() > 0, 'the words editor opens with its fields');
+  await p.goto(`${BASE}/ops/programs/${other}?step=6`, { waitUntil: 'networkidle' });
+  ok(await p.locator('.wp').count() === 0 && /Each event has its own pages/.test(await p.locator('.pd-body').innerText()), 'another program keeps the list of its events’ pages');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.goto(`${BASE}/ops/programs/${ws}?step=6`, { waitUntil: 'networkidle' });
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= 392), 'no sideways scroll at phone width');
+  ok(!errs.length, 'no page errors', errs.join(' | '));
+  await b.close();
+})();
