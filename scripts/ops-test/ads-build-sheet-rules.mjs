@@ -15,9 +15,14 @@ ok('a plain (non-flexible) ad still fills the boxes', () => {
   const c = creativeOf({ object_story_spec: { link_data: { message: 'Hello', name: 'Head', link: 'https://x.test', picture: 'P.png', call_to_action: { type: 'LEARN_MORE' } } } });
   assert.equal(c.bodies[0], 'Hello'); assert.equal(c.titles[0], 'Head'); assert.equal(c.links[0], 'https://x.test'); assert.equal(c.images['1:1'], 'P.png');
 });
-ok('the same ad in every targeting group counts once', () => {
-  const cr = { asset_feed_spec: { images: [{ hash: 'a', adlabels: [{ name: '4:5' }] }], bodies: [{ text: 'x' }] } };
-  const s = sheetOf({ campaign: { id: 'C', name: 'MR27', objective: 'OUTCOME_SALES' }, adsets: [{ id: 's1' }, { id: 's2' }], ads: [{ name: 'MR27 · Ad 1', creative: cr }, { name: 'MR27 · Ad 1', creative: cr }], imageUrls: { a: 'A' } });
-  assert.equal(s.ads.length, 1); assert.equal(s.ads[0].name, 'Ad 1'); assert.equal(s.filled.images, 1); assert.equal(s.campaign.goal, 'Sales');
+ok('pictures from one targeting group (the one with most ads), each ad once', () => {
+  const cr = h => ({ asset_feed_spec: { images: [{ hash: h, adlabels: [{ name: '4:5' }] }], bodies: [{ text: 'x' }] } });
+  const ads = [['s1', 'MR27-01', 'a'], ['s1', 'MR27-02', 'b'], ['s2', 'MR27-01', 'c'], ['s2', 'MR27-02', 'd'], ['s2', 'MR27-03', 'e'], ['s2', 'MR27-03', 'e']].map(([adset_id, name, h]) => ({ adset_id, name, creative: cr(h) }));
+  const s = sheetOf({ campaign: { id: 'C', name: 'MR27', objective: 'OUTCOME_SALES' }, adsets: [{ id: 's1', name: 'One' }, { id: 's2', name: 'Two' }], ads, imageUrls: { a: 'A', c: 'C', d: 'D', e: 'E' } });
+  assert.deepEqual(s.ads.map(a => a.name), ['MR27-01', 'MR27-02', 'MR27-03']); assert.equal(s.shownGroup, 'Two'); assert.equal(s.ads[0].images['4:5'], 'C'); assert.equal(s.campaign.goal, 'Sales');
+});
+ok('a flexible ad with its link and button kept outside the feed spec', () => {
+  const c = creativeOf({ asset_feed_spec: { bodies: [{ text: 'x' }] }, object_story_spec: { link_data: { link: 'https://x.test/lp?utm_source=fb', call_to_action: { type: 'SIGN_UP' } } } });
+  assert.deepEqual(c.links, ['https://x.test/lp']); assert.deepEqual(c.ctas, ['SIGN_UP']);
 });
 console.log(`build sheet: ${n} checks passed`);

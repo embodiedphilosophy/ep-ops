@@ -74,6 +74,7 @@ export default async function BuildView({ searchParams }) {
 
         <section className="mk-build" aria-labelledby="b-pics">
           <div className="mk-row"><h2 className="mk-h3" id="b-pics">3 · The ads: one picture in four placements each</h2>{n(f.images, SLOTS.ads * PLACEMENTS.length)}</div>
+          {s?.shownGroup && <p className="mk-note">The same ads run in every targeting group; these are the ones in “{s.shownGroup}”.</p>}
           <div className="mk-scroll"><table className="mk-pics">
             <thead><tr><th scope="col">Ad</th>{PLACEMENTS.map(p => <th key={p.ratio} scope="col">{p.name}<span className="sub">{p.ratio} · {p.size}</span></th>)}</tr></thead>
             <tbody>{adRows.map((a, i) => (
