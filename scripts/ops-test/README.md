@@ -32,6 +32,7 @@ before merging.
 | `ads-members.cjs` | Ads › Settings › Members as the Ads role, desktop and phone. Fresh `run.sh` (MOCK_META=ready), cookie-rebecka minted with env.sh sourced. |
 | `ads-kitsync.mjs` | The Kit → Meta audience sync (`lib/ops/adskitsync.js`) with a fake Kit on the sheet mock and the Meta mock: nothing sent before approval, the dry run through the gate, a real daily replace, the shrink/empty guards, a refusal, no addresses in logs or in what Meta got. `node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-kitsync.mjs` (fresh `run.sh`) |
 | `ads-kitaudiences.cjs` | Ads › Settings › Kit audiences: the Ads role reads, switches and checks but can't approve; a director approves and withdraws; phone width. Fresh `run.sh` (MOCK_META=ready), cookies minted with env.sh sourced. |
+| `passages.cjs` | The passage picker on Upadeśa and Stotra (Social › Post types › Edit this example), desktop and phone: opens on its source, browses a part, takes some sentences of a long Sourcebook passage, searches every source, a Sourcebook verse reads whole and goes to the director's check. Only the card preview is let through; every other POST is blocked. After `run.sh`. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Two things that look like failures but aren't

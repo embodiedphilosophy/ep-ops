@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditSocial } from '@/lib/ops/nav';
-import { readPlain, addPlainRows } from '@/lib/ops/store';
+import { readPlain, addPlainRows, addPlain } from '@/lib/ops/store';
 import { readImage, saveImage, lh3, driveIdOf } from '@/lib/ops/socialimages';
 import { renderTemplate } from '@/lib/ops/templates/render';
 import { templateOf, boldOk, slideList, MAX_CAROUSEL_SLIDES, MAX_PASSAGES } from '@/lib/ops/templates/registry';
 import { readTranslations, creditOf } from '@/lib/ops/translations';
-import { verseById } from '@/lib/ops/stotra';
+import { verseById, readChecks, merged } from '@/lib/ops/stotra';
+import { readSourcebook, sourcebookVerse } from '@/lib/ops/sourcebook';
+import { passageById } from '@/lib/ops/passages';
+import { MAX_CARD_TEXT as MAX_TEXT } from '@/lib/ops/sentences';
 import { CONCEPTS, VERSES } from '@/lib/ops/sanskrit';
 import { findEvent, eventFacts, teacherFacts, weekEventList } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -83,20 +86,33 @@ async function buildPainted(f, t, out, still_ = '') {
       find: clip(f.find, 160), endStep: clip(f.endStep, 20) });
     if (f.art2) out.arts = [await addArt(f.art2)];
   } else if (t.id === 'upadesa') {
-    const { passages } = await readTranslations(), p = passages.find(x => x.id === f.passage_id);
-    if (!p) throw new Bad('Choose the passage from the translations');
+    // A passage from any source of the passage picker (lib/ops/passages.js): EP's translations (the first source, and an older post's),
+    // Song of Sādhana, the Sādhaka's Sourcebook, or an EP article (a saved quote, or a sentence picked from the article's own text)
+    const src = f.src || 'translations', p = await passageById(src, String(f.passage_id || '')).catch(() => null);
+    if (!p) throw new Bad('Choose the passage');
+    if (!preview && p.needsCheck && !p.checked) throw new Bad('A director needs to check this verse’s Devanāgarī before it can be posted');
+    if (!preview && p.unverified) throw new Bad('This quote hasn’t been checked against its article yet. Choose another, or pick the sentence from the article itself.');
+    if (p.text.length > MAX_TEXT) throw new Bad('That passage is too long for a card. Choose a shorter one, or use part of it.');
     const line = clip(f.line, 160);
-    if (line && !p.translation.includes(line)) throw new Bad('The cover line has to be words from the translation, exactly as they are');
-    out.data.passage = { work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.translation };
-    out.data.line = line || p.translation.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
-    out.data.credit = creditOf([p]); out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
+    if (line && !p.text.includes(line)) throw new Bad('The cover line has to be words from the passage, exactly as they are');
+    out.data.passage = { work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.text };
+    out.data.line = line || p.text.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
+    out.data.credit = p.credit; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
+    if (p.kind === 'sentence') out.newQuote = { quote: p.text, author: p.author, work: p.work, source_link: p.article?.url || '' };
   } else if (t.id === 'stotra') {
-    // A verse from Song of Sādhana, exactly as the book prints it; its Devanāgarī (converted from the IAST) must be checked by a director first
-    const { book, verse: v } = await verseById(f.verse_id);
-    if (!v || v.setAside) throw new Bad('Choose a verse from Song of Sādhana');
+    // A verse from Song of Sādhana, or (src sourcebook) from the Sādhaka's Sourcebook's translations, exactly as the book prints it.
+    // Neither book prints Devanāgarī, so a director checks the converted Devanāgarī before it can be posted.
+    let book, v;
+    if (f.src === 'sourcebook') {
+      book = await readSourcebook();
+      const raw = sourcebookVerse(book, String(f.verse_id || ''));
+      v = raw && merged(raw, (await readChecks())[raw.id]);
+    } else ({ book, verse: v } = await verseById(f.verse_id));
+    if (!v || v.setAside) throw new Bad(f.src === 'sourcebook' ? 'Choose a verse from the Sādhaka’s Sourcebook' : 'Choose a verse from Song of Sādhana');
     if (!preview && !v.checked) throw new Bad('A director needs to check this verse’s Devanāgarī before it can be posted');
-    Object.assign(out.data, { hymn: v.hymn, hymnEn: v.hymn_en || '', ref: v.ref,
-      endLine: clip(f.endLine, 140) || `From ${book.work}, our book of chants and hymns of the Non-Dual Śākta-Śaiva tradition.`, endStep: clip(f.endStep, 30) });
+    const sb = f.src === 'sourcebook';
+    Object.assign(out.data, { hymn: v.hymn, hymnEn: v.hymn_en || '', ref: v.ref, ...(sb && { refLabel: v.ref }),
+      endLine: clip(f.endLine, 140) || (sb ? `From ${book.work}, our study companion for Sādhana School.` : `From ${book.work}, our book of chants and hymns of the Non-Dual Śākta-Śaiva tradition.`), endStep: clip(f.endStep, 30) });
     out.data.passage = { work: v.hymn, ref: v.ref, devanagari: v.devanagari, iast: v.iast, translation: v.translation };
     out.data.credit = `${book.work} · ${book.publisher}`; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
     if (f.art2) out.arts = [await addArt(f.art2)];
@@ -221,6 +237,7 @@ export async function POST(req) {
       out.push({ ...j, image_id, image_url: lh3(id), drive_file_id: id });
     }
     await addPlainRows('Image Library', rows, { who, sheet: 'social', label: `${t.name}: ${rows.length} ${rows.length === 1 ? 'picture' : 'slides'}` });
+    if (x.newQuote) await saveArticleQuote(x.newQuote, who).catch(e => console.error('Quote Library save failed', e.message));
     refreshSite();
     return NextResponse.json({ ok: true, exports: out, quote: x.quote || null, credit: x.credit, intro: x.intro || '', carousel: !!t.carousel, keyword: x.data.keyword || '', teacherStatus: x.status || '' });
   } catch (e) {
@@ -228,6 +245,15 @@ export async function POST(req) {
     console.error('Card render failed', e.message);
     return NextResponse.json({ error: /SOCIAL_IMAGES_HOOK/.test(e.message) ? e.message : `Couldn’t make the card (${e.message})` }, { status: 502 });
   }
+}
+
+// A sentence picked from an EP article becomes a Quote Library quote (verified: it was copied from the article itself), unless it is one already
+async function saveArticleQuote(q, who) {
+  const t = await readPlain('Quote Library', { sheet: 'social' });
+  if (t.rows.some(r => String(r.values.quote || '').trim() === q.quote)) return;
+  const n = Math.max(0, ...t.rows.map(r => Number(String(r.values.quote_id).match(/^Q-W(\d+)$/)?.[1]) || 0));
+  await addPlain('Quote Library', { quote_id: `Q-W${String(n + 1).padStart(3, '0')}`, quote: q.quote, author: q.author, work: q.work, publication: 'Embodied Philosophy (website)',
+    source_link: q.source_link, verified: 'TRUE', added_by: `${who} (picked from the article in Ops)`, times_used: '0' }, { who, sheet: 'social' });
 }
 
 // GET ?what=events | teachers | week&monday=…   what the program templates can be made from
