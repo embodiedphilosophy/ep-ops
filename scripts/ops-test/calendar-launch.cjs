@@ -31,8 +31,12 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await p.locator('.sc-layer.L-launches').click();
   ok(await p.locator('.sc .ev', { hasText: 'Launch: Lantern Evenings' }).count() === 0, 'and turns off with that layer');
   await p.locator('.sc-layer.L-launches').click();
-  const href = await p.locator('.sc .ev', { hasText: 'Launch: Lantern Evenings' }).first().evaluate(e => e.getAttribute('href') || e.closest('a')?.getAttribute('href') || '');
-  ok(href.includes(prog.split('/ops')[1] || 'x'), 'it links to the program', href + ' vs ' + prog);
+  // Every calendar item opens a pop-up (17 Dec 2026); the launch date's pop-up links to the program
+  await p.locator('.sc .ev', { hasText: 'Launch: Lantern Evenings' }).first().click();
+  const pop = p.locator('dialog[open]'); await pop.waitFor();
+  const href = await pop.locator('a.chip.primary').getAttribute('href') || '';
+  ok(href.includes(prog.split('/ops')[1] || 'x'), 'its pop-up links to the program', href + ' vs ' + prog);
+  await p.keyboard.press('Escape');
   const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const m = await pm.newPage(); await m.goto(`${BASE}/ops/schedule?cal=day&d=2027-02-01`, { waitUntil: 'networkidle' });
   ok(!(await m.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'phone width: no sideways scroll');

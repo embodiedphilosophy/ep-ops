@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Warnings } from './CalendarInfo';
 
 // Master Schedule calendar: a promo email, post, page, task or ad that belongs to a launch opens this to be moved to another day. When the launch has
 // other dated items it shows what would move with it and asks: move all, or just this one. Nothing is sent or scheduled; an email already scheduled
@@ -11,7 +12,7 @@ const post = async body => {
   return { ok: !!res?.ok, j: (await res?.json().catch(() => ({}))) || {} };
 };
 
-export default function MoveItem({ move, title, cls, href, children }) {
+export default function MoveItem({ move, title, cls, href, warn = [], children }) {
   const router = useRouter(), dlg = useRef(null);
   const [open, setOpen] = useState(false), [date, setDate] = useState(move.date), [mode, setMode] = useState('one'), [pre, setPre] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { const el = dlg.current; if (!el) return; if (open && !el.open) el.showModal(); if (!open && el.open) el.close(); }, [open]);
@@ -34,6 +35,7 @@ export default function MoveItem({ move, title, cls, href, children }) {
       <button type="button" className={cls} title="Move to another day" onClick={() => setOpen(true)}>{children}</button>
       <dialog ref={dlg} className="pg-pop mv" onClose={() => setOpen(false)}>
         <h3>{title}</h3>
+        <Warnings warn={warn} />
         <p className="mv-sub">Now on {nice(move.date)}. Nothing is sent or scheduled by moving it.</p>
         <label>Move to <input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
         {others.length > 0 && (

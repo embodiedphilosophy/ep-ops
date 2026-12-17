@@ -16,8 +16,8 @@ async function post(body) {
   return j;
 }
 
-// One task's actions: assign to someone else, snooze, blocked, comments
-function Actions({ t, team, assign, onChange }) {
+// One task's actions: assign to someone else, snooze, blocked, comments (also used by the calendar's task pop-up, CalendarInfo.js)
+export function Actions({ t, team, assign, onChange }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [who, setWho] = useState('');
