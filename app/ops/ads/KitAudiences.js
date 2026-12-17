@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Kit audiences (lib/ops/adskitsync.js, /api/ops/ads-kit-audiences). Only counts are ever shown: no names, no emails.
+// Ad Campaigns › Rules & automation › Kit audiences (lib/ops/adskitsync.js, /api/ops/ads-kit-audiences). Only counts are ever shown: no names, no emails.
 const WORD = { 'would-send': 'would send', sent: 'sent', 'dry-run': 'dry run', held: 'held', skipped: 'skipped', error: 'problem' };
 export default function KitAudiences() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [res, setRes] = useState(null);

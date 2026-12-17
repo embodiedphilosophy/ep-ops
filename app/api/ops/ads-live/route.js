@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Live (lib/ops/adslive.js). Directors and the Ads role, like the rest of Ads; everyone else gets 403 on every request, buttons included.
+// Ad Campaigns › Live in Meta (lib/ops/adslive.js). Directors and the Ads role, like the rest of Ads; everyone else gets 403 on every request, buttons included.
 // GET ?days=today|3|7|30&all=1&q=… → running campaigns (and those that spent in the last 30 days), each with its ad sets, the numbers for the stretch, what the morning rules say, the
 //                                   last changes, and whether live changes are on. From the look the safety net saves every hour, so Meta is not asked.
 // POST { action: 'adset', id, what: 'pause' | 'resume' | 'raise' | 'lower' | 'set', dollars?, seen, confirm: true }   → one ad set, through the one write gate (lib/ops/adsmanual.js)

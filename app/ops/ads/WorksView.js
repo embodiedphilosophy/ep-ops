@@ -1,6 +1,6 @@
 import { groupView } from './GroupView';
 
-// Ads › What works: everything that reads results back (read only). "What we’ve learned" first: it reads every ad ever run, so it has something to say from day one.
+// Ad Campaigns › What works: everything that reads results back (read only). "What we’ve learned" first: it reads every ad ever run, so it has something to say from day one.
 export const PARTS = [
   { key: 'learned', label: 'What we’ve learned', hint: 'Patterns from every ad you’ve run', load: () => import('./LearnedView') },
   { key: 'creative', label: 'Creative results', hint: 'Pictures and words that did best', load: () => import('./CreativeView') },

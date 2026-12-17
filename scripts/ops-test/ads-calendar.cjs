@@ -12,7 +12,7 @@ const rebecka = fs.existsSync(__dirname + '/out/cookie-rebecka.txt') ? fs.readFi
     const c = await b.newContext({ viewport: { width: w, height: h } });
     await c.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
     const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:3100/ops/ads?view=calendar', { waitUntil: 'networkidle' });
+    await p.goto('http://localhost:3100/ops/campaigns?view=calendar', { waitUntil: 'networkidle' });
     if (await p.locator('button:text-is("Create it")').count()) { await p.locator('button:text-is("Create it")').click();
       // the sheet read is cached for up to a minute after a tab is made: reload until the rows show
       for (let i = 0; i < 14 && !(await p.locator('.ops-site-row').count()); i++) { await p.waitForTimeout(10000); await p.reload({ waitUntil: 'networkidle' }); } }
@@ -48,7 +48,7 @@ const rebecka = fs.existsSync(__dirname + '/out/cookie-rebecka.txt') ? fs.readFi
   }
   if (rebecka) { // the Ads role (marketing, not a director) can open and edit
     const c = await b.newContext(); await c.addCookies([{ name: 'ep_ops', value: rebecka, domain: 'localhost', path: '/' }]);
-    const p = await c.newPage(); await p.goto('http://localhost:3100/ops/ads?view=calendar', { waitUntil: 'networkidle' });
+    const p = await c.newPage(); await p.goto('http://localhost:3100/ops/campaigns?view=calendar', { waitUntil: 'networkidle' });
     await p.waitForSelector('.ops-site-row', { timeout: 30000 });
     assert.ok(await p.locator('button:text-is("Add a row")').count(), 'Ads role can add');
     await c.close();
@@ -56,8 +56,8 @@ const rebecka = fs.existsSync(__dirname + '/out/cookie-rebecka.txt') ? fs.readFi
   { // someone without the role is sent away, and the API refuses
     const irene = fs.existsSync(__dirname + '/out/cookie-irene.txt') ? fs.readFileSync(__dirname + '/out/cookie-irene.txt', 'utf8').trim() : '';
     if (irene) { const c = await b.newContext(); await c.addCookies([{ name: 'ep_ops', value: irene, domain: 'localhost', path: '/' }]);
-      const p = await c.newPage(); await p.goto('http://localhost:3100/ops/ads?view=calendar', { waitUntil: 'networkidle' });
-      assert.ok(!p.url().includes('/ops/ads?view=calendar'), 'no role: sent back to Today');
+      const p = await c.newPage(); await p.goto('http://localhost:3100/ops/campaigns?view=calendar', { waitUntil: 'networkidle' });
+      assert.ok(!p.url().includes('/ops/campaigns?view=calendar'), 'no role: sent back to Today');
       const r = await c.request.get('http://localhost:3100/api/ops/site?tab=ads'); assert.equal(r.status(), 401); await c.close(); }
   }
   await b.close();

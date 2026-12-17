@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Wisdom drafts (lib/ops/adsdrafts.js, /api/ops/ads-wisdom). Off by default. A draft is a paused copy; nothing here starts an ad.
+// Ad Campaigns › Rules & automation › Wisdom drafts (lib/ops/adsdrafts.js, /api/ops/ads-wisdom). Off by default. A draft is a paused copy; nothing here starts an ad.
 export default function WisdomSettings() {
   const [d, setD] = useState(null), [f, setF] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const take = j => { setD(j); setF({ on: j.on, lead_days: String(j.lead_days), skip: j.skip, template: j.template, retarget_template: j.retarget_template }); };

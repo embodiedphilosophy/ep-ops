@@ -2,5 +2,5 @@ import { renderPlace } from '../place';
 
 export const dynamic = 'force-dynamic';
 
-// ads: the ninth place (Ads PR 2); the view comes from ?view= (see app/ops/place.js): Campaigns, and the Audience library (Ads PR 4).
+// Marketing › Performance (Dec 17 2026): emails, the Practice Report and ads together (see app/ops/place.js)
 export default function Page(props) { return renderPlace('ads', props); }

@@ -58,7 +58,7 @@ export default function Library() {
       </section>
       <Ideas d={d} />
       <aside className="ads-note" aria-label="How standing works"><b>How standing works</b>
-        <p>Each campaign is judged by its own target and floor, after at least {usd(d.thresholds.min_spend_cents)} over {d.thresholds.min_days} days. Proven: at or above target in {d.thresholds.proven_after} or more campaigns. Promising: {d.thresholds.promising_after}. Retired: below the floor {d.thresholds.retire_after} times. These numbers are set by the directors in Ads › Settings › Audience library rules. Standing is worked out each morning, not typed.</p></aside>
+        <p>Each campaign is judged by its own target and floor, after at least {usd(d.thresholds.min_spend_cents)} over {d.thresholds.min_days} days. Proven: at or above target in {d.thresholds.proven_after} or more campaigns. Promising: {d.thresholds.promising_after}. Retired: below the floor {d.thresholds.retire_after} times. These numbers are set by the directors in Ad Campaigns › Rules & automation › Audience library rules. Standing is worked out each morning, not typed.</p></aside>
     </div>);
 }
 

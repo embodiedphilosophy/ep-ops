@@ -4,7 +4,7 @@ import WisdomSettings from './WisdomSettings';
 import '../social/social.css';
 import './ads.css';
 
-// Ads › Settings › Wisdom drafts: the monthly lecture campaign and the drop-in retargeting, drafted ahead (lib/ops/adsdrafts.js).
+// Ad Campaigns › Rules & automation › Wisdom drafts: the monthly lecture campaign and the drop-in retargeting, drafted ahead (lib/ops/adsdrafts.js).
 export default async function WisdomView() {
   const user = await opsUser(canAds);
   return (

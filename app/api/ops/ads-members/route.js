@@ -9,7 +9,7 @@ import { readExclusion, saveExclusion } from '@/lib/ops/adsexclude';
 export const dynamic = 'force-dynamic';
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Settings › Members (directors and the Ads role): GET → { on, audience_id, live }; POST { on, audience_id } → saved.
+// Ad Campaigns › Rules & automation › Members (directors and the Ads role): GET → { on, audience_id, live }; POST { on, audience_id } → saved.
 export async function GET() {
   const user = await currentUser();
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);

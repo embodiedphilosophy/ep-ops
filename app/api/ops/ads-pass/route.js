@@ -9,7 +9,7 @@ import { readPass, savePass } from '@/lib/ops/adspass';
 export const dynamic = 'force-dynamic';
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Settings › Meditation Pass (directors and the Ads role): GET → the settings + { live }; POST → the same fields, saved.
+// Ad Campaigns › Rules & automation › Meditation Pass (directors and the Ads role): GET → the settings + { live }; POST → the same fields, saved.
 export async function GET() {
   const user = await currentUser();
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);

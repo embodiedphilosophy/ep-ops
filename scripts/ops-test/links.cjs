@@ -45,26 +45,27 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const v of ['', '?view=hours', '?show=needs', '?q=floss']) { const r = await get('/ops/staff' + v); t(`/ops/staff${v} loads`, r.status === 200, String(r.status)); }
   t('a teacher is not shown a person record', (await get('/ops/staff/abha%40example.com', cookie('abha@example.com'))).status === 307);
   console.log('-- social, YouTube, The Scaffolding; launch emails and student reminders in Programs; teacher reminders in Teachers (Dec 2026)');
-  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/campaigns', 'view=email-calendar'], ['/ops/email/edit?id=EM001&event=E002', '/ops/campaigns', 'view=compose-email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
-    ['/ops/email/emails?show=draft', '/ops/campaigns', 'view=kit'], ['/ops/social/sources', '/ops/publish', 's=quotes'], ['/ops/email/newsletter', '/ops/scaffolding', ''],
+  for (const [u, to, q] of [['/ops/social', '/ops/publish', ''], ['/ops/email/calendar', '/ops/emails', 'view=email-calendar'], ['/ops/email/edit?id=EM001&event=E002', '/ops/emails', 'view=compose-email'], ['/ops/social/compose?row=12&type=Practice', '/ops/publish', 'view=compose'],
+    ['/ops/email/emails?show=draft', '/ops/emails', 'view=kit'], ['/ops/social/sources', '/ops/publish', 's=quotes'], ['/ops/email/newsletter', '/ops/scaffolding', ''],
     ['/ops/publish?view=newsletter&date=2026-12-20', '/ops/scaffolding', 'date=2026-12-20'], ['/ops/publish?view=video&tab=review', '/ops/youtube', 'tab=review'], ['/ops/publish?view=compose&kind=video&id=c1', '/ops/youtube', 'view=cut'],
-    ['/ops/publish?view=compose&kind=email&id=EM001', '/ops/campaigns', 'view=compose-email'], ['/ops/publish?view=compose-email', '/ops/campaigns', 'view=compose-email'], ['/ops/publish?view=email-calendar', '/ops/campaigns', 'view=email-calendar'],
-    ['/ops/publish?show=email', '/ops/campaigns', 'view=email-calendar'], ['/ops/publish?view=promo', '/ops/campaigns', 'view=emails'], ['/ops/publish?view=reminders', '/ops/programs', 'view=reminders'],
-    ['/ops/publish?view=email&show=tidy', '/ops/campaigns', 'view=kit'], ['/ops/publish?view=week', '/ops/programs', 'view=email-week'], ['/ops/content?tab=email', '/ops/campaigns', 'view=emails']]) {
+    ['/ops/publish?view=compose&kind=email&id=EM001', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=compose-email', '/ops/emails', 'view=compose-email'], ['/ops/publish?view=email-calendar', '/ops/emails', 'view=email-calendar'],
+    ['/ops/publish?show=email', '/ops/emails', 'view=email-calendar'], ['/ops/publish?view=promo', '/ops/emails', 'view=emails'], ['/ops/publish?view=reminders', '/ops/programs', 'view=reminders'],
+    ['/ops/publish?view=email&show=tidy', '/ops/emails', 'view=kit'], ['/ops/publish?view=week', '/ops/programs', 'view=email-week'], ['/ops/content?tab=email', '/ops/emails', 'view=emails']]) {
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to ${to}`, res.status === 307 && g && g.pathname === to && loc.includes(q), `${res.status} ${loc}`);
     if (g) { const fin = await get(g.pathname + g.search); t(`${u} lands on a page that loads`, fin.status === 200, `${fin.status} ${fin.headers.get('location')}`); }
   }
   for (const v of ['', '?view=compose', '?view=compose&row=3', '?view=review', '?view=this-week', '?view=library', '?view=library&s=sources', '?view=published']) { const r = await get('/ops/publish' + v); t(`/ops/publish${v} loads`, r.status === 200, String(r.status)); }
-  for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/campaigns?view=emails', '/ops/campaigns?view=email-calendar', '/ops/campaigns?view=compose-email',
-    '/ops/programs?view=reminders', '/ops/campaigns?view=kit', '/ops/programs?view=email-week', '/ops/teachers?view=reminders', '/ops/teachers?view=reminders&problems=1']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
+  for (const u of ['/ops/youtube', '/ops/youtube?tab=published', '/ops/youtube?view=cut', '/ops/scaffolding', '/ops/scaffolding?date=2026-12-20', '/ops/emails?view=emails', '/ops/emails?view=email-calendar', '/ops/emails?view=compose-email',
+    '/ops/programs?view=reminders', '/ops/emails?view=kit', '/ops/programs?view=email-week', '/ops/teachers?view=reminders', '/ops/teachers?view=reminders&problems=1']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
   { const h = await (await get('/ops/publish')).text(), tabs = [...(h.match(/aria-label="publish views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Social shows only its six views, Calendar first', tabs.join('|') === 'Calendar|Review and approve|This Week at EP|Library|Published|Settings', tabs.join('|')); }
   { const h = await (await get('/ops/programs')).text(), tabs = [...(h.match(/aria-label="programs views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Programs shows three tabs: Programs, Reminders, Library & pages (launches moved to Campaigns)', tabs.join('|') === 'Programs|Reminders|Library &amp; pages', tabs.join('|')); }
-  { const h = await (await get('/ops/campaigns')).text(), tabs = [...(h.match(/aria-label="campaigns views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
-    t('Campaigns shows Launches & emails, Ad calendar, Build ads, Next steps', tabs.join('|') === 'Launches &amp; emails|Ad calendar|Build ads|Next steps', tabs.join('|')); }
-  for (const [u, to] of [['/ops/programs?view=launches&id=L1', '/ops/campaigns?view=launches&id=L1'], ['/ops/ads?view=calendar', '/ops/campaigns?view=calendar'], ['/ops/ads?view=campaigns', '/ops/campaigns?view=campaigns'], ['/ops/ads?view=suggestions', '/ops/campaigns?view=next&part=suggestions']]) {
+  for (const [u, h1] of [['/ops/marketing', 'Marketing Calendar'], ['/ops/emails', 'Email Promotions'], ['/ops/campaigns', 'Ad Campaigns'], ['/ops/ads', 'Performance']]) {   // Marketing, Dec 17 2026: four pages, no tab rows
+    const h = await (await get(u)).text(); t(`${u} is ${h1}`, h.includes(`<h1>${h1}`), (h.match(/<h1>[^<]*/) || [''])[0]); }
+  for (const p of ['rules', 'works']) t(`/ops/campaigns?panel=${p} opens its side panel`, (await (await get('/ops/campaigns?panel=' + p)).text()).includes('class="mk-panel"'));
+  for (const [u, to] of [['/ops/programs?view=launches&id=L1', '/ops/emails?view=launches&id=L1'], ['/ops/ads?view=calendar', '/ops/campaigns?view=calendar'], ['/ops/ads?view=campaigns', '/ops/campaigns?view=campaigns'], ['/ops/ads?view=suggestions', '/ops/campaigns?view=next&part=suggestions']]) {
     const r = await get(u), loc = r.headers.get('location') || '', g = loc && new URL(loc, B);
     t(`${u} goes to ${to}`, r.status === 307 && g && g.pathname + g.search === to, `${r.status} ${loc}`); }
   t('Floss (no YouTube role) is not shown YouTube', (await get('/ops/youtube', cookie('floss@example.com'))).status === 307);
@@ -80,7 +81,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const v of ['', '?view=overview', '?view=support', '?view=support&tab=answers', '?view=mentee', '?view=mentee&tab=surveys', '?view=mentee&tab=partners', '?view=polls', '?view=partners', '?view=pods', '?view=one-to-ones', '?view=ce&tab=held']) { const r = await get('/ops/helpdesk' + v); t(`/ops/helpdesk${v} loads`, r.status === 200, String(r.status)); }
   t('a teacher is not shown Students', (await get('/ops/helpdesk', cookie('abha@example.com'))).status === 307);
   console.log('-- business and settings (EP Ops 2, step 8)');
-  for (const [u, to, q] of [['/ops/insights', '/ops/business', 'view=finance'], ['/ops/insights?m=2026-10', '/ops/business', 'view=finance'], ['/ops/insights?f=90', '/ops/ads', 'view=insights'], ['/ops/business?f=90', '/ops/ads', 'view=insights'], ['/ops/payroll', '/ops/business', 'view=payroll'], ['/ops/payroll?month=2026-10', '/ops/business', 'view=payroll'],
+  for (const [u, to, q] of [['/ops/insights', '/ops/business', 'view=finance'], ['/ops/insights?m=2026-10', '/ops/business', 'view=finance'], ['/ops/insights?f=90', '/ops/campaigns', 'part=insights'], ['/ops/business?f=90', '/ops/campaigns', 'part=insights'], ['/ops/payroll', '/ops/business', 'view=payroll'], ['/ops/payroll?month=2026-10', '/ops/business', 'view=payroll'],
     ['/ops/social/team', '/ops/settings', 'view=team'], ['/ops/social/rules', '/ops/settings', 'view=templates'], ['/ops/email/reminders', '/ops/settings', 'view=templates']]) {
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
     t(`${u} redirects once to ${to}`, res.status === 307 && g && g.pathname === to && loc.includes(q), `${res.status} ${loc}`);
@@ -89,10 +90,10 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const v of ['', '?view=finance', '?view=finance&m=2026-10', '?view=forecast', '?view=payroll', '?view=payroll&month=2026-10']) { const r = await get('/ops/business' + v); t(`/ops/business${v} loads`, r.status === 200, String(r.status)); }
   for (const [u, want] of [['/ops/business?view=audience', {}], ['/ops/business?view=audience&f=365', { f: '365' }]]) {   // the funnel's old Business address: the view name changes (audience → insights), everything else is kept
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
-    t(`${u} redirects once to Ads › Audience insights`, res.status === 307 && g && g.pathname === '/ops/ads' && g.searchParams.get('view') === 'insights' && Object.entries(want).every(([k, v]) => g.searchParams.get(k) === v), `${res.status} ${loc}`);
+    t(`${u} redirects once to Ads › Audience insights`, res.status === 307 && g && g.pathname === '/ops/campaigns' && g.searchParams.get('panel') === 'works' && g.searchParams.get('part') === 'insights' && Object.entries(want).every(([k, v]) => g.searchParams.get(k) === v), `${res.status} ${loc}`);
     if (g) t(`${u} lands on a page that loads`, (await get(g.pathname + g.search)).status === 200);
   }
-  for (const v of ['?view=insights', '?view=insights&f=90', '?view=insights&f=365']) { const r = await get('/ops/ads' + v); t(`/ops/ads${v} loads (the quiz funnel moved here from Business, Ads PR 5)`, r.status === 200, String(r.status)); }
+  for (const v of ['&part=insights', '&part=insights&f=90', '&part=insights&f=365']) { const r = await get('/ops/campaigns?panel=works' + v); t(`What works${v} loads (the quiz funnel, in Ad Campaigns › What works since Dec 2026)`, r.status === 200, String(r.status)); }
   // /ops/settings stays: its older ?t=<table> and ?view= addresses open on the right group and section (no redirect, no second hop)
   for (const v of ['', '?t=templates', '?t=team', '?t=links', '?t=funnel', '?t=circlegroups', '?t=sreadings', '?t=mpolls', '?view=tables', '?view=tables&t=resources', '?view=team', '?view=social-rules', '?view=reminders', '?view=team&s=signoffs', '?view=templates&s=social-rules', '?view=templates&s=reminders', '?view=website&s=stats',
     '?view=connections', '?view=connections&s=funnel', '?view=connections&s=circlegroups', '?view=team&s=resources']) { const r = await get('/ops/settings' + v); t(`/ops/settings${v} loads`, r.status === 200, String(r.status)); }
@@ -108,12 +109,12 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('Payroll is for directors and the Payroll role: Stephanie (Payroll role) opens it', (await get('/ops/business?view=payroll', cookie('stephanie@example.com'))).status === 200);
   { const h = await (await get('/ops/business', cookie('stephanie@example.com'))).text();
     t('the Payroll role opens Business on Payroll with no Finance or Audience tab', /<h1>Payroll<\/h1>/.test(h) && !/aria-label="business views"/.test(h)); }
-  t('the Payroll role asking for the old Audience address is not given the funnel (Ads is not hers) and does not land on Business', (await get('/ops/business?view=audience', cookie('stephanie@example.com'))).headers.get('location')?.includes('/ops/ads?view=insights') && (await get('/ops/ads?view=insights', cookie('stephanie@example.com'))).status !== 200);
+  t('the Payroll role asking for the old Audience address is not given the funnel (Ads is not hers) and does not land on Business', (await get('/ops/business?view=audience', cookie('stephanie@example.com'))).headers.get('location')?.includes('part=insights') && (await get('/ops/campaigns?panel=works&part=insights', cookie('stephanie@example.com'))).status !== 200);
   t('Business is not reachable for a teacher', [307, 403].includes((await get('/ops/business', cookie('abha@example.com'))).status));
   t('Settings is not reachable for a teacher', (await get('/ops/settings', cookie('abha@example.com'))).status === 307);
-  for (const v of ['', '?view=live', '?view=works']) { const r = await get('/ops/ads' + v); t(`/ops/ads${v} loads`, r.status === 200, String(r.status)); }
+  for (const u of ['/ops/ads', '/ops/campaigns?view=live', '/ops/campaigns?panel=works']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
   console.log('-- the older stubs');
-  for (const [u, to] of [['/ops/content?tab=email', '/ops/campaigns'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
+  for (const [u, to] of [['/ops/content?tab=email', '/ops/emails'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
     let res = await get(u); const loc = res.headers.get('location'); t(`${u} → ${to}`, res.status === 307 && loc && new URL(loc, B).pathname === to, `${res.status} ${loc}`);
   }
   console.log('-- the sidebar for each role');
@@ -139,7 +140,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('Business is not reachable for Floss', [307, 403].includes((await get('/ops/business', cookie('floss@example.com'))).status));
   { // the interim lead (Matt): what he can and can't reach (piece 1 of the leave handoff)
     const m = cookie('matt@example.com'), st = async u => (await get(u, m)).status;
-    const reach = ['/ops/programs', '/ops/teachers', '/ops?view=tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/ads?view=live', '/ops/ads?view=settings&part=safety', '/ops/settings?view=team&s=duties'];
+    const reach = ['/ops/programs', '/ops/teachers', '/ops?view=tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/campaigns?view=live', '/ops/campaigns?panel=rules&part=safety', '/ops/settings?view=team&s=duties'];
     for (const u of reach) t(`Matt can open ${u}`, (await st(u)) === 200, await st(u));
     for (const u of ['/ops/business', '/ops/business?view=finance', '/ops/business?view=payroll']) t(`Matt can’t open ${u} (Finance and Payroll stay with directors)`, (await st(u)) === 403, await st(u));
     const sec = h => [...h.matchAll(/class="ops-setitem">(?:<span class="g">[^<]*<\/span>)?<a href="[^"]*"[^>]*>([^<]*)/g)].map(x => x[1]);
