@@ -28,12 +28,12 @@ function Row({ r, stats, today, canSkip }) {
       <td>{x.audience}</td>
       <td>{state === 'sent' ? (st ? `${num(st.recipients)} sent · ${pct(st.opens / Math.max(1, st.recipients))} opened · ${pct(st.clicks / Math.max(1, st.recipients))} clicked` : '—')
         : state === 'draft' ? (x.needs ? <span className="mk-pill risk">{x.needs}</span> : x.planned ? <span className="mk-pill">Nothing noted</span> : (x.description || '—')) : ''}</td>
-      <td><Open x={x} />{canSkip && state === 'draft' && <><br /><SkipEmail id={x.kit_id} subject={x.subject} /></>}</td>
+      <td className="end"><Open x={x} />{canSkip && state === 'draft' && <><br /><SkipEmail id={x.kit_id} subject={x.subject} /></>}</td>
     </tr>);
 }
 const Table = ({ rows, stats, today, canSkip }) => (
   <div className="mk-scroll"><table className="mk-t">
-    <thead><tr><th scope="col" style={{ width: '14%' }}>When</th><th scope="col" style={{ width: '30%' }}>Email</th><th scope="col" style={{ width: '11%' }}>Where it stands</th><th scope="col" style={{ width: '16%' }}>Audience</th><th scope="col" style={{ width: '17%' }}>Needs · results</th><th scope="col" style={{ width: '12%' }}><span className="sr">Open</span></th></tr></thead>
+    <thead><tr><th scope="col" style={{ width: '14%' }}>When</th><th scope="col" style={{ width: '30%' }}>Email</th><th scope="col" style={{ width: '11%' }}>Where it stands</th><th scope="col" style={{ width: '16%' }}>Audience</th><th scope="col" style={{ width: '17%' }}>Needs · results</th><th scope="col" className="end" style={{ width: '12%' }}><span className="sr">Open</span></th></tr></thead>
     <tbody>{rows.map(r => <Row key={`${r.state}${r.x.kit_id}`} r={r} stats={stats} today={today} canSkip={canSkip} />)}</tbody></table></div>);
 
 // Marketing › Email Promotions: every promotional email in Kit, in one list that can be put in five orders (?show=: by date from today,
