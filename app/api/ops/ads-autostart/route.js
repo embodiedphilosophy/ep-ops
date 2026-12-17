@@ -10,7 +10,7 @@ import { readAutostart, setAutostart } from '@/lib/ops/adsautostart';
 export const dynamic = 'force-dynamic';
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Settings › Auto-start. Directors and the Ads role can read it; only directors can change it.
+// Ad Campaigns › Rules & automation › Auto-start. Directors and the Ads role can read it; only directors can change it.
 // GET  → { on, by, at, live (can Meta really change today?), ceilings (both set?), can_edit }
 // POST → directors only: { on: true | false }
 async function view(user) {

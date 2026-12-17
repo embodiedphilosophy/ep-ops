@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Settings › Kit audiences. Directors and the Ads role can read it, switch the daily sync on and off, and "Check" (a dry run: reads Kit, says how many people each audience would have,
+// Ad Campaigns › Rules & automation › Kit audiences. Directors and the Ads role can read it, switch the daily sync on and off, and "Check" (a dry run: reads Kit, says how many people each audience would have,
 // changes nothing). Only DIRECTORS can approve the first real sync, or press Sync now. Only counts are ever returned.
 // GET → { on, approved_by, approved_at, live, kit, meta, rows }   POST { action: 'on' | 'off' | 'check' | 'approve' | 'unapprove' | 'sync' }
 export async function GET() {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { runKitSync } from '@/lib/ops/adskitsync';
 import { jobsHere, SKIPPED } from '@/lib/crongate';
 
-// Every day (vercel.json cron): the Kit tags and segments listed on Ads › Settings › Kit audiences are sent to Meta as customer-list audiences (hashed emails; lib/ops/adskitsync.js).
+// Every day (vercel.json cron): the Kit tags and segments listed on Ad Campaigns › Rules & automation › Kit audiences are sent to Meta as customer-list audiences (hashed emails; lib/ops/adskitsync.js).
 // Does nothing unless a person switched the daily sync on. Until a DIRECTOR has approved the first real sync it only READS Kit and records nothing; after that Meta still changes only when
 // META_ADS_LIVE=live. Only counts are returned or logged. ?dry=1 (or ?preview=1) reads Kit and says what it would do, changes nothing (works while the jobs are paused).
 // By hand: /api/ops/ads-kit-audiences-sync?key=CRON_SECRET

@@ -22,7 +22,7 @@ export function Launches({ scope, bare }) {
   return id ? <Board id={id} scope={scope} bare={bare} /> : <List wizard={wizard} setWizard={setWizard} scope={scope} bare={bare} />;
 }
 
-const linkTo = (scope, id) => scope?.base ? `${scope.base}&id=${id}` : `/ops/campaigns?view=launches&id=${id}`;
+const linkTo = (scope, id) => scope?.base ? `${scope.base}&id=${id}` : `/ops/emails?view=launches&id=${id}`;
 const mine = (scope, x) => !scope || (x.event_id && scope.eventIds.includes(String(x.event_id).toUpperCase()));
 
 const STEP_NAMES = ['', 'name and playbook', 'key dates', 'audience', 'review'];
@@ -75,7 +75,7 @@ function About() {
       <p>A launch is the plan for <b>getting people to sign up</b> for this program. The other tabs are about running it: <b>Sessions</b> is what’s taught and when, <b>Faculty</b> is who teaches, <b>Circle</b> is where students take it. <b>Launch</b> is how people hear about it.</p>
       <p>A launch works back from the program’s key dates (when enrolment opens and closes, when it starts) and sets up:</p>
       <ul className="em-about">
-        <li><b>Emails</b>: each promo email planned on the email calendar, and made as a draft in Kit for you to write. Find them in <a href="/ops/campaigns?view=emails">Launch emails</a>. Nothing is scheduled or sent.</li>
+        <li><b>Emails</b>: each promo email planned on the email calendar, and made as a draft in Kit for you to write. Find them in <a href="/ops/emails?view=emails">Launch emails</a>. Nothing is scheduled or sent.</li>
         <li><b>Social posts, landing page and tasks</b>: dated milestones on the launch’s timeline, so everyone can see what’s due when.</li>
         <li><b>Meta ads</b>, if you want them: a draft campaign with copy, pictures and audiences, waiting in <a href="/ops/campaigns?view=campaigns">Campaigns › Build ads</a> for someone to review. Nothing goes to Meta until someone presses Send.</li>
       </ul>
@@ -158,7 +158,7 @@ function Board({ id, scope, bare }) {
   const keep = async () => { const name = prompt('Name this playbook'); if (!name) return; try { await post({ action: 'savePlaybook', id, name }); setMsg('Saved as a playbook.'); } catch (e) { setErr(e.message); } };
   return (
     <Layout embedded={!!scope} bare={bare} lead={<><h2 className="soc-lead">{L.name}</h2><p className="soc-lead-sub">{`${L.kind || 'Launch'} · ${L.status}${d.event ? ` · ${d.event.title}` : ''}`}</p></>} title={<>{L.name}</>} intro={`${L.kind || 'Launch'} · ${L.status}${d.event ? ` · ${d.event.title}` : ''}`} panel={panel} setPanel={setPanel} d={side}>
-      <p><a href={scope?.base || '/ops/campaigns?view=launches'}>← All launches</a>{d.event && <> · <a href={`/ops/campaigns?view=launches#${d.event.key ? `countdown-${d.event.key}` : 'coming-up'}`}>Social countdown and promotion for this event</a></>}</p>
+      <p><a href={scope?.base || '/ops/emails?view=launches'}>← All launches</a>{d.event && <> · <a href={`/ops/emails?view=launches#${d.event.key ? `countdown-${d.event.key}` : 'coming-up'}`}>Social countdown and promotion for this event</a></>}</p>
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
       <section className="soc-panel" aria-label="Timeline">
         <div className="ph"><h2>Timeline</h2><span className="soc-act">{d.canEdit && ['Planning', 'Live', 'Done'].filter(s => s !== L.status).map(s => <button key={s} className="soc-btn small" onClick={() => set({ status: s }, `Marked ${s.toLowerCase()}.`)}>Mark {s.toLowerCase()}</button>)}

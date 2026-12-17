@@ -22,10 +22,16 @@ const LOADERS = {
   // Support › Retreat Bookings (Dec 17 2026, was a Program Design tab)
   retreats: { bookings: () => import('./programs/RetreatsView') },
   'landing-pages': { landing: () => import('./programs/Landing') },
-  // Marketing › Campaigns (Dec 15 2026): launches and their promo emails (from Programs), and the ad calendar, building ads and Next steps (from Ads)
-  campaigns: {
+  // Marketing (Dec 17 2026): the calendar, Email Promotions (with the launch and promo-email tools that were under Campaigns), Ad Campaigns
+  // (with Live, the plan's table, building by hand and ideas; Rules & automation and What works open as its side panels) and Performance
+  marketing: { month: () => import('./marketing/CalendarView') },
+  emails: {
+    promotions: () => import('./marketing/EmailsView'),
     launches: () => import('./programs/LaunchesView'), emails: () => import('./content/page'), 'email-calendar': () => import('./programs/EmailCalendarView'),
     'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
+  },
+  campaigns: {
+    overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'),
     calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
@@ -45,17 +51,16 @@ const LOADERS = {
     content: () => import('./mentorship/ContentView'), pods: () => import('./mentorship/PodsView'),
     surveys: () => import('./mentorship/MenteeView'), partners: () => import('./mentorship/MenteeView'),
   },
-  // Performance (was Ads): three tabs. What works and Settings gather the older pages as parts (?part=, app/ops/ads/GroupView.js)
-  ads: { live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), settings: () => import('./ads/SettingsView') },
+  // Performance (Dec 17 2026): emails, the Practice Report and ads together. Its older tabs moved to Ad Campaigns (movedTo below).
+  ads: { results: () => import('./marketing/ResultsView') },
   tarka: { archive: () => import('./tarka/ArchiveView'), discover: () => import('./tarka/DiscoverView'), queue: () => import('./tarka/QueueView'), substack: () => import('./tarka/SubstackView'), republished: () => import('./tarka/RepublishedView'), setup: () => import('./tarka/SetupView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
 };
-const RENAME = { campaigns: { title: 'Campaigns', eyebrow: 'Marketing' }, ads: { title: 'Performance', eyebrow: 'Marketing' } };
+const RENAME = { campaigns: { title: 'Ad Campaigns', eyebrow: 'Marketing' }, ads: { title: 'Performance', eyebrow: 'Marketing' }, emails: { title: 'Email Promotions', eyebrow: 'Marketing' } };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const ADS_OLD = { suggestions: ['next', 'suggestions'], experiments: ['next', 'experiments'], learned: ['works', 'learned'], creative: ['works', 'creative'], library: ['works', 'library'],
   insights: ['works', 'insights'], customers: ['works', 'customers'], safety: ['settings', 'safety'], autonomy: ['settings', 'autonomy'] };
-const ADS_GONE = { overview: 'live' };   // Overview became Live (Dec 2026)
 
 // Which view the address asks for: ?view=, or the older query strings that used to pick a page. Returns the view and the query the view's
 // page should see (a few older addresses are really a view plus a setting).
@@ -66,9 +71,7 @@ function wanted(place, sp) {
   // Settings: the older ?t=<table> and ?view=tables | team | social-rules | reminders addresses open the right group and section
   if (place === 'settings') { const o = oldSettingsAddress(sp); if (o) return { view: o.view || '', sp: { ...sp, ...o } }; }
   // Ads: the older tabs (?view=safety, ?view=learned…) open their part of the new tab, so links in alerts and emails keep working
-  if (place === 'ads' && ADS_GONE[v]) return { view: ADS_GONE[v], sp: { ...sp, view: ADS_GONE[v] } };
   if (place === 'campaigns' && ADS_OLD[v]?.[0] === 'next') return { view: 'next', sp: { ...sp, view: 'next', part: ADS_OLD[v][1] } };
-  if (place === 'ads' && ADS_OLD[v]) return { view: ADS_OLD[v][0], sp: { ...sp, view: ADS_OLD[v][0], part: ADS_OLD[v][1] } };
   // Students: the older Surveys and Partners views are tabs of the Mentee year (the old Settings pages)
   // Mentorship › Surveys and Partners are the mentee year page on that part
   if (place === 'mentorship' && (v === 'surveys' || v === 'partners')) return { view: v, sp: { ...sp, tab: v } };
@@ -85,7 +88,11 @@ const paramsFor = (place, view, sp, extra) => (place === 'publish' && view === '
 
 // Views that moved to Marketing › Campaigns (Dec 15 2026). An older address (in an email, an alert, a task, a link inside another page)
 // still lands: same view and query, new path. Ads' older Suggestions and Experiments addresses are parts of Next steps.
-const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments'] };
+const MOVED = { programs: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'], campaigns: ['launches', 'emails', 'email-calendar', 'compose-email', 'kit'],
+  ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments', 'live', 'overview', 'works', 'settings', 'learned', 'creative', 'library', 'insights', 'customers', 'safety', 'autonomy'] };
+// Dec 17 2026: Performance's older tabs live on Ad Campaigns. Live is a view there; What works and Settings are its side panels (Settings is
+// "Rules & automation"); each older part (?view=learned, ?view=safety…) opens its panel on that part.
+const PANEL_OF = { works: 'works', settings: 'rules', learned: 'works', creative: 'works', library: 'works', insights: 'works', customers: 'works', safety: 'rules', autonomy: 'rules' };
 // Dec 15 2026: Program Design's Library & pages became the Website group, its teacher reminders a Teacher Outreach tab, and its list's
 // layouts (?layout=calendar|sessions|list|year) the Master Schedule's tabs (the Year timeline is gone: it opens the calendar)
 const MOVED_TO = { 'course-library': { 'circle-library': ['course-library', ''] }, programs: { library: ['course-library', 'library'], 'circle-library': ['course-library', 'library'], landing: ['landing-pages', 'landing'], 'teacher-reminders': ['teachers', 'reminders'], index: ['schedule', ''], retreats: ['retreats', ''] } };
@@ -103,8 +110,12 @@ function movedTo(place, sp) {
   }
   if (!MOVED[place]?.includes(v)) return null;
   const q = { ...Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)])) };
-  if (place === 'ads' && ADS_OLD[v]) Object.assign(q, { view: ADS_OLD[v][0], part: ADS_OLD[v][1] });
-  return `/ops/campaigns?${new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString()}`;
+  const go = (path, o) => `${path}?${new URLSearchParams(Object.entries(o).filter(([, x]) => x)).toString()}`.replace(/\?$/, '');
+  if (place === 'programs' || place === 'campaigns') return go('/ops/emails', q);
+  if (PANEL_OF[v]) return go('/ops/campaigns', { ...q, view: '', panel: PANEL_OF[v], part: q.part || (ADS_OLD[v] ? ADS_OLD[v][1] : '') });
+  if (v === 'live' || v === 'overview') return go('/ops/campaigns', { ...q, view: 'live' });
+  if (ADS_OLD[v]) Object.assign(q, { view: ADS_OLD[v][0], part: ADS_OLD[v][1] });
+  return go('/ops/campaigns', q);
 }
 
 export async function renderPlace(place, { searchParams, params } = {}) {
@@ -121,7 +132,7 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   const mod = await LOADERS[place][view.key]();
   const props = { searchParams: Promise.resolve(sp), params: Promise.resolve(paramsFor(place, view.key, sp, await params)) };
   // the old pages that read ?tab= for their own tabs keep working: the Promo emails view is the Content page's email tab
-  if (place === 'campaigns' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
+  if (place === 'emails' && view.key === 'emails') props.searchParams = Promise.resolve({ ...sp, tab: 'email' });
   const el = await mod.default(props);
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
   // hidden views open by address only; a hidden view that is open lights the tab it belongs to (`under`). A hidden view whose tab the role

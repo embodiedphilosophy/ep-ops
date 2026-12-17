@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Meditation Pass (lib/ops/adspass.js, /api/ops/ads-pass). Nothing here starts or stops an ad.
+// Ad Campaigns › Rules & automation › Meditation Pass (lib/ops/adspass.js, /api/ops/ads-pass). Nothing here starts or stops an ad.
 export default function PassSettings() {
   const [d, setD] = useState(null), [f, setF] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const take = j => { setD(j); setF({ target: j.target ? String(j.target) : '', max: j.max ? String(j.max) : '', min_spend: String(j.min_spend), template_ad: j.template_ad, adset: j.adset }); };

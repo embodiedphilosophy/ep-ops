@@ -5,7 +5,7 @@ import MakePanel from './MakePanel';
 import '../social/social.css';
 import './ads.css';
 
-// Ads › Settings › Morning rules: who pauses and raises budgets each morning (Make's Ad Agent, Ops or nobody), which campaigns they leave alone, and the stop switch.
+// Ad Campaigns › Rules & automation › Morning rules: who pauses and raises budgets each morning (Make's Ad Agent, Ops or nobody), which campaigns they leave alone, and the stop switch.
 // Directors change it; the Ads role reads. lib/ops/adsrulesby.js.
 export default async function RulesView() {
   const user = await opsUser(canAds);

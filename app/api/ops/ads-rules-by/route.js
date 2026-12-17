@@ -13,7 +13,7 @@ export const maxDuration = 60;
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 const who = u => u.name || u.email;
 
-// Ads › Settings › Morning rules (lib/ops/adsrulesby.js). Directors and the Ads role can read it; only directors can change it. Everyone else gets 403.
+// Ad Campaigns › Rules & automation › Morning rules (lib/ops/adsrulesby.js). Directors and the Ads role can read it; only directors can change it. Everyone else gets 403.
 // GET  → who applies the morning rules, what that really means with the locks as they are, every running campaign the rules can judge (with "leave alone"), the stop switch
 // POST → directors only: { action: 'by', by: make | ops | nobody, confirm } (ops needs confirm: true), { action: 'alone', id, alone }, { action: 'kill', on },
 //        { action: 'values', values: { lead_cents, registration_cents, trial_cents } } (what a sign-up is worth, lib/ops/adsconversions.js)

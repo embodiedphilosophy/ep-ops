@@ -4,7 +4,7 @@ import MembersSettings from './MembersSettings';
 import '../social/social.css';
 import './ads.css';
 
-// Ads › Settings › Members: keep current members out of every new ad set (lib/ops/adsexclude.js).
+// Ad Campaigns › Rules & automation › Members: keep current members out of every new ad set (lib/ops/adsexclude.js).
 export default async function MembersView() {
   const user = await opsUser(canAds);
   return (

@@ -10,7 +10,7 @@ export default async function Funnel({ f }) {
     <section className="bz-panel" id="funnel" aria-label="The quiz funnel">
       <div className="ads-head">
         <h2 className="ops-sub">The quiz funnel: from first practice to a membership <span>{funnel.steps.length || ''}</span></h2>
-        <nav className="ops-filters" aria-label="Funnel period">{PERIODS.map(([k, l]) => <a key={k} href={`/ops/ads?view=insights&f=${k}#funnel`} aria-current={k === period ? 'page' : undefined}>{l}</a>)}</nav>
+        <nav className="ops-filters" aria-label="Funnel period">{PERIODS.map(([k, l]) => <a key={k} href={`/ops/campaigns?panel=works&part=insights&f=${k}#funnel`} aria-current={k === period ? 'page' : undefined}>{l}</a>)}</nav>
       </div>
       {funnel.error ? <p className="ops-empty">{funnel.error}</p>
         : funnel.steps.length === 0 ? <p className="ops-empty">No funnel steps yet. Add them in <a href="/ops/settings?view=connections&s=funnel">Settings → Connections and jobs → Funnel</a>: a step name and the Kit tag people get when they reach it.</p> : (<>

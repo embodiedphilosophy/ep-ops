@@ -1,0 +1,109 @@
+/* Marketing (Dec 17 2026): Marketing Calendar, Email Promotions, Ad Campaigns and Performance ("Marketing portal redesign" canvas).
+   Ops tokens only (ops.css); the campaign kinds keep their colours from ads.css (.k-<kind>). Terra means late or at risk. */
+.ops-shell .mk { display: flex; flex-direction: column; gap: 26px; min-width: 0 }
+.ops-shell .mk h2.mk-h { margin: 0; font: 600 26px/1.2 var(--serif); color: var(--ink) }
+.ops-shell .mk h3.mk-h3 { margin: 0; font: 600 14px var(--sans); color: var(--ink) }
+.ops-shell .mk .mk-note { margin: 0; font-size: 13px; color: var(--mute) }
+.ops-shell .mk .mk-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+.ops-shell .mk .mk-links { display: flex; flex-wrap: wrap; gap: 8px }
+
+/* Tiles that count something; the ones that are links filter or open a page */
+.ops-shell .mk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px }
+.ops-shell .mk-tile { display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); min-height: 44px }
+.ops-shell a.mk-tile:hover { border-color: var(--pine) }
+.ops-shell .mk-tile[aria-current=page] { border: 2px solid var(--pine); padding: 15px 17px }
+.ops-shell .mk-tile .n { font: 600 34px/1 var(--serif); color: var(--pine); font-variant-numeric: tabular-nums }
+.ops-shell .mk-tile .n.risk { color: var(--risk) }
+.ops-shell .mk-tile span { display: flex; flex-direction: column; font-size: 13.5px }
+.ops-shell .mk-tile small { color: var(--mute); font-size: 12.5px }
+
+/* Tables */
+.ops-shell .mk-scroll { overflow-x: auto; max-width: 100%; min-width: 0; position: relative }
+.ops-shell .mk-t { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: clip; font-size: 13.5px }
+.ops-shell .mk-t thead th { text-align: left; padding: 9px 14px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); background: var(--ground); border-bottom: 1px solid var(--line) }
+.ops-shell .mk-t td, .ops-shell .mk-t tbody th { padding: 11px 14px; border-bottom: 1px solid var(--line-in); vertical-align: top; text-align: left; font-weight: 400 }
+.ops-shell .mk-t tbody th { font-weight: 600 }
+.ops-shell .mk-t tbody tr:last-child td, .ops-shell .mk-t tbody tr:last-child th { border-bottom: 0 }
+.ops-shell .mk-t .num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.ops-shell .mk-t .sub { display: block; color: var(--mute); font-size: 12.5px; font-weight: 400 }
+.ops-shell .mk-pill { display: inline-block; padding: 2px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 500; background: var(--sand); color: var(--ink-soft) }
+.ops-shell .mk-pill.ok { background: #DCE6DF; color: #2F5A47 }
+.ops-shell .mk-pill.risk { background: #F3DDD3; color: var(--accent-hover) }
+
+/* Marketing Calendar */
+.ops-shell .mk-strip { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 18px 16px }
+.ops-shell .mk-strip .grid { display: grid; grid-template-columns: 130px repeat(var(--days), minmax(0, 1fr)); row-gap: 5px; align-items: center; font-size: 12px }
+.ops-shell .mk-strip .dn { color: var(--mute); font-variant-numeric: tabular-nums }
+.ops-shell .mk-strip .ln { color: var(--ink-soft); font-size: 12px; grid-column: 1 }
+.ops-shell .mk-bar { display: block; height: 24px; line-height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; box-sizing: border-box;
+  background: var(--panel); color: var(--k-ink); border: 1.5px solid var(--k-ink) }
+.ops-shell .mk-bar.run { background: var(--k-ink); color: #fff }
+.ops-shell .mk-bar.prop { border-style: dashed }
+.ops-shell .mk-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .mk-key i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid var(--ink-soft); box-sizing: border-box }
+.ops-shell .mk-key i.run { background: var(--ink-soft) }
+.ops-shell .mk-key i.prop { border-style: dashed }
+.ops-shell .mk-month { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
+.ops-shell .mk-month .dows, .ops-shell .mk-month .wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) }
+.ops-shell .mk-month .dows span { padding: 9px 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--mute); border-bottom: 1px solid var(--line) }
+.ops-shell .mk-month .day { min-height: 112px; padding: 7px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line-in); border-bottom: 1px solid var(--line-in); min-width: 0 }
+.ops-shell .mk-month .day:nth-child(7n) { border-right: 0 }
+.ops-shell .mk-month .day.out { background: #FAF8F3 }
+.ops-shell .mk-month .day.today { box-shadow: inset 0 0 0 2px var(--pine) }
+.ops-shell .mk-month .dnum { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums }
+.ops-shell .mk-month .out .dnum { color: #7D7666 }
+.ops-shell .mk-chip { display: block; font-size: 11.5px; line-height: 1.3; padding: 4px 6px; border-radius: 6px; text-decoration: none; overflow-wrap: anywhere }
+.ops-shell .mk-chip.start { background: var(--pine); color: #fff }
+.ops-shell .mk-chip.sched { background: #DCE6DF; color: #22473A }
+.ops-shell .mk-chip.sent { background: var(--ground); color: var(--ink-soft) }
+.ops-shell .mk-chip.draft { background: var(--panel); color: var(--accent-hover); border: 1.5px dashed var(--accent) }
+.ops-shell .mk-chip.ad { background: #F2E6CC; color: #6B4C14 }
+.ops-shell .mk-chip.adlate { background: #F3DDD3; color: var(--accent-hover) }
+.ops-shell .mk-layers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--mute) }
+.ops-shell .mk-layers label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r-pill); background: var(--panel); color: var(--ink); cursor: pointer }
+.ops-shell .mk-layers input { accent-color: var(--pine) }
+.ops-shell .mk[data-hide~=start] .mk-chip.start, .ops-shell .mk[data-hide~=sched] .mk-chip.sched, .ops-shell .mk[data-hide~=sched] .mk-chip.sent,
+.ops-shell .mk[data-hide~=draft] .mk-chip.draft, .ops-shell .mk[data-hide~=ads] .mk-chip.ad, .ops-shell .mk[data-hide~=ads] .mk-chip.adlate, .ops-shell .mk[data-hide~=ads] .mk-strip { display: none }
+
+/* Ad Campaigns */
+.ops-shell .mk-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px }
+.ops-shell .mk-kind { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--k-ink); border-radius: var(--r-panel); padding: 16px 18px }
+.ops-shell .mk-kind .lbl { font-size: 11px; font-weight: 600; letter-spacing: .1em; color: var(--k-ink) }
+.ops-shell .mk-kind h3 { margin: 6px 0 8px; font: 600 21px/1.15 var(--serif) }
+.ops-shell .mk-kind p { margin: 0; font-size: 13.5px; color: var(--ink-soft) }
+.ops-shell .mk-tl .bar.planned[class*=" k-"] { background: var(--panel); border: 1.5px solid var(--k-ink); color: var(--k-ink) }
+.ops-shell .mk-tl .bar.running[class*=" k-"] { background: var(--k-ink); border-color: var(--k-ink); color: #fff }
+.ops-shell .mk-lessons { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px }
+.ops-shell .mk-lessons ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px }
+.ops-shell .mk-lessons li { border-left: 3px solid var(--pine); padding: 2px 0 2px 14px; font-size: 13.5px; color: var(--ink) }
+.ops-shell .mk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px }
+.ops-shell .mk-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 18px; display: flex; flex-direction: column; gap: 9px }
+.ops-shell .mk-card .when { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--k-ink); text-transform: uppercase }
+.ops-shell .mk-card h3 { margin: 0; font: 600 20px/1.2 var(--serif) }
+.ops-shell .mk-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.ops-shell .mk-card li { display: flex; gap: 8px; align-items: flex-start }
+.ops-shell .mk-card li::before { content: ''; flex: 0 0 13px; height: 13px; margin-top: 2px; border: 1.5px solid #A39A8A; border-radius: 3px; box-sizing: border-box }
+.ops-shell .mk-card li.done::before { background: var(--pine); border-color: var(--pine); box-shadow: inset 0 0 0 2px var(--panel) }
+.ops-shell .mk-card li.info::before { border-radius: 50%; border-color: var(--line) }
+.ops-shell .mk-card .hint { margin: 2px 0 0; padding: 8px 10px; border-radius: 8px; background: #EEF3F0; color: #22473A; font-size: 12.5px }
+.ops-shell .mk-card .btn { margin-top: auto; justify-content: center }
+.ops-shell .mk-judge { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; background: #EEF3F0; border-radius: var(--r-panel); padding: 18px 22px }
+.ops-shell .mk-judge b { display: block; font: 600 22px var(--serif); color: var(--pine) }
+.ops-shell .mk-judge p { margin: 4px 0 0; font-size: 13px; color: var(--ink) }
+.ops-shell .mk-alert { margin: 0; padding: 12px 14px; border-radius: 10px; background: #F3DDD3; color: var(--accent-hover); font-size: 13.5px }
+
+/* The side panels (Rules & automation, What works): over the page, from the right */
+.ops-shell .mk-panel-back { position: fixed; inset: 0; background: rgba(30, 26, 20, .28); z-index: 40 }
+.ops-shell .mk-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(860px, 100vw); box-sizing: border-box; overflow-y: auto; background: var(--ground); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(20, 30, 25, .1); z-index: 41; padding: 22px 26px 40px }
+.ops-shell .mk-panel > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px }
+.ops-shell .mk-panel > header h2 { margin: 2px 0 4px; font: 600 30px/1.1 var(--serif) }
+.ops-shell .mk-panel > header p { margin: 0; font-size: 13px; color: var(--mute); max-width: 560px }
+.ops-shell .mk-panel .x { flex: none; display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); font-size: 20px; text-decoration: none }
+.ops-shell .mk-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+@media (max-width: 700px) { .ops-shell .mk-panel { padding: 16px 14px 32px } .ops-shell .mk-month .day { min-height: 70px; padding: 4px } .ops-shell .mk-chip { font-size: 10.5px; padding: 3px 4px } .ops-shell .mk-strip .grid { grid-template-columns: 80px repeat(var(--days), minmax(0, 1fr)) } }
+
+/* Performance */
+.ops-shell .mk-lesson { background: #FFF7EE; border: 1px solid #F0DCC6; border-radius: var(--r-panel); padding: 16px 20px }
+.ops-shell .mk-lesson h3 { margin: 0 0 6px; font: 600 21px var(--serif); color: var(--accent-hover) }
+.ops-shell .mk-lesson p { margin: 0; font-size: 14px; line-height: 1.55 }
+.ops-shell .mk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start }

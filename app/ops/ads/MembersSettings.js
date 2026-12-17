@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Members (lib/ops/adsexclude.js, /api/ops/ads-members). Off by default.
+// Ad Campaigns › Rules & automation › Members (lib/ops/adsexclude.js, /api/ops/ads-members). Off by default.
 export default function MembersSettings() {
   const [d, setD] = useState(null), [f, setF] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const take = j => { setD(j); setF({ on: j.on, audience_id: j.audience_id }); };

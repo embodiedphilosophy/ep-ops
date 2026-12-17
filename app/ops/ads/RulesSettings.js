@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Morning rules (lib/ops/adsrulesby.js, /api/ops/ads-rules-by). One choice, what it really means today, the campaigns covered with "leave alone", and the stop switch.
+// Ad Campaigns › Rules & automation › Morning rules (lib/ops/adsrulesby.js, /api/ops/ads-rules-by). One choice, what it really means today, the campaigns covered with "leave alone", and the stop switch.
 const at = iso => (iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET' : '');
 const EXPLAIN = {
   make: 'Make’s Ad Agent pauses and raises, as it does today. Ops works out what it would do for every running campaign and writes it down beside Make, so you can compare.',
   ops: 'Ops pauses and raises, for every running sales and lead campaign except the ones you leave alone. Every change has a Reverse button and is in the daily digest.',
-  nobody: 'Nothing changes by itself. Each morning Ads › Live shows what the rules say for every ad set, and you press the buttons.',
+  nobody: 'Nothing changes by itself. Each morning Ad Campaigns › Live in Meta shows what the rules say for every ad set, and you press the buttons.',
 };
 const MODE = { on: ['Ops applies the rules', 'good'], recommend: ['Written down only', 'calm'], none: ['Left alone', 'calm'] };
 

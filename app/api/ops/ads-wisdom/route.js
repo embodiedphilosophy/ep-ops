@@ -9,7 +9,7 @@ import { readDrafts, saveDrafts } from '@/lib/ops/adsdrafts';
 export const dynamic = 'force-dynamic';
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// Ads › Settings › Wisdom drafts (directors and the Ads role): GET → the settings + { live }; POST → the same fields, saved.
+// Ad Campaigns › Rules & automation › Wisdom drafts (directors and the Ads role): GET → the settings + { live }; POST → the same fields, saved.
 export async function GET() {
   const user = await currentUser();
   if (!canAds(user)) return bad('Ads is for directors and the Ads role', 403);

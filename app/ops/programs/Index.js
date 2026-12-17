@@ -245,7 +245,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         <td className="pg-when">{dates(r)}</td>
         <td className="pg-fac">{r.teachers || 'To confirm'}{r.teacher && <><br /><TeacherChip t={r.teacher} /></>}</td>
         <td><span className={`ops-status ${rd.cls}`}>{rd.word}</span>{rd.next && <span className="sub pg-next">{rd.next}</span>}{r.late > 0 && <span className="sub pg-next late">{r.late} task{r.late === 1 ? '' : 's'} late</span>}</td>
-        {staff && <td>{r.launch ? <a href={`/ops/campaigns?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
+        {staff && <td>{r.launch ? <a href={`/ops/emails?view=launches&id=${encodeURIComponent(r.launch.id)}`}>{r.launch.text}</a> : <span className="none">—</span>}</td>}
         {staff && <td>{r.circle ? <span className={`pg-circle ${r.circle.state}`}>{r.circle.text}</span> : <span className="none">—</span>}</td>}
       </tr>);
   };
@@ -284,7 +284,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         for (const [k, d] of Object.entries(l.dates || {})) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d))) continue;
           const what = { open: 'enrollment opens', close: 'enrollment closes', event: '', term: 'term starts', launch: 'launch' }[k] ?? k.replace(/_/g, ' ');
-          calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}` });
+          calItems.push({ id: `l-${l.id}-${k}`, layer: 'launches', date: d, title: what ? `${l.name}: ${what}` : l.name, sub: l.status || 'Planning', href: `/ops/emails?view=launches&id=${encodeURIComponent(l.id)}` });
         }
       }
       // A program made of parts promotes as a whole on its own launch date
@@ -299,7 +299,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         (l.steps || []).forEach((st, i) => {
           if (!STEP[st.type] || !/^\d{4}-\d{2}-\d{2}$/.test(String(st.date || ''))) return;
           calItems.push({ id: `ls-${l.id}-${i}`, layer: 'launches', date: st.date, time: st.time || '', title: `${STEP[st.type]}: ${st.step || st.type}`, sub: [nameOf(l.id), st.done ? 'Done' : ''].filter(Boolean).join(' · '),
-            href: `/ops/campaigns?view=launches&id=${encodeURIComponent(l.id)}`, done: !!st.done,
+            href: `/ops/emails?view=launches&id=${encodeURIComponent(l.id)}`, done: !!st.done,
             move: canEditEmail(user) ? { launch: l.id, kind: 'step', ref: i, date: st.date } : null });
         });
       }
@@ -315,7 +315,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         const d = String(p.planned_date || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
         calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, time: p.planned_time_et || '', title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
-          href: p.launch_id ? `/ops/campaigns?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/campaigns?view=launches', done: p.status === 'Sent',
+          href: p.launch_id ? `/ops/emails?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/emails?view=launches', done: p.status === 'Sent',
           move: canEditEmail(user) && !['Scheduled', 'Sent'].includes(p.status) ? { launch: p.launch_id || '', kind: 'email', ref: p.id, date: d } : null });
       }
     }

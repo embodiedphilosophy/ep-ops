@@ -5,7 +5,7 @@ import FloorLine from './FloorLine';
 import '../social/social.css';
 import './ads.css';
 
-// Ads › Live (the first tab): what is running in the Meta account, whether it is working, and the buttons to change it. Directors and the Ads role.
+// Ad Campaigns › Live in Meta (the first tab): what is running in the Meta account, whether it is working, and the buttons to change it. Directors and the Ads role.
 export default async function LiveView() {
   const user = await opsUser(canAds);
   return (

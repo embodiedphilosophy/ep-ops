@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Settings › Auto-start (lib/ops/adsautostart.js, /api/ops/ads-autostart): one switch. Off by default.
+// Ad Campaigns › Rules & automation › Auto-start (lib/ops/adsautostart.js, /api/ops/ads-autostart): one switch. Off by default.
 const at = iso => (iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET' : '');
 
 export default function AutostartSettings() {

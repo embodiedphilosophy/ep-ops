@@ -296,9 +296,9 @@ export default async function ProgramPage({ params, searchParams }) {
       L('programs', 'Student reminders', '/ops/programs?view=reminders', 'Welcome and one-hour reminders', '', 'pine'),
       L('landing-pages', 'Landing Pages', '/ops/landing-pages', lp ? lp.url.replace(/^https?:\/\/(www\.)?[^/]+/, '') : 'No page yet', '', 'green'),
       L('course-library', 'Course Library', '/ops/course-library', t(6)?.pieces.find(p => p.label === 'Library card')?.state === 'done' ? 'Library card made' : 'Library card to do', 'linked, not absorbed', 'green')].filter(Boolean);
-    const right = [L('campaigns', 'Campaigns', '/ops/campaigns', launch ? `${launch.name}${launch.status ? ` · ${launch.status}` : ''}` : 'No launch yet', '', 'terra'),
+    const right = [L('campaigns', 'Launches', '/ops/emails?view=launches', launch ? `${launch.name}${launch.status ? ` · ${launch.status}` : ''}` : 'No launch yet', '', 'terra'),
       L('publish', 'Social Media', '/ops/publish', postsP ? `${postsP.label.replace('Social posts', 'Posts')} · ${postsP.state === 'done' ? 'all approved' : 'waiting for approval'}` : 'Posts wait here for approval', '', 'terra'),
-      L('ads', 'Performance', '/ops/ads', 'Ads for this program', '', 'terra'),
+      L('ads', 'Ad Campaigns', '/ops/campaigns', 'Ads for this program', '', 'terra'),
       L('youtube', 'YouTube', '/ops/youtube', 'Replays and clips', '', 'terra'),
       L('helpdesk', 'Customer Service', '/ops/helpdesk', 'Questions from students', '', 'terra'),
       L('quiz', 'Practice Report', '/ops/quiz', 'How students practise', '', 'terra')].filter(Boolean);

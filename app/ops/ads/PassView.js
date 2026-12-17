@@ -4,7 +4,7 @@ import PassSettings from './PassSettings';
 import '../social/social.css';
 import './ads.css';
 
-// Ads › Settings › Meditation Pass: what a drop-in or trial should cost, and where the weekly Monday ad goes (lib/ops/adspass.js).
+// Ad Campaigns › Rules & automation › Meditation Pass: what a drop-in or trial should cost, and where the weekly Monday ad goes (lib/ops/adspass.js).
 export default async function PassView() {
   const user = await opsUser(canAds);
   return (

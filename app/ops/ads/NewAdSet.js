@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Ads › Live, "Add an ad set" under one campaign (lib/ops/adsnewset.js). Who (the library, Meta interests, or a saved audience), where and what ages, which ad set's ads to copy,
+// Ad Campaigns › Live in Meta, "Add an ad set" under one campaign (lib/ops/adsnewset.js). Who (the library, Meta interests, or a saved audience), where and what ages, which ad set's ads to copy,
 // a daily budget and a name. Asks before anything is made; only recorded while live changes are off.
 const money = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: (c || 0) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const people = n => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million` : n >= 1e3 ? `${Math.round(n / 1e3)} thousand` : String(n || ''));
