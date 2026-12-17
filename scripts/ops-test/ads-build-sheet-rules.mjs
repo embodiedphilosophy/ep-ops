@@ -1,7 +1,7 @@
 // The build dashboard's rules (lib/ops/adsbuildsheet.js) on hand-made Meta answers. No network.
 // Run: node --import ./scripts/ce-test/register.mjs scripts/ops-test/ads-build-sheet-rules.mjs
 import assert from 'node:assert/strict';
-const { sheetOf, targetingOf, creativeOf } = await import('../../lib/ops/adsbuildsheet.js');
+const { sheetOf, targetingOf, creativeOf, withFiles } = await import('../../lib/ops/adsbuildsheet.js');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok  ', name); };
 ok('targeting in plain words', () => {
   const t = targetingOf({ geo_locations: { countries: ['US', 'GB'] }, age_min: 25, flexible_spec: [{ interests: [{ name: 'Yoga' }] }], custom_audiences: [{ id: '1', name: 'Quiz takers' }], excluded_custom_audiences: [{ id: '2', name: 'Members' }] });
@@ -24,5 +24,12 @@ ok('pictures from one targeting group (the one with most ads), each ad once', ()
 ok('a flexible ad with its link and button kept outside the feed spec', () => {
   const c = creativeOf({ asset_feed_spec: { bodies: [{ text: 'x' }] }, object_story_spec: { link_data: { link: 'https://x.test/lp?utm_source=fb', call_to_action: { type: 'SIGN_UP' } } } });
   assert.deepEqual(c.links, ['https://x.test/lp']); assert.deepEqual(c.ctas, ['SIGN_UP']);
+});
+ok('versions kept in Ops fill only what Meta lacks, marked Not in Meta', () => {
+  const files = { MR27: { '01': { '9:16': '/a/s.jpg', '1:1': '/a/q.jpg' } } };
+  const a = withFiles({ name: 'MR27-01-begin', images: { '1:1': 'meta.jpg' } }, files);
+  assert.deepEqual(a.images, { '1:1': 'meta.jpg', '9:16': '/a/s.jpg' }); assert.deepEqual(a.notInMeta, { '9:16': true });
+  assert.equal(withFiles({ name: 'Other-01', images: {} }, files).notInMeta, undefined);
+  assert.equal(sheetOf({ campaign: { id: 'C' }, adsets: [{ id: 's' }], ads: [{ adset_id: 's', name: 'MR27-01-begin', creative: {} }], files }).filled.notInMeta, 2);
 });
 console.log(`build sheet: ${n} checks passed`);
