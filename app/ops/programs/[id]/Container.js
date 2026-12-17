@@ -25,7 +25,7 @@ const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on it
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '' }) {
+export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '', promo = null }) {
   const fo = foundationOf(entry), page = sharedPageForTitle(entry.title);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -71,7 +71,21 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {step === 7 && (
         <section className="pf-panel pc-promo"><h2>Promotion</h2>
           <p className="pc-note">{launches.start ? <>{entry.title || series} starts <b>{day(launches.start)}</b>. The Weekly Scaffolding newsletter tells people from <b>{day(launches.newsletter)}</b>, ads and emails from <b>{day(launches.ads)}</b>.</> : <>No start date yet.</>} The dates are set in <a href={`${base}?step=1`}>Program Details</a>. Each event can be promoted on its own too, from its own Promotion step.</p>
-          {list(7)}
+          {promo && <>
+            <h3>Emails <span className="mute">· {promo.emails.length}</span></h3>
+            {promo.emails.length === 0 ? <p className="pc-none">No emails in the Email Plan for this program yet.</p> : <ul className="pp-list">{promo.emails.map(e => (
+              <li key={e.id}><span className="pp-when">{e.date ? day(e.date) : 'No date yet'}</span><span><b>{e.subject}</b><small>{[e.id, e.status, e.event_id || e.step].filter(Boolean).join(' · ')}</small>{e.note && <small className="pp-note">{e.note}</small>}</span>
+                {e.url ? <a href={e.url} target="_blank" rel="noopener noreferrer">In Kit ↗</a> : <span className="mute">Not in Kit yet</span>}</li>))}</ul>}
+            <p className="pc-note"><a href="/ops/emails?view=emails">Email Promotions →</a> to write, move or schedule them.</p>
+            {promo.campaigns.length > 0 && <>
+              <h3>Ads <span className="mute">· a campaign for the two weeks before each lecture, and a week of retargeting after</span></h3>
+              <ul className="pp-list">{promo.campaigns.map(c => (
+                <li key={c.sid}><span className="pp-when">{day(c.date)}</span><span><b>{c.title}</b>
+                  <small>Campaign {day(c.main.starts)} – {day(c.main.ends)} · {c.main.status || 'not made yet'}</small>
+                  <small>Retargeting {day(c.retarget.starts)} – {day(c.retarget.ends)} · {c.retarget.status || 'not made yet'}</small></span></li>))}</ul>
+              <p className="pc-note"><a href="/ops/campaigns?view=calendar">Ad Campaigns →</a> where the drafts are made and started.</p></>}
+          </>}
+          {!promo && list(7)}
         </section>)}
       </div></div>
     </div>);
