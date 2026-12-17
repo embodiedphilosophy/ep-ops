@@ -186,3 +186,4 @@
 .ops-shell .mk-slots { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px } .ops-shell .mk-slots li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; font-size: 13px } .ops-shell .mk-slots .k { color: var(--mute); font-size: 12px }
 .ops-shell .mk-copy { white-space: pre-line }
 .ops-shell .mk-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px 28px } .ops-shell .mk-words > div { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.ops-shell .mk-frame { position: relative } .ops-shell .mk-notmeta { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 600 }

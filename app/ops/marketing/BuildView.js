@@ -74,13 +74,14 @@ export default async function BuildView({ searchParams }) {
 
         <section className="mk-build" aria-labelledby="b-pics">
           <div className="mk-row"><h2 className="mk-h3" id="b-pics">3 · The ads: one picture in four placements each</h2>{n(f.images, SLOTS.ads * PLACEMENTS.length)}</div>
-          {s?.shownGroup && <p className="mk-note">The same ads run in every targeting group; these are the ones in “{s.shownGroup}”.</p>}
+          {s?.shownGroup && <p className="mk-note">The same ads run in every targeting group; these are the ones in “{s.shownGroup}”.{f.notInMeta ? ` ${f.notInMeta} picture${f.notInMeta === 1 ? ' is' : 's are'} kept in Ops but not uploaded to Meta yet (marked “Not in Meta”), so that placement shows a crop of the square picture for now.` : ''}</p>}
           <div className="mk-scroll"><table className="mk-pics">
             <thead><tr><th scope="col">Ad</th>{PLACEMENTS.map(p => <th key={p.ratio} scope="col">{p.name}<span className="sub">{p.ratio} · {p.size}</span></th>)}</tr></thead>
             <tbody>{adRows.map((a, i) => (
               <tr key={i}><th scope="row">{a ? a.name || `Ad ${i + 1}` : `Ad ${i + 1}`}{a?.video && <span className="sub">video</span>}</th>
                 {PLACEMENTS.map(p => <td key={p.ratio}><span className="mk-frame" style={{ aspectRatio: p.ratio.replace(':', ' / ') }}>
-                  {a?.images[p.ratio] ? <img src={a.images[p.ratio]} alt={`${a.name || `Ad ${i + 1}`}, ${p.name}`} loading="lazy" /> : <Empty>{p.ratio}</Empty>}</span></td>)}
+                  {a?.images[p.ratio] ? <img src={a.images[p.ratio]} alt={`${a.name || `Ad ${i + 1}`}, ${p.name}`} loading="lazy" /> : <Empty>{p.ratio}</Empty>}
+                  {a?.notInMeta?.[p.ratio] && <span className="mk-notmeta">Not in Meta</span>}</span></td>)}
               </tr>))}</tbody></table></div>
         </section>
 

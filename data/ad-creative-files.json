@@ -1,0 +1,44 @@
+{
+  "_about": "Placement versions of ads that are in Ops but not (yet) in Meta, shown on Ad Campaigns › Build dashboard. Key: campaign code, then the two-digit ad number in the ad's Meta name (MR27-01-begin → MR27 / 01), then the placement ratio. Files live in public/.",
+  "MR27": {
+    "01": {
+      "9:16": "/ads/mr27/MR27-01-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-01-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-01-191x1.jpg"
+    },
+    "02": {
+      "4:5": "/ads/mr27/MR27-02-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-02-191x1.jpg"
+    },
+    "03": {
+      "9:16": "/ads/mr27/MR27-03-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-03-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-03-191x1.jpg"
+    },
+    "04": {
+      "9:16": "/ads/mr27/MR27-04-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-04-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-04-191x1.jpg"
+    },
+    "05": {
+      "9:16": "/ads/mr27/MR27-05-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-05-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-05-191x1.jpg"
+    },
+    "06": {
+      "9:16": "/ads/mr27/MR27-06-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-06-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-06-191x1.jpg"
+    },
+    "07": {
+      "9:16": "/ads/mr27/MR27-07-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-07-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-07-191x1.jpg"
+    },
+    "08": {
+      "9:16": "/ads/mr27/MR27-08-9x16.jpg",
+      "4:5": "/ads/mr27/MR27-08-4x5.jpg",
+      "1.91:1": "/ads/mr27/MR27-08-191x1.jpg"
+    }
+  }
+}
