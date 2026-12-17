@@ -18,6 +18,8 @@ import { AddEvent } from '../events/EventActions';
 import { AddProgram } from '../events/ProgramEditor';
 import Weekends from './Weekends';
 import Home from './Home';
+import { Rail } from './[id]/Builder';
+import { STEPS } from '@/lib/ops/programtree';
 import { listOfferings, listTemplates, listMoments, listHidden, listCategories, listNotes } from '@/lib/ops/offerings';
 import { groupFor, groupsFor, categoryLabel } from '@/lib/ops/categories';
 import { attachMoments } from '@/lib/ops/moments';
@@ -325,6 +327,17 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const faculty = weekendSeries.length ? await faculty$() : [];
 
   if (design) {
+    // Designing a new program happens inside the same page every program uses: the steps down the left, the form as Step 0. The other steps open once it is saved.
+    if (editor && first(sp.new)) {
+      return (
+        <Shell user={user} current="programs" title="New program" desc="Start with the launch and plan. The other steps open as soon as you save.">
+          <div className="pd-layout">
+            <Rail steps={STEPS.map(s => ({ ...s, state: 'todo', pieces: [] }))} nowN={0} current={0} onOverview={false} locked />
+            <div className="pd-body"><AddProgram key={pick?.id || 'new'} inline focusFrom={!!first(sp.from)} tracks={tracks} past={pastPrograms} templates={templates}
+              initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>
+          </div>
+        </Shell>);
+    }
     // Program Design's front page (board PDHome): each program with its 8 stages, the next thing it needs, and the ideas waiting
     const [offerings, feed, moments, hiddenList, notes] = await Promise.all([listOfferings().catch(() => []), readLandingPages().catch(() => ({ pages: [] })), listMoments().catch(() => []), listHidden().catch(() => []), listNotes().catch(() => new Map())]);
     const hidden = new Set(hiddenList.map(h => h.key));

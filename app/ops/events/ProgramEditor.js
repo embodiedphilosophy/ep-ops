@@ -19,9 +19,9 @@ const short = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { 
 // Every session becomes its own row on the Schedule (so reminders, tasks, Circle and the website work as
 // they do today), tied together by one series name.
 // initial: an idea from Ads › Audience insights opens the form already filled in with its title, school and track ({ name, parent, track }); a person still checks it and saves it as usual
-export function AddProgram({ tracks, past = [], templates = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false }) {
+export function AddProgram({ tracks, past = [], templates = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false, inline = false }) {
   const router = useRouter();
-  const [open, setOpen] = useState(!!initial);
+  const [open, setOpen] = useState(!!initial || inline);
   const [f, setF] = useState({ template: '', name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -48,7 +48,7 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
     const j = await post({ action: 'create', ...f, template: f.template || '', launch_date: launch, window: f.window ? Number(f.window) : '', ...(mode === 'later' ? { teachers: '', emails: '' } : {}), count: n, series: slug });
     setBusy(false);
     if (j.error) return setErr(j.error);
-    setOpen(false); router.push(`/ops/programs/${encodeURIComponent(j.key)}?tab=sessions`); router.refresh();
+    setOpen(false); router.push(`/ops/programs/${encodeURIComponent(j.key)}${inline ? '?step=2' : '?tab=sessions'}`); router.refresh();
   };
   return (
     <form className="ops-edit ops-add ops-program-add" onSubmit={save}>
@@ -105,7 +105,7 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
       </details>}
       <div className="bar">
         <button className="chip primary" disabled={busy || !n}>{busy ? 'Saving…' : mode === 'invite' ? 'Pencil it in and write the invitation' : tpl?.parts ? `Make it with its ${tpl.parts.length} parts` : `Add ${n || ''} session${n === 1 ? '' : 's'}`}</button>
-        <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>
+        {inline ? <a className="chip" href="/ops/programs">Cancel</a> : <button type="button" className="chip" onClick={() => setOpen(false)}>Cancel</button>}
         {err && <span className="hint">{err}</span>}
       </div>
     </form>
