@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FIELDS, WHERE, STATUSES, whereOf } from '@/lib/ops/eventfields';
+import { Warnings } from './CalendarInfo';
 
 // Programs → Calendar: an event chip that opens a pop-up with the session's details, for the people who edit events.
 // It saves through the same /api/ops/event as the program page's drawer (Schedule + Event Details, conflict check,
@@ -27,7 +28,7 @@ const field = key => FIELDS.find(f => f.key === key);
 const nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 // children: what the chip shows, if not just the title (the Master Schedule calendar adds the time)
-export default function CalendarEvent({ id, date, track, title, cls, href, children }) {
+export default function CalendarEvent({ id, date, track, title, cls, href, warn = [], children }) {
   const router = useRouter();
   const dlg = useRef(null);
   const [open, setOpen] = useState(false);
@@ -100,6 +101,7 @@ export default function CalendarEvent({ id, date, track, title, cls, href, child
             <div><span className="sub">{nice(date)} · {track}</span><h3>{(orig?.['Public Title']) || title}</h3></div>
             <button type="button" className="chip" aria-label="Close" onClick={close}>✕</button>
           </div>
+          <Warnings warn={warn} />
           {!orig ? <p className="hint">{busy ? 'Loading…' : msg}</p> : (<>
             <div className={`row${moving ? ' changed' : ''}`}>
               <label htmlFor={`pop-date-${id}`}>Date</label>

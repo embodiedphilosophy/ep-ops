@@ -2,11 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import CalendarEvent from './CalendarEvent';
 import MoveItem from './MoveItem';
+import { TaskPop, InfoPop } from './CalendarInfo';
 
 // Programming › Master Schedule (Dec 15 2026): one calendar, Google Calendar style. Month, week or day, and four layers
 // that can be shown or hidden: Sessions (every program session), Meetings (the Team Meetings Google Calendar, only the
 // ones you're a guest on), My tasks (your own open tasks, by due date) and Launches (launch dates and promo emails).
-// Sessions open the same pop-up as before (CalendarEvent.js) for the people who edit events.
+// Every item opens a pop-up (17 Dec 2026): sessions the session editor (CalendarEvent.js), launch emails and steps the move
+// pop-up (MoveItem.js), tasks and everything else CalendarInfo.js. An item that needs something carries a ! (its warn list).
 const LAYERS = [
   ['sessions', 'Sessions'],
   ['meetings', 'Meetings'],
@@ -38,7 +40,7 @@ function readTime(s) {
   return { start, end };
 }
 
-export default function ScheduleCalendar({ items, today, layers, initialMode = '', initialDate = '' }) {
+export default function ScheduleCalendar({ items, today, layers, team = [], initialMode = '', initialDate = '' }) {
   const [mode, setMode] = useState(MODES.some(([k]) => k === initialMode) ? initialMode : 'month');
   const [anchor, setAnchor] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : today);
   const [on, setOn] = useState(() => Object.fromEntries(layers.map(k => [k, true])));
@@ -105,26 +107,29 @@ export default function ScheduleCalendar({ items, today, layers, initialMode = '
             </label>))}
         </div>)}
       {mode === 'month'
-        ? <Month anchor={anchor} today={today} byDay={byDay} openDay={openDay} />
-        : <TimeGrid days={mode === 'week' ? Array.from({ length: 7 }, (_, i) => add(monday(anchor), i)) : [anchor]} today={today} byDay={byDay} openDay={openDay} />}
+        ? <Month anchor={anchor} today={today} byDay={byDay} openDay={openDay} team={team} />
+        : <TimeGrid days={mode === 'week' ? Array.from({ length: 7 }, (_, i) => add(monday(anchor), i)) : [anchor]} today={today} byDay={byDay} openDay={openDay} team={team} />}
     </div>
   );
 }
 
-// One item: a session an editor can change opens its pop-up; anything else is a link (or plain text when it has none)
-function Item({ x, timed }) {
+// One item. Everything opens a pop-up; a ! marks what still needs something (the pop-up says what).
+function Item({ x, timed, team }) {
   const lead = !timed && x.start ? <b className="t">{clock(x.start)}</b> : null;
-  const label = <>{lead}{x.cont ? `↳ ${x.title}` : x.title}</>;
-  const tip = [x.title, x.sub, x.start && `${clock(x.start)}${x.end ? `–${clock(x.end)}` : ''} ET`].filter(Boolean).join(' · ');
-  const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}`;
-  if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href}>{label}{timed && x.sub && <small>{x.sub}</small>}</CalendarEvent></span>;
-  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href}>{label}{timed && x.sub && <small>{x.sub}</small>}</MoveItem></span>;
-  if (x.href) return <a className={cls} href={x.href} title={tip} target={x.external ? '_blank' : undefined} rel={x.external ? 'noopener' : undefined}>{label}{timed && x.sub && <small>{x.sub}</small>}</a>;
-  return <span className={cls} title={tip}>{label}{timed && x.sub && <small>{x.sub}</small>}</span>;
+  const warn = !x.cont && x.warn?.length ? x.warn : [];
+  const bang = warn.length ? <span className="sc-bang" title={warn.join('\n')} aria-label={`Needs attention: ${warn.join('; ')}`}>!</span> : null;
+  const label = <>{bang}{lead}{x.cont ? `↳ ${x.title}` : x.title}</>;
+  const when = x.start ? `${clock(x.start)}${x.end ? `–${clock(x.end)}` : ''} ET` : '';
+  const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}${warn.length ? ' warn' : ''}`;
+  const inner = <>{label}{timed && x.sub && <small>{x.sub}</small>}</>;
+  if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</CalendarEvent></span>;
+  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</MoveItem></span>;
+  if (x.task) return <span className={`sc-edit L-${x.layer}`}><TaskPop task={x.task} title={x.title} date={x.date} warn={warn} team={team} cls={cls} href={x.href}>{inner}</TaskPop></span>;
+  return <span className={`sc-edit L-${x.layer}`}><InfoPop x={{ ...x, warn }} when={when} cls={cls}>{inner}</InfoPop></span>;
 }
 
 const MAX = 4;
-function Month({ anchor, today, byDay, openDay }) {
+function Month({ anchor, today, byDay, openDay, team }) {
   const m = anchor.slice(0, 7), start = monday(`${m}-01`);
   const weeks = []; for (let w = start; w.slice(0, 7) <= m || weeks.length < 5; w = add(w, 7)) { weeks.push(w); if (weeks.length === 6) break; }
   return (
@@ -135,7 +140,7 @@ function Month({ anchor, today, byDay, openDay }) {
         return (
           <div key={d} role="gridcell" className={`cell${out ? ' out' : ''}${d === today ? ' today' : ''}`}>
             <button type="button" className="num" onClick={() => openDay(d)} aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}>{Number(d.slice(8))}</button>
-            {list.slice(0, list.length > MAX ? MAX - 1 : MAX).map((x, j) => <Item key={`${x.id}-${j}`} x={x} />)}
+            {list.slice(0, list.length > MAX ? MAX - 1 : MAX).map((x, j) => <Item key={`${x.id}-${j}`} x={x} team={team} />)}
             {list.length > MAX && <button type="button" className="more" onClick={() => openDay(d)}>{list.length - MAX + 1} more</button>}
           </div>);
       }))}
@@ -146,7 +151,7 @@ function Month({ anchor, today, byDay, openDay }) {
 // Week and day: an all-day row on top, then the hours (New York time). Untimed items (tasks, launches, sessions with no
 // readable time) go in the all-day row.
 const HOUR = 44;
-function TimeGrid({ days, today, byDay, openDay }) {
+function TimeGrid({ days, today, byDay, openDay, team }) {
   const timed = days.flatMap(d => (byDay[d] || []).filter(x => x.start && !x.cont));
   const lo = Math.min(7 * 60, ...timed.map(x => mins(x.start))), hi = Math.max(21 * 60, ...timed.map(x => mins(x.end) || mins(x.start) + 60));
   const h0 = Math.floor(lo / 60), h1 = Math.min(24, Math.ceil(hi / 60));
@@ -160,7 +165,7 @@ function TimeGrid({ days, today, byDay, openDay }) {
       </div>
       <div className="sc-allday" style={cols}>
         <span className="lbl">All day</span>
-        {days.map(d => <div key={d} className="col">{(byDay[d] || []).filter(x => !x.start || x.cont).map((x, j) => <Item key={`${x.id}-${j}`} x={x} />)}</div>)}
+        {days.map(d => <div key={d} className="col">{(byDay[d] || []).filter(x => !x.start || x.cont).map((x, j) => <Item key={`${x.id}-${j}`} x={x} team={team} />)}</div>)}
       </div>
       <div className="sc-hours" style={{ ...cols, height: hours.length * HOUR }}>
         <div className="ticks">{hours.map(h => <span key={h} style={{ top: (h - h0) * HOUR }}>{clock(`${h}:00`)}</span>)}</div>
@@ -174,7 +179,7 @@ function TimeGrid({ days, today, byDay, openDay }) {
               {hours.map(h => <i key={h} className="line" style={{ top: (h - h0) * HOUR }} />)}
               {list.map(({ x, s, e, k }, j) => (
                 <div key={`${x.id}-${j}`} className="slot" style={{ top: (s - h0 * 60) / 60 * HOUR, height: Math.max(22, (e - s) / 60 * HOUR - 2), left: `calc(${(k / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` }}>
-                  <Item x={x} timed />
+                  <Item x={x} timed team={team} />
                 </div>))}
             </div>);
         })}

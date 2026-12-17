@@ -41,6 +41,7 @@ import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
 import { statusFor } from '@/lib/ops/teacherstatus';
 import { teamMeetingsFor, teamCalendarId } from '@/lib/ops/teamcal';
+import { loadTeam } from '@/lib/calendar';
 import ScheduleCalendar from './ScheduleCalendar';
 import AddToCalendar from './AddToCalendar';
 import { pencilledRows, pencilledHref } from '@/lib/ops/pencilled';
@@ -260,14 +261,30 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   // The calendar's items (Master Schedule › calendar): sessions, the team meetings this person is invited to, their own open
   // tasks, and (staff) launch dates and promo emails. Each layer can be hidden on the page (ScheduleCalendar.js).
-  let calItems = [], calLayers = [], meetError = '';
+  // What needs something shows as a ! on the item itself (17 Dec 2026, replacing the "N things on the Calendar look off" list there):
+  // Schedule mistakes (sheetchecks.js), a session's readiness checks that are overdue or due within a week, and late tasks.
+  const issues = editor ? sheetChecks(fullCal) : [];
+  let calItems = [], calLayers = [], meetError = '', calTeam = [];
   if (calendar) {
     const tone = { red: 'risk', amber: 'soon', green: 'ok', grey: 'none' };
-    for (const r of shown) for (const e of r.events) {
-      if (!e.date) continue;
-      calItems.push({ id: `s-${e.sched_id || r.key}-${e.date}`, layer: 'sessions', date: e.date, endDate: e.end_date || '', time: e.time || '',
-        title: r.program ? r.title : e.title, sub: [r.program && e.module_title, e.teachers].filter(Boolean).join(' · '), href: target(r), cls: tone[r.status] || '',
-        edit: editor && e.sched_id ? { id: e.sched_id, date: e.date, track: e.track } : null });
+    const byId = {};
+    for (const x of issues) for (const id of x.ids) (byId[id] ||= []).push(x.text);
+    const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
+    const by = d => d < today ? `was due ${day(d)}` : d === today ? 'due today' : `due ${day(d)}`;
+    for (const r of shown) {
+      const nextUp = r.events.find(e => e.date && (e.end_date || e.date) >= today);
+      for (const e of r.events) {
+        if (!e.date) continue;
+        const warn = [...(e.sched_id ? byId[e.sched_id] || [] : [])];
+        if (staff && (e.end_date || e.date) >= today) for (const c of r.checks || []) {
+          if (c.ready || !c.due || c.due > week || c.event?.sched_id !== e.sched_id || c.event?.date !== e.date) continue;
+          warn.push(`${c.label}${c.detail ? `: ${c.detail}` : ''} (${by(c.due)})`);
+        }
+        if (e === nextUp && r.late > 0) warn.push(`${r.late} task${r.late === 1 ? '' : 's'} for this program ${r.late === 1 ? 'is' : 'are'} late`);
+        calItems.push({ id: `s-${e.sched_id || r.key}-${e.date}`, layer: 'sessions', date: e.date, endDate: e.end_date || '', time: e.time || '',
+          title: r.program ? r.title : e.title, sub: [r.program && e.module_title, e.teachers].filter(Boolean).join(' · '), href: target(r), cls: tone[r.status] || '',
+          warn, edit: editor && e.sched_id ? { id: e.sched_id, date: e.date, track: e.track } : null });
+      }
     }
     const meet = await pMeet;
     meetError = meet?.error || '';
@@ -275,7 +292,10 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     for (const t of visibleTo({ ...user, director: false }, tasks)) {
       const due = String(t.due || '').slice(0, 10);
       if (t.completed || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
-      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: due < today ? 'Late' : 'Due', href: staff ? '/ops?view=tasks' : '/ops', cls: due < today ? 'risk' : '' });
+      const late = due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 864e5) : 0;
+      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: late ? 'Late' : 'Due', href: staff ? '/ops?view=tasks' : '/ops', cls: late ? 'risk' : '',
+        warn: [late && `${late === 1 ? '1 day' : `${late} days`} late`, t.blockedOn && `Waiting on ${t.blockedOn}`].filter(Boolean),
+        task: { id: t.id, due, labels: t.labels || [], blockedOn: t.blockedOn || '' } });
     }
     if (staff) {
       const nameOf = id => launches.find(l => l.id === id)?.name || '';
@@ -320,8 +340,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       }
     }
     calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches'] : [])];
+    if (staff) calTeam = (await loadTeam().catch(() => [])).filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
   }
-  const issues = editor ? sheetChecks(fullCal) : [];
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];
   const faculty = weekendSeries.length ? await faculty$() : [];
@@ -378,7 +398,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Calendar.'
         : calendar ? 'Sessions, meetings, your tasks and launches. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
-      {issues.length > 0 && (
+      {issues.length > 0 && !calendar && (
         <details className="ops-sheetchecks">
           <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Calendar look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
@@ -400,7 +420,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       {weekendSeries.length > 0 && <Weekends series={weekendSeries} today={today} faculty={faculty} />}
       {outline ? <Outline outline={outline} today={today} faculty={outlineFaculty} editor={editor} staff={staff} />
         : shown.length === 0 ? <p className="ops-empty pg-empty">{design ? `Nothing is missing anything in the next ${rangeLabel}.` : chip === 'all' ? `No events in the next ${rangeLabel}.` : `Nothing here in the next ${rangeLabel}.`}</p>
-        : calendar ? <>{meetError && <p className="ops-note">Team meetings couldn’t load: {meetError}</p>}<ScheduleCalendar items={calItems} layers={calLayers} today={today} initialMode={first(sp.cal)} initialDate={first(sp.d)} /></> : (
+        : calendar ? <>{meetError && <p className="ops-note">Team meetings couldn’t load: {meetError}</p>}<ScheduleCalendar items={calItems} layers={calLayers} team={calTeam} today={today} initialMode={first(sp.cal)} initialDate={first(sp.d)} /></> : (
           <div className="pg-scroll"><table className="pg-table">
             <thead><tr><th>Program</th><th>Dates</th><th>Faculty</th><th>Ready?</th>{staff && <th>Launch</th>}{staff && <th>Circle</th>}</tr></thead>
             {attention.length > 0 && <tbody><tr className="pg-group"><th colSpan={cols} scope="colgroup">Needs attention</th></tr>{attention.map(row)}</tbody>}
