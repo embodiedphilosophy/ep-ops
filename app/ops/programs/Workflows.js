@@ -3,6 +3,7 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { TAB, groupWorkflows } from '@/lib/ops/workflows';
+import { parse, RETIRED_PLAYBOOKS, SEED_PLAYBOOKS } from '@/lib/ops/launches';
 import Shell, { opsUser } from '../Shell';
 import WorkflowsEditor from './WorkflowsEditor';
 
@@ -12,22 +13,26 @@ export default async function Workflows({ searchParams }) {
   const user = await opsUser();
   if (!canEditEvents(user)) redirect('/ops/programs');
   const sp = await searchParams;
-  let kinds = [], error = '';
+  let kinds = [], playbooks = [], error = '';
   try {
-    const [tab, defaults] = await Promise.all([
+    const [tab, pbs, defaults] = await Promise.all([
       readPlain(TAB, { light: true }),
+      readPlain('Playbooks').catch(() => ({ rows: [] })), // a fresh read (one small tab); read only: the launch wizard makes the tab
       readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects).catch(() => []),
     ]);
     const tracks = defaults.map(r => String(r.track || '').toUpperCase()).filter(Boolean);
     const names = Object.fromEntries(defaults.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
     kinds = groupWorkflows(tab.rows, { tracks, defaults: names });
+    const order = id => { const i = SEED_PLAYBOOKS.findIndex(p => p.id === id); return i < 0 ? 99 : i; };
+    playbooks = pbs.rows.map(r => ({ id: r.values.id, name: r.values.name, about: r.values.about, anchors: parse(r.values.anchors_json, []), steps: parse(r.values.steps_json, []), raw: r.values.steps_json || '' }))
+      .filter(p => p.id && !RETIRED_PLAYBOOKS.includes(p.id)).sort((a, b) => order(a.id) - order(b.id));
   } catch (e) { error = e.message; }
-  const pick = String(sp?.track || '').toUpperCase();
+  const pick = String(sp?.track || '').toUpperCase(), pickPb = String(sp?.playbook || '');
   return (
     <Shell user={user} current="programs" title="Workflows" eyebrow="Program Design"
-      desc="What happens before and after each kind of program, who does it, and how it ticks itself off. Every session of that kind gets these steps as tasks.">
+      desc="What happens before and after each kind of program: the launch run-up counted from its key dates, then the steps around each session, who does them and how they tick themselves off.">
       {error ? <p className="ops-note">Couldn’t load the workflows right now ({error}).</p>
-        : <WorkflowsEditor kinds={kinds} start={kinds.some(k => k.track === pick) ? pick : (kinds.find(k => k.steps.length)?.track || 'ALL')} />}
+        : <WorkflowsEditor kinds={kinds} playbooks={playbooks} start={playbooks.some(p => p.id === pickPb) ? `pb:${pickPb}` : kinds.some(k => k.track === pick) ? pick : (kinds.find(k => k.track !== 'ALL' && k.steps.length)?.track || 'ALL')} />}
     </Shell>
   );
 }

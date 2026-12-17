@@ -4,7 +4,8 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain, updatePlain, addPlain, removePlain, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { refreshSite } from '@/lib/ops/refresh';
-import { TAB, COLUMNS, checkStep } from '@/lib/ops/workflows';
+import { TAB, COLUMNS, checkStep, checkPbStep } from '@/lib/ops/workflows';
+import { parse } from '@/lib/ops/launches';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,9 @@ export const dynamic = 'force-dynamic';
 // Templates tab, through lib/ops/store.js (conflict check against what the editor saw, Change Log, cached reads expired). The daily job does the rest:
 // new and changed steps become tasks the next morning; a renamed or removed step's open tasks are closed (lib/ops/tasks.js).
 // POST { action: 'add', step }  |  { action: 'save', row, step, before }  |  { action: 'remove', row, before }
+// A launch playbook's steps (the Playbooks tab's steps_json, the whole list in one cell; before = that cell as the editor saw it):
+//      { action: 'pb-add', id, step, before }  |  { action: 'pb-save', id, index, step, before }  |  { action: 'pb-remove', id, index, before }
+// Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const tracksNow = () => readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean));
 
@@ -22,6 +26,7 @@ export async function POST(req) {
   const who = user.name || user.email;
   const body = await req.json().catch(() => ({}));
   try {
+    if (String(body.action || '').startsWith('pb-')) return await playbook(body, who);
     const row = Number(body.row);
     if (body.action === 'remove') {
       if (!Number.isInteger(row) || row < 2) return fail('Which step?');
@@ -58,4 +63,22 @@ export async function POST(req) {
     console.error('Workflow save failed', body.action, e.message);
     return fail(/^Sheets|^Google/.test(e.message) ? 'Could not save. Try again shortly.' : e.message, 502);
   }
+}
+
+async function playbook({ action, id, index, step, before }, who) {
+  const tab = await readPlain('Playbooks');
+  const r = tab.rows.find(x => x.values.id === String(id || ''));
+  if (!r) return fail('That playbook isn’t here', 404);
+  const pb = { anchors: parse(r.values.anchors_json, []), steps: parse(r.values.steps_json, []) };
+  const steps = [...pb.steps], i = Number(index);
+  if (action !== 'pb-add' && !(Number.isInteger(i) && i >= 0 && i < steps.length)) return fail('Which step?');
+  if (action === 'pb-remove') steps.splice(i, 1);
+  else {
+    const c = checkPbStep({ ...(action === 'pb-save' ? steps[i] : {}), ...(step || {}) }, pb);
+    if (c.errors) return NextResponse.json({ error: 'Some fields need fixing', errors: c.errors }, { status: 400 });
+    if (action === 'pb-add') steps.push(c.value); else if (action === 'pb-save') steps[i] = c.value; else return fail('Unknown action');
+  }
+  await updatePlain('Playbooks', r.row, { steps_json: JSON.stringify(steps) }, { before: { steps_json: String(before ?? r.values.steps_json) }, who });
+  refreshSite();
+  return NextResponse.json({ ok: true, message: `${action === 'pb-remove' ? 'Step removed' : 'Saved'}. Launches made from this playbook from now on follow it; launches already set up keep their own steps.` });
 }
