@@ -248,6 +248,22 @@ function LayoutStep({ f, set, archOk }) {
   </div>);
 }
 
+// Upadeśa's cover (Dec 17 2026): the painting in the arch, the painting full-bleed with the line on a panel, or a flat colour and only the words
+const STYLES = [['arch', 'In the arch', 'The painting in the arch, the line beneath it on ivory.'], ['painting', 'The painting', 'The painting full-bleed with its mount, the line on an ivory panel.'],
+  ['flat', 'Flat colour', 'No painting: the line on a plain ground.']];
+const FLAT_GROUNDS = [['Pine', '#20302A'], ['Terra', '#A5432A'], ['Ivory', '#FAF5EB'], ['Sand', '#EADDC6']];
+function StyleStep({ f, set }) {
+  const st = f.style || 'arch';
+  return (<>
+    <div className="pm-choices">{STYLES.map(([k, l, d]) => (
+      <button key={k} type="button" className={st === k ? 'on' : ''} aria-pressed={st === k} onClick={() => set({ style: k })}><b>{l}</b><span>{d}</span></button>))}</div>
+    {st === 'flat' && <div className="pm-field"><span className="cap">The colour</span>
+      <div className="pm-row" role="group" aria-label="The colour">{FLAT_GROUNDS.map(([c, hex]) => (
+        <button key={c} type="button" className={`chip pm-swatch${(f.ground || 'Pine') === c ? ' on' : ''}`} aria-pressed={(f.ground || 'Pine') === c} onClick={() => set({ ground: c })}>
+          <i style={{ background: hex }} aria-hidden="true" />{c}</button>))}</div></div>}
+  </>);
+}
+
 function GroundStep({ f, set }) {
   return (<div className="pm-choices">{[['Pine', 'Deep green ground, ivory words.'], ['Ivory', 'Pale ground, ink words.']].map(([c, l]) => (
     <button key={c} type="button" className={(f.ground || 'Pine') === c ? 'on' : ''} aria-pressed={(f.ground || 'Pine') === c} onClick={() => set({ ground: c })}><b>{c}</b><span>{l}</span></button>))}</div>);
@@ -356,6 +372,8 @@ const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '
 const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') && /^\d{2}:\d{2}$/.test(f._time || '')];
 // Upadeśa from Song of Sādhana or the Sourcebook's verses: their Devanāgarī is checked first, as on a Stotra post (dropped for other passages)
 const CHECK_PASSAGE = ['Check the verse', CheckStep, f => !f.passage?.needsCheck || !!f.passage?.checked];
+// with a flat colour there is no painting to choose
+const UPADESA_PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
@@ -364,7 +382,7 @@ const STEPS = {
     ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
   stotra: [['Choose the verse', props => <ChooseStep {...props} mode="verse" />, f => !!f.verse_id], ['Check the verse', CheckStep, f => !!f.verse?.checked], PAINTING,
     ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
-  upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the painting', PaintingStep, f => !!f.art], LABEL, CAPTION, LINK, WHEN],
+  upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the style', StyleStep, () => true], UPADESA_PAINTING, LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id], ['Choose the painting', PaintingStep, f => !!f.art], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5], LABEL, CAPTION, LINK, WHEN],
 };
@@ -387,7 +405,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [step, setStep] = useState(editing && !example ? Math.max(0, (STEPS[type] || []).indexOf(CAPTION)) : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
-  const steps = (STEPS[type] || []).filter(st => (!example || (st !== WHEN && st !== LINK && st[1] !== VideoStep)) && (st !== CHECK_PASSAGE || f.passage?.needsCheck));
+  const steps = (STEPS[type] || []).filter(st => (!example || (st !== WHEN && st !== LINK && st[1] !== VideoStep)) && (st !== CHECK_PASSAGE || f.passage?.needsCheck) && (st !== UPADESA_PAINTING || f.style !== 'flat'));
   const [title, Step, ready] = steps[step] || [];
   // A Reel's cover stills, drawn from its video as soon as there is one; the clearest becomes the cover until another is chosen
   const stills = useStills(type === 'reel' && !example ? f.video?.id : '');

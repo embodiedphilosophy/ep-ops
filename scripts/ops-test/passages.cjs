@@ -1,5 +1,5 @@
 // The passage picker (Dec 17 2026): Social › Post types › Edit this example, on Upadeśa and Stotra, opens the picker; browse a source by its parts,
-// search every source, take part of a long Sourcebook passage, and use a verse; the card preview draws from it. Desktop and phone.
+// search every source, take part of a long Sourcebook passage, choose a flat-colour cover, and use a verse; the card preview draws from it. Desktop and phone.
 // Run after run.sh: node scripts/ops-test/passages.cjs. POSTs other than the card preview are blocked, so nothing is saved.
 const { chromium } = require('./pw.cjs');
 const fs = require('fs');
@@ -45,6 +45,18 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
     await page.locator('.pm-preview img').waitFor({ timeout: 20000 });
     ok(true, `${vw}: the card preview draws from the Sourcebook excerpt`);
     await page.screenshot({ path: `${out}/passages-upadesa-step-${vw}.png` });
+    // the cover's style: a flat colour takes the painting step away
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.locator('.pm-list button').first().click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    ok(await page.locator('.pm-step h3').innerText() === 'Choose the style', `${vw}: the style comes after the cover line`);
+    ok(await page.locator('.pm-rail').getByText('Choose the painting').count() === 1, `${vw}: in the arch, there is a painting to choose`);
+    await page.getByRole('button', { name: /Flat colour/ }).click();
+    await page.getByRole('button', { name: 'Terra' }).click();
+    ok(await page.locator('.pm-rail').getByText('Choose the painting').count() === 0, `${vw}: a flat colour has no painting step`);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/passages-upadesa-flat-${vw}.png` });
+    await page.locator('.pm-rail').getByRole('button', { name: 'Choose the passage' }).click();
     // search every source
     await page.getByRole('button', { name: 'Choose a different one' }).click();
     await pp.waitFor();

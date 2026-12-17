@@ -619,3 +619,6 @@
   .ops-shell .pp-mid { overflow: visible } .ops-shell .pp-read-one { width: auto; border-left: 0; border-top: 1px solid var(--line) }
   .ops-shell .pp-whole { overflow: visible }
 }
+/* Upadeśa's flat colours, as swatches */
+.ops-shell .pm-swatch { display: inline-flex; align-items: center; gap: 8px }
+.ops-shell .pm-swatch i { width: 16px; height: 16px; border-radius: 50%; outline: 1px solid rgba(30, 26, 20, .25) }
