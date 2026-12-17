@@ -28,9 +28,13 @@ export async function GET(req) {
     const it = list.find(i => i.send_date === date); if (!it) return NextResponse.json({ error: 'No issue for that date' }, { status: 404 });
     if (u.searchParams.get('preview')) { const r = await runScaffolding({ date, mode: 'preview' }); return new NextResponse(r.html || '<p>No preview</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
     const [wk, vs] = await Promise.all([weekLists(date), verses()]);
-    const events = await weekEvents(date), built = buildIssue(it.raw, events);
+    const events = await weekEvents(date, { fresh: false }), built = buildIssue(it.raw, events);
     return NextResponse.json({ issue: { ...slim(it), values: Object.fromEntries(Object.keys(H).map(k => [k, it.raw[k] || ''])) }, ...wk, verses: vs, gaps: built.gaps, audience: audienceText(), canEdit: canEditEmail(user), editable: it.state !== 'Sent' && it.state !== 'Scheduled' });
-  } catch (e) { console.error('Newsletter read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the newsletter' }, { status: 502 }); }
+  } catch (e) {
+    console.error('Newsletter read failed', e.message);
+    const busy = / 429 /.test(e.message);
+    return NextResponse.json({ error: busy ? 'Google is busy for a moment (too many reads this minute). Try again in a minute.' : 'Couldn’t read the newsletter' }, { status: busy ? 503 : 502 });
+  }
 }
 const audienceText = () => { const f = audience()[0] || {}; return f.none ? 'Everyone except people on the hold tag' : f.all?.[0]?.type === 'all_subscribers' ? 'Everyone on the list' : 'A set group in Kit'; };
 

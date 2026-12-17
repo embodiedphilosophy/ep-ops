@@ -49,11 +49,19 @@ function List() {
 // A Sunday with no issue yet offers to start it there.
 export function Editor({ date, embedded = false, onDone = null, onDirty = null }) {
   const [d, setD] = useState(null); const [f, setF] = useState({}); const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState('');
-  const [html, setHtml] = useState(''); const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel); const [missing, setMissing] = useState(false);
+  const [html, setHtml] = useState(''); const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel); const [missing, setMissing] = useState(false); const [previewErr, setPreviewErr] = useState('');
   const load = useCallback(async () => {
     const res = await fetch(`${API}?date=${date}&fresh=1`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
     if (!res?.ok) { setErr(j.error || 'Couldn’t read this issue'); setMissing(res?.status === 404); return; } setErr(''); setMissing(false); setD(j); setF(j.issue.values);
-    fetch(`${API}?date=${date}&preview=1`).then(r => r.text()).then(setHtml).catch(() => {});
+    loadPreview();
+  }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The preview is its own read: if it fails, say so in words with a Try again, never show the raw error in the email's place
+  const loadPreview = useCallback(async () => {
+    setPreviewErr('');
+    const r = await fetch(`${API}?date=${date}&preview=1`).catch(() => null);
+    if (r?.ok) { setHtml(await r.text()); return; }
+    const j = await r?.json().catch(() => ({})) || {};
+    setPreviewErr(j.error || 'Couldn’t draw the preview just now.');
   }, [date]);
   useEffect(() => { load(); }, [load]);
   const run = async (key, fn, ok) => { setBusy(key); setErr(''); setMsg(''); try { await fn(); if (ok) setMsg(ok); } catch (e) { setErr(e.message); if (e.checks) setDlg(x => x && { ...x, checks: e.checks, needNote: true }); } setBusy(''); };
@@ -126,7 +134,7 @@ export function Editor({ date, embedded = false, onDone = null, onDirty = null }
           <div className="ph"><h2>P.S.</h2><span className="sub">Sits after “Study With Us”, just above the footer.</span></div>
           {field('ps', 'P.S.', { area: true, rows: 3 })}
         </section></div>
-        <aside className="em-pre" aria-label="Preview"><iframe title="Newsletter preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#EFE9DA">${html}`} style={{ width: '100%', height: 640 }} />
+        <aside className="em-pre" aria-label="Preview">{previewErr && <p className="hint err" role="status">{previewErr} <button type="button" className="soc-btn small" onClick={loadPreview}>Try again</button></p>}<iframe title="Newsletter preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;background:#EFE9DA">${html}`} style={{ width: '100%', height: 640 }} />
           <p className="sub">The preview shows what is saved. Save, then it updates.</p></aside></div>
       <div className="soc-sumbar"><span>{Object.keys(changed).length ? 'You have changes that aren’t saved.' : ''}</span><span className="soc-act">
         <button className="soc-btn" disabled={dis || !Object.keys(changed).length} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
