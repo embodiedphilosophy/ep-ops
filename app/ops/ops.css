@@ -2156,7 +2156,7 @@
 .ops-shell .pd-layout > .pd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px }
 .ops-shell .pd-count { font-size: 13px; color: var(--ink-soft) }
 .ops-shell .pd-rail { flex: 0 0 184px; position: sticky; top: 20px; align-self: flex-start }
-.ops-shell .pd-rail a { position: relative; display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; margin-bottom: 14px }
+.ops-shell .pd-rail a, .ops-shell .pd-rail .pd-locked { position: relative; display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; margin-bottom: 14px }
 .ops-shell .pd-rail .dot { width: 28px; height: 28px; flex: none; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; box-sizing: border-box }
 .ops-shell .pd-rail .lab { flex: 1; min-width: 0; border-radius: 10px; padding: 5px 9px }
 .ops-shell .pd-rail .lab b { font-size: 12.5px; display: block; line-height: 1.2 }
@@ -2630,3 +2630,8 @@
 .ops-shell .ops-program-add .pg-more { margin: 8px 0 0; border-top: 1px solid #EFEAE0; padding-top: 8px }
 .ops-shell .ops-program-add .pg-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #5A5346; padding: 4px 0 }
 .ops-shell .ops-program-add .pg-who-opt input { align-self: flex-start; margin-top: 3px }
+
+/* One page for every program: the New program page uses the same rail, with the steps not yet open. */
+.ops-shell .ph-btn { display: inline-flex; align-items: center; text-decoration: none }
+.ops-shell .pd-rail .pd-locked { cursor: default }
+.ops-shell .pd-body .ops-program-add { margin: 0; max-width: none }

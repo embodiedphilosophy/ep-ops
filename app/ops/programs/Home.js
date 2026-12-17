@@ -1,4 +1,3 @@
-import { AddProgram } from '../events/ProgramEditor';
 import { STAGES } from '@/lib/ops/programstages';
 import HomeTable from './HomeTable';
 import NewContainer from './NewContainer';
@@ -11,9 +10,9 @@ export default function Home({ rows, ideas, editor, tracks, past, templates = []
       <div className="ph-top">
         <div><h1>Program Design</h1><span>Every program being built, and the next thing each one needs</span></div>
         {editor && <div className="ph-btns">
-          {(past.length > 0 || templates.length > 0) && <AddProgram key="from" tracks={tracks} past={past} templates={templates} label="Start from an earlier program" secondary focusFrom />}
+          {(past.length > 0 || templates.length > 0) && <a className="ph-btn" href="/ops/programs?new=1&from=1">Start from an earlier program</a>}
           <NewContainer />
-          <AddProgram key={pick?.id || 'new'} tracks={tracks} past={past} templates={templates} label="Design a new program" initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} />
+          <a className="ph-btn primary" href={pick ? `/ops/programs?new=1&idea=${encodeURIComponent(pick.id)}` : '/ops/programs?new=1'}>Design a new program</a>
         </div>}
       </div>
       <section className="ph-panel ph-table">
