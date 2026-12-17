@@ -363,7 +363,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
           ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} openAll={first(sp.open) === 'all'} feedHref={list[0]?.href && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
           {editor && <a href="/ops/programs?show=past">Past events</a>}
-          {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+          {editor && <a href="/ops/retreats">Retreat bookings</a>}
           {editor && <a href="/ops/programs/consolidate">Tidy up programs</a>}
           {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
           <a href="/ops/programs?show=done">Recently done</a>
@@ -412,7 +412,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         {long && !calendar && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
         {editor && <a href="/ops/programs?show=past">Past events</a>}
-        {editor && <a href="/ops/programs?view=retreats">Retreat bookings</a>}
+        {editor && <a href="/ops/retreats">Retreat bookings</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}
         <a href="/ops/programs?show=done">Recently done</a>
       </nav>
