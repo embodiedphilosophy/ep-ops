@@ -500,7 +500,7 @@ function QuoteLookStep({ f, set }) {
 // Make it fit: edit the words while watching the card, size them, and move them
 const SIZES = [[-2, 'Smallest'], [-1, 'Smaller'], [0, 'Standard'], [1, 'Larger'], [2, 'Largest']];
 function QuoteFitStep({ f, set }) {
-  const v = f.text || '', size = Number(f.size) || 0, st = f.style || 'panel', place = f.place || (st === 'flat' ? 'middle' : 'bottom');
+  const v = f.text || '', size = Number(f.size) || 0, bySize = Number(f.bySize) || 0, st = f.style || 'panel', place = f.place || (st === 'flat' ? 'middle' : 'bottom');
   return (<>
     <p className="pm-note">Edit the words here and watch the card. Press Enter for a line break where the line should turn.</p>
     <label className="pm-field"><span className="cap">The words on the card</span>
@@ -514,6 +514,10 @@ function QuoteFitStep({ f, set }) {
       {[['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([k, l]) => <button key={k} type="button" className={`chip${place === k ? ' on' : ''}`} aria-pressed={place === k} onClick={() => set({ place: k })}>{l}</button>)}</div>}
     <label className="pm-check"><input type="checkbox" checked={f.marks !== false} onChange={e => set({ marks: e.target.checked })} /> Quotation marks around the words</label>
     <label className="pm-field"><span className="cap">Who said it (optional)</span><input value={f.by || ''} maxLength={80} onChange={e => set({ by: e.target.value })} /></label>
+    {f.by && <div className="pm-row" role="group" aria-label="Size of who said it"><span className="cap">Its size</span>
+      <button type="button" className="chip" disabled={bySize <= -2} onClick={() => set({ bySize: bySize - 1 })} aria-label="Smaller name">A−</button>
+      <b className="pm-size">{SIZES.find(x => x[0] === bySize)?.[1]}</b>
+      <button type="button" className="chip" disabled={bySize >= 2} onClick={() => set({ bySize: bySize + 1 })} aria-label="Larger name">A+</button></div>}
     <label className="pm-field"><span className="cap">Small words at the top (optional)</span><input value={f.label || ''} maxLength={48} onChange={e => set({ label: e.target.value })} placeholder="e.g. Upadeśa · Teaching" /></label>
   </>);
 }
