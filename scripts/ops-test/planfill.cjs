@@ -12,12 +12,15 @@ const post = (p, url, body) => p.evaluate(async ([u, b]) => { const r = await fe
   await ctx.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto(`${BASE}/ops/programs`, { waitUntil: 'networkidle' });
-  const mk = await post(p, '/api/ops/program', { action: 'container', name: 'Wisdom School' });
+  const mk = await post(p, '/api/ops/program', { action: 'container', name: 'Wisdom School: The Attention Project' });
   ok(mk.status === 200, 'a program made of parts called Wisdom School', JSON.stringify(mk));
-  const slug = mk.j.series || mk.j.key || 'wisdom-school', url = `${BASE}/ops/programs/${encodeURIComponent(slug)}?step=2`;
+  const slug = mk.j.series || mk.j.key || 'wisdom-school-the-attention-project', url = `${BASE}/ops/programs/${encodeURIComponent(slug)}?step=2`;
   await p.goto(url, { waitUntil: 'networkidle' });
   ok(await p.locator('.cu-fill').count() === 0, 'no preview while there is no faculty plan');
   await post(p, '/api/ops/planning', { action: 'seed' });
+  const gen = await post(p, '/api/ops/program', { action: 'container', name: 'Wisdom School' });
+  await p.goto(`${BASE}/ops/programs/${encodeURIComponent(gen.j.series || gen.j.key || 'wisdom-school')}?step=2`, { waitUntil: 'networkidle' });
+  ok(await p.locator('.cu-fill').count() === 0, 'the general Wisdom School program does not get the card');
   await p.goto(url, { waitUntil: 'networkidle' });
   const t = await p.locator('.cu-fill').innerText().catch(() => '');
   ok(/12 lectures/.test(t) && /meditations/.test(t) && /The Scattered Mind/.test(t), 'the preview lists the 12 lectures, the Meditation Mondays and the themes', t.slice(0, 300));

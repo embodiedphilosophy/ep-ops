@@ -8,7 +8,7 @@ import { joinUrlFor, seriesLinksOf, upcomingMeetings, inCircle } from '@/lib/ops
 import { readinessRows, labelOf } from '@/lib/ops/readiness';
 import { kitConfigured, tagCounts } from '@/lib/kit';
 import { loadPlan } from '@/lib/ops/facultyplan';
-import { planProposal } from '@/lib/ops/planfill';
+import { planProposal, planMatches } from '@/lib/ops/planfill';
 import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
@@ -35,6 +35,7 @@ import Onboarding from './Onboarding';
 import Words from './Words';
 import Mood from './Mood';
 import Curriculum from './Curriculum';
+import FillFromPlan from './FillFromPlan';
 import { curriculumOf } from '@/lib/ops/curriculum';
 import Container from './Container';
 import PartPick from './PartPick';
@@ -102,7 +103,7 @@ async function landingPageOf(r, all) {
 // The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
 async function fillFor(c) {
   const d = await loadPlan('', { light: true }).catch(() => null);
-  if (!d?.plan || String(d.plan.program || '').trim().toLowerCase() !== String(c.title || '').trim().toLowerCase()) return null;
+  if (!d?.plan || !planMatches(d.plan, c.title, c.part_of)) return null;
   return planProposal(d.plan, d.sessions, foundationOf(c));
 }
 
@@ -264,7 +265,7 @@ export default async function ProgramPage({ params, searchParams }) {
 
   // Wisdom School's yearly teacher plan (Teachers › Faculty plan), shown read-only when this program is the one the plan is for
   const planFor = staff && !teacherView && canEditEvents(user) && !parentEntry && r.program ? await loadPlan('', { light: true }).catch(() => null) : null;
-  const planOk = planFor?.plan && String(planFor.plan.program || '').trim().toLowerCase() === String(title || '').trim().toLowerCase();
+  const planOk = planFor?.plan && planMatches(planFor.plan, title, '');
   const planCard = planOk ? (() => { const d = planFor;
     return (<section className="pg-card" aria-label="Faculty plan">
       <div className="pg-card-head"><h2>Faculty plan</h2><a href={`/ops/teachers?view=planning&plan=${encodeURIComponent(d.plan.id)}`}>Open the plan</a></div>
@@ -357,7 +358,8 @@ export default async function ProgramPage({ params, searchParams }) {
     content = <>{bar}{withRail(<>
       <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 2 · Curriculum</h1></div>
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
-      {!parentEntry && <Curriculum series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {!parentEntry && editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
+      {!parentEntry && <Curriculum themes={entry?.themes || []} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {
