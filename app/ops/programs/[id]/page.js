@@ -45,6 +45,8 @@ import { categoryLabel, allCategories } from '@/lib/ops/categories';
 import { keyOf } from '@/lib/ops/parts';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
+import { addressBook } from '@/lib/ops/addressbook';
+import { getAllTeachers } from '@/lib/content';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 import { stepsOf } from '@/lib/ops/onboarding';
@@ -100,6 +102,12 @@ async function landingPageOf(r, all) {
 }
 
 // The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
+// The address book for the Teachers step: everyone who has taught (past events), the website's teachers, and everyone invited
+async function bookFor() {
+  const [cal, site, invites] = await Promise.all([loadCalendar().catch(() => []), getAllTeachers().catch(() => []), loadInvites().catch(() => [])]);
+  return addressBook({ cal, site, invites, today: todayET() });
+}
+
 // Wisdom School includes the Meditation Pass: its Curriculum links there instead of listing the meditations
 const passFor = (offs, title) => { if (!isWisdom(title)) return null; const o = offs.find(x => /^meditation pass$/i.test(String(x.title || '').trim()) && x.series); return o ? { key: o.series, title: o.title } : null; };
 
@@ -134,7 +142,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} />
+          <Container pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} book={stepQ === 3 && first(sp.step) ? await bookFor() : []} />
         </Shell>);
     }
   }

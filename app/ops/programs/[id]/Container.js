@@ -7,6 +7,7 @@ import Mood from './Mood';
 import Words from './Words';
 import ContainerLaunch from './ContainerLaunch';
 import DeleteProgram from './DeleteProgram';
+import TeacherPicks from './TeacherPicks';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -14,12 +15,12 @@ import { isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 
 const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 // What the steps that live on each event say here, with each event linked to that step on its own page
-const ON_EVENT = { 3: 'Each event has its own teacher. Open an event to choose or change who teaches it.', 6: 'Each event has its own pages. Open an event to work on its landing page and Course Library entry.',
+const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on its landing page and Course Library entry.',
   8: 'Delivery, student emails and recordings are handled on each event.' };
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null }) {
+export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, book = [] }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -48,6 +49,7 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {step === 2 && <Curriculum wisdom={isWisdom(entry.title)} pass={pass} old={isOldCurriculum(entry)} events={events} tracks={tracks} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
       {ON_EVENT[step] && (
         <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2><p className="pc-note">{ON_EVENT[step]}</p>{list(step)}</section>)}
+      {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 7 && (

@@ -180,6 +180,7 @@ export async function POST(req) {
     if (body.action === 'mood') return await saveMood(body, who);
     if (body.action === 'launch-date') return await saveContainerLaunch(body, who);
     if (body.action === 'delete-program') return await deleteProgram(body, who);
+    if (body.action === 'picks') return await savePicks(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
@@ -346,6 +347,19 @@ async function makeContainer({ name, parent = '' }, who) {
 }
 
 // A program made of parts promotes as a whole on its own launch date (each part has its own too, in its own Promotion step). Kept on the entry; the sheet is not touched.
+// Program Design › Teachers: each curriculum row's (and module's) 1st, 2nd and 3rd choice of teacher, on the program's entry in Ops only
+async function savePicks({ series, picks, before = '' }, who) {
+  const key = String(series || '').trim();
+  const o = key ? await entryFor(key) : null;
+  if (!o) return fail('That program isn’t here.', 404);
+  if (o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this program a moment ago. Reload to see their changes, then try again.', 409);
+  const { curriculumOf } = await import('@/lib/ops/curriculum'), { picksChanges } = await import('@/lib/ops/addressbook');
+  const k = picksChanges(picks, curriculumOf(o));
+  if (k.error) return fail(k.error);
+  const saved = await saveOffering({ ...o, picks: k.picks, history: [{ at: new Date().toISOString(), who, what: 'Chose teachers in Program Design' }, ...(o.history || [])].slice(0, 50) });
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at, picks: k.picks });
+}
+
 // Delete a program that holds nothing: no sessions on the schedule, no events attached, nothing in its Curriculum. Only its Ops entry goes.
 async function deleteProgram({ series }, who) {
   const key = String(series || '').trim();
