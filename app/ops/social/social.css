@@ -607,6 +607,11 @@
 /* the chosen passage, back in the post maker's step */
 .ops-shell .pm-passage { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--paper) }
 .ops-shell .pm-passage .pp-text { -webkit-line-clamp: 4 }
+/* a laptop-width window: narrower side columns, so the passages in the middle keep room to read */
+@media (max-width: 1240px) and (min-width: 861px) {
+  .ops-shell .pp-toc { width: 240px } .ops-shell .pp-read-one { width: 300px }
+  .ops-shell .pp-sources button { min-height: 50px; padding: 8px 12px } .ops-shell .pp-sources button b { font-size: 17px }
+}
 /* a phone: one column, the contents above the passages, the passage below */
 @media (max-width: 860px) {
   .ops-shell .pp { padding: 0 } .ops-shell .pp-box { border-radius: 0; overflow-y: auto }
