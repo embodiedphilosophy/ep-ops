@@ -53,7 +53,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const names = team.filter(m => m.name && String(m.type).toLowerCase() !== 'teacher').map(m => String(m.name).split(' ')[0]);
   const plan = planData?.plan ? planSummary(planData) : null;
   // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
-  const series = cur ? seriesOf(cur) : '', onb = cur ? onbOf.get(cur.id) || null : null;
+  const onb = cur ? onbOf.get(cur.id) || null : null;
   // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
@@ -98,7 +98,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   <span className="ib-l2">{t.subject}</span>
                   <span className="ib-l3">{t.preview}</span>
                   <span className="ib-l4"><span className="ib-code">{t.code}</span><span className="ib-dots" role="img" aria-label={`Where this stands: ${t.steps.filter(x => x.done).length} of ${t.steps.length} steps done`}>{t.steps.map(x => <i key={x.label} className={x.done ? 'done' : x.next ? 'next' : ''} title={x.label} />)}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">Invited</span>}
-                    {t.folder.confirmed && <span className="ib-pill ok">Said yes</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
+                    {t.folder.confirmed && <span className="ib-pill ok">Said yes</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && !(t.folder.confirmed && t.hint === 'Said yes') && !(t.folder.declined && t.hint === 'Declined') && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
                 </a>
               </li>))}</ul>
           </section>
@@ -106,7 +106,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
             <>
               <article className="ib-thread" aria-label="Conversation">
                 <header className="ib-head">
-                  <small className="ib-eyebrow">{cur.subject}</small>
+                  <small className="ib-eyebrow" title={cur.subject}>{cur.subject}</small>
                   <h2>{cur.name}</h2>
                   <p className="ib-with">{cur.email.replace(/@.*/, '@…')} · assigned to {cur.assigned} <span className={`ib-wait ${waitingOn(cur, onb).hot ? 'hot' : ''}`}>{waitingOn(cur, onb).text}</span></p>
                   <ol className="ib-track" aria-label="Where this stands">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{(s.when || s.next) && <small>{s.when || 'next'}</small>}</span></li>)}</ol>
@@ -135,7 +135,6 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   <>
                     <h4 className="ib-lab">Onboarding</h4>
                     <ol className="ib-steps">{onb.steps.map(x => <li key={x.key} className={x.kind === 'done' ? 'done' : x.now ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.kind === 'done' ? 'Done' : x.kind === 'soon' ? 'Coming soon' : `Due ${stamp(`${x.due}T12:00:00Z`)}${x.late ? ` · ${x.late} day${x.late === 1 ? '' : 's'} late` : ''}`}</small></span></li>)}</ol>
-                    <a className="ib-person" href={`/ops/programs/${encodeURIComponent(series)}?step=3`}>Set up in Program Design →</a>
                   </>)}
                 <ProgramBox cur={cur} />
                 <Rail thread={cur.id} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
