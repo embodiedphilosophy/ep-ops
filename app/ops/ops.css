@@ -2686,3 +2686,25 @@
 .ops-shell .pd-weeks { height: 34px }
 .ops-shell .pd-wk { white-space: normal; line-height: 1.15; overflow: hidden }
 .ops-shell .pd-plan .pg-card-head h2 { font-family: var(--sans); font-size: 20px }
+
+/* Step 4 · Mood board & pictures (board 42): two columns, the mood board on the left, ad pictures on the right */
+.ops-shell .pk-pic { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px }
+.ops-shell .pk-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap }
+.ops-shell .pk-top h2 { margin: 0; font: 600 19px var(--sans); display: flex; align-items: center; gap: 8px }
+.ops-shell .pk-top p { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .pk-new { background: #B8862F; color: #fff; border-radius: 999px; padding: 2px 8px; font: 700 10px var(--sans); letter-spacing: .06em }
+.ops-shell .pk-acts { display: flex; gap: 8px }
+.ops-shell .pk-send { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 14px; font: 600 13px var(--sans); min-height: 0 }
+.ops-shell .pk-acts button:disabled { opacity: .5; cursor: not-allowed }
+.ops-shell .pk-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start }
+.ops-shell .pk-left { display: flex; flex-direction: column; gap: 12px }
+.ops-shell .pk-pic .pk-grid { columns: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
+.ops-shell .pk-pic .pk-tile, .ops-shell .pk-pic .pk-tile:nth-child(n) { height: auto; aspect-ratio: 1; margin: 0 }
+.ops-shell .pk-pic .pk-none { grid-column: 1 / -1 }
+.ops-shell .pk-empty { border: 1px dashed var(--dashed, #D6CDBB); border-radius: 12px; padding: 22px; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .pk-empty b { color: var(--ink); font-size: 14px }
+.ops-shell .pk-empty p { margin: 6px 0 0; line-height: 1.5 }
+.ops-shell .pk-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px }
+.ops-shell .pk-note { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 13px; line-height: 1.5 }
+.ops-shell .pk-note b { font-size: 14px } .ops-shell .pk-note p { margin: 4px 0 0 }
+@media (max-width: 760px) { .ops-shell .pk-cols, .ops-shell .pk-notes { grid-template-columns: 1fr } }
