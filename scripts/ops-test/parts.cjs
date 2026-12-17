@@ -31,7 +31,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   await p.selectOption('[aria-label="Which program this is a part of"]', { label: 'Part of Meditation Pass' }); await p.locator('.pt-partline', { has: p.locator('[aria-label="Which program this is a part of"]') }).getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(1200);
   ok(/Part of\s*Meditation Pass/.test(await p.locator('.pt-partof').innerText()), 'a program can be made a part of it');
   await p.goto(urlA + '?step=1', { waitUntil: 'networkidle' });
-  ok(await p.locator('.pc-shared h2', { hasText: 'Foundation is shared' }).count() === 1 && await p.locator('.pf-in').count() === 0, 'the part shows its Foundation as shared, not editable');
+  ok(await p.locator('.pc-shared h2', { hasText: 'Program Details is shared' }).count() === 1 && await p.locator('.pf-in').count() === 0, 'the part shows its Foundation as shared, not editable');
   await p.goto(urlA + '?step=5', { waitUntil: 'networkidle' });
   ok(await p.locator('.pc-shared h2', { hasText: 'Words is shared' }).count() === 1, 'and its Words');
   await p.goto(cont + '?step=1', { waitUntil: 'networkidle' });

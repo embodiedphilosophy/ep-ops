@@ -36,6 +36,6 @@ export default function Pages({ title, entry, mods, page, tag, previewUrl, pageU
       <section className="pf-panel pp-buy"><h2>What happens when someone buys</h2>
         <div className="pp-flow">{flow.map(x => (<div key={x.title} className="pp-step"><div className={`pp-node${x.done ? ' done' : ''}${x.soon ? ' soon' : ''}`}><b>{x.title}</b><span>{x.text}</span></div><i /></div>))}</div>
         <span className="pp-note">Free programs swap checkout for a sign-up form and add a short sequence leading to a paid offer. Retreats swap it for deposit and payment-plan options.</span></section>
-      <p className="pp-edit">The words, pictures and links are edited below. <a href={`${base}?step=2`}>Structure</a> holds the modules.</p>
+      <p className="pp-edit">The words, pictures and links are edited below. <a href={`${base}?step=2`}>Curriculum</a> holds the modules.</p>
     </>);
 }

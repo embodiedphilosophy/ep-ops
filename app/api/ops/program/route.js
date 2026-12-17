@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ensureEntry, entryFor } from '@/lib/ops/programentry';
-import { saveOffering } from '@/lib/ops/offerings';
+import { saveOffering, saveCurriculumType } from '@/lib/ops/offerings';
 import { foundationChanges } from '@/lib/ops/foundation';
 import { onboardChanges } from '@/lib/ops/onboarding';
 import { wordsChanges } from '@/lib/ops/words';
@@ -296,10 +296,12 @@ async function saveFoundation({ series, changes = {}, before = '' }, who) {
   if (!key) return fail('Which program?');
   const c = foundationChanges(changes);
   if (c.error) return fail(c.error);
+  const made = c.made || []; delete c.made;
   const have = await entryFor(key);
   const o = have || (await ensureEntry({ series: key, title: changes.title || key }, who)).offering;
   if (have && before && have.updated_at && have.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
-  const saved = await saveOffering({ ...o, ...c, history: [{ at: new Date().toISOString(), who, what: 'Changed the Foundation in Program Design' }, ...(o.history || [])].slice(0, 30) });
+  for (const [id, label] of made) await saveCurriculumType(id, label, who);
+  const saved = await saveOffering({ ...o, ...c, history: [{ at: new Date().toISOString(), who, what: c.curriculum ? 'Changed the Curriculum in Program Design' : 'Changed the Program Details in Program Design' }, ...(o.history || [])].slice(0, 30) });
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });
 }
 

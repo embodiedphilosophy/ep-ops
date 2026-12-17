@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { summaryOf } from '@/lib/ops/curriculum';
 import { TYPES, RUNS, GENRES, PLANNERS, SCHOOLS, HOMES, SHORT_MAX, treeOf } from '@/lib/ops/foundation';
 
 const Seg = ({ list, value, onPick, label }) => (
@@ -7,8 +8,8 @@ const Seg = ({ list, value, onPick, label }) => (
     {list.map(x => { const [k, t] = Array.isArray(x) ? x : [x, x]; return <button key={k} type="button" className={value === k ? 'on' : undefined} aria-pressed={value === k} onClick={() => onPick(value === k ? '' : k)}>{t}</button>; })}
   </div>);
 
-// Step 1 · Foundation: one form, the tree growing beside it. Every change saves as it is made, on the program's Course Library entry.
-export default function Foundation({ series, start, startUpdated, editable }) {
+// Step 1 · Program Details: one form, the tree growing beside it. Every change saves as it is made, on the program's Course Library entry.
+export default function Foundation({ series, base = '', start, startUpdated, editable }) {
   const [f, setF] = useState(start), [upd, setUpd] = useState(startUpdated), [msg, setMsg] = useState('');
   const put = async patch => {
     setF(v => ({ ...v, ...patch })); setMsg('');
@@ -38,13 +39,10 @@ export default function Foundation({ series, start, startUpdated, editable }) {
             {f.ptype && f.ptype !== 'free' && <input className="pf-note" aria-label="Price" placeholder="Suggested, minimum and regular price" {...text('price_note')} />}</div>
           <div><span className="pf-lbl">How it runs</span><Seg list={RUNS} value={f.runs} onPick={v => editable && put({ runs: v })} label="How it runs" /></div>
         </div>
-        <div><span className="pf-lbl">Genre</span><Seg list={GENRES} value={f.genre} onPick={v => editable && put({ genre: v })} label="Genre" />
-          <span className="pf-help">Retreat, single workshop and practice challenge (like the 30-day sādhanās) are added so every EP format has a starting tree.</span></div>
+        <div><span className="pf-lbl">What it’s made of</span><span className="pf-help">{f.curriculum?.length ? summaryOf(f.curriculum) : 'Not planned yet'}. <a href={`${base}?step=2`}>Change it in the Curriculum</a>. Its genre follows from that.</span></div>
         <div><span className="pf-lbl">Who plans it</span><Seg list={PLANNERS} value={f.planned_by} onPick={v => editable && put({ planned_by: v })} label="Who plans it" />
           <span className="pf-help">Shown as “Planned by” on Program Design’s front page. In house: our team plans it. Hybrid: we plan it with the teacher. Teacher: the teacher plans it.</span></div>
         <div className="pf-two">
-          <div className="pf-narrow"><span className="pf-lbl">Number of modules</span>
-            <div className="pf-in pf-step"><button type="button" aria-label="One fewer module" disabled={!editable} onClick={() => put({ modules: Math.max(1, (f.modules || 2) - 1) })}>−</button><b>{f.modules || '–'}</b><button type="button" aria-label="One more module" disabled={!editable} onClick={() => put({ modules: Math.min(60, (f.modules || 0) + 1) })}>+</button></div></div>
           <div><span className="pf-lbl">School</span><Seg list={SCHOOLS} value={f.school} onPick={v => editable && put({ school: v })} label="School" /></div>
           <div><span className="pf-lbl">Lives in Circle as</span><Seg list={HOMES} value={f.home || ''} onPick={v => editable && put({ home: v })} label="Lives in Circle as" /></div>
         </div>
@@ -56,7 +54,7 @@ export default function Foundation({ series, start, startUpdated, editable }) {
         <div className="pf-saved" role="status" aria-live="polite">{msg}</div>
       </section>
       <aside className="pf-side">
-        <section className="pf-panel"><h2>The tree, as you type</h2><span className="pf-sub">{t.sub || 'Choose a genre, a type and how it runs'}</span>
+        <section className="pf-panel"><h2>The tree, as you type</h2><span className="pf-sub">{t.sub || 'Plan the curriculum, then choose a type and how it runs'}</span>
           <div className="pf-tree"><div className="pf-root">{t.title}</div>{t.lines.map(l => <div key={l} className="pf-leaf"><span /><b>{l}</b></div>)}</div></section>
         <section className="pf-panel pf-genres"><h2>Other genres grow different branches</h2>
           <div><b>Podcast series</b><br />Episodes → guest, record date, release date · show notes · YouTube and audio feeds</div>

@@ -11,7 +11,7 @@ import { loadPlan } from '@/lib/ops/facultyplan';
 import { isTeacher, isStaff, canEditEvents, canEditSite, navFor } from '@/lib/ops/nav';
 import { readPlain } from '@/lib/ops/store';
 import { parse } from '@/lib/ops/launches';
-import { listOfferings } from '@/lib/ops/offerings';
+import { listOfferings, listCurriculumTypes } from '@/lib/ops/offerings';
 import { groupOf, libraryFor, readyChecks } from '@/lib/ops/programindex';
 import { evId } from '@/lib/ops/emailkit';
 import { launchPrefill } from '@/lib/ops/launchprefill';
@@ -33,6 +33,8 @@ import Promotion from './Promotion';
 import Onboarding from './Onboarding';
 import Words from './Words';
 import Mood from './Mood';
+import Curriculum from './Curriculum';
+import { curriculumOf } from '@/lib/ops/curriculum';
 import Container from './Container';
 import PartPick from './PartPick';
 import SaveTemplate from './SaveTemplate';
@@ -125,7 +127,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const parentOpts = offs.filter(o => o.series && keyOf(o.series) !== keyOf(key) && !under.has(keyOf(o.series)) && !partProblem({ child: key, parent: o.series, offerings: offs })).map(o => ({ key: o.series, title: o.title || o.series }));
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container entry={c} series={c.series || key} step={[0, 1, 4, 5, 7].includes(stepQ) ? stepQ : 0} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
+          <Container custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={[1, 2, 4, 5, 7].includes(stepQ) ? stepQ : 2} parts={parts} attached={attached} candidates={candidates} parent={{ key: c.part_of || '', title: parentOf?.title || '', options: parentOpts }} editor={editor} />
         </Shell>);
     }
   }
@@ -309,9 +311,9 @@ export default async function ProgramPage({ params, searchParams }) {
     const fo = foundationOf(entry || {});
     if (!fo.title) fo.title = title;
     content = <>{bar}{withRail(<>
-      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 1 · Foundation</h1></div>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 1 · Program Details</h1></div>
         <a className="pf-next" href={`${base}?step=2`}>Next: structure →</a></div>
-      {parentEntry ? sharedNote(1, 'Foundation') : <Foundation series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />}
+      {parentEntry ? sharedNote(1, 'Program Details') : <Foundation base={base} series={r.program} start={fo} startUpdated={entry?.updated_at || ''} editable={editor} />}
     </>, 1)}</>;
   } else if (step === 6 && r.program) {
     const entry = await entryFor(r.program);
@@ -345,8 +347,9 @@ export default async function ProgramPage({ params, searchParams }) {
     const entry = await entryFor(r.program);
     const mods = modulesOf(all), profiles = await getTeachers().catch(() => []);
     content = <>{bar}{withRail(<>
-      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Steps 2–3 · Structure, teachers &amp; content</h1></div>
+      <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 2 · Curriculum</h1></div>
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
+      {!parentEntry && <Curriculum series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
       <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {

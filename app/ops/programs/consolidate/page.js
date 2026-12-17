@@ -70,11 +70,11 @@ export default async function Tidy() {
           {rest.length === 0 ? <p className="tu-none">Nothing else is standing on its own.</p> : <ul>{rest.map(x => <Item key={x.sid} {...x} />)}</ul>}</section>
         {lonely.map(({ c, items }) => (
           <section key={c.series} className="pf-panel tu-sec" id="bulk"><h2>Labelled “{c.title}”, but not inside it <span>· {items.length}</span></h2>
-            <p className="tu-note">These show the name {c.title} under their title, but {c.title} isn’t holding them yet, so it shows no parts. Filing them makes them its parts, with its Foundation, Mood board and Words.</p>
+            <p className="tu-note">These show the name {c.title} under their title, but {c.title} isn’t holding them yet, so it shows no parts. Filing them makes them its parts, with its Program Details, Mood board and Words.</p>
             <ul>{items.slice(0, 6).map(r => <li key={r.key} className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small></div></li>)}{items.length > 6 && <li className="tu-row"><small>and {items.length - 6} more</small></li>}</ul>
             <BulkParts parent={c.series} title={c.title} series={items.map(r => partKey(r))} /></section>))}
         <section className="pf-panel tu-sec" id="parts"><h2>Programs that are really parts of another <span>· {mine.length}</span></h2>
-          <p className="tu-note">For example a month of Meditation Mondays belongs to the Meditation Pass. A part shares its program’s Foundation, Mood board and Words.</p>
+          <p className="tu-note">For example a month of Meditation Mondays belongs to the Meditation Pass. A part shares its program’s Program Details, Mood board and Words.</p>
           <ul>{mine.map(r => (
             <li key={r.key} className="tu-row"><div><a href={`/ops/programs/${encodeURIComponent(r.key)}`}>{r.title}</a><small>{day(r.date)}</small>{wkNote(r)}</div>
               <div className="tu-acts"><PartPick mode="parent" series={r.program} current={entry(r.program)?.part_of || ''} label={entry(entry(r.program)?.part_of)?.title || ''} options={canHold.filter(t => keyOf(t.key) !== keyOf(r.program) && !below(r.program, offs).has(keyOf(t.key)))} /><HidePick k={r.key} title={r.title} /></div></li>))}</ul></section>
