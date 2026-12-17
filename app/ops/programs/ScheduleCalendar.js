@@ -123,7 +123,7 @@ function Item({ x, timed, team }) {
   const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}${warn.length ? ' warn' : ''}`;
   const inner = <>{label}{timed && x.sub && <small>{x.sub}</small>}</>;
   if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</CalendarEvent></span>;
-  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</MoveItem></span>;
+  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} kit={x.kit} warn={warn}>{inner}</MoveItem></span>;
   if (x.task) return <span className={`sc-edit L-${x.layer}`}><TaskPop task={x.task} title={x.title} date={x.date} warn={warn} team={team} cls={cls} href={x.href}>{inner}</TaskPop></span>;
   return <span className={`sc-edit L-${x.layer}`}><InfoPop x={{ ...x, warn }} when={when} cls={cls}>{inner}</InfoPop></span>;
 }

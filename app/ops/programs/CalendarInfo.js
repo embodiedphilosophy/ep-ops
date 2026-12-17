@@ -89,6 +89,7 @@ export function InfoPop({ x, when, cls, children }) {
           {meeting && <p className="hint">Meetings live on the Team Meetings Google Calendar, so Google keeps everyone’s invitation up to date. A change made there shows here within a few minutes.</p>}
           <div className="bar">
             {x.href && <a className="chip primary" href={x.href} target={x.external ? '_blank' : undefined} rel={x.external ? 'noopener' : undefined}>{go}{x.external ? ' ↗' : ''}</a>}
+            {x.kit && <a className="chip" href={x.kit} target="_blank" rel="noopener">Open in Kit ↗</a>}
             <button type="button" className="chip" onClick={close}>Close</button>
           </div>
         </div>)}
