@@ -108,7 +108,7 @@ async function buildPainted(f, t, out, still_ = '') {
     const words = clip(f.text, 320);
     if (!preview && !words) throw new Bad('Write the words for the card');
     Object.assign(out.data, { text: words, by: clip(f.by, 80), style: ['panel', 'arch', 'flat'].includes(f.style) ? f.style : 'panel', ground: ['Pine', 'Terra', 'Ivory', 'Sand'].includes(f.ground) ? f.ground : 'Pine',
-      size: Math.max(-2, Math.min(2, Math.round(Number(f.size) || 0))), place: ['top', 'middle', 'bottom'].includes(f.place) ? f.place : f.style === 'flat' ? 'middle' : 'bottom', marks: f.marks !== false });
+      size: Math.max(-2, Math.min(2, Math.round(Number(f.size) || 0))), bySize: Math.max(-2, Math.min(2, Math.round(Number(f.bySize) || 0))), place: ['top', 'middle', 'bottom'].includes(f.place) ? f.place : f.style === 'flat' ? 'middle' : 'bottom', marks: f.marks !== false });
   } else if (t.id === 'stotra') {
     // A verse from Song of Sādhana, or (src sourcebook) from the Sādhaka's Sourcebook's translations, exactly as the book prints it.
     // Neither book prints Devanāgarī, so a director checks the converted Devanāgarī before it can be posted.
