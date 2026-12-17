@@ -1756,3 +1756,16 @@ Test: `scripts/ops-test/onboardreminders.mjs` (pure) and `hub.cjs` (the thread).
 - Pictures: `GET /api/links/image/<post_id>`, only for posts on the grid (never an arbitrary Drive id).
 - Buttons: Rules tab `linkbio_buttons` (JSON), edited on the Instagram Feed look ("Link in bio" card), editors and approvers.
 - Test: `node scripts/ops-test/linkinbio.mjs` and `social-feed.cjs`.
+
+## Teacher Outreach as one window (Dec 17 2026; design canvas "Teacher Inbox portal", board A)
+`/ops/teachers` is the Inbox and nothing else in the tab row: no tabs at all. `VIEWS.teachers` (`lib/ops/nav.js`) keeps only `invitations` visible; Gaps (`sessions`),
+People (`directory`), Teacher reminders, Faculty plan, Onboarding, Bios to review and Match names are `hidden` with `under: 'invitations'` and `back: true`, so they open by address,
+light the Inbox, and `renderPlace` (`app/ops/place.js`) gives them a "← Inbox" link instead of a tab row. A non-editor (no Inbox) still gets those views as tabs of their own.
+- **Stage strip** (`.ib-strip`, `app/ops/teachers/InboxView.js`): count cards that are also the filters (`?folder=`): Needs our reply, Waiting on them, Said yes (`confirmed`),
+  Onboarding behind (`behind`), Drafts, Everyone (`inbox`). Quiet links under it: Declined, Sent, Archived | Address book, Sessions to fill, Teacher reminders. `FOLDERS` / `STRIP` / `MORE` live in `lib/ops/inboxthreads.js`.
+- **Onboarding behind** = a teacher who said yes to a series whose onboarding (`onboardingFor`, same rules as Program Design › Step 3) has a step past due. The page now works out the step
+  tags for every open conversation (one `readinessRows` read, steps in parallel), not just the folder shown, which is what lets the strip count it; `t.folder.behind` is set there, not in `buildThreads`.
+- **List rows** carry the five "where this stands" dots (`t.steps`: done = pine, next = terra). **Thread header**: program eyebrow, teacher's name as the h2, email · assigned, a pill for who it's waiting on, the five steps as a horizontal track.
+  The rail no longer has "Where this stands"; it keeps Onboarding and the actions, and gains an "In Program Design" box (program, dates, on the sessions or not, link: series → `/ops/programs/<key>?step=3`, pencil → `/ops/programs`, event → `/ops/schedule`).
+- Phone: the strip cards wrap two to a row. Test: `scripts/ops-test/teachers-nav.mjs` (no tab row, strip, three links, back links). `faculty.cjs` now looks for "Said yes" (was "Confirmed").
+- Known stale checks in `teachers-nav.mjs` that failed before this change and are not about it: the sidebar order, the three Staff/Business 403s and `/ops/staff?view=invitations`.

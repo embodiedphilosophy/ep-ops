@@ -33,15 +33,24 @@ for (const [old, want] of [['/ops/students', '/ops/helpdesk'], ['/ops/students?v
 }
 for (const u of ['/ops/helpdesk', '/ops/teachers', '/ops/teachers?view=sessions', '/ops/teachers?view=directory', '/ops/teachers?view=directory&f=follow&q=a', '/ops/teachers?view=sessions&open=1', '/ops/teachers?view=invitations', '/ops/teachers?view=onboarding', '/ops/teachers?view=review', '/ops/teachers?view=planning', '/ops/teachers?view=reminders', '/ops/teachers?view=match', '/ops/teachers?view=invitations&new=1', '/ops/staff?view=hours', '/ops/staff?needs=profile']) t(`${u} loads`, (await get(u)).status === 200);
 const tb = await (await get('/ops/teachers')).text();
-const tabs = [...(tb.match(/<nav class="ops-filters" aria-label="teachers views">(.*?)<\/nav>/s)?.[1] || '').matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map(m => m[1]);
-t('Teachers tabs: Inbox, Gaps, People and nothing else', JSON.stringify(tabs) === JSON.stringify(['Inbox', 'Gaps', 'People']), tabs.join(','));
-t('no Invitations under Programs', !/Invitations/.test(await (await get('/ops/programs')).text().then(x => x.replace(/<nav class="ops-nav[\s\S]*?<\/nav>/g, ''))));
-for (const [u, lit] of [['/ops/teachers?view=planning', 'Inbox'], ['/ops/teachers?view=review', 'People'], ['/ops/teachers?view=reminders', 'People'], ['/ops/teachers?view=match', 'People'], ['/ops/teachers?view=onboarding', 'People'], ['/ops/teachers?view=sessions', 'Gaps']]) {
-  const h = await (await get(u)).text(), on = h.match(/<nav class="ops-filters" aria-label="teachers views">.*?<a [^>]*aria-current="page"[^>]*>([^<]*)<\/a>/s)?.[1];
-  t(`${u} lights ${lit}`, on === lit, on);
+// Board A (Teacher Inbox portal): one window, no tab row; a stage strip of count cards; quiet links under it
+t('Teachers has no tab row', !/aria-label="teachers views"/.test(tb));
+const strip = (tb.match(/<nav class="ib-strip" aria-label="Stages">(.*?)<\/nav>/s)?.[1] || ''), cards = [...strip.matchAll(/<a [^>]*>.*?<span>([^<]*)<\/span><\/a>/gs)].map(m => m[1]);
+t('the stage strip: Needs our reply, Waiting on them, Said yes, Onboarding behind, Drafts, Everyone', JSON.stringify(cards) === JSON.stringify(['Needs our reply', 'Waiting on them', 'Said yes', 'Onboarding behind', 'Drafts', 'Everyone']), cards.join(','));
+t('every card shows a count', [...strip.matchAll(/<b>(\d+)<\/b>/g)].length === 6);
+const more = tb.match(/<p class="ib-more"[^>]*>(.*?)<\/p>/s)?.[1] || '';
+for (const [label, href] of [['Address book', 'view=directory'], ['Sessions to fill', 'view=sessions'], ['Teacher reminders', 'view=reminders']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
+for (const l of ['Declined', 'Sent', 'Archived']) t(`quiet link: ${l}`, new RegExp(`folder=${l.toLowerCase()}`).test(more));
+t('the old folder chips are gone', !/aria-label="Folders"/.test(tb));
+t('no "Where this stands" box in the rail', !/<aside[^>]*>[\s\S]*Where this stands<\/h4>/.test(tb));
+t('?folder=behind loads', (await get('/ops/teachers?view=invitations&folder=behind')).status === 200);
+// the other Teacher Outreach pages open from those links, show no tab row, and offer the way back
+for (const u of ['/ops/teachers?view=planning', '/ops/teachers?view=review', '/ops/teachers?view=reminders', '/ops/teachers?view=match', '/ops/teachers?view=onboarding', '/ops/teachers?view=sessions', '/ops/teachers?view=directory']) {
+  const h = await (await get(u)).text();
+  t(`${u} has no tab row and links back to the Inbox`, !/aria-label="teachers views"/.test(h) && /class="ops-back"[^>]*><a href="\/ops\/teachers">← (<!-- -->)?Inbox</.test(h));
 }
 const nw = await (await get('/ops/teachers?view=invitations&new=1')).text();
-t('a new invitation opens in a drawer over the inbox', /class="ops-drawer ib-drawer"/.test(nw) && /class="ib-grid"/.test(nw));
+t('a new invitation opens in a pop-up over the inbox', /class="ib-pop"/.test(nw) && /class="ib-grid"/.test(nw));
 const pp = await (await get('/ops/programs')).text();
 t('Programs’ teacher line links to Gaps', /aria-label="Teachers, next 90 days"/.test(pp) ? /href="\/ops\/teachers\?view=sessions/.test(pp) : true);
 const st = await get('/ops/staff?view=invitations'); t('/ops/staff?view=invitations is sent to Teachers', st.status === 307 && st.headers.get('location').includes('/ops/teachers'));

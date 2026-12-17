@@ -2,7 +2,7 @@ import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { loadMessages } from '@/lib/ops/inbox';
 import { loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
-import { buildThreads, folderCounts, inFolder, FOLDERS } from '@/lib/ops/inboxthreads';
+import { buildThreads, folderCounts, inFolder, FOLDERS, STRIP, MORE } from '@/lib/ops/inboxthreads';
 import { Composer, Rail, SyncMailbox, InvitePop } from './InboxActions';
 import { gmailConfigured } from '@/lib/ops/gmail';
 import { loadPlan } from '@/lib/ops/facultyplan';
@@ -17,7 +17,8 @@ import { stepsOf, remindersOf } from '@/lib/ops/onboarding';
 import { onboardSent } from '@/lib/ops/reminderlog';
 import { onboardLive, STAGES } from '@/lib/ops/onboardreminders';
 
-// Teachers › Inbox: the team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
+// Teachers › Inbox (board A of the "Teacher Inbox portal" canvas): one Gmail-like window with no tab row. A strip of count cards is the filter; quiet links
+// under it reach Declined, Sent, Archived and the other Teacher Outreach pages. The team's inbox for invitations. A conversation for every invitation: the invitation itself, their yes or no, the
 // replies we send from team@, and private team notes. Their tracking and what to do next sit on the right. Laid out like the other Teachers
 // tabs (the page header, chips to filter, then the list): the folders are chips, not a second sidebar. A year's faculty plan shows above the
 // list with what is waiting in it. Inviting someone opens in a pop-up over the inbox (?new=1, or ?for=<offering> from Gaps and Programs).
@@ -32,7 +33,17 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const [invites, messages, team, planData, drawer] = await Promise.all([loadInvites().catch(() => []), loadMessages().catch(() => []), loadTeam().catch(() => []),
     editor ? loadPlan('', { light: true }).catch(() => null) : null,
     invite && editor ? Promise.all([loadTemplates().catch(() => []), offerings().catch(() => [])]) : null]);
-  const all = buildThreads(invites, messages, { today }), counts = folderCounts(all);
+  const all = buildThreads(invites, messages, { today });
+  // Each accepted program invitation carries where its teacher is in the eight onboarding steps ("Step 3 of 8"), worked out for every open
+  // conversation (not only the folder shown) so the strip can count "Onboarding behind": said yes to a program, and a step is past due
+  const seriesOf = t => /^series:/.test(t.inv.offering || '') && ['accepted', 'signed'].includes(t.inv.status) ? String(t.inv.offering).slice(7) : '';
+  const open = all.filter(t => !t.folder.archived && seriesOf(t)), rrows = open.length ? await readinessRows(user, [], { weeks: 104 }).catch(() => []) : [];
+  const onbOf = new Map(await Promise.all(open.map(async t => [t.id, await onboardingFor(seriesOf(t), t.inv, user, today, rrows).catch(() => null)])));
+  const stepTag = new Map();
+  for (const t of open) { const o = onbOf.get(t.id); if (!o) continue;
+    t.folder.behind = o.steps.some(x => x.late > 0);
+    stepTag.set(t.id, o.now ? { text: `Step ${o.now.n} of ${o.steps.length}`, hint: `Next: ${o.now.title}` } : { text: 'Onboarding up to date', hint: 'Nothing is waiting on this teacher' }); }
+  const counts = folderCounts(all);
   const folder = FOLDERS.some(([k]) => k === first(sp.folder)) ? first(sp.folder) : 'inbox', prog = first(sp.p), who = first(sp.a), mail = first(sp.e).toLowerCase();
   const programs = [...new Map(all.filter(t => !t.folder.archived).map(t => [t.subject.replace(/\s*·.*$/, ''), t])).keys()];
   const list = inFolder(all, folder).filter(t => (!prog || t.subject.replace(/\s*·.*$/, '') === prog) && (!who || t.assigned === who) && (!mail || String(t.email).toLowerCase() === mail));
@@ -42,13 +53,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const names = team.filter(m => m.name && String(m.type).toLowerCase() !== 'teacher').map(m => String(m.name).split(' ')[0]);
   const plan = planData?.plan ? planSummary(planData) : null;
   // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
-  const series = cur && /^series:/.test(cur.inv.offering || '') && ['accepted', 'signed'].includes(cur.inv.status) ? String(cur.inv.offering).slice(7) : '';
-  // Each accepted program invitation in the list carries where its teacher is in the eight onboarding steps ("Step 3 of 8 · Agreement"); the same rules as the thread's own list
-  const seriesOf = t => /^series:/.test(t.inv.offering || '') && ['accepted', 'signed'].includes(t.inv.status) ? String(t.inv.offering).slice(7) : '';
-  const rrows = list.some(seriesOf) ? await readinessRows(user, [], { weeks: 104 }).catch(() => []) : [];
-  const stepTag = new Map();
-  for (const t of list) { const k = seriesOf(t); if (k) { const o = await onboardingFor(k, t.inv, user, today, rrows).catch(() => null); if (o) stepTag.set(t.id, o.now ? { text: `Step ${o.now.n} of ${o.steps.length}`, hint: `Next: ${o.now.title}` } : { text: 'Onboarding up to date', hint: 'Nothing is waiting on this teacher' }); } }
-  const onb = series ? await onboardingFor(series, cur.inv, user, today, rrows) : null;
+  const series = cur ? seriesOf(cur) : '', onb = cur ? onbOf.get(cur.id) || null : null;
   // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
@@ -66,11 +71,16 @@ export default async function InboxView({ searchParams, invite } = {}) {
             <span className="sf-btn">Open the plan</span>
           </a>)}
         <div className="ib-bar">
-          <nav className="sf-chips" aria-label="Folders">
-            {FOLDERS.map(([k, label]) => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{label}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
+          <nav className="ib-strip" aria-label="Stages">
+            {STRIP.map(k => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined} className={(k === 'needs' || k === 'behind') && counts[k] > 0 ? 'hot' : ''}><b>{counts[k]}</b><span>{FOLDERS.find(([x]) => x === k)[1]}</span></a>)}
           </nav>
           {acts}
         </div>
+        <p className="ib-more" aria-label="More">
+          {MORE.map(k => <a key={k} href={href({ folder: k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{FOLDERS.find(([x]) => x === k)[1]}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
+          <i aria-hidden="true">|</i>
+          <a href="/ops/teachers?view=directory">Address book</a><a href="/ops/teachers?view=sessions">Sessions to fill</a><a href="/ops/teachers?view=reminders">Teacher reminders</a>
+        </p>
         {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
           <p className="ib-filters">
             {programs.length > 1 && <span><em>Program</em>{programs.map(n => <a key={n} href={href({ p: prog === n ? '' : n, t: '' })} aria-current={prog === n ? 'page' : undefined}>{n}</a>)}</span>}
@@ -87,16 +97,20 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   <span className="ib-l1"><b>{t.name}</b><time>{when(t.at)}</time></span>
                   <span className="ib-l2">{t.subject}</span>
                   <span className="ib-l3">{t.preview}</span>
-                  <span className="ib-l4"><span className="ib-code">{t.code}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">Invited</span>}
-                    {t.folder.confirmed && <span className="ib-pill ok">Confirmed</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
+                  <span className="ib-l4"><span className="ib-code">{t.code}</span><span className="ib-dots" role="img" aria-label={`Where this stands: ${t.steps.filter(x => x.done).length} of ${t.steps.length} steps done`}>{t.steps.map(x => <i key={x.label} className={x.done ? 'done' : x.next ? 'next' : ''} title={x.label} />)}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">Invited</span>}
+                    {t.folder.confirmed && <span className="ib-pill ok">Said yes</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
                 </a>
               </li>))}</ul>
           </section>
           {cur ? (
             <>
               <article className="ib-thread" aria-label="Conversation">
-                <h2>{cur.subject}</h2>
-                <p className="ib-with">with {cur.name} · {cur.email.replace(/@.*/, '@…')}</p>
+                <header className="ib-head">
+                  <small className="ib-eyebrow">{cur.subject}</small>
+                  <h2>{cur.name}</h2>
+                  <p className="ib-with">{cur.email.replace(/@.*/, '@…')} · assigned to {cur.assigned} <span className={`ib-wait ${waitingOn(cur, onb).hot ? 'hot' : ''}`}>{waitingOn(cur, onb).text}</span></p>
+                  <ol className="ib-track" aria-label="Where this stands">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{(s.when || s.next) && <small>{s.when || 'next'}</small>}</span></li>)}</ol>
+                </header>
                 {cur.msgs.map((m, i) => m.kind === 'note' ? (
                   <div key={i} className="ib-msg-note"><b>{m.author} · team note</b><small>only the team sees this · {stamp(m.at)}</small><p>{m.body}</p></div>
                 ) : (
@@ -116,19 +130,18 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   </div>)}
                 <Composer thread={cur.id} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
               </article>
-              <aside className="ib-rail" aria-label="Where this stands">
-                <h4>Where this stands</h4>
-                <ol className="ib-steps">{cur.steps.map(s => <li key={s.label} className={s.done ? 'done' : s.next ? 'next' : ''}><i aria-hidden="true" /><span>{s.label}{s.when && <small>{s.when}</small>}{s.next && <small>next</small>}</span></li>)}</ol>
+              <aside className="ib-rail" aria-label="About this conversation">
                 {onb && (
                   <>
                     <h4 className="ib-lab">Onboarding</h4>
                     <ol className="ib-steps">{onb.steps.map(x => <li key={x.key} className={x.kind === 'done' ? 'done' : x.now ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.kind === 'done' ? 'Done' : x.kind === 'soon' ? 'Coming soon' : `Due ${stamp(`${x.due}T12:00:00Z`)}${x.late ? ` · ${x.late} day${x.late === 1 ? '' : 's'} late` : ''}`}</small></span></li>)}</ol>
                     <a className="ib-person" href={`/ops/programs/${encodeURIComponent(series)}?step=3`}>Set up in Program Design →</a>
                   </>)}
+                <ProgramBox cur={cur} />
                 <Rail thread={cur.id} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
                 <a className="ib-person" href={`/ops/teachers?view=directory&t=${encodeURIComponent(String(cur.email).toLowerCase())}`}>Their record in People →</a>
               </aside>
-            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + New invitation, or from Gaps.' : 'No conversations in this folder.'}</p>}
+            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + New invitation, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}
         </div>
       </div>
       {drawer && (
@@ -159,4 +172,29 @@ function planSummary({ plan, people = [], board = [] }) {
   return { name: plan.name, program: plan.program, href: `/ops/teachers?view=planning&plan=${encodeURIComponent(plan.id)}`,
     bits: [[n('ready'), 'drafts ready', true], [n('nudge'), 'nudges due', true], [n(['sent', 'nudged']), 'waiting'], [n('replied'), 'offered dates', true],
       board.length > 0 && [`${board.filter(r => r.placed).length} of ${board.length}`, 'lectures placed']].filter(Boolean) };
+}
+
+// Who the conversation is waiting on, in one line for the header's pill
+function waitingOn(t, onb) {
+  const first = String(t.name || '').split(' ')[0] || 'them';
+  if (t.archived) return { text: 'Archived' };
+  if (t.folder.needs) return { text: 'Waiting on us', hot: true };
+  if (t.folder.declined) return { text: 'Declined' };
+  if (t.folder.confirmed) return onb?.steps.some(x => x.late > 0) ? { text: `Waiting on ${first} · onboarding behind`, hot: true } : { text: 'Said yes' };
+  return { text: `Waiting on ${first}` };
+}
+
+// "In Program Design": the program this invitation is for, its dates, whether they're on the sessions, and where to see it
+function ProgramBox({ cur }) {
+  const o = String(cur.inv.offering || ''), kind = o.startsWith('series:') ? 'series' : o.startsWith('pencil:') ? 'pencil' : 'event', agreed = ['accepted', 'signed'].includes(cur.inv.status);
+  const link = kind === 'series' ? [`/ops/programs/${encodeURIComponent(o.slice(7))}?step=3`, 'Open in Program Design →'] : kind === 'pencil' ? ['/ops/programs', 'Open Program Design →'] : ['/ops/schedule', 'See it on the Master Schedule →'];
+  const dates = String(cur.inv.dates || '').split(',').map(d => d.trim()).filter(Boolean).map(d => /^\d{4}-\d\d-\d\d$/.test(d) ? stamp(d + 'T12:00:00Z') : d);
+  return (
+    <div className="ib-prog">
+      <h4 className="ib-lab">In Program Design</h4>
+      <b>{cur.inv.offering_title || o}</b>
+      <small>{dates.length ? dates.join(' · ') : 'Dates to be agreed'}</small>
+      <small className={agreed ? 'ok' : ''}>{agreed ? 'On the sessions' : cur.inv.status === 'declined' ? 'Not on the sessions' : 'Not on the sessions yet · added when they say yes'}</small>
+      <a className="ib-person" href={link[0]}>{link[1]}</a>
+    </div>);
 }
