@@ -45,17 +45,24 @@ function List() {
     </Layout>);
 }
 
-function Editor({ date }) {
+// embedded (17 Dec 2026): the Master Schedule calendar opens one issue in a pop-up (programs/EmailPop.js), without the page frame.
+// A Sunday with no issue yet offers to start it there.
+export function Editor({ date, embedded = false, onDone = null, onDirty = null }) {
   const [d, setD] = useState(null); const [f, setF] = useState({}); const [err, setErr] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState('');
-  const [html, setHtml] = useState(''); const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel);
+  const [html, setHtml] = useState(''); const [dlg, setDlg] = useState(null); const [note, setNote] = useState(''); const [panel, setPanel] = useState(false); const side = useSide(panel); const [missing, setMissing] = useState(false);
   const load = useCallback(async () => {
     const res = await fetch(`${API}?date=${date}&fresh=1`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
-    if (!res?.ok) { setErr(j.error || 'Couldn’t read this issue'); return; } setD(j); setF(j.issue.values);
+    if (!res?.ok) { setErr(j.error || 'Couldn’t read this issue'); setMissing(res?.status === 404); return; } setErr(''); setMissing(false); setD(j); setF(j.issue.values);
     fetch(`${API}?date=${date}&preview=1`).then(r => r.text()).then(setHtml).catch(() => {});
   }, [date]);
   useEffect(() => { load(); }, [load]);
   const run = async (key, fn, ok) => { setBusy(key); setErr(''); setMsg(''); try { await fn(); if (ok) setMsg(ok); } catch (e) { setErr(e.message); if (e.checks) setDlg(x => x && { ...x, checks: e.checks, needNote: true }); } setBusy(''); };
-  if (!d) return <Layout title="Issue" intro="" panel={false} setPanel={() => {}} d={null}>{err ? <p className="hint err" role="alert">{err}</p> : <p className="ops-empty">Opening…</p>}</Layout>;
+  const dirtyNow = d ? Object.keys(d.issue.values).some(k => (f[k] || '') !== (d.issue.values[k] || '')) : false;
+  useEffect(() => { if (onDirty) onDirty(dirtyNow); }, [dirtyNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return <Layout embedded={embedded} title="Issue" intro="" panel={false} setPanel={() => {}} d={null}>
+    {missing ? <section className="soc-panel"><p>The issue for {long(date)} hasn’t been started yet.</p>
+      <button className="soc-btn primary" disabled={!!busy} onClick={() => run('make', async () => { await post({ action: 'create', date }); await load(); })}>{busy === 'make' ? 'Starting…' : 'Start this issue'}</button></section>
+      : err ? <p className="hint err" role="alert">{err}</p> : <p className="ops-empty">Opening…</p>}</Layout>;
   const i = d.issue, dis = !d.canEdit || !d.editable || !!busy;
   const keys = ['subject', 'preview_text', 'events_intro', 'reflection_headline', 'reflection_body', 'reflection_url', 'ps', 'featured_offer_title', 'featured_offer_text', 'featured_offer_url', 'featured_offer_button',
     'pilgrimage_title', 'pilgrimage_body', 'pilgrimage_url', 'pilgrimage_button', 'video_title', 'video_meta', 'video_caption', 'video_url', 'video_thumbnail',
@@ -65,8 +72,8 @@ function Editor({ date }) {
   const field = (k, label, extra = {}) => <label className="em-f"><span className="cap">{label}</span>{extra.area ? <textarea rows={extra.rows || 5} value={f[k] || ''} disabled={dis} onChange={e => setF({ ...f, [k]: e.target.value })} /> : <input value={f[k] || ''} disabled={dis} onChange={e => setF({ ...f, [k]: e.target.value })} />}</label>;
   const hasVerse = !!(f.sanskrit_devanagari || f.sanskrit_iast);
   return (
-    <Layout eyebrow="The Scaffolding" title={<>{i.number ? `No. ${i.number}` : 'Issue'} <em>{long(date)}</em></>} intro={`${i.state}${d.audience ? ` · goes to: ${d.audience}` : ''}`} panel={panel} setPanel={setPanel} d={side}>
-      <p><a href="/ops/scaffolding">← All issues</a></p>
+    <Layout eyebrow="The Scaffolding" title={<>{i.number ? `No. ${i.number}` : 'Issue'} <em>{long(date)}</em></>} intro={`${i.state}${d.audience ? ` · goes to: ${d.audience}` : ''}`} panel={panel} setPanel={setPanel} d={side} embedded={embedded}>
+      {embedded ? <p className="em-pop-meta">{i.number ? `No. ${i.number}` : 'Issue'} · {long(date)} · {i.state}{d.audience ? ` · goes to: ${d.audience}` : ''}</p> : <p><a href="/ops/scaffolding">← All issues</a></p>}
       {err && <p className="hint err" role="alert">{err}</p>}{msg && <p className="hint" role="status">{msg}</p>}
       {!d.editable && <p className="em-banner" role="status">This issue is {i.state.toLowerCase()}, so it can’t be changed here.</p>}
       {d.gaps.length > 0 && d.editable && <p className="em-banner bad" role="status">Still blank: {d.gaps.join(', ')}.</p>}
@@ -125,7 +132,7 @@ function Editor({ date }) {
         <button className="soc-btn" disabled={dis || !Object.keys(changed).length} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
         <button className="soc-btn" disabled={dis || !!Object.keys(changed).length} onClick={() => confirm('Make or update the Kit draft for this issue?\n\nIt replaces any edits made to the draft inside Kit. Nothing is scheduled or sent.') && run('build', async () => { const j = await post({ action: 'build', date, confirm: true }); setMsg(j.action === 'updated' ? 'Kit draft updated.' : 'Kit draft made.'); await load(); })}>{busy === 'build' ? 'Sending to Kit…' : 'Save draft to Kit'}</button>
         <button className="soc-btn primary" disabled={dis || !i.kit_id || !!Object.keys(changed).length} onClick={() => setDlg({ checks: d.gaps.map(g => `Still blank: ${g}`), needNote: d.gaps.length > 0 })}>Schedule for Sunday 9:00 ET…</button>
-        {d.canEdit && d.editable && <button className="soc-btn" disabled={!!busy} onClick={() => confirm('Skip this issue?\n\nIt stays on the list as Skipped and takes no number. Nothing is deleted, and Kit is not changed.') && run('skip', async () => { await post({ action: 'skip', date, confirm: true }); window.location.href = '/ops/scaffolding'; })}>Skip this week</button>}</span></div>
+        {d.canEdit && d.editable && <button className="soc-btn" disabled={!!busy} onClick={() => confirm('Skip this issue?\n\nIt stays on the list as Skipped and takes no number. Nothing is deleted, and Kit is not changed.') && run('skip', async () => { await post({ action: 'skip', date, confirm: true }); if (onDone) onDone(); else window.location.href = '/ops/scaffolding'; })}>Skip this week</button>}</span></div>
       {dlg && <div className="em-dlg" role="dialog" aria-modal="true" aria-label="Schedule in Kit"><div className="em-dbox">
         <h2>Schedule in Kit</h2><p><b>{f.subject || '(no subject)'}</b><br />Goes out on <b>{long(date)}</b> at <b>9:00 ET</b> to <b>{d.audience}</b>.</p>
         {dlg.checks.length ? <><p><b>These checks didn’t pass:</b></p><ul>{dlg.checks.map(c => <li key={c}>{c}</li>)}</ul></> : <p>All the checks passed.</p>}
