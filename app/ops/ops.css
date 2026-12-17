@@ -2765,3 +2765,10 @@
 .ops-shell .tp-book input { margin: 10px 0 } .ops-shell .tp-book ul { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; font-size: 13.5px }
 .ops-shell .tp-book li { padding: 5px 0; border-top: 1px solid #EFEAE0 } .ops-shell .tp-book li span, .ops-shell .tp-book li small { color: var(--ink-soft) }
 @media (max-width: 760px) { .ops-shell .tp-picks { grid-template-columns: 1fr } }
+.ops-shell .idr { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 }
+.ops-shell .idr-state { margin: 0; font-size: 13.5px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px } .ops-shell .idr-state.ready { border-color: #B98A3E }
+.ops-shell .idr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.ops-shell .idr label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ink-soft) } .ops-shell .idr textarea { font-size: 14px; line-height: 1.5 }
+.ops-shell .idr-note { margin: 0; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .idr-acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+@media (max-width: 760px) { .ops-shell .idr-grid { grid-template-columns: 1fr } }

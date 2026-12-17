@@ -7,7 +7,7 @@ const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
 const BASE = 'http://localhost:3100', OUT = __dirname + '/out';
 const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); if (!c) process.exitCode = 1; };
 const post = (p, url, body) => p.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json().catch(() => ({})) }; }, [url, body]);
-const writes = () => fs.readFileSync(OUT + '/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l)).length;
+const writes = () => fs.readFileSync(OUT + '/mock.log', 'utf8').split('\n').filter(l => /WROTE|APPENDED/.test(l) && /Schedule|Event Details/.test(l)).length;
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
@@ -46,7 +46,7 @@ const writes = () => fs.readFileSync(OUT + '/mock.log', 'utf8').split('\n').filt
   await p.getByRole('button', { name: 'Save the choices' }).click();
   await p.waitForFunction(() => /Saved/.test(document.querySelector('.tp-save .pf-saved')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
   ok(/Saved/.test(await p.locator('.tp-save .pf-saved').innerText()), 'Save the choices', await p.locator('.tp-save .pf-saved').innerText());
-  ok(writes() === before, 'nothing was written to the sheet');
+  ok(writes() === before, 'nothing was written to the schedule (only invitation drafts, in Teacher Outreach)');
   await p.screenshot({ path: `${OUT}/teacher-picks-1440.png`, fullPage: true });
   await p.goto(url, { waitUntil: 'networkidle' });
   const lec2 = p.locator('.tp-row').first();

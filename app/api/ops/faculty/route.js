@@ -32,6 +32,9 @@ export async function POST(req) {
   const who = user.name || user.email;
   const base = process.env.OPS_URL || new URL(req.url).origin;
   try {
+    // Drafts made from a program's choices (Program Design › Teachers): save the edits, or send it
+    if (b.action === 'draft-save') { const inv = await (await import('@/lib/ops/invitedrafts')).saveDraft(String(b.id || ''), b, who); return NextResponse.json({ ok: true, id: inv.id, message: 'Saved' }); }
+    if (b.action === 'draft-send') { const inv = await (await import('@/lib/ops/invitedrafts')).sendDraft(String(b.id || ''), b, who, base); return NextResponse.json({ ok: true, id: inv.id, email_status: inv.email_status, reply_by: inv.reply_by }); }
     if (b.action === 'resend') return NextResponse.json({ ok: true, ...(await resendInvite(b.id, who, base)) });
     if (b.action === 'cancel') { await cancelInvite(b.id, who); return NextResponse.json({ ok: true }); }
     // People (the Team tab): add, take off, bring back, and a teacher's onboarding link
