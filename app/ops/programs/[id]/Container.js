@@ -5,14 +5,16 @@ import Curriculum from './Curriculum';
 import FillFromPlan from './FillFromPlan';
 import Mood from './Mood';
 import Words from './Words';
-import ContainerLaunch from './ContainerLaunch';
+import ContainerDates from './ContainerDates';
 import DeleteProgram from './DeleteProgram';
 import TeacherPicks from './TeacherPicks';
+import MadeBy from './MadeBy';
 import { foundationOf } from '@/lib/ops/foundation';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
 import { isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 
+const weeks = (a, b) => { if (!a || !b) return ''; const n = Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (7 * 864e5)); return n > 0 ? ` That is ${n} week${n === 1 ? '' : 's'} of promotion.` : ''; };
 const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 // What the steps that live on each event say here, with each event linked to that step on its own page
 const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on its landing page and Course Library entry.',
@@ -24,7 +26,7 @@ export default function Container({ entry, series, step, events = [], tracks = [
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
-  const rail = STEPS.map(x => ({ ...x, state: 'todo', pieces: [], note: x.n === 2 ? `${rows} thing${rows === 1 ? '' : 's'}` : x.n === 0 ? (entry.launch_date ? `Launches ${day(entry.launch_date)}` : 'No launch date yet') : '' }));
+  const rail = STEPS.map(x => ({ ...x, state: 'todo', pieces: [], note: x.n === 2 ? `${rows} thing${rows === 1 ? '' : 's'}` : x.n === 0 ? (entry.start_date ? `Starts ${day(entry.start_date)}` : entry.launch_date ? `Launches ${day(entry.launch_date)}` : 'No dates yet') : '' }));
   const dated = events.filter(e => e.date);
   const list = n => (dated.length === 0 ? <p className="pc-none">No events with a date yet. Give the rows in the <a href={`${base}?step=2`}>Curriculum</a> a date.</p>
     : dated.map(e => (
@@ -35,14 +37,15 @@ export default function Container({ entry, series, step, events = [], tracks = [
       <div className="pd-layout"><Rail base={base} noOverview nowN={step} current={step} steps={rail} /><div className="pd-body">
       {step === 0 && (
         <section className="pf-panel pc-promo"><h2>Launch &amp; plan</h2>
-          <p className="pc-note">{entry.launch_date ? <>Promotion of {entry.title || series} begins on <b>{day(entry.launch_date)}</b>.</> : <>No launch date yet.</>} The launch date is set in <a href={`${base}?step=1`}>Program Details</a>.</p>
-          <h3>The year, in order</h3>{list(0)}
+          {entry.start_date || entry.launch_date ? <p className="pc-note">{[entry.launch_date && <>Promotion begins <b>{day(entry.launch_date)}</b></>, entry.start_date && <>{entry.title || series} starts <b>{day(entry.start_date)}</b></>].filter(Boolean).reduce((a, x, i) => (i ? [...a, ', and ', x] : [x]), [])}.{weeks(entry.launch_date, entry.start_date)}</p>
+            : <p className="pc-note">No dates yet.</p>}
+          <p className="pc-note">The start and launch dates are set in <a href={`${base}?step=1`}>Program Details</a>.</p>
         </section>)}
       {step === 1 && <Foundation base={base} series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 1 && (
-        <section className="pf-panel pc-promo"><h2>Launch date</h2>
-          <p className="pc-note">The day promotion of the whole program begins. Each event can still have its own launch for its own promotion.</p>
-          <ContainerLaunch series={series} current={entry.launch_date || ''} updated={entry.updated_at || ''} editable={editor} />
+        <section className="pf-panel pc-promo"><h2>Dates</h2>
+          <p className="pc-note">When {entry.title || series} begins, and when promotion of the whole begins. Each event can still have its own launch for its own promotion.</p>
+          <ContainerDates series={series} start={entry.start_date || ''} launch={entry.launch_date || ''} updated={entry.updated_at || ''} editable={editor} />
         </section>)}
       {step === 1 && editor && events.length === 0 && rows === 0 && <DeleteProgram series={series} title={entry.title || series} />}
       {step === 2 && fill && editor && <FillFromPlan series={series} proposal={fill} curriculum={fo.curriculum} updated={entry.updated_at || ''} />}
@@ -50,6 +53,7 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {ON_EVENT[step] && (
         <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2><p className="pc-note">{ON_EVENT[step]}</p>{list(step)}</section>)}
       {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
+      {(step === 4 || step === 5) && <MadeBy key={step} series={series} part={step === 4 ? 'mood' : 'copy'} current={entry.made_by?.[step === 4 ? 'mood' : 'copy'] || 'teacher'} updated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 7 && (

@@ -69,10 +69,14 @@ const log = () => fs.readFileSync(OUT + '/mock.log', 'utf8');
   // Launch date lives in Program Details; Launch & plan lists the dated events, no parts
   await p.goto(`${url}?step=1`, { waitUntil: 'networkidle' });
   ok(await p.locator('#pc-launch').count() === 1, 'Program Details has the launch date');
-  await p.locator('#pc-launch').fill('2026-12-29'); await p.locator('.pc-launch').getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500);
+  ok(await p.locator('#pc-start').count() === 1, 'and the start date');
+  await p.locator('#pc-start').fill('2027-01-12'); await p.locator('#pc-launch').fill('2026-12-29'); await p.locator('.pc-launch').getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500);
+  const wrong = await post(p, '/api/ops/program', { action: 'launch-date', series: slug, launch_date: '2027-02-01' });
+  ok(wrong.status === 400 && /comes before the start date/.test(wrong.j.error || ''), 'a launch after the start is refused', JSON.stringify(wrong));
   await p.goto(`${url}?step=0`, { waitUntil: 'networkidle' });
-  const lpTxt = await p.locator('.pd-body').innerText();
-  ok(/begins on Tue,? 29 Dec 2026/.test(lpTxt) && /The Scattered Mind/.test(lpTxt) && !/part/i.test(lpTxt), 'Launch & plan: the launch date and the dated events, no parts', lpTxt.slice(0, 600).replace(/\s+/g, ' '));
+  const lpTxt = (await p.locator('.pd-body').innerText()).replace(/\s+/g, ' ');
+  ok(/Promotion begins Tue,? 29 Dec 2026/.test(lpTxt) && /starts Tue,? 12 Jan 2027/.test(lpTxt) && /2 weeks of promotion/.test(lpTxt) && !/part/i.test(lpTxt), 'Launch & plan: the two dates and the weeks of promotion, nothing else', lpTxt.slice(0, 300));
+  ok(/Starts/.test(await p.locator('nav.pd-rail').innerText()), 'the rail shows the start date');
   ok(await p.locator('#pc-launch').count() === 0, 'and no launch date question there');
   // Taking a row with an event out of the Curriculum leaves the event on the schedule
   await p.goto(`${url}?step=2`, { waitUntil: 'networkidle' });

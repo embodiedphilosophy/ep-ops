@@ -1784,6 +1784,19 @@ Marketing is five pages, built for someone new to run it (design canvas "Marketi
 - **Performance** `/ops/ads` (`ResultsView.js`): emails, the Practice Report funnel and ads side by side, read only.
 The rules are in `lib/ops/marketing.js` (tested by `scripts/ops-test/marketing.mjs`). Old addresses redirect once (`lib/ops/redirects.mjs`, `movedTo` in `app/ops/place.js`).
 
+## Email calendar in the Marketing Calendar's look (Dec 17 2026)
+Email Promotions › Email calendar (`app/ops/email/EmailCalendar.js`, page `app/ops/programs/EmailCalendarView.js`) now uses the Marketing Calendar's chips and colours (`marketing.css`): emails sent / scheduled / dashed when not scheduled, program sessions (left edge in the programme's colour), launch dates (▲, the LAUNCH track plus each launch's doors-open/close dates), and for the Ads people an "Ads live now" line, the month's ads strip and each campaign's first day (◆). Four layer boxes, remembered per browser (`ops-emcal-hide`). Month, Week and List (phones open on List). Dragging a planned email still reschedules it (a scheduled one asks first). The strip is one shared component, `app/ops/marketing/AdsStrip.js`. Social posts are no longer on this calendar (they're on Social's own calendar). Data: `GET /api/ops/email/plan?what=calendar&month=` now also answers `launches` and `ads` (null without the Ads role).
+
+## Master Schedule calendar: pop-ups and the ! (17 Dec 2026)
+Every item on Programming › Calendar opens a pop-up; none is a plain link. Sessions (event editors) open the session editor
+(`CalendarEvent.js`, saves through `/api/ops/event` → sheet, Change Log, website, Circle); launch emails and steps open the move
+pop-up (`MoveItem.js`); your tasks open `TaskPop` in `CalendarInfo.js` (Mark done, assign, snooze, blocked, comments, through
+`/api/ops/task` and `/api/ops/complete`); team meetings and launch dates open `InfoPop`, whose button goes to where they're
+changed (meetings stay in Google Calendar, which sends the invitations; Ops still writes nothing to Google).
+The "N things on the Calendar look off" list is gone from the calendar (it stays on the list views). Instead an item that needs
+something carries a ! and its pop-up lists what: the Schedule checks (`lib/ops/sheetchecks.js`, each finding now names its
+`ids`), a session's readiness checks overdue or due within a week (staff), "N tasks late" on a program's next session, and a
+task's own lateness or block. Test: `scripts/ops-test/calendar-items.cjs` (fresh `run.sh`).
 ## The pay-what-you-can plan responds by itself (Dec 17 2026)
 Jake's choice: a course doing well runs a week longer, and the day-8 changes happen **automatically, with an Undo**.
 - **Rules** (`lib/ops/adsfail.js`): on its 8th morning a pay-what-you-can course has *failed* (unchanged: every ad set paused, or under 1.2× after $75) or is *doing well* (1.5× or more after $75, with at least 3 sales; `judge` → `won`). `planExtend`: the winner's end +7 days (schedule and its Site PWYC Windows row), every later planned/built slot +7. A course is judged once, ever (kinds `fail-early` / `run-longer` on the Ads Proposals tab).

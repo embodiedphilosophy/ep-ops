@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
-import { isStaff, canEditEmail, canApproveSocial } from '@/lib/ops/nav';
+import { isStaff, canEditEmail, canApproveSocial, canAds } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { readPlain } from '@/lib/ops/store';
@@ -13,6 +13,9 @@ import { emailList, kitSnapshot, forgetKit, evId } from '@/lib/ops/emailkit';
 import { saveLink } from '@/lib/ops/emaildata';
 import { teacherFacts, listTeachers } from '@/lib/ops/templates/facts';
 import { refreshSite } from '@/lib/ops/refresh';
+import { launchRows } from '@/lib/ops/launches';
+import { toCampaign } from '@/lib/ops/adscalendar';
+import { monthStrip, isRunning, isPlanned, isBuilt } from '@/lib/ops/marketing';
 
 export const dynamic = 'force-dynamic';
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -84,7 +87,7 @@ export async function GET(req) {
     }
     if (what === 'calendar') {
       const from = u.searchParams.get('from'), to = u.searchParams.get('to'); if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '')) return NextResponse.json({ error: 'Which dates?' }, { status: 400 });
-      const [list, cal, social] = await Promise.all([emailList(), loadCalendar(), readPlain('Weekly Plan', { sheet: 'social', light: true }).catch(() => ({ rows: [] }))]);
+      const [list, cal] = await Promise.all([emailList(), loadCalendar()]);
       const inPlan = new Set(rows.filter(r => r.kit_id).map(r => r.kit_id)), evs = Object.fromEntries(cal.map(e => [evId(e), e]));
       const items = [
         ...rows.filter(r => r.status !== 'Not needed').map(r => ({ key: r.id, id: r.id, kind: 'plan', title: r.subject || `${r.type || 'Email'} (no subject yet)`, date: r.planned_date, status: r.status, program: evs[String(r.event_id).toUpperCase()]?.track || '', event_id: r.event_id, kit_id: r.kit_id, conflict: r.conflict, audience: audienceText(parse(r.audience_json, {})) })),
@@ -97,9 +100,25 @@ export async function GET(req) {
       for (const i of dated) { const e = evs[String(i.event_id).toUpperCase()]; if (e && i.date > e.date && i.kind !== 'auto') warnings.push({ date: i.date, text: `“${i.title}” is dated after its event (${e.date})` }); }
       const today = todayET();
       for (const e of cal) if (e.date >= today && e.date <= addDays(today, 14) && e.date >= from && e.date <= to && ['LRL', 'CHIT', 'EVENT', 'LAUNCH', 'WSML'].includes(String(e.track).toUpperCase()) && !/cancel/i.test(e.status) && !items.some(i => String(i.event_id).toUpperCase() === evId(e) && i.status !== 'Sent' || String(i.event_id).toUpperCase() === evId(e) && i.date >= addDays(e.date, -14))) warnings.push({ date: e.date, text: `Nothing planned yet for ${e.title}` });
-      return NextResponse.json({ items: dated, tray, warnings, at: sync.at, error: sync.error, canEdit: canEditEmail(user),
-        events: cal.filter(e => e.date >= from && e.date <= to && !/cancel/i.test(e.status)).map(e => ({ id: evId(e), title: e.title, date: e.date, program: e.track })),
-        social: social.rows.map(r => r.values).filter(p => p.publish_date >= from && p.publish_date <= to && p.status !== 'Deleted').map(p => ({ id: p.post_id, date: p.publish_date, time: p.publish_time_ET, caption: String(p.caption || '').slice(0, 60), status: p.status })) });
+      // Launch dates: launch-track rows on the Master Schedule, and each launch's own doors-open / doors-close dates. Ads (only for
+      // the Ads people): the month's strip from the Ads Schedule and the day each planned campaign starts.
+      const isLaunch = e => String(e.track).toUpperCase() === 'LAUNCH', live = e => e.date >= from && e.date <= to && !/cancel/i.test(e.status);
+      const ANCHOR = { open: 'opens', close: 'closes' };
+      const launches = [
+        ...cal.filter(e => live(e) && isLaunch(e)).map(e => ({ key: 'c' + evId(e), date: e.date, title: e.title, href: `/ops/programs/${encodeURIComponent(evId(e))}` })),
+        ...(await launchRows().catch(() => [])).filter(l => !/^(archived|closed)$/i.test(l.status || '')).flatMap(l => Object.entries(l.dates || {}).filter(([k, d]) => ANCHOR[k] && d >= from && d <= to)
+          .map(([k, d]) => ({ key: `l${l.id}${k}`, date: d, title: `${l.name} ${ANCHOR[k]}`, href: `/ops/emails?view=launches&id=${encodeURIComponent(l.id)}` }))),
+      ];
+      let ads = null;
+      if (canAds(user)) {
+        const month = /^\d{4}-\d{2}$/.test(u.searchParams.get('month') || '') ? u.searchParams.get('month') : from.slice(0, 7);
+        const sched = await readPlain('Ads Schedule', { light: true }).catch(() => null);
+        const camps = (sched?.rows || []).map(r => toCampaign(r.values, r.row)).filter(c => c.campaign);
+        ads = { ok: !!sched, month, strip: monthStrip(camps, month), live: camps.filter(isRunning).map(c => c.campaign),
+          starts: camps.filter(c => c.starts && c.starts >= from && c.starts <= to && isPlanned(c)).map(c => ({ key: 'a' + c.row, date: c.starts, title: c.campaign, built: isBuilt(c), row: c.row })) };
+      }
+      return NextResponse.json({ items: dated, tray, warnings, at: sync.at, error: sync.error, canEdit: canEditEmail(user), launches, ads,
+        events: cal.filter(e => live(e) && !isLaunch(e)).map(e => ({ id: evId(e), title: e.title, date: e.date, program: e.track })) });
     }
     return NextResponse.json({ error: 'Unknown request' }, { status: 400 });
   } catch (e) { console.error('Email plan read failed', e.message); return NextResponse.json({ error: 'Couldn’t read the email plan' }, { status: 502 }); }
