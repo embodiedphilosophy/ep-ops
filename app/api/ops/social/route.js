@@ -13,6 +13,7 @@ import { eventList, rulesOf, reviewData, healthData } from '@/lib/ops/socialstat
 import { toCampaign } from '@/lib/ops/adscalendar';
 import { weightsOf, examplesOf, namesOf, fortnightOf, TYPE_KEYS, FEED_TYPES } from '@/lib/ops/feedplan';
 import { buttonsOf, cleanButtons, MAX_BUTTONS } from '@/lib/ops/linkinbio';
+import { recentInstagram } from '@/lib/ops/igrecent';
 import { libraryStatus, loadLibrary, conceptForWeek, conceptLine, conceptInsert, searchConcepts, CONCEPTS } from '@/lib/ops/sanskrit';
 
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,9 @@ export async function GET(req) {
       }
       // The grid preview: the last twelve feed posts that went out, for context beneath the upcoming ones
       const past = live.filter(r => r.values.publish_date <= today && ['Posted', 'Manual'].includes(r.values.status) && isFeed(r.values)).sort(order).reverse().slice(0, 12).map(mine);
-      extra = { types, past, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), ...(await readPlain('Rules', SHOW).then(r => ({ feedWeights: weightsOf(r.rows), feedExamples: examplesOf(r.rows), feedNames: namesOf(r.rows), linkButtons: buttonsOf(r.rows) })).catch(() => ({ feedWeights: weightsOf([]), feedExamples: examplesOf([]), feedNames: {}, linkButtons: buttonsOf([]) }))), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
+      // What is on Instagram now, newest first, so the grid shows the next post beside the real ones (lib/ops/igrecent.js)
+      const instagram = await recentInstagram({ planRows: data.rows, library: lib.rows }).catch(e => { console.error('Recent Instagram read failed', e.message); return []; });
+      extra = { types, past, instagram, team: (await loadTeam().catch(() => [])).filter(m => !/^teacher$/i.test(m.type)).map(m => m.name).filter(Boolean), rules: await rulesOf(), ...(await readPlain('Rules', SHOW).then(r => ({ feedWeights: weightsOf(r.rows), feedExamples: examplesOf(r.rows), feedNames: namesOf(r.rows), linkButtons: buttonsOf(r.rows) })).catch(() => ({ feedWeights: weightsOf([]), feedExamples: examplesOf([]), feedNames: {}, linkButtons: buttonsOf([]) }))), dayCategories: (await readPlain('Day Categories', SHOW).catch(() => ({ rows: [] }))).rows.map(r => r.values),
         // The ad windows on the Ads Schedule: a week inside one gets a promo post for that course (lib/ops/socialweek.js)
         campaigns: (await readPlain('Ads Schedule', { light: true }).catch(() => ({ rows: [] }))).rows.map(r => toCampaign(r.values, r.row)).filter(c => c.ends && c.ends >= from).map(({ campaign, kind, starts, ends, status }) => ({ campaign, kind, starts, ends, status })),
         // The Sanskrit library: how far the Quote Library holds it, and the yoga concept of each week the calendar can show (lib/ops/sanskrit.js)

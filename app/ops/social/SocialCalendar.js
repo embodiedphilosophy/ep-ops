@@ -72,6 +72,10 @@ export default function SocialCalendar({ plan }) {
     setMsg(j.ok ? `The Sanskrit library is in the Quote Library: ${j.added} verses added${j.updated ? `, ${j.updated} brought up to date` : ''}.` : j.error); reload();
   };
   const toMake = ahead.filter(d => d.planned).length;
+  // The grid shows the days ahead from today (however far the list beside it has been moved), above what is on Instagram now
+  const [gridDays, setGridDays] = useState(7);
+  const gridPlan = data && !data.error ? planFeed({ posts, from: t, days: 14, weights: mix, today: t }) : [];
+  const shift = n => setAhead0(Math.max(0, n < -50 ? 0 : ahead0 + n));
 
   const pic = p => (
     <a key={p._row} href={postHref(p)} className={`sw-pic${SCHEDULED.includes(p.status) ? '' : ' not'}`} aria-label={`${time(p.publish_time_ET)} ${WORD[p.status] || p.status}: ${title(p).slice(0, 60)}`}>
@@ -88,7 +92,7 @@ export default function SocialCalendar({ plan }) {
           <section key={d.date} className={`sw-day ${made ? (d.posts.some(p => SCHEDULED.includes(p.status)) ? 'done' : 'unscheduled') : d.missed ? 'missed' : 'missing'}${d.date === t ? ' today' : ''}`} aria-label={`${long(d.date)}: ${T ? T.name : 'nothing'}`}>
             <div className="dh"><b>{dow(d.date)}</b><span className="mono">{short(d.date)}</span></div>
             <span className={`sl${T?.wordy ? ' req' : ''}`}>{T ? `${T.name} · ${T.plain}` : made ? 'A post from before the feed rules' : 'Nothing went out'}</span>
-            {[...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET))).map(pic)}
+            {[...d.posts, ...(d.extras || [])].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET))).map(pic)}
             {d.planned && T && (
               <div className="sw-miss">
                 <span className="cap">To make</span>
@@ -109,9 +113,11 @@ export default function SocialCalendar({ plan }) {
           {stage === 'look' ? <p>How our Instagram grid looks. Study it before you make a post.</p>
             : data && !data.error && <p>{toMake ? `${toMake} of the next 14 days still to make` : 'The next 14 days are all made'}</p>}
         </div>
-        <div className="soc-act">{stage === 'look'
-          ? <button type="button" className="soc-btn primary" onClick={() => setStage('schedule')}>Schedule posts</button>
-          : <button type="button" className="soc-btn" onClick={() => setStage('look')}>Template View</button>}</div>
+        <div className="soc-act">
+          {data?.canEdit && <a className={`soc-btn${stage === 'look' ? '' : ' primary'}`} href="/ops/publish?view=create">Create Post</a>}
+          {stage === 'look'
+            ? <button type="button" className="soc-btn primary" onClick={() => setStage('schedule')}>Schedule posts</button>
+            : <button type="button" className="soc-btn" onClick={() => setStage('look')}>Template View</button>}</div>
       </header>
 
       {failed.length > 0 && (
@@ -150,6 +156,12 @@ export default function SocialCalendar({ plan }) {
             <button className="soc-btn small" onClick={() => setStart(monOf(t))} disabled={start === monOf(t)}>This week</button>
             <button className="soc-btn small" onClick={() => setStart(addD(start, 7))} aria-label="Later week">→</button>
           </>}
+          {(mode === 'grid' || mode === 'feed') && <span className="sw-nav">
+            <button type="button" className="soc-btn small" onClick={() => shift(-1)} disabled={winStart <= monOf(t)} aria-label="A week earlier">←</button>
+            <b>{short(winStart < t ? t : winStart)} – {short(addD(winStart, 13))}</b>
+            <button type="button" className="soc-btn small" onClick={() => shift(1)} aria-label="A week later, to draft further ahead">→</button>
+            {winStart > monOf(t) && <button type="button" className="pm-linkbtn" onClick={() => shift(-99)}>Back to this week</button>}
+          </span>}
           {mode === 'month' && <>
             <button className="soc-btn small" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Earlier month">←</button>
             <button className="soc-btn small" onClick={() => setMonth(t.slice(0, 7))} disabled={month === t.slice(0, 7)}>This month</button>
@@ -158,10 +170,10 @@ export default function SocialCalendar({ plan }) {
         </div>
         {mode === 'weeks' && weeks.map(week)}
         {mode === 'month' && <MonthView month={month} posts={posts} mix={mix} t={t} canEdit={data.canEdit} />}
-        {mode === 'grid' && <GridView live={live} ahead={ahead} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
-          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} shift={n => setAhead0(Math.max(0, ahead0 + n))} />
+        {mode === 'grid' && <GridView live={live} plan={gridPlan} insta={data.instagram || []} days={gridDays} setDays={setGridDays} t={t} canEdit={data.canEdit} reload={reload} setMsg={setMsg}>
+          <ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} />
         </GridView>}
-        {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} shift={n => setAhead0(Math.max(0, ahead0 + n))} /></FeedView>}
+        {mode === 'feed' && <FeedView live={live} t={t}><ScheduleSide ahead={ahead} t={t} data={data} posts={posts} winStart={winStart} /></FeedView>}
       </>}
     </div>
     </Types.Provider>
@@ -187,7 +199,7 @@ function MonthView({ month, posts, mix, t, canEdit }) {
       <div className="soc-scroll"><div className="sm-cal">
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d} className="sm-dow">{d}</span>)}
         {days.map(d => {
-          const T = FT[d.type], p = [...d.posts].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET)))[0];
+          const T = FT[d.type], p = [...d.posts, ...(d.extras || [])].sort((a, b) => timeKey(a.publish_time_ET).localeCompare(timeKey(b.publish_time_ET)))[0];
           const st = stories.filter(x => x.publish_date === d.date), out = !d.date.startsWith(month);
           return (
             <div key={d.date} className={`sm-day${out ? ' out' : ''}${d.date === t ? ' today' : ''}${d.missed ? ' past' : ''}`} aria-label={`${long(d.date)}: ${p ? title(p).slice(0, 60) : T ? `${T.name} to make` : 'no post'}`}>
@@ -198,7 +210,8 @@ function MonthView({ month, posts, mix, t, canEdit }) {
                   <b className={`st s-${String(p.status).replace(/\s/g, '')}`}>{WORD[p.status] || p.status}</b>
                   {d.posts.length > 1 && <i className="more">+{d.posts.length - 1}</i>}
                 </a>
-              ) : d.planned && T ? (
+              ) : null}
+              {d.planned && T && (!p || (d.extras || []).length) ? (
                 canEdit && !out ? <a href={makeHref(d.type, d.date)} className="sm-plan"><b>{T.name}</b><span>Make it</span></a>
                   : <span className="sm-plan quiet"><b>{T.name}</b></span>
               ) : d.missed && !out ? <span className="sm-none">Nothing went out</span> : null}
@@ -209,29 +222,48 @@ function MonthView({ month, posts, mix, t, canEdit }) {
     </section>);
 }
 
-function GridView({ live, ahead, t, canEdit, reload, setMsg, children }) {
+// The grid as the profile will look: the days ahead (made posts, and the planned days not yet made, dashed with their type), newest first,
+// above the newest posts on Instagram now, so the next post can be judged beside the real ones. Drag one made, upcoming tile onto
+// another to swap their times. `days` sets how far ahead the grid looks (the list beside it keeps its own two weeks).
+const AHEAD = [[3, '3 days'], [7, '1 week'], [14, '2 weeks']];
+function GridView({ live, plan, insta, days, setDays, t, canEdit, reload, setMsg, children }) {
   const FT = useContext(Types);
   const [drag, setDrag] = useState(null);
-  const planned = ahead.filter(d => d.planned && d.type).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
-  const feed = [...live, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 21);
+  const end = addD(t, days - 1);
+  const onInsta = new Set(insta.map(x => x.id));
+  // Upcoming: today on, not yet on Instagram (a post that went out today moves down into the real ones)
+  const coming = live.filter(p => p.publish_date >= t && p.publish_date <= end && p.status !== 'Posted' && p.status !== 'Expired' && !onInsta.has(p.ig_feed_id || p._raw?.ig_feed_id));
+  const planned = plan.filter(d => d.planned && d.type && d.date <= end).map(d => ({ _plan: true, _row: `plan-${d.date}`, publish_date: d.date, publish_time_ET: '11:00', type: d.type }));
+  const ahead = [...coming, ...planned].sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET)));
+  // What is on the profile now: Instagram itself where it can be read, else the posts that went out from here
+  const real = insta.length ? insta.map(x => ({ _ig: true, _row: `ig-${x.id}`, ...x }))
+    : live.filter(p => out(p) && p.publish_date <= t).sort((a, b) => (b.publish_date + timeKey(b.publish_time_ET)).localeCompare(a.publish_date + timeKey(a.publish_time_ET))).slice(0, 9).map(p => ({ ...p, _ig: true, _mine: true }));
   const swap = async (a, b) => {
-    if (!a || !b || a._plan || b._plan || a._row === b._row || out(a) || out(b)) return;
+    if (!a || !b || a._plan || b._plan || a._ig || b._ig || a._row === b._row || out(a) || out(b)) return;
     const j = await api({ view: 'plan', swap: [{ row: a._row, before: a._raw }, { row: b._row, before: b._raw }] });
     setMsg(j.ok ? 'Swapped their times.' : j.error || 'Couldn’t move it'); reload();
   };
+  const realTile = (p, i) => p._mine ? (
+    <li key={p._row} className={`ig${i === 0 ? ' latest' : ''}`}><a href={postHref(p)} aria-label={`On Instagram since ${long(p.publish_date)}: ${title(p).slice(0, 40)}`}>{p._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}<span>{i === 0 ? 'Latest · ' : ''}{short(p.publish_date)}</span></a></li>
+  ) : (
+    <li key={p._row} className={`ig${i === 0 ? ' latest' : ''}`}><a href={p.permalink || undefined} target="_blank" rel="noopener" aria-label={`On Instagram since ${p.date ? long(p.date) : 'recently'}: ${p.caption.slice(0, 40)}`}>
+      {p.thumb ? <img src={p.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <em className="tx">{p.caption.slice(0, 70) || 'A post on Instagram'}</em>}<span>{i === 0 ? 'Latest · ' : ''}{p.date ? short(p.date) : 'On Instagram'}</span></a></li>);
   return (
     <div className="soc-main">
       <div className="soc-phone">
-        <div className="who"><i /><span><b>embodiedphilosophy</b><small>profile preview · newest first, to {short(ahead[ahead.length - 1]?.date || t)}</small></span></div>
-        <ul className="soc-g3">{feed.map(p => p._plan ? (
+        <div className="who"><i /><span><b>embodiedphilosophy</b><small>the next {AHEAD.find(a => a[0] === days)?.[1]}, above what’s on Instagram now</small></span>
+          <span className="sw-ahead" role="group" aria-label="How far ahead the grid looks">{AHEAD.map(([n, l]) => <button key={n} type="button" className={`chip${days === n ? ' on' : ''}`} aria-pressed={days === n} onClick={() => setDays(n)}>{l}</button>)}</span></div>
+        <ul className="soc-g3">{ahead.map(p => p._plan ? (
           <li key={p._row} className="plan"><a href={makeHref(p.type, p.publish_date)} aria-label={`${long(p.publish_date)}: make the ${FT[p.type].name} post`}>
             <span className="pt"><i style={{ background: FT[p.type].colour }} />{FT[p.type].name}<small>{FT[p.type].plain}</small></span>{canEdit && <span className="go">Make it</span>}<span>{short(p.publish_date)}</span></a></li>
         ) : (
-          <li key={p._row} className={`${SCHEDULED.includes(p.status) ? '' : 'prop'}${out(p) ? ' out' : ''}${drag === p._row ? ' drag' : ''}`} draggable={canEdit && !out(p)}
-            onDragStart={() => setDrag(p._row)} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag != null) e.preventDefault(); }} onDrop={() => { swap(feed.find(x => x._row === drag), p); setDrag(null); }}>
+          <li key={p._row} className={`${SCHEDULED.includes(p.status) ? '' : 'prop'}${drag === p._row ? ' drag' : ''}`} draggable={canEdit}
+            onDragStart={() => setDrag(p._row)} onDragEnd={() => setDrag(null)} onDragOver={e => { if (drag != null) e.preventDefault(); }} onDrop={() => { swap(ahead.find(x => x._row === drag), p); setDrag(null); }}>
             <a href={postHref(p)} aria-label={`${long(p.publish_date)}: ${title(p).slice(0, 40)}`}>{p._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}<span>{short(p.publish_date)}</span></a>
-          </li>))}</ul>
-        {!feed.length && <p className="ops-empty">Nothing planned.</p>}
+          </li>))}
+          {real.map(realTile)}</ul>
+        {!ahead.length && !real.length && <p className="ops-empty">Nothing planned.</p>}
+        {real.length > 0 && <p className="sw-legend"><i className="up" aria-hidden="true" /> Coming up <i className="now" aria-hidden="true" /> On Instagram now{insta.length ? '' : ' (as posted from here: Instagram couldn’t be read just now)'}</p>}
       </div>
       {children}
     </div>
@@ -337,7 +369,7 @@ const Pill = ({ status, todo, missed }) => { const [w, k] = todo ? ['To make', '
 const dnum = d => new Date(d + 'T12:00:00Z').getUTCDate();
 
 // Beside the grid and the feed while scheduling: this week and next as a list by week, and the stories
-function ScheduleSide({ ahead, t, data, posts, winStart, shift }) {
+function ScheduleSide({ ahead, t, data, posts, winStart }) {
   const FT = useContext(Types);
   const firstTodo = ahead.find(d => d.planned && d.type);
   // Two weeks, in order: Monday to Sunday (this week from today), with arrows to draft further ahead
@@ -346,11 +378,6 @@ function ScheduleSide({ ahead, t, data, posts, winStart, shift }) {
   const storyHref = date => `/ops/publish?${new URLSearchParams({ view: 'compose', kind: 'story', date })}`;
   return (
     <aside className="fs" aria-label="Posts to schedule">
-      <div className="fs-nav">
-        <button type="button" className="soc-btn small" onClick={() => shift(-1)} disabled={winStart <= monOf(t)} aria-label="A week earlier">←</button>
-        <span><b>{short(winStart < t ? t : winStart)} – {short(addD(winStart, 13))}</b>{winStart > monOf(t) && <button type="button" className="pm-linkbtn" onClick={() => shift(-99)}>Back to this week</button>}</span>
-        <button type="button" className="soc-btn small" onClick={() => shift(1)} aria-label="A week later, to draft further ahead">→</button>
-      </div>
       {weeks.map(w => { const ready = w.days.filter(d => d.posts.some(p => SCHEDULED.includes(p.status))).length, todo = w.days.filter(d => d.planned).length; return (
         <section key={w.mon} className="fs-card">
           <header><h2>{label(w.mon)}</h2><span>{short(w.days[0].date)} – {short(w.days[w.days.length - 1].date)}</span>
@@ -359,7 +386,8 @@ function ScheduleSide({ ahead, t, data, posts, winStart, shift }) {
             <li key={d.date} className={`${d.date === t ? 'today' : ''}${d.missed ? ' past' : ''}`}>
               <span className="fs-date"><b>{dnum(d.date)}</b><small>{dow(d.date)}</small></span>
               <span className="fs-thumb">{p?._thumb ? <img src={p._thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : T && !p ? <img src={T.example} alt="" className="ex" /> : null}</span>
-              <span className="fs-what"><b>{T ? T.name : p ? 'Earlier post' : 'No post'}</b><small>{T ? T.plain : p ? 'Made before the feed rules' : ''}{p ? ` · ${time(p.publish_time_ET)}` : ''}</small></span>
+              <span className="fs-what"><b>{T ? T.name : p ? 'Earlier post' : 'No post'}</b><small>{T ? T.plain : p ? 'Made before the feed rules' : ''}{p ? ` · ${time(p.publish_time_ET)}` : ''}</small>
+                {(d.extras || []).map(x => <a key={x._row} className="fs-extra" href={postHref(x)}>+ {x.content_pillar || 'Post'} beside it · {time(x.publish_time_ET)}</a>)}</span>
               <Pill status={p?.status} todo={d.planned} missed={d.missed} />
               <span className="fs-go">{d.planned && T ? (data.canEdit && <a className={`soc-btn small${d === firstTodo ? ' primary' : ''}`} href={makeHref(d.type, d.date)}>Make it</a>) : p ? <a className="soc-btn small quiet" href={postHref(p)}>Open</a> : null}</span>
             </li>); })}</ol>

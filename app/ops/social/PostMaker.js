@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ImagePicker, driveUpload, day } from '../content/SocialEngine';
-import Cropper, { shrink } from '../content/Cropper';
-import { typesWith } from '@/lib/ops/feedplan';
+import Cropper, { shrink, SHAPES } from '../content/Cropper';
+import { typesWith, GENERAL_TYPES } from '@/lib/ops/feedplan';
 import { BIO_ADDRESS } from '@/lib/ops/linkinbio';
 import { useStills, bestStill } from './stills';
 import PassagePicker from './PassagePicker';
@@ -318,18 +318,43 @@ function GroundStep({ f, set }) {
     <button key={c} type="button" className={(f.ground || 'Pine') === c ? 'on' : ''} aria-pressed={(f.ground || 'Pine') === c} onClick={() => set({ ground: c })}><b>{c}</b><span>{l}</span></button>))}</div>);
 }
 
+// The caption: written fresh, or started from words in the libraries (EP articles and quotes, the translations, Song of Sādhana, the
+// Sourcebook), then edited freely. Words from a library go in with their source beneath them.
 function CaptionStep({ f, set, credit }) {
-  const v = f._caption || '';
-  return (<label className="pm-field"><span className="cap">Caption</span>
-    <textarea rows={9} value={v} maxLength={2000} onChange={e => set({ _caption: e.target.value, _captionTouched: true })} autoFocus />
-    <span className="sub">{v.length} of 2,000.{credit ? ' The painting’s credit line is added at the end for you.' : ''} Keep the long text here, not on the picture.</span></label>);
+  const v = f._caption || '', [open, setOpen] = useState(false);
+  const pick = i => {
+    setOpen(false);
+    const src = i.kind === 'quote' || i.kind === 'sentence' ? String(i.credit || '').replace(/ · Embodied Philosophy$/, '') : credited(i) || i.credit || '';
+    const words = `${i.text}${src ? `\n\n— ${src}` : ''}`;
+    set({ _caption: v.trim() ? `${v.trim()}\n\n${words}` : words, _captionTouched: true });
+  };
+  return (<>
+    <div className="pm-upload"><button type="button" className="soc-btn small" onClick={() => setOpen(true)}>{v.trim() ? 'Add words from the library' : 'Start from the library'}</button>
+      <span className="sub">Or write it fresh below. Either way, it stays yours to edit.</span></div>
+    <label className="pm-field"><span className="cap">Caption</span>
+      <textarea rows={9} value={v} maxLength={2000} onChange={e => set({ _caption: e.target.value, _captionTouched: true })} autoFocus />
+      <span className="sub">{v.length} of 2,000.{credit ? ' The painting’s credit line is added at the end for you.' : ''} Keep the long text here, not on the picture.</span></label>
+    {open && <PassagePicker mode="any" onPick={pick} onClose={() => setOpen(false)} />}
+  </>);
 }
 
-function WhenStep({ f, set }) {
-  return (<div className="pm-when">
-    <label className="pm-field"><span className="cap">Day</span><input type="date" value={f._date || ''} onChange={e => set({ _date: e.target.value })} /></label>
-    <label className="pm-field"><span className="cap">Time (New York)</span><input type="time" value={f._time || '11:00'} onChange={e => set({ _time: e.target.value })} /></label>
-  </div>);
+// The day and time. If the feed plan suggests a different type for that day, the post can go out beside the suggestion (which still
+// needs making) or take its place (the suggestion is dismissed and the plan moves things round it).
+const besideIt = (a, type, f) => !!a && a.type !== type && f._extra !== false;
+function WhenStep({ f, set, advice, type }) {
+  const a = /^\d{4}-\d{2}-\d{2}$/.test(f._date || '') ? advice?.(f._date) : null, other = a && a.type !== type;
+  return (<>
+    <div className="pm-when">
+      <label className="pm-field"><span className="cap">Day</span><input type="date" value={f._date || ''} onChange={e => set({ _date: e.target.value })} /></label>
+      <label className="pm-field"><span className="cap">Time (New York)</span><input type="time" value={f._time || '11:00'} onChange={e => set({ _time: e.target.value })} /></label>
+    </div>
+    {a && !other && <p className="pm-note">This is the day the feed plan set aside for a {a.name}. This post fills it.</p>}
+    {other && <div className="pm-field"><span className="cap">The feed plan suggests a {a.name} ({a.plain}) for this day</span>
+      <div className="pm-choices">
+        <button type="button" className={besideIt(a, type, f) ? 'on' : ''} aria-pressed={besideIt(a, type, f)} onClick={() => set({ _extra: true })}><b>Post beside it</b><span>This post goes out as well. The {a.name} stays on the plan, still to make.</span></button>
+        <button type="button" className={!besideIt(a, type, f) ? 'on' : ''} aria-pressed={!besideIt(a, type, f)} onClick={() => set({ _extra: false })}><b>Take its place</b><span>Dismiss the {a.name} for this day. The plan fits the rest of the mix around this post.</span></button>
+      </div></div>}
+  </>);
 }
 
 // The small label at the top of the card: its default words, which can be changed (an empty box keeps the default)
@@ -415,6 +440,84 @@ function LinkStep({ f, set, type }) {
 }
 const LINK = ['Where it leads', LinkStep, f => !f._link || /^https:\/\/\S+$/.test(f._link)];
 
+// ---------- Create Post's general types ----------
+// Image: a picture from the Library or an upload, cropped to the feed's shape. The crop is the post's picture (no designed card).
+const FEED_SHAPES = SHAPES.filter(x => ['4:5', '1:1'].includes(x[0]));
+const driveOf = u => (String(u || '').match(/\/d\/([\w-]{20,})/) || String(u || '').match(/[?&]id=([\w-]{20,})/) || [])[1] || '';
+function PhotoStep({ f, set }) {
+  const [src, setSrc] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const upload = async file => { if (!file) return; setMsg(''); try { const sh = await shrink(file); setSrc({ url: sh.preview, kind: 'upload', name: file.name }); } catch (e) { setMsg(e.message); } };
+  const done = async ({ data, preview, shape, small }) => {
+    setBusy(true); setMsg('');
+    const j = await json('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: src.kind === 'upload' ? 'upload' : 'crop', name: src.kind === 'upload' ? src.name : `${src.id}-crop`, data }) });
+    setBusy(false);
+    if (j.error || !j.image_url) { setMsg(j.error || 'Couldn’t save the picture. Try again.'); return; }
+    const id = driveOf(j.image_url);
+    set({ photo_id: j.image_id || src.id || '', photo_url: j.image_url, photoShape: shape, photoThumb: id ? `/api/ops/social/thumb?id=${id}` : '', _photoPreview: preview });
+    setSrc(null);
+    setMsg(small ? 'Saved. It’s a small picture, so it may look soft on a phone.' : src.kind === 'upload' ? `Saved, and added to the Image Library as ${j.image_id}.` : 'Cropped and saved.');
+  };
+  if (src) return (<>
+    <p className="pm-note">Drag the picture to choose what’s in the frame, and zoom to tighten it. 4:5 fills the most of a phone screen.</p>
+    <Cropper src={src.url} shapes={FEED_SHAPES} onDone={done} onCancel={() => setSrc(null)} />
+    {busy && <p className="pm-note" role="status">Saving the picture…</p>}
+  </>);
+  return (<>
+    {f.photo_url && <div className="pm-chosen"><img src={f._photoPreview || f.photoThumb} alt="" referrerPolicy="no-referrer" /><span>This is the post’s picture{f.photoShape ? ` (${f.photoShape})` : ''}. Choose another below to change it.</span></div>}
+    <div className="pm-upload"><label className="soc-btn small"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />Upload your own</label>
+      <span className="sub">A picture we may use. You crop it next.</span></div>
+    {msg && <p className="pm-note" role="status">{msg}</p>}
+    <p className="pm-note">Or search the Image Library:</p>
+    <ImagePicker onPick={(id, thumb, driveId) => { setMsg(''); if (!driveId) { setMsg('That picture has no file in Drive, so it can’t be cropped. Choose another.'); return; } setSrc({ url: `/api/ops/social/image?id=${driveId}`, kind: 'library', id }); }} />
+  </>);
+}
+
+// Quote: the words, chosen from the libraries or typed, with who said them
+const QUOTE_MAX = 320;
+function QuoteWordsStep({ f, set }) {
+  const [open, setOpen] = useState(false), v = f.text || '';
+  const pick = i => { setOpen(false); set({ text: i.text, by: i.kind === 'quote' || i.kind === 'sentence' ? String(i.credit || '').replace(/ · Embodied Philosophy$/, '') : credited(i) || i.credit || '' }); };
+  return (<>
+    <div className="pm-upload"><button type="button" className="soc-btn small primary" onClick={() => setOpen(true)}>Choose from the library</button>
+      <span className="sub">EP articles and quotes, the translations, Song of Sādhana and the Sourcebook. Or type your own below.</span></div>
+    <label className="pm-field"><span className="cap">The words</span>
+      <textarea rows={5} value={v} onChange={e => set({ text: e.target.value })} autoFocus />
+      <span className="sub">{v.length} of {QUOTE_MAX}{v.length > QUOTE_MAX ? <b className="pm-warn"> Too long for a card: shorten it, or use part of it.</b> : '. Short reads best; you can trim it once you see it on the picture.'}</span></label>
+    <label className="pm-field"><span className="cap">Who said it (optional)</span><input value={f.by || ''} maxLength={80} onChange={e => set({ by: e.target.value })} placeholder="e.g. Abhinavagupta, Tantrāloka 1.1" /></label>
+    {open && <PassagePicker mode="any" onPick={pick} onClose={() => setOpen(false)} />}
+  </>);
+}
+const QUOTE_STYLES = [['panel', 'On the painting', 'The painting full-bleed with its mount, the words on an ivory panel.'], ['arch', 'In the arch', 'The painting in the arch, the words beneath it on ivory.'], ['flat', 'Flat colour', 'No painting: the words on a plain ground.']];
+function QuoteLookStep({ f, set }) {
+  const st = f.style || 'panel';
+  return (<>
+    <div className="pm-choices">{QUOTE_STYLES.map(([k, l, d]) => <button key={k} type="button" className={st === k ? 'on' : ''} aria-pressed={st === k} onClick={() => set({ style: k })}><b>{l}</b><span>{d}</span></button>)}</div>
+    {st === 'flat' && <div className="pm-field"><span className="cap">The colour</span>
+      <div className="pm-row" role="group" aria-label="The colour">{FLAT_GROUNDS.map(([c, hex]) => (
+        <button key={c} type="button" className={`chip pm-swatch${(f.ground || 'Pine') === c ? ' on' : ''}`} aria-pressed={(f.ground || 'Pine') === c} onClick={() => set({ ground: c })}><i style={{ background: hex }} aria-hidden="true" />{c}</button>))}</div></div>}
+  </>);
+}
+// Make it fit: edit the words while watching the card, size them, and move them
+const SIZES = [[-2, 'Smallest'], [-1, 'Smaller'], [0, 'Standard'], [1, 'Larger'], [2, 'Largest']];
+function QuoteFitStep({ f, set }) {
+  const v = f.text || '', size = Number(f.size) || 0, st = f.style || 'panel', place = f.place || (st === 'flat' ? 'middle' : 'bottom');
+  return (<>
+    <p className="pm-note">Edit the words here and watch the card. Press Enter for a line break where the line should turn.</p>
+    <label className="pm-field"><span className="cap">The words on the card</span>
+      <textarea rows={5} value={v} onChange={e => set({ text: e.target.value })} autoFocus />
+      <span className="sub">{v.length} of {QUOTE_MAX}{v.length > QUOTE_MAX ? <b className="pm-warn"> Too long for a card</b> : ''}</span></label>
+    <div className="pm-row" role="group" aria-label="Size of the words"><span className="cap">Size</span>
+      <button type="button" className="chip" disabled={size <= -2} onClick={() => set({ size: size - 1 })} aria-label="Smaller words">A−</button>
+      <b className="pm-size">{SIZES.find(x => x[0] === size)?.[1]}</b>
+      <button type="button" className="chip" disabled={size >= 2} onClick={() => set({ size: size + 1 })} aria-label="Larger words">A+</button></div>
+    {st !== 'arch' && <div className="pm-row" role="group" aria-label="Where the words sit"><span className="cap">Place</span>
+      {[['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([k, l]) => <button key={k} type="button" className={`chip${place === k ? ' on' : ''}`} aria-pressed={place === k} onClick={() => set({ place: k })}>{l}</button>)}</div>}
+    <label className="pm-check"><input type="checkbox" checked={f.marks !== false} onChange={e => set({ marks: e.target.checked })} /> Quotation marks around the words</label>
+    <label className="pm-field"><span className="cap">Who said it (optional)</span><input value={f.by || ''} maxLength={80} onChange={e => set({ by: e.target.value })} /></label>
+    <label className="pm-field"><span className="cap">Small words at the top (optional)</span><input value={f.label || ''} maxLength={48} onChange={e => set({ label: e.target.value })} placeholder="e.g. Upadeśa · Teaching" /></label>
+  </>);
+}
+
 // Each type's steps: [title, Step, ready(f)]
 const PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const CAPTION = ['Write the caption', CaptionStep, f => !!String(f._caption || '').trim()];
@@ -423,6 +526,7 @@ const WHEN = ['When it goes out', WhenStep, f => /^\d{4}-\d{2}-\d{2}$/.test(f._d
 const CHECK_PASSAGE = ['Check the verse', CheckStep, f => !f.passage?.needsCheck || !!f.passage?.checked];
 // with a flat colour there is no painting to choose
 const UPADESA_PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
+const QUOTE_PAINTING = ['Choose the painting', PaintingStep, f => !!f.art];
 const STEPS = {
   darsana: [PAINTING, CAPTION, LINK, WHEN],
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
@@ -433,18 +537,27 @@ const STEPS = {
     ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." keep="the cover’s painting" />, () => true], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the style', StyleStep, () => true], UPADESA_PAINTING, LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
+  image: [['Choose the picture', PhotoStep, f => !!f.photo_url], CAPTION, LINK, WHEN],
+  video: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover', ReelCoverStep, f => !!f.art || !!f._still], ['Cover words (optional)', CoverWordsStep, f => words(f.title) <= 4], CAPTION, LINK, WHEN],
+  quote: [['Choose the words', QuoteWordsStep, f => !!String(f.text || '').trim() && String(f.text).length <= QUOTE_MAX], ['Choose the look', QuoteLookStep, () => true], QUOTE_PAINTING,
+    ['Make it fit', QuoteFitStep, f => !!String(f.text || '').trim() && String(f.text).length <= QUOTE_MAX], CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id, 0], ['Choose the painting', PaintingStep, f => !!f.art, 0], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5, 1], ['Choose the colours', CourseColoursStep, () => true], ['The words on the card', CourseWordsStep, () => true], CAPTION, LINK, WHEN],
 };
 // A caption to start from, once the facts are in (never overwrites one the person has typed)
 const startCaption = (type, f) => type === 'stotra' && f.verse ? (f.src === 'sourcebook' ? `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn}, ${f.verse.ref}, from the Sādhaka’s Sourcebook, our study companion for Sādhana School.` : `${f.verse.iast}\n\n${f.verse.translation}\n\n— ${f.verse.hymn} ${f.verse.ref}, from Song of Sādhana, our book of chants and hymns. Learn more through the link in our bio.`)
   : type === 'shelf' && f.book ? `${f.book}${f.author ? `, by ${f.author}` : ''}.\n\n${f.questions || ''}`.trim()
+  : type === 'quote' && f.text ? `${f.text}${f.by ? `\n\n— ${f.by}` : ''}`
   : type === 'rsi' && f.name ? `${f.name}${f.epithet ? `, ${f.epithet}` : ''}.` : type === 'course' && f.eventTitle ? `${f.eventTitle}. ${f.line || ''}\n\nDetails and registration at the link in our bio.`.trim() : '';
+
+// The steps a type takes, by title (Create Post's example page lists them)
+export const stepTitles = type => (STEPS[type] || []).filter(st => st !== CHECK_PASSAGE).map(st => st[0]);
 
 // With `example` (the look's Post types), the same steps make that type's example post instead: no video, no day, and saving keeps
 // the pictures and caption as the example (Rules tab) rather than scheduling a post.
-export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, fullHref, example = null, names: given = {}, onRenamed }) {
+export default function PostMaker({ type, date, row, post, seed = null, canPublish, director, archOk = true, onClose, onDone, onBack, advice, fullHref, example = null, names: given = {}, onRenamed }) {
   const [names, setNames] = useState(given), [renaming, setRenaming] = useState(null), [renameMsg, setRenameMsg] = useState('');
-  const T = typesWith(names)[type];
+  const T = typesWith(names)[type] || GENERAL_TYPES[type];
+  const reelish = type === 'reel' || type === 'video';
   const editing = !!post;
   const [f, setF] = useState(() => {
     if (example) return { ...(example.fields || {}), _caption: example.caption || '', _captionTouched: !!example.custom };
@@ -454,15 +567,15 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const [step, setStep] = useState(editing && !example ? Math.max(0, (STEPS[type] || []).indexOf(CAPTION)) : 0);
   const [img, setImg] = useState(''), [slide, setSlide] = useState(0), [slides, setSlides] = useState(1), [credit, setCredit] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = ch => setF(x => { const n = { ...x, ...ch }; if (!n._captionTouched && !('_caption' in ch)) { const c = startCaption(type, n); if (c) n._caption = c; } return n; });
-  const steps = (STEPS[type] || []).filter(st => (!example || (st !== WHEN && st !== LINK && st[1] !== VideoStep)) && (st !== CHECK_PASSAGE || f.passage?.needsCheck) && (st !== UPADESA_PAINTING || f.style !== 'flat'));
+  const steps = (STEPS[type] || []).filter(st => (!example || (st !== WHEN && st !== LINK && st[1] !== VideoStep)) && (st !== CHECK_PASSAGE || f.passage?.needsCheck) && (st !== UPADESA_PAINTING || f.style !== 'flat') && (st !== QUOTE_PAINTING || f.style !== 'flat'));
   const [title, Step, ready] = steps[step] || [];
   // A Reel's cover stills, drawn from its video as soon as there is one; the clearest becomes the cover until another is chosen
-  const stills = useStills(type === 'reel' && !example ? f.video?.id : '');
+  const stills = useStills(reelish && !example ? f.video?.id : '');
   useEffect(() => {
     if (f.art || f._still || !stills.stills.length) return;
     const b = bestStill(stills.stills); if (b) setF(x => (x.art || x._still ? x : { ...x, _still: b.url, _stillAt: b.t }));
   }, [stills.stills]);
-  const tpl = T?.template, size = type === 'reel' ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
+  const tpl = T?.template, size = reelish ? '9:16' : '4:5', colourway = type === 'sabda' ? (f.ground || 'Pine') : undefined;
   const renamed = names[type]?.name || '';
   const fields = useMemo(() => ({ ...(renamed && type !== 'course' && f.label == null && { label: renamed }),
     ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && !/Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k))) }), [f, renamed]);
@@ -473,7 +586,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
   const last = useRef('');
   useEffect(() => {
     if (!tpl) return undefined;
-    const still = type === 'reel' && !f.art ? f._still || '' : '';
+    const still = reelish && !f.art ? f._still || '' : '';
     const want = `${key}|${slide}|${colourway}|${still.length}:${still.slice(-40)}`, tm = setTimeout(async () => {
       last.current = want;
       const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, slide, ...(still && { still }) }) }).catch(() => null);
@@ -495,7 +608,7 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
     try {
       // A still chosen as a Reel's cover is saved to the Library now (hidden there: it belongs to this Reel), and becomes its art
       let fields = fieldsNow;
-      if (type === 'reel' && !f.art && f._still) {
+      if (reelish && !f.art && f._still) {
         const up = await json('/api/ops/social/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'still', name: `reel-cover-${String(f.video?.name || 'still').slice(0, 40)}`, data: f._still.split(',')[1] }) });
         if (!up.image_id) throw new Error(up.error || 'Couldn’t save the cover still. Try again.');
         const driveId = (String(up.image_url || '').match(/\/d\/([\w-]{20,})/) || [])[1];
@@ -503,9 +616,13 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         setF(x => ({ ...x, ...ch, _still: '' }));
         fields = { ...fieldsNow, art: ch.art, pos: ch.pos, stillAt: ch.stillAt };
       }
-      const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true }) }).catch(() => null);
-      const j = await r?.json().catch(() => ({})) || {};
-      if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
+      // An Image post's picture is the crop itself: nothing to draw
+      let j = { exports: [{ image_id: f.photo_id || '', image_url: f.photo_url }], credit: '' };
+      if (tpl) {
+        const r = await fetch('/api/ops/social/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: tpl, colourway, size, fields, export: true }) }).catch(() => null);
+        j = await r?.json().catch(() => ({})) || {};
+        if (!r?.ok) throw new Error(j.error || 'The pictures couldn’t be made');
+      }
       const ex = j.exports || [], caption = [String(f._caption || '').trim(), j.credit].filter(Boolean).join('\n\n');
       if (example) {
         const keep = Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k)));
@@ -514,11 +631,14 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
         onDone(`The ${T.name} example is saved. Everyone sees it now.`, res.examples);
         return;
       }
-      const media = type === 'reel' ? { media_kind: 'reel', platforms: 'IG Reel, Facebook', format: 'Reel', slides_json: JSON.stringify([{ kind: 'video', drive_file_id: f.video.id, ...(f.video.image_id && { image_id: f.video.image_id }) }]), image_id: ex[0].image_id, image_url: ex[0].image_url }
+      const media = reelish ? { media_kind: 'reel', platforms: 'IG Reel, Facebook', format: 'Reel', slides_json: JSON.stringify([{ kind: 'video', drive_file_id: f.video.id, ...(f.video.image_id && { image_id: f.video.image_id }) }]), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : T.kind === 'carousel' ? { media_kind: 'carousel', platforms: 'IG Feed, Facebook', format: 'Carousel', slides_json: JSON.stringify(ex.map(e => ({ kind: 'image', drive_file_id: e.drive_file_id, image_id: e.image_id }))), image_id: ex[0].image_id, image_url: ex[0].image_url }
         : { media_kind: 'single', platforms: 'IG Feed, Facebook', format: 'Feed single', slides_json: '', image_id: ex[0].image_id, image_url: ex[0].image_url };
+      // Beside the day's suggestion, or in its place (WhenStep); a general type is marked so it reopens in its own steps
+      const extra = besideIt(advice?.(f._date), type, f);
       const values = { publish_date: f._date, publish_time_ET: f._time, pillar: T.plain, content_pillar: T.name, caption, template_id: tpl === 'reelcover' ? 'reel' : tpl, colourway: colourway || '', ...media,
-        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }) })),
+        template_fields: JSON.stringify(keepable({ ...Object.fromEntries(Object.entries(f).filter(([k]) => /Thumb$|^conceptLine$|^passage$|^verse$|^quoteText$|^eventTitle$|^eventFacts$/.test(k))), ...fields, _caption: f._caption, ...(fields.art !== f.art && { artThumb: '' }),
+          ...(T.general && { _general: type }), ...(extra && { _extra: true }) })),
         quote_id: j.quote?.quote_id && type === 'shelf' ? j.quote.quote_id : '', linked_event: type === 'course' ? f.event_id : '', link: f._link || '', status: canPublish ? 'Approved' : 'Proposed' };
       const res = editing
         ? await api({ view: 'plan', row: post._row, changes: values, before: Object.fromEntries(Object.keys(values).map(k => [k, post._raw?.[k] ?? ''])) })
@@ -548,23 +668,24 @@ export default function PostMaker({ type, date, row, post, seed = null, canPubli
                 {T.renamed && <button type="button" className="soc-btn small" onClick={() => rename('', '', true)}>Use the original name</button>}</span>
               {renameMsg && <span className="sub" role="status">{renameMsg}</span>}
             </form>)
-            : <div><span className="eyebrow">{example ? 'Example post' : `${editing ? 'Edit' : 'Make'} · ${day(f._date)}`}</span><h2>{T.name} <small>{T.plain}</small></h2>
-              {(canPublish || director) && <button type="button" className="ex-renamebtn" onClick={() => { setRenameMsg(''); setRenaming({ name: T.name, plain: T.plain }); }}>Rename</button>}<p className="sub">{T.look}</p></div>}
+            : <div><span className="eyebrow">{example ? 'Example post' : !editing && !f._date ? 'Create a post' : `${editing ? 'Edit' : 'Make'} · ${day(f._date)}`}</span><h2>{T.name} <small>{T.plain}</small></h2>
+              {(canPublish || director) && !T.general && <button type="button" className="ex-renamebtn" onClick={() => { setRenameMsg(''); setRenaming({ name: T.name, plain: T.plain }); }}>Rename</button>}<p className="sub">{T.look}</p></div>}
           <button type="button" className="soc-btn small" onClick={onClose} disabled={busy} aria-label="Close">Close</button>
         </header>
         <div className="pm-cols">
-          <figure className={`pm-preview${size === '9:16' ? ' tall' : ''}`}>
-            {img ? <img src={img} alt={`Preview of the ${T.name} post${slides > 1 ? `, slide ${slide + 1} of ${slides}` : ''}`} /> : <div className="pm-blank">{err || 'The card appears here as you go.'}</div>}
+          <figure className={`pm-preview${size === '9:16' ? ' tall' : ''}${type === 'image' && f.photoShape === '1:1' ? ' square' : ''}`}>
+            {!tpl ? (f._photoPreview || f.photoThumb ? <img src={f._photoPreview || f.photoThumb} alt="Preview of the picture" referrerPolicy="no-referrer" /> : <div className="pm-blank">The picture appears here once it’s cropped.</div>)
+              : img ? <img src={img} alt={`Preview of the ${T.name} post${slides > 1 ? `, slide ${slide + 1} of ${slides}` : ''}`} /> : <div className="pm-blank">{err || 'The card appears here as you go.'}</div>}
             {slides > 1 && <div className="pm-dots" role="group" aria-label="Slides">{Array.from({ length: slides }, (_, i) => <button key={i} type="button" className={i === slide ? 'on' : ''} aria-label={`Slide ${i + 1}`} aria-pressed={i === slide} onClick={() => setSlide(i)} />)}</div>}
           </figure>
           <section className="pm-step">
             <ol className="pm-rail" aria-label="Steps">{steps.map(([t], i) => <li key={t} className={i === step ? 'on' : i < step ? 'done' : ''}><button type="button" disabled={i > step && !steps.slice(0, i).every(s => s[2](f))} onClick={() => setStep(i)}>{t}</button></li>)}</ol>
             <h3>{title}</h3>
-            <div className="pm-body"><Step f={f} set={set} show={setSlide} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} renamed={names[type]?.name || ''} director={director} /></div>
+            <div className="pm-body"><Step f={f} set={set} show={setSlide} stills={stills} date={f._date} archOk={archOk} credit={credit} type={type} advice={advice} renamed={names[type]?.name || ''} director={director} /></div>
             {err && img && <p className="pm-note warn" role="alert">{err}</p>}
             {err && !img && lastStep && <p className="pm-note warn" role="alert">{err}</p>}
             <div className="pm-foot">
-              <button type="button" className="soc-btn" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>Back</button>
+              <button type="button" className="soc-btn" disabled={(step === 0 && !onBack) || busy} onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>Back</button>
               {lastStep ? <button type="button" className="soc-btn primary" disabled={busy || !steps.every(s => s[2](f))} onClick={save}>{busy ? 'Making the pictures…' : example ? 'Save as the example' : canPublish ? (editing ? 'Save and schedule' : 'Schedule it') : 'Save it'}</button>
                 : <button type="button" className="soc-btn primary" disabled={!ready(f)} onClick={() => setStep(step + 1)}>Next</button>}
             </div>

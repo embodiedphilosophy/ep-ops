@@ -62,7 +62,7 @@ async function buildPainted(f, t, out, still_ = '') {
   // (it is saved to the Library, and becomes f.art, only when the post is saved)
   const still = t.id === 'reelcover' && preview && !pic && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(still_ || '') && still_.length < 3_000_000 ? still_ : '';
   // An Upadeśa on a flat ground has no painting at all
-  const flat = t.id === 'upadesa' && f.style === 'flat';
+  const flat = (t.id === 'upadesa' || t.id === 'quote') && f.style === 'flat';
   out.art = still || (pic && !flat ? await addArt(pic, { cover: t.id === 'shelf' }) : preview || flat ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : t.id === 'reelcover' ? 'Choose the cover' : 'Choose the painting'));
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
   out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
@@ -103,6 +103,12 @@ async function buildPainted(f, t, out, still_ = '') {
     out.data.line = line || p.text.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
     out.data.credit = p.credit; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
     if (p.kind === 'sentence') out.newQuote = { quote: p.text, author: p.author, work: p.work, source_link: p.article?.url || '' };
+  } else if (t.id === 'quote') {
+    // A Quote post (Create Post): the words are chosen from the libraries or typed, then edited for the card, so they come with the request
+    const words = clip(f.text, 320);
+    if (!preview && !words) throw new Bad('Write the words for the card');
+    Object.assign(out.data, { text: words, by: clip(f.by, 80), style: ['panel', 'arch', 'flat'].includes(f.style) ? f.style : 'panel', ground: ['Pine', 'Terra', 'Ivory', 'Sand'].includes(f.ground) ? f.ground : 'Pine',
+      size: Math.max(-2, Math.min(2, Math.round(Number(f.size) || 0))), place: ['top', 'middle', 'bottom'].includes(f.place) ? f.place : f.style === 'flat' ? 'middle' : 'bottom', marks: f.marks !== false });
   } else if (t.id === 'stotra') {
     // A verse from Song of Sādhana, or (src sourcebook) from the Sādhaka's Sourcebook's translations, exactly as the book prints it.
     // Neither book prints Devanāgarī, so a director checks the converted Devanāgarī before it can be posted.
