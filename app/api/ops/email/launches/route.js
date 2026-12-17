@@ -138,6 +138,19 @@ export async function POST(req) {
       const ch = {}; for (const k of ['name', 'status', 'landing_url', 'notes']) if (b.changes?.[k] !== undefined) ch[k] = String(b.changes[k]).slice(0, 400);
       if (Array.isArray(b.changes?.ads)) ch.ad_campaigns = adNamesOf(b.changes.ads.map(String).join('\n')).join('\n').slice(0, 2000);
       if (ch.status && !['Planning', 'Live', 'Done'].includes(ch.status)) return bad('Unknown status');
+      // Key dates (17 Dec 2026): { key: 'YYYY-MM-DD' } sets one, { key: '' } removes it (e.g. "enrollment opens" on a launch that has
+      // no enrollment). Only the key dates change: its emails, posts and tasks keep their own dates, so nothing scheduled in Kit moves.
+      if (b.changes?.dates && typeof b.changes.dates === 'object') {
+        const next = { ...(l.dates || {}) };
+        for (const [k, v] of Object.entries(b.changes.dates)) {
+          const key = String(k).toLowerCase().replace(/[^a-z_]/g, '').slice(0, 30); if (!key) continue;
+          if (v === '' || v == null) delete next[key];
+          else if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) next[key] = String(v);
+          else return bad(`“${v}” isn’t a date (YYYY-MM-DD)`);
+        }
+        if (!Object.keys(next).length) return bad('A launch needs at least one key date');
+        ch.dates_json = JSON.stringify(next);
+      }
       await saveLaunch(l._row, ch, Object.fromEntries(Object.keys(ch).map(k => [k, l[k] ?? ''])), me); refreshSite(); return NextResponse.json({ ok: true });
     }
     if (b.action === 'savePlaybook') { // keep this launch's shape for next time, counted from its first key date
