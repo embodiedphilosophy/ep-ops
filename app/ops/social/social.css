@@ -338,7 +338,9 @@
 .ops-shell .pm-rail li.on button { background: var(--pine); border-color: var(--pine); color: #fff }
 .ops-shell .pm-rail button:disabled { opacity: .5; cursor: default }
 .ops-shell .pm-body { display: flex; flex-direction: column; gap: 12px; min-height: 160px }
-.ops-shell .pm-body .ops-se-picker { max-height: 360px; overflow: auto }
+/* In the pop-up only the grid scrolls (a scrolling box around a scrolling grid hid everything past the first rows) */
+.ops-shell .pm-body .ops-se-picker { max-height: none; overflow: visible }
+.ops-shell .pm-body .ops-se-picker ul.grid { max-height: 330px }
 .ops-shell .pm-search, .ops-shell .pm-field input, .ops-shell .pm-field textarea { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line-in); border-radius: var(--r-ctl); background: var(--card); color: var(--ink); width: 100%; box-sizing: border-box }
 .ops-shell .pm-field { display: flex; flex-direction: column; gap: 6px }
 .ops-shell .pm-field .sub { font-size: 12px; color: var(--ink-soft) }

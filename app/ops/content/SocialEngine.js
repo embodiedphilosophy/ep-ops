@@ -500,6 +500,15 @@ export function ImagePicker({ onPick }) {
   const recent = r => r.used && daysBetween(r.used, today()) <= 60;
   const shown = fresh ? rows.filter(r => !recent(r)) : rows;
   const more = data && !data.error && rows.length < data.total;
+  // The next 60 load by themselves when the end of the grid scrolls into view (the button stays for keyboards)
+  const moreRef = useRef(null);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !more || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setOffset(rows.length); }, { root: el.closest('ul'), rootMargin: '120px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, rows.length]);
   return (
     <div className="ops-se-picker">
       <input placeholder="Search images by name, tag, category…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
@@ -510,7 +519,7 @@ export function ImagePicker({ onPick }) {
             {r.thumb ? <img src={r.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="none">{r.values.file_name}</span>}
             {r.used && <span className={`usedtag${recent(r) ? ' recent' : ''}`}>Used {ago(r.used)}</span>}
           </button></li>))}
-          {more && <li className="morecell"><button type="button" disabled={!data} onClick={() => setOffset(rows.length)}>{data ? 'Show more' : 'Loading…'}</button></li>}
+          {more && <li className="morecell" ref={moreRef}><button type="button" disabled={!data} onClick={() => setOffset(rows.length)}>{data ? 'Show more' : 'Loading…'}</button></li>}
         </ul>
         <p className="hint">{data?.total != null ? `${fresh ? `${shown.length} unused lately, from ` : ''}${rows.length} of ${data.total} pictures` : ''}</p>
       </>)}
