@@ -48,7 +48,7 @@ function Actions({ t, team, assign, onChange }) {
             {team.filter(n => !(t.labels.length === 1 && t.labels[0] === n)).map(n => <option key={n}>{n}</option>)}
           </select>
           <button className="chip" disabled={!to || !!busy} onClick={() => run('assign', { action: 'assign', who: to }, j => onChange({ assigned: j.assigned || to }))}>Assign</button>
-          {assign === 'triage' && <span className="hint">Teachers: add them in the Master Schedule and the task moves to them on the next sync.</span>}
+          {assign === 'triage' && <span className="hint">Teachers: add them in the Calendar and the task moves to them on the next sync.</span>}
         </div>
       ) : null}
       <div className="row">

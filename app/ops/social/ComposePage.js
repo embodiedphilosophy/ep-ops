@@ -24,7 +24,7 @@ export default function ComposePage({ row, type, date, kind, concept, seeded, pl
   const wrap = el => popup ? <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="Post" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div className="ops-se-comp">{el}</div></div> : el;
   if (!data || (concept && !row && conceptSeed === null)) return wrap(<p className="ops-empty">Loading…</p>);
   if (data.error) return wrap(<p className="ops-empty">{data.error}</p>);
-  if (tw) return wrap(<p className="ops-empty">This Week at EP is built from the Master Schedule. <a href={`/ops/publish?view=this-week&date=${tw.values.publish_date}`}>Open it</a></p>);
+  if (tw) return wrap(<p className="ops-empty">This Week at EP is built from the Calendar. <a href={`/ops/publish?view=this-week&date=${tw.values.publish_date}`}>Open it</a></p>);
   const posts = data.rows.map(r => ({ ...r.values, status: r.display_status || r.values.status, _row: r.row, _thumb: r.thumb, _src: r.src, _raw: r.values }));
   const recentColourways = posts.filter(x => x.colourway).sort((a, b) => (b.publish_date || '').localeCompare(a.publish_date || '')).map(x => x.colourway);
   const back = popup ? onClose : () => { window.location.href = '/ops/publish'; };

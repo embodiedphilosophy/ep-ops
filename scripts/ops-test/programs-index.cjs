@@ -12,7 +12,7 @@ let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL',
   const open = async (ck_, vp = { width: 1360, height: 1000 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: ck_, url: U }]); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };
   const p = await open(cookie);
   await p.goto(U + '/ops/programs?layout=list'); await p.waitForSelector('.pg-table');
-  ck('the title is "Master Schedule"', (await p.locator('h1').innerText()) === 'Master Schedule');
+  ck('the title is "Calendar"', (await p.locator('h1').innerText()) === 'Calendar');
   ck('the Master Schedule tabs sit above', (await p.locator('nav[aria-label="schedule views"]').innerText()).includes('All Sessions'));
   const heads = (await p.locator('.pg-table thead th').allInnerTexts()).join('|');
   ck('the table has Program, Dates, Faculty, Ready?, Launch, Circle', heads === 'Program|Dates|Faculty|Ready?|Launch|Circle', heads);

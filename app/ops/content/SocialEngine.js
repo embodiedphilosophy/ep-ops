@@ -324,7 +324,7 @@ export function Composer({ p, page = false, recentColourways = [], events = [], 
               {field('publish_date', <input id="c-publish_date" type="date" value={vals.publish_date || ''} disabled={dis} onChange={set('publish_date')} />, 'Date')}
               {field('publish_time_ET', <><input id="c-publish_time_ET" value={vals.publish_time_ET || ''} disabled={dis} placeholder="11:00" onChange={set('publish_time_ET')} />{london && <small className="hint mono">{london}</small>}</>, 'Time · ET')}
             </div>
-            {field('linked_event', <select id="c-linked_event" value={vals.linked_event || ''} disabled={dis} onChange={set('linked_event')}><option value="">None, evergreen post</option>{[...new Set([...events, vals.linked_event].filter(Boolean))].map(e => <option key={e}>{e}</option>)}</select>, 'Event (from Master Schedule)')}
+            {field('linked_event', <select id="c-linked_event" value={vals.linked_event || ''} disabled={dis} onChange={set('linked_event')}><option value="">None, evergreen post</option>{[...new Set([...events, vals.linked_event].filter(Boolean))].map(e => <option key={e}>{e}</option>)}</select>, 'Event (from Calendar)')}
             {kind !== 'story' && (<>
               <div className="capwrap">
                 {field('caption', <textarea id="c-caption" ref={capRef} className="capbox" rows={9} value={vals.caption || ''} disabled={dis} onChange={set('caption')}

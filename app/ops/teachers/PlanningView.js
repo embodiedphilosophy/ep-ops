@@ -96,7 +96,7 @@ export default async function PlanningView({ searchParams } = {}) {
           <section aria-label="Core rota">
             <h2 className="fp-h2">Core rota, January to March</h2>
             <p className="fp-desc">Core teachers mark the Mondays they can’t make. Ops spreads the sits evenly around those dates; change any Monday before you approve. Approving puts each teacher on their Mondays (no invitation: they already teach with EP).</p>
-            {rota.length === 0 ? <p className="ops-empty">There are no core Mondays on the Master Schedule for {plan.year} yet.</p> : <RotaApprove plan={plan.id}
+            {rota.length === 0 ? <p className="ops-empty">There are no core Mondays on the Calendar for {plan.year} yet.</p> : <RotaApprove plan={plan.id}
               rows={rota.map(r => ({ session: r.session, date: day(r.date), pick: r.pick, placed: r.placed ? P[r.placed.candidate]?.name || r.placed.name : '', free: r.free, away: r.away }))}
               core={people.filter(p => p.role === 'mm_core' && p.group === 'core').map(p => ({ id: p.id, name: p.name, answered: p.standing.state === 'replied' }))}
               waiting={rota[0]?.unanswered.map(id => P[id]?.name).filter(Boolean) || []} />}

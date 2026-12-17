@@ -37,7 +37,7 @@ export async function POST(req) {
   const link = String(b.link || '').trim();
   if (!/^https:\/\/[^\s]+\.[^\s]+$/.test(link)) return bad('Paste the Circle link, starting with https://');
   try {
-    const ev = (await loadCalendar()).find(e => (e.sched_id || e.id) === b.id); if (!ev) return bad('That session isn’t on the Master Schedule', 404);
+    const ev = (await loadCalendar()).find(e => (e.sched_id || e.id) === b.id); if (!ev) return bad('That session isn’t on the Calendar', 404);
     if (ev.date >= todayET()) return bad('That session hasn’t happened yet.');
     await ensureColumns(TABLES.details.title, ['Replay Link'], { headerRow: TABLES.details.headerRow });
     await updateRow('details', ev.sched_id || ev.id, { 'Replay Link': link }, { before: { 'Replay Link': ev.replay_link || '' }, who: me });

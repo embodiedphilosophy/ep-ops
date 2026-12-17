@@ -71,7 +71,7 @@ export default async function RemindersView({ searchParams } = {}) {
         <div className="ops-tiles" role="list">
           {tiles.map(([n, l, i]) => <div className="ops-tile" role="listitem" key={l}><span className="n">{n}</span><span className="l">{l}</span><span className="l">{i}</span></div>)}
         </div>
-        {!cal && <p className="ops-err" role="alert">Couldn’t read the Master Schedule. Try again shortly.</p>}
+        {!cal && <p className="ops-err" role="alert">Couldn’t read the Calendar. Try again shortly.</p>}
         {!logged && <p className="ops-note">The reminder record isn’t available right now (the database didn’t answer), so this page can show what is due but not what was sent.</p>}
         <nav className="ops-filters" aria-label="Which sessions">
           <a href={link('', onlyProblems)} aria-current={!past ? 'page' : undefined}>Coming up · {upcoming.length}</a>

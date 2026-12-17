@@ -164,7 +164,7 @@ async function moveEvent({ id, date }, who) {
   if (!ID.test(String(id))) return fail('Unknown event');
   if (!DATE.test(String(date)) || isNaN(Date.parse(date))) return fail('Pick the new date');
   const ev = (await loadCalendar({ fresh: true, includeCancelled: true })).find(e => e.sched_id === id);
-  if (!ev) return fail(`${id} isn't on the Master Schedule`, 404);
+  if (!ev) return fail(`${id} isn't on the Calendar`, 404);
   if (ev.date === date) return fail('That’s already its date');
   const row = await getRow('schedule', id);
   await updateRow('schedule', id, { Date: date }, { before: { Date: row.fields.Date }, who, dates: ['Date'] });
@@ -184,7 +184,7 @@ async function cancelMany({ ids }, who) {
   if (!want.length) return fail('Which sessions?');
   const cal = await loadCalendar({ fresh: true, includeCancelled: true });
   const evs = want.map(id => cal.find(e => e.sched_id === id)).filter(e => e && !/cancel/i.test(e.status));
-  if (!evs.length) return fail('Those sessions are already cancelled or aren’t on the Master Schedule');
+  if (!evs.length) return fail('Those sessions are already cancelled or aren’t on the Calendar');
   await updateRows('schedule', evs.map(e => ({ id: e.sched_id, changes: { Status: 'Cancelled' } })), { who });
   let closed = 0;
   for (const e of evs) { try { closed += await closeEventTasks(e.id); } catch (err) { console.error('Closing tasks failed', e.id, err.message); } }
@@ -195,7 +195,7 @@ async function cancelMany({ ids }, who) {
 async function setCancelled({ id, action }, who) {
   if (!ID.test(String(id))) return fail('Unknown event');
   const ev = (await loadCalendar({ fresh: true, includeCancelled: true })).find(e => e.sched_id === id);
-  if (!ev) return fail(`${id} isn't on the Master Schedule`, 404);
+  if (!ev) return fail(`${id} isn't on the Calendar`, 404);
   const row = await getRow('schedule', id);
   const status = action === 'cancel' ? 'Cancelled' : 'Not started';
   await updateRow('schedule', id, { Status: status }, { before: { Status: row.fields.Status }, who });

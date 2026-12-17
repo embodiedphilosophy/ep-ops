@@ -22,7 +22,7 @@ let fails = 0; const t = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}
   const row = p.locator('.soc-rev li', { hasText: 'Living Room Lecture' }).first();
   await row.getByRole('button', { name: 'Edit' }).click();
   await row.locator('.tw-edit input').first().fill('Recognition, live in the Living Room');
-  await row.getByRole('button', { name: 'Save to the Master Schedule' }).click();
+  await row.getByRole('button', { name: 'Save to the Calendar' }).click();
   await p.waitForTimeout(2500);
   t('title saved and reread from the schedule', await p.getByText('Recognition, live in the Living Room').count() > 0);
   // cover and caption

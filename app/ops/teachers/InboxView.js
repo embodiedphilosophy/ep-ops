@@ -26,7 +26,7 @@ const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'), n = Date.now(), diff = Math.floor((n - d) / 864e5);
   return diff < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : diff < 60 ? `${Math.floor(diff / 7)}w` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const stamp = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are on the Master Schedule and in the invitation above. Let me know if any don’t work.']];
+const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are on the Calendar and in the invitation above. Let me know if any don’t work.']];
 
 export default async function InboxView({ searchParams, invite } = {}) {
   const sp = (await searchParams) || {}, user = await opsUser(isStaff), editor = canEditEvents(user), today = todayET();
@@ -187,7 +187,7 @@ function waitingOn(t, onb) {
 // "In Program Design": the program this invitation is for, its dates, whether they're on the sessions, and where to see it
 function ProgramBox({ cur }) {
   const o = String(cur.inv.offering || ''), kind = o.startsWith('series:') ? 'series' : o.startsWith('pencil:') ? 'pencil' : 'event', agreed = ['accepted', 'signed'].includes(cur.inv.status);
-  const link = kind === 'series' ? [`/ops/programs/${encodeURIComponent(o.slice(7))}?step=3`, 'Open in Program Design →'] : kind === 'pencil' ? ['/ops/programs', 'Open Program Design →'] : ['/ops/schedule', 'See it on the Master Schedule →'];
+  const link = kind === 'series' ? [`/ops/programs/${encodeURIComponent(o.slice(7))}?step=3`, 'Open in Program Design →'] : kind === 'pencil' ? ['/ops/programs', 'Open Program Design →'] : ['/ops/schedule', 'See it on the Calendar →'];
   const dates = String(cur.inv.dates || '').split(',').map(d => d.trim()).filter(Boolean).map(d => /^\d{4}-\d\d-\d\d$/.test(d) ? stamp(d + 'T12:00:00Z') : d);
   return (
     <div className="ib-prog">

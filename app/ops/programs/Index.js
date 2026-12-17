@@ -373,14 +373,14 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   return (
     <Shell user={user} current={design ? 'programs' : 'schedule'} head={head}
-      title={design ? 'Needs filling in' : 'Master Schedule'}
+      title={design ? 'Needs filling in' : 'Calendar'}
       eyebrow={design ? `Program Design · the next ${rangeLabel}` : calendar ? `Programming${teacherView ? ' · your events' : ''}` : `Programming · next ${rangeLabel}${teacherView ? ', your events' : ''}`}
-      desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Master Schedule.'
+      desc={design ? 'Programs still being built, with what each one is missing. Open one to fill it in. Everything else is on the Calendar.'
         : calendar ? 'Sessions, meetings, your tasks and launches. Open anything to edit it.' : bySession ? 'Every session, day by day. Open one to edit it.' : 'Everything coming up, soonest first. Open anything to edit it.'}>
       {error && <p className="ops-note">Couldn’t load everything right now ({error}).</p>}
       {issues.length > 0 && (
         <details className="ops-sheetchecks">
-          <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Master Schedule look{issues.length === 1 ? 's' : ''} off</summary>
+          <summary>{issues.length} thing{issues.length === 1 ? '' : 's'} on the Calendar look{issues.length === 1 ? 's' : ''} off</summary>
           <ul>{issues.map((x, i) => <li key={i}><span className="trk">{x.kind}</span> {x.key ? <a href={programHref(x.key)}>{x.text}</a> : x.text}</li>)}</ul>
         </details>)}
       {staff && !calendar && (

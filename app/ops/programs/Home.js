@@ -17,7 +17,7 @@ export default function Home({ rows, ideas, editor, tracks, past, templates = []
       </div>
       <section className="ph-panel ph-table">
         <div className="ph-th"><h2>Needs filling in · {rows.length}</h2><span>{STAGES.map(s => <span key={s}>{s}</span>)}</span></div>
-        {rows.length === 0 ? <p className="ops-empty">Nothing is waiting to be filled in. Everything else is on the Master Schedule.</p> : (
+        {rows.length === 0 ? <p className="ops-empty">Nothing is waiting to be filled in. Everything else is on the Calendar.</p> : (
           <HomeTable rows={rows} openAll={openAll} />)}
       </section>
       <div className="ph-two">
