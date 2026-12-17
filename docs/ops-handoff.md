@@ -1826,3 +1826,21 @@ Marketing › Email Promotions (`app/ops/marketing/EmailsView.js`) is one table 
   ("filled in from the email's words: check it, then Save").
 - Send on / At (ET) moved out of Details into "When it goes out", under the copy.
 Tests: `scripts/ops-test/email-guess.mjs`, `scripts/ops-test/email-kithtml.cjs` (fresh `run.sh`).
+
+## Sheets read from the database copy first (SHEET_COPY_FIRST, 17 Dec 2026)
+Why: Google allows ~60 sheet reads a minute for Ops, its jobs and the website together, and Ops read tab by tab; every save also expired
+every cached read, so the next pages re-read everything (29 refusals in a day, on 15 pages). With `SHEET_COPY_FIRST=1` on ep-ops:
+- **Pages read the copy** in Neon (`ops_sheet_copies`, `lib/ops/sheetcopy.js`) when it is current: no write to that spreadsheet since,
+  and younger than 3 minutes. The first read of a tab fills it.
+- **Out of date** (a save, a job's write, or the refresh fell behind): the server refreshes that whole spreadsheet's copies in **one
+  batch read** (`values:batchGet`, 40 tabs a request; `refreshCopies` in `lib/google.js`), shared by every read waiting, then serves the copy.
+- **Every write** (`writeRange` / `writeCells` / `appendRows`) marks its spreadsheet's copies stale before returning, so the page drawn
+  after a save never shows the old copy; `refreshSite()` refreshes them after the response. A read that began before a save can't
+  overwrite the stale mark (`stale_at`).
+- **`/api/ops/sheet-copy`**, every minute (vercel.json): refreshes every copy read in the last 2 days with batch reads, so hand edits in
+  the sheets show within a minute or so. Copies unused for 14 days are dropped; a deleted tab is found by halving the batch and dropped.
+- **Saves still read Google fresh** (conflict checks), and the few display reads the code marks `fresh` still go to Google.
+- If the database is down, or the switch is off, reads go to Google exactly as before (the copy then only backs a refused read).
+The website (ep-website) is untouched: its `lib/google.js` copy has no `first` backup, so none of this runs there.
+Tests: `scripts/ops-test/sheetcopy-first.mjs` (logic, PGlite, Google faked), `scripts/ops-test/copy-first.sh` (whole app, counts Google
+reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in PGlite).

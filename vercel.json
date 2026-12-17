@@ -127,6 +127,10 @@
     {
       "path": "/api/ops/fixes/sync",
       "schedule": "50 * * * *"
+    },
+    {
+      "path": "/api/ops/sheet-copy",
+      "schedule": "* * * * *"
     }
   ]
 }
