@@ -66,3 +66,14 @@
 .soc .lr-notes { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 6px; }
 @media (max-width: 860px) { .soc .lr-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .soc .lr-strip { grid-template-columns: minmax(0, 1fr); } .soc .lr-tile b { font-size: 22px; } }
+
+/* Kit's own HTML edited the way it looks (KitHtmlEditor.js) */
+.soc .em-kitedit iframe { display: block; margin-top: 6px; }
+.soc .em-kitedit textarea { width: 100%; font-family: var(--font-mono, monospace); font-size: 12px; }
+.soc .em-linkbtn { border: 0; padding: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+/* An email in Kit's own design: the email itself is the editor, given the wide middle column */
+.soc .em-edit.kit { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); grid-template-areas: "left pre" "checks pre"; }
+.soc .em-edit.kit > div:first-child { grid-area: left; } .soc .em-edit.kit .em-pre { grid-area: pre; } .soc .em-edit.kit .em-checks { grid-area: checks; }
+.soc .em-edit.kit .em-pre { position: static; }
+.soc .em-kitnote { margin: 4px 0 0; }
+@media (max-width: 960px) { .soc .em-edit.kit { grid-template-columns: minmax(0, 1fr); grid-template-areas: "left" "pre" "checks"; } }
