@@ -16,6 +16,13 @@ const num = n => Number(n || 0).toLocaleString('en-US');
 const where = x => x.event_title || (x.program === 'Scaffolding' ? 'The Scaffolding' : '') || '—';
 const Open = ({ x }) => (<>{x.plan_id && <><a href={`/ops/emails?view=compose-email&id=${x.plan_id}`}>Edit in Ops</a>{x.url && <br />}</>}{x.url && <a href={x.url} target="_blank" rel="noopener">Open in Kit ↗</a>}</>);
 
+// An audience is often a long list of tags and segments: show the first, and a "+N more" button that opens the rest (no script needed)
+function Audience({ text }) {
+  const parts = String(text || '').split(/,\s+(?=[^,])/).map(t => t.trim()).filter(Boolean);
+  if (parts.length < 2) return text || '—';
+  return <details className="mk-aud"><summary>{parts[0]} <span className="more">+{parts.length - 1} more</span></summary><span className="rest">{parts.slice(1).join(', ')}</span></details>;
+}
+
 // One email as a table row: when, the email (and its program), where it stands, the audience, what it needs or how it did, and where to open it
 function Row({ r, stats, today, canSkip }) {
   const { x, state } = r, st = stats[x.kit_id];
@@ -25,15 +32,15 @@ function Row({ r, stats, today, canSkip }) {
       <td className="num">{when}{state === 'draft' && x.late && <span className="sub" style={{ color: 'var(--risk)' }}>date has passed</span>}</td>
       <th scope="row"><span className="mk-dot" style={{ background: colourOf(x.program)[0] }} aria-hidden="true" />{x.subject}<span className="sub">{where(x)}</span></th>
       <td><span className={`mk-pill${state === 'draft' ? ' risk' : state === 'scheduled' ? ' ok' : ''}`}>{state === 'draft' ? 'Not scheduled' : state === 'scheduled' ? 'Scheduled' : 'Sent'}</span></td>
-      <td>{x.audience}</td>
+      <td><Audience text={x.audience} /></td>
       <td>{state === 'sent' ? (st ? `${num(st.recipients)} sent · ${pct(st.opens / Math.max(1, st.recipients))} opened · ${pct(st.clicks / Math.max(1, st.recipients))} clicked` : '—')
         : state === 'draft' ? (x.needs ? <span className="mk-pill risk">{x.needs}</span> : x.planned ? <span className="mk-pill">Nothing noted</span> : (x.description || '—')) : ''}</td>
-      <td className="end"><Open x={x} />{canSkip && state === 'draft' && <><br /><SkipEmail id={x.kit_id} subject={x.subject} /></>}</td>
+      <td className="end"><Open x={x} />{canSkip && state !== 'sent' && <><br /><SkipEmail id={x.kit_id} subject={x.subject} scheduled={state === 'scheduled'} when={state === 'scheduled' ? etWhen(x.when) : ''} /></>}</td>
     </tr>);
 }
 const Table = ({ rows, stats, today, canSkip }) => (
-  <div className="mk-scroll"><table className="mk-t">
-    <thead><tr><th scope="col" style={{ width: '14%' }}>When</th><th scope="col" style={{ width: '30%' }}>Email</th><th scope="col" style={{ width: '11%' }}>Where it stands</th><th scope="col" style={{ width: '16%' }}>Audience</th><th scope="col" style={{ width: '17%' }}>Needs · results</th><th scope="col" className="end" style={{ width: '12%' }}><span className="sr">Open</span></th></tr></thead>
+  <div className="mk-scroll"><table className="mk-t fit">
+    <thead><tr><th scope="col" style={{ width: '15%' }}>When</th><th scope="col" style={{ width: '25%' }}>Email</th><th scope="col" style={{ width: '13%' }}>Where it stands</th><th scope="col" style={{ width: '16%' }}>Audience</th><th scope="col" style={{ width: '17%' }}>Needs · results</th><th scope="col" className="end" style={{ width: '14%' }}><span className="sr">Open</span></th></tr></thead>
     <tbody>{rows.map(r => <Row key={`${r.state}${r.x.kit_id}`} r={r} stats={stats} today={today} canSkip={canSkip} />)}</tbody></table></div>);
 
 // Marketing › Email Promotions: every promotional email in Kit, in one list that can be put in five orders (?show=: by date from today,
