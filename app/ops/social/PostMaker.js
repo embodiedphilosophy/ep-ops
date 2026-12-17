@@ -17,7 +17,8 @@ const sentences = s => String(s || '').split(/(?<=[.;!?])\s+/).map(x => x.trim()
 const json = async (url, init) => { const r = await fetch(url, init).catch(() => null); return r?.ok ? r.json().catch(() => ({})) : { error: (await r?.json().catch(() => ({})))?.error || 'Couldn’t load that' }; };
 
 // ---------- the steps, one question each ----------
-function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note }) {
+// keep: for a closing painting that can be left empty, what the slide shows then (the step can be passed without choosing)
+function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note, keep }) {
   // Or upload one: it is saved to Drive and added to the Image Library (marked OK to reuse, no words on it), then chosen here
   const [up, setUp] = useState(''), [busy, setBusy] = useState(false);
   const upload = async file => {
@@ -39,7 +40,9 @@ function PaintingStep({ f, set, k = 'art', thumb = 'artThumb', note }) {
     <div className="pm-upload"><label className={`soc-btn small${busy ? ' busy' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />{busy ? 'Uploading…' : 'Upload a picture'}</label>
       <span className="sub">Artwork we may use, with no words on it. Or choose one from the Library below.</span></div>
     {up && <p className="pm-note" role="status">{up}</p>}
-    {f[k] && <div className="pm-chosen"><img src={f[thumb]} alt="" referrerPolicy="no-referrer" /><span>Chosen. Pick another below to change it.</span></div>}
+    {f[k] && <div className="pm-chosen"><img src={f[thumb]} alt="" referrerPolicy="no-referrer" /><span>Chosen. Pick another below to change it.</span>
+      {keep && <button type="button" className="pm-linkbtn" onClick={() => set({ [k]: '', [thumb]: '' })}>Keep {keep} instead</button>}</div>}
+    {keep && !f[k] && <p className="pm-note">Keeping {keep}, as in the preview. Press Next to keep it, or choose another painting below.</p>}
     {k === 'art' && f.art && <div className="pm-row" role="group" aria-label="Which part of the painting to show"><span className="cap">Show the</span>{FOCUS.map(([v, l]) => <button key={v} type="button" className={`chip${(f.pos || '50% 42%') === v ? ' on' : ''}`} aria-pressed={(f.pos || '50% 42%') === v} onClick={() => set({ pos: v })}>{l}</button>)}</div>}
     <ImagePicker onPick={(id, t) => set({ [k]: id, [thumb]: t })} />
   </>);
@@ -425,9 +428,9 @@ const STEPS = {
   sabda: [['Choose the term', TermStep, f => !!f.concept_id], ['Choose the painting for the arch', PaintingStep, f => !!f.art], ['Choose the ground', GroundStep, () => true], LABEL, CAPTION, LINK, WHEN],
   reel: [['Add the video', VideoStep, f => !!f.video?.id], ['Choose the cover', ReelCoverStep, f => !!f.art || !!f._still], ['Name it in three words', CoverWordsStep, f => words(f.title) <= 4], CAPTION, LINK, WHEN],
   shelf: [['The book', BookStep, f => !!String(f.book || '').trim() && !!String(f.author || '').trim()], ['Upload the book cover', CoverStep, f => !!f.cover], ...SHELF_STEPS,
-    ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
+    ['Where to find it', FindStep, () => true], ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the “where to find it” words over it." keep="the book’s cover" />, () => true], LABEL, CAPTION, LINK, WHEN],
   stotra: [['Choose the verse', props => <ChooseStep {...props} mode="verse" />, f => !!f.verse_id], ['Check the verse', CheckStep, f => !!f.verse?.checked], PAINTING,
-    ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." />, f => !!f.art2], LABEL, CAPTION, LINK, WHEN],
+    ['Choose the closing painting', props => <PaintingStep {...props} k="art2" thumb="art2Thumb" note="The last slide is this painting with the book’s name and “Learn more · link in bio”." keep="the cover’s painting" />, () => true], LABEL, CAPTION, LINK, WHEN],
   upadesa: [['Choose the passage', props => <ChooseStep {...props} mode="any" />, f => !!f.passage_id], CHECK_PASSAGE, ['Pick the cover line', LineStep, f => !!f.line], ['Choose the style', StyleStep, () => true], UPADESA_PAINTING, LABEL, CAPTION, LINK, WHEN],
   rsi: [PAINTING, ['Name the sage', NameStep, f => !!String(f.name || '').trim()], ['Choose the layout', LayoutStep, () => true], LABEL, CAPTION, LINK, WHEN],
   course: [['Choose the course', CourseStep, f => !!f.event_id, 0], ['Choose the painting', PaintingStep, f => !!f.art, 0], ['What it is, in one line', text('line', 'One line', { max: 110, placeholder: 'e.g. A New Year symposium on saṃyama' }), f => String(f.line || '').trim().length > 5, 1], ['Choose the colours', CourseColoursStep, () => true], ['The words on the card', CourseWordsStep, () => true], CAPTION, LINK, WHEN],
