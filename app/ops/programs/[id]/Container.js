@@ -16,6 +16,10 @@ import { wordsOf } from '@/lib/ops/words';
 
 // The same steps every program has. A program made of parts keeps Curriculum (with its parts), Program Details, Mood board, Words and Promotion here; the rest happen in each part.
 const HERE = [1, 2, 4, 5, 7];
+// The steps that happen in each part: they open a short page that says so and links to that step in every part
+const EACH = { 0: 'Each part has its own launch and plan, made on that part’s page. This program also has its own launch date, when promotion of the whole begins.',
+  3: 'Teachers are chosen in each part, since each part has its own sessions.', 6: 'Each part has its own pages (landing page and Course Library entry).',
+  8: 'Delivery, student emails and recordings are handled in each part.' };
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
 // A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Program Details, Mood board and Words are written once here and shared by every part.
@@ -28,7 +32,7 @@ export default function Container({ entry, series, step, parts, attached = [], c
   const Ev = ({ a, at }) => (
     <div className="pc-part pc-ev"><span>{a.title}<br /><small>{a.kind}{a.date ? ` · ${span(a.date, a.date)}` : ''}</small></span>
       {editor && <span className="pc-acts"><MoveEvent sid={a.sid} kind={a.kindId} current={at} options={homes} /><MomentPick mode="take" sid={a.sid} /></span>}</div>);
-  const rail = STEPS.map(x => HERE.includes(x.n) ? { ...x, name: x.name, state: 'todo', note: x.n === 2 ? `${parts.length} part${parts.length === 1 ? '' : 's'}` : x.n === 7 ? 'Whole program and each part' : 'Shared by every part', pieces: [] } : { ...x, state: 'todo', off: true, note: 'In each part', pieces: [] });
+  const rail = STEPS.map(x => HERE.includes(x.n) ? { ...x, name: x.name, state: 'todo', note: x.n === 2 ? `${parts.length} part${parts.length === 1 ? '' : 's'}` : x.n === 7 ? 'Whole program and each part' : 'Shared by every part', pieces: [] } : { ...x, state: 'todo', note: 'In each part', pieces: [] });
   return (
     <div className="pc">
       <a href="/ops/programs" className="pf-back">← Program Design</a>
@@ -62,6 +66,17 @@ export default function Container({ entry, series, step, parts, attached = [], c
           <h3>Parts</h3>
           {parts.length === 0 ? <p className="pc-none">No parts yet.</p> : parts.map(p => (
             <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}?step=7`}>{p.title}</a><br /><small>{p.launch ? `Launch ${span(p.launch)}` : 'No launch date yet'}{p.first ? ` · starts ${span(p.first)}` : ''}</small></span></div>))}
+        </section>)}
+      {EACH[step] && (
+        <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2>
+          <p className="pc-note">{EACH[step]} Open a part to work on it there.</p>
+          {step === 0 && <ContainerLaunch series={series} current={entry.launch_date || ''} updated={entry.updated_at || ''} editable={editor} />}
+          {step === 0 && <h3>Parts</h3>}
+          {parts.length === 0 ? <p className="pc-none">No parts yet. Make them in the Curriculum step.</p> : parts.map(p => (
+            <div key={p.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(p.key)}?step=${step}`}>{p.title}</a><br /><small>{step === 0
+              ? [p.launch ? `Launch ${span(p.launch)}` : 'No launch date yet', p.first ? `starts ${span(p.first)}` : ''].filter(Boolean).join(' · ')
+              : p.sessions ? `${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${span(p.first, p.last)}` : 'No sessions yet'}</small></span>
+              <a className="chip" href={`/ops/programs/${encodeURIComponent(p.key)}?step=${step}`}>Open {STEPS[step].name.toLowerCase()} →</a></div>))}
         </section>)}
       {step === 1 && <Foundation base={base} series={series} start={fo} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
