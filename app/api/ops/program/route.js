@@ -408,19 +408,17 @@ async function deleteProgram({ series }, who) {
   return NextResponse.json({ ok: true });
 }
 
-async function saveContainerLaunch({ series, launch_date, start_date, before = '' }, who) {
-  // A program with no sessions of its own: its launch date (promotion of the whole begins) and its start date, in Program Details. Ops only.
-  const key = String(series || '').trim(), x = {};
-  if (launch_date !== undefined) x.launch_date = String(launch_date || '').trim();
-  if (start_date !== undefined) x.start_date = String(start_date || '').trim();
+async function saveContainerLaunch({ series, start_date, launch_newsletter = '', launch_ads = '', before = '' }, who) {
+  // A program with no sessions of its own: its start date, and the launch dates worked out from it (lib/ops/launchdates.js). Ops only.
+  const key = String(series || '').trim();
   if (!key) return fail('Which program?');
-  if (Object.values(x).some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return fail('Pick a date.');
   const o = await entryFor(key);
   if (!o?.container) return fail('A program with sessions sets its launch date in its own Promotion step.', 409);
   if (before !== undefined && o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this a moment ago. Reload to see their changes, then try again.', 409);
-  const L = 'launch_date' in x ? x.launch_date : o.launch_date || '', S = 'start_date' in x ? x.start_date : o.start_date || '';
-  if (L && S && L > S) return fail('The launch date comes before the start date: promotion begins first.');
-  const what = Object.entries(x).map(([k, d]) => `${d ? 'Set' : 'Cleared'} the ${k === 'launch_date' ? 'launch' : 'start'} date${d ? ` to ${d}` : ''}`).join('; ');
+  const { datesChanges } = await import('@/lib/ops/launchdates');
+  const x = datesChanges({ start_date: start_date ?? o.start_date, launch_newsletter, launch_ads });
+  if (x.error) return fail(x.error);
+  const what = x.start_date ? `Set the start date to ${x.start_date} (ads and emails from ${x.launch_date})` : 'Cleared the start date';
   const saved = await saveOffering({ ...o, ...x, history: [{ at: new Date().toISOString(), who, what: `${what} in Program Design` }, ...(o.history || [])].slice(0, 50) });
   return NextResponse.json({ ok: true, updated_at: saved.updated_at });
 }

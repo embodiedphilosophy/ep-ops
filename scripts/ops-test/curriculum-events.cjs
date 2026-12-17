@@ -24,7 +24,7 @@ const log = () => fs.readFileSync(OUT + '/mock.log', 'utf8');
   await p.goto(`${url}?step=2`, { waitUntil: 'networkidle' });
   const txt = await p.locator('main.ops').innerText();
   ok(!/Parts ·|Make part|Add a program as a part|In each part|Shared by every part|On its own/.test(txt), 'no Parts panel, part picker or part notes', txt.slice(0, 400));
-  ok(await p.locator('nav.pd-rail a').count() === 9, 'all nine steps open from the rail');
+  ok(await p.locator('nav.pd-rail a').count() === 8, 'all eight steps open from the rail (Launch & plan is part of Program Details)');
   // A lecture row, put on the schedule from the Curriculum
   await p.getByRole('button', { name: 'A lecture' }).click(); await said(p, 'Saved'); await clear(p);
   await p.locator('.cu-title').first().fill('The Scattered Mind'); await p.locator('.cu-desc').first().click(); await said(p, 'Saved'); await clear(p);
@@ -66,18 +66,25 @@ const log = () => fs.readFileSync(OUT + '/mock.log', 'utf8');
   const kinds = await p.locator('.cu-row').first().locator('select.cu-kind option').allInnerTexts();
   ok(kinds.filter(k => /learning pathway/i.test(k)).length === 1, 'Learning pathway is offered once', kinds.join(','));
   await p.screenshot({ path: `${OUT}/curriculum-events-1440.png`, fullPage: true });
-  // Launch date lives in Program Details; Launch & plan lists the dated events, no parts
+  // Dates live in Program Details: the start date, and the launch dates worked out from it; Launch & plan is gone from the rail
   await p.goto(`${url}?step=1`, { waitUntil: 'networkidle' });
-  ok(await p.locator('#pc-launch').count() === 1, 'Program Details has the launch date');
-  ok(await p.locator('#pc-start').count() === 1, 'and the start date');
-  await p.locator('#pc-start').fill('2027-01-12'); await p.locator('#pc-launch').fill('2026-12-29'); await p.locator('.pc-launch').getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500);
-  const wrong = await post(p, '/api/ops/program', { action: 'launch-date', series: slug, launch_date: '2027-02-01' });
-  ok(wrong.status === 400 && /comes before the start date/.test(wrong.j.error || ''), 'a launch after the start is refused', JSON.stringify(wrong));
+  ok(await p.locator('#pc-start').count() === 1 && /Choose the start date/.test(await p.locator('.cd').innerText()), 'Program Details asks for the start date');
+  ok(!(await p.locator('nav.pd-rail').innerText()).includes('Launch & plan'), 'Launch & plan is no longer in the rail');
+  await p.locator('#pc-start').fill('2027-01-12');
+  const cd = (await p.locator('.cd').innerText()).replace(/\s+/g, ' ');
+  ok(/Weekly Scaffolding newsletter .*Thu,? 12 Nov 2026 · 61 days before/.test(cd) && /Ads and emails .*Tue,? 22 Dec 2026 · 21 days before/.test(cd), 'the newsletter from 2 months before, ads and emails from 3 weeks before', cd.slice(0, 400));
+  await p.locator('[aria-label="Ads and emails"]').fill('2026-12-30');
+  ok(/need to start by Tue,? 29 Dec 2026/.test(await p.locator('.cd').innerText()), 'ads and emails later than 2 weeks before are flagged');
+  await p.locator('.cd').getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500);
+  ok(/at least 14 days before/.test(await p.locator('.cd').innerText()), 'and refused on save');
+  await p.locator('[aria-label="Ads and emails"]').fill('2026-12-15');
+  ok(/moved by hand/.test(await p.locator('.cd').innerText()), 'a date moved by hand says so, with a way back');
+  await p.locator('.cd').getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500);
   await p.goto(`${url}?step=0`, { waitUntil: 'networkidle' });
-  const lpTxt = (await p.locator('.pd-body').innerText()).replace(/\s+/g, ' ');
-  ok(/Promotion begins Tue,? 29 Dec 2026/.test(lpTxt) && /starts Tue,? 12 Jan 2027/.test(lpTxt) && /2 weeks of promotion/.test(lpTxt) && !/part/i.test(lpTxt), 'Launch & plan: the two dates and the weeks of promotion, nothing else', lpTxt.slice(0, 300));
-  ok(/Starts/.test(await p.locator('nav.pd-rail').innerText()), 'the rail shows the start date');
-  ok(await p.locator('#pc-launch').count() === 0, 'and no launch date question there');
+  ok(await p.locator('#pc-start').inputValue() === '2027-01-12' && await p.locator('[aria-label="Ads and emails"]').inputValue() === '2026-12-15', 'kept after a reload; the old Launch & plan address opens Program Details');
+  await p.goto(`${url}?step=7`, { waitUntil: 'networkidle' });
+  const pr = (await p.locator('.pd-body').innerText()).replace(/\s+/g, ' ');
+  ok(/starts Tue,? 12 Jan 2027/.test(pr) && /newsletter tells people from Thu,? 12 Nov 2026/.test(pr) && /ads and emails from Tue,? 15 Dec 2026/.test(pr), 'Promotion shows the dates', pr.slice(0, 300));
   // Taking a row with an event out of the Curriculum leaves the event on the schedule
   await p.goto(`${url}?step=2`, { waitUntil: 'networkidle' });
   await p.locator('.cu-sec', { hasText: 'Lectures' }).locator('.cu-row').first().getByRole('button', { name: 'Remove' }).click(); await said(p, 'Saved');
