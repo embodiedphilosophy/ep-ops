@@ -25,7 +25,7 @@ const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on it
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [] }) {
+export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '' }) {
   const fo = foundationOf(entry), page = sharedPageForTitle(entry.title);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -64,7 +64,7 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {step === 6 && page && editor && <section className="pf-panel wp-edit"><h2>The page’s words</h2><LandingEditor series={page.series} slug={page.slug} /></section>}
       {ON_EVENT[step] && !(step === 6 && page) && (
         <section className="pf-panel pc-promo"><h2>{STEPS[step].name}</h2><p className="pc-note">{ON_EVENT[step]}</p>{list(step)}</section>)}
-      {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
+      {step === 3 && <TeacherPicks series={series} rows={fo.curriculum} book={book} known={known} planHref={planHref} start={entry.picks || {}} startUpdated={entry.updated_at || ''} editable={editor} wisdom={isWisdom(entry.title)} events={Object.fromEntries(events.map(e => [e.sid, e]))} />}
       {(step === 4 || step === 5) && <MadeBy key={step} series={series} part={step === 4 ? 'mood' : 'copy'} current={entry.made_by?.[step === 4 ? 'mood' : 'copy'] || 'teacher'} updated={entry.updated_at || ''} editable={editor} />}
       {step === 4 && <Mood series={series} start={moodOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 5 && <Words series={series} start={wordsOf(entry)} startUpdated={entry.updated_at || ''} editable={editor} />}

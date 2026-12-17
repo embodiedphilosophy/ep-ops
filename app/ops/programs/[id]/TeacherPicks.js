@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { slotsOf } from '@/lib/ops/addressbook';
 import { typeOne } from '@/lib/ops/curriculum';
+import { settled } from '@/lib/ops/teacherknown';
 
 const ORD = ['1st choice', '2nd choice', '3rd choice'];
 const blank = { name: '', email: '', why: '', new: false };
@@ -11,9 +12,9 @@ const label = p => `${p.name}${p.email ? ` · ${p.email}` : ''}`;
 
 // Step 3 · Teachers: the address book of everyone who has taught for EP, and for every lecture, workshop, pathway and module a 1st, 2nd and
 // 3rd choice. A name that isn't in the book is someone new: their email and a line on why. Saved on the program's entry in Ops with Save.
-export default function TeacherPicks({ series, rows, book, start = {}, startUpdated, editable, wisdom = false, events = {} }) {
+export default function TeacherPicks({ series, rows, book, start = {}, startUpdated, editable, wisdom = false, events = {}, known = {}, planHref = '' }) {
   const [picks, setPicks] = useState(start), [upd, setUpd] = useState(startUpdated), [msg, setMsg] = useState(''), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false),
-    [q, setQ] = useState(''), [split, setSplit] = useState(() => Object.fromEntries(rows.filter(r => r.type === 'course' && r.modules.some(m => start[`${r.id}/${m.id}`]?.length)).map(r => [r.id, true])));
+    [q, setQ] = useState(''), [other, setOther] = useState({}), [split, setSplit] = useState(() => Object.fromEntries(rows.filter(r => r.type === 'course' && r.modules.some(m => start[`${r.id}/${m.id}`]?.length)).map(r => [r.id, true])));
   const byLabel = new Map(book.flatMap(p => [[label(p).toLowerCase(), p], [p.name.toLowerCase(), p]]));
   const set = (slot, i, p) => { const list = [...(picks[slot] || [])]; while (list.length <= i) list.push({ ...blank }); list[i] = p; setPicks({ ...picks, [slot]: list }); setDirty(true); setMsg(''); };
   const typed = (slot, i, v) => {
@@ -56,11 +57,20 @@ export default function TeacherPicks({ series, rows, book, start = {}, startUpda
         <datalist id="tp-book">{book.map(p => <option key={p.key} value={label(p)} />)}</datalist>
         {rows.length === 0 && <p className="pk-none">Nothing in the Curriculum yet. Add rows there first.</p>}
         {rows.map(r => {
-          const e = r.sid && events[r.sid], mods = slots.filter(s => s.row.id === r.id && s.module);
+          const e = r.sid && events[r.sid], mods = slots.filter(s => s.row.id === r.id && s.module), k = r.sid ? known[r.sid] : null, done = settled(k);
           return (
             <div key={r.id} className="tp-row">
               <h3>{r.title || `An untitled ${typeOne(r.type, [], r.label, wisdom)}`} <span>· {typeOne(r.type, [], r.label, wisdom)}{e?.date ? ` · ${day(e.date)}` : ''}</span></h3>
-              {slotView(slots.find(s => s.slot === r.id))}
+              {k && (
+                <div className={`tp-known${done ? ' done' : ''}`}>
+                  {k.on.length > 0 && <p><b>On the event:</b> {k.on.join(', ')}</p>}
+                  {k.placed && <p><b>In the faculty plan:</b> {k.placed.name}{k.placed.topic ? ` (“${k.placed.topic}”)` : ''} · {k.placed.status}</p>}
+                  {k.offered.length > 0 && <p><b>{k.placed || k.on.length ? 'Also offered this date' : 'Offered this date'} in the faculty plan:</b> {k.offered.map(o => o.name).join(', ')}</p>}
+                  {planHref && (k.placed || k.offered.length > 0) && <a href={planHref}>Open the faculty plan →</a>}
+                </div>)}
+              {done && !other[r.id] && !(picks[r.id] || []).some(p => p?.name)
+                ? <p className="tp-same">Nothing to choose: they’re confirmed.{editable && <> <button type="button" className="pf-add" onClick={() => setOther({ ...other, [r.id]: true })}>Choose someone else</button></>}</p>
+                : slotView(slots.find(s => s.slot === r.id))}
               {mods.length > 0 && (split[r.id]
                 ? <div className="tp-mods">{mods.map(s => <div key={s.slot}><h4>Module {s.module.n}{s.module.title ? ` · ${s.module.title}` : ''}</h4>{slotView(s)}</div>)}
                   {editable && <button type="button" className="pf-add" onClick={() => { setSplit({ ...split, [r.id]: false }); setPicks(Object.fromEntries(Object.entries(picks).filter(([k]) => !k.startsWith(`${r.id}/`)))); setDirty(true); }}>One teacher for the whole {typeOne(r.type, [], r.label, wisdom)}</button>}</div>
