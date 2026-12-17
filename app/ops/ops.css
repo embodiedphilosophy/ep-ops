@@ -2051,9 +2051,10 @@
 
 
 /* Master Schedule calendar (ScheduleCalendar.js, Dec 15 2026): month / week / day, Google Calendar style, with four layers.
-   Layer colours: Sessions sage, Meetings slate, My tasks sand (dashed), Launches & promotions plum. Terra only for late/at risk. */
+   Layer colours: Sessions sage, Meetings slate, My tasks sand (dashed), Launches & promotions plum, The Scaffolding ochre. Terra only for late/at risk. */
 .ops-shell .sc { --L-sessions: #E2EAE3; --L-sessions-ink: var(--pine); --L-meetings: #DFE6EE; --L-meetings-ink: #33506B;
-  --L-tasks: #F6F0E2; --L-tasks-ink: #6B5A2E; --L-launches: #ECE3EE; --L-launches-ink: #5E3F66 }
+  --L-tasks: #F6F0E2; --L-tasks-ink: #6B5A2E; --L-launches: #ECE3EE; --L-launches-ink: #5E3F66;
+  --L-scaffolding: #F7E8C9; --L-scaffolding-ink: #7A5410 }
 .ops-shell .sc, .ops-shell .sc *, .ops-shell .pg-pop .sc-kinds * { box-sizing: border-box }
 .ops-shell .sc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 0 8px }
 .ops-shell .sc-bar .gap { flex: 1 }
@@ -2080,6 +2081,7 @@
 .ops-shell .sc-layer input:checked + .sw::after { content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) }
 .ops-shell .sc-layer.L-sessions { color: var(--L-sessions-ink) } .ops-shell .sc-layer.L-meetings { color: var(--L-meetings-ink) }
 .ops-shell .sc-layer.L-tasks { color: var(--L-tasks-ink) } .ops-shell .sc-layer.L-launches { color: var(--L-launches-ink) }
+.ops-shell .sc-layer.L-scaffolding { color: var(--L-scaffolding-ink) }
 .ops-shell .sc-layer:has(input:not(:checked)) { color: var(--ink-soft) }
 .ops-shell .sc-layer:has(input:not(:checked)) .sw { border-color: var(--ink-soft); opacity: .6 }
 .ops-shell .sc-layer:has(input:focus-visible) { outline: 2px solid var(--pine); outline-offset: 1px }
@@ -2095,6 +2097,7 @@
 .ops-shell .sc .ev.L-meetings { background: var(--L-meetings); color: var(--L-meetings-ink) }
 .ops-shell .sc .ev.L-tasks { background: var(--L-tasks); color: var(--L-tasks-ink); box-shadow: inset 0 0 0 1px #E3D6B4 }
 .ops-shell .sc .ev.L-launches { background: var(--L-launches); color: var(--L-launches-ink) }
+.ops-shell .sc .ev.L-scaffolding { background: var(--L-scaffolding); color: var(--L-scaffolding-ink) }
 .ops-shell .sc .ev.r-risk { box-shadow: inset 3px 0 0 var(--accent) }
 .ops-shell .sc .ev.L-tasks.r-risk { color: var(--accent); box-shadow: inset 0 0 0 1px #E9C3B6 }
 .ops-shell .sc .ev.done { opacity: .6; text-decoration: line-through }
