@@ -107,3 +107,28 @@
 .ops-shell .mk-lesson h3 { margin: 0 0 6px; font: 600 21px var(--serif); color: var(--accent-hover) }
 .ops-shell .mk-lesson p { margin: 0; font-size: 14px; line-height: 1.55 }
 .ops-shell .mk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start }
+
+/* Email calendar (Dec 17 2026): the same month, with emails that can be dragged, sessions, launch dates, and a week and list view */
+.ops-shell .mk .mk-title { font: 600 22px var(--serif); align-self: center; padding: 0 6px }
+.ops-shell .mk-seg { display: inline-flex; border: 1px solid var(--edge); border-radius: var(--r-pill); overflow: hidden; background: var(--panel) }
+.ops-shell .mk-seg button { min-height: 36px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer }
+.ops-shell .mk-seg button[aria-pressed=true] { background: var(--pine); color: #fff }
+.ops-shell button.mk-chip { width: 100%; border: 0; text-align: left; font-family: inherit; cursor: pointer }
+.ops-shell button.mk-chip.draft { border: 1.5px dashed var(--accent) }
+.ops-shell button.mk-chip[draggable=true] { cursor: grab }
+.ops-shell .mk-chip.warn { box-shadow: inset 0 0 0 1.5px var(--accent) }
+.ops-shell .mk-chip.session { background: var(--ground); color: var(--ink); border-left: 4px solid var(--edge) }
+.ops-shell .mk-chip.launch { background: #7A2A2F; color: #fff }
+.ops-shell .mk-chip.auto { background: none; color: var(--mute); padding: 0 6px }
+.ops-shell .mk-month.week .day { min-height: 260px }
+.ops-shell .mk-month .dnum { display: flex; gap: 4px; align-items: center }
+.ops-shell .mk-plus { margin-left: auto; color: var(--mute); text-decoration: none; padding: 0 4px; border-radius: 4px; opacity: 0 }
+.ops-shell .mk-month .day:hover .mk-plus, .ops-shell .mk-plus:focus { opacity: 1 }
+.ops-shell .mk-warn { color: var(--accent) }
+.ops-shell .mk-list { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 6px 18px }
+.ops-shell .mk-lday { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-in) }
+.ops-shell .mk-lday:last-child { border-bottom: 0 }
+.ops-shell .mk-lday > div, .ops-shell .mk-tray { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .mk-lday .mk-chip, .ops-shell .mk-tray .mk-chip { width: auto }
+.ops-shell .mk-warns { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft) }
+@media (max-width: 700px) { .ops-shell .mk-lday { grid-template-columns: 1fr } .ops-shell .mk-month.week .day { min-height: 120px } .ops-shell .mk-plus { display: none } }
