@@ -182,6 +182,7 @@ export async function POST(req) {
     if (body.action === 'delete-program') return await deleteProgram(body, who);
     if (body.action === 'picks') return await savePicks(body, who);
     if (body.action === 'made-by') return await saveMadeBy(body, who);
+    if (body.action === 'tiers') return await saveTiers(body, who);
     if (body.action === 'words') return await saveWords(body, who);
     if (body.action === 'onboarding') return await saveOnboarding(body, who);
     if (body.action === 'modules') return await saveModules(body, who, canEditEvents(user) ? null : user);
@@ -348,6 +349,20 @@ async function makeContainer({ name, parent = '' }, who) {
 }
 
 // A program made of parts promotes as a whole on its own launch date (each part has its own too, in its own Promotion step). Kept on the entry; the sheet is not touched.
+// Program Details › Tiers: what each way of joining holds (a record; prices and Circle access are set elsewhere). Ops only.
+async function saveTiers({ series, tiers, before = '' }, who) {
+  const key = String(series || '').trim();
+  const o = key ? await entryFor(key) : null;
+  if (!o) return fail('That program isn’t here.', 404);
+  if (o.updated_at && before && o.updated_at !== before) return fail('Someone else changed this program a moment ago. Reload to see their changes, then try again.', 409);
+  if (!Array.isArray(tiers) || tiers.length > 6) return fail('Up to six tiers.');
+  const clean = (v, n) => String(v ?? '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
+  const out = tiers.map(t => ({ name: clean(t?.name, 80), price: clean(t?.price, 40), includes: clean(t?.includes, 600) })).filter(t => t.name || t.price || t.includes);
+  if (out.some(t => !t.name)) return fail('Give each tier a name.');
+  const saved = await saveOffering({ ...o, tiers: out, history: [{ at: new Date().toISOString(), who, what: 'Changed the tiers in Program Design' }, ...(o.history || [])].slice(0, 50) });
+  return NextResponse.json({ ok: true, updated_at: saved.updated_at, tiers: out });
+}
+
 // Program Design › Mood board and Copy: made in house, or asked of the teacher in their onboarding (lib/ops/onboarding.js MADE). Ops only.
 async function saveMadeBy({ series, part, by, before = '' }, who) {
   const key = String(series || '').trim();

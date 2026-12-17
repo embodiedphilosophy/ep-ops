@@ -12,7 +12,7 @@ const dayOf = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', {
 // Step 2 · Curriculum: what the program is made of, one row per thing, under a heading for each kind. A row with an event is the real event:
 // its date and time are set here and go to the schedule (and from there the website), the same as changing them on the event's own page.
 // A course (a Learning Pathway in Wisdom School) is one row with its modules under it.
-export default function Curriculum({ series, start, custom, startUpdated, editable, wisdom = false, pass = null, old = false, events = [], tracks = [] }) {
+export default function Curriculum({ series, start, custom, startUpdated, editable, wisdom = false, pass = null, library = null, old = false, events = [], tracks = [] }) {
   const linked = linkEvents(start, events, wisdom);
   const [items, setItems] = useState(linked.rows), [types, setTypes] = useState(custom.filter(t => !isCourseName(t[1]))), [upd, setUpd] = useState(startUpdated), [msg, setMsg] = useState(''),
     [pending, setPending] = useState(old || linked.changed), [naming, setNaming] = useState(''), [name, setName] = useState(''), [addKind, setAddKind] = useState(''),
@@ -124,7 +124,11 @@ export default function Curriculum({ series, start, custom, startUpdated, editab
       <div className="cu-hd"><h2>Curriculum</h2><span className="pf-sub">What this program is made of, one thing per row. Change a row’s kind and it moves to that section. A date puts it on the schedule.</span></div>
       {pending && editable && <div className="cu-old" role="status"><span>This is your curriculum with its events{wisdom ? ', the meditations left to the Meditation Pass' : ''}. Nothing is stored until you change something or press Save.</span>
         <button type="button" className="pk-btn" onClick={() => save(items)}>Save</button></div>}
-      {pass && <p className="cu-pass">Includes the <a href={`/ops/programs/${encodeURIComponent(pass.key)}?step=2`}>{pass.title} →</a> <span>Its meditations are planned there. Everyone who joins {wisdom ? 'Wisdom School' : 'this program'} gets it too.</span></p>}
+      {(pass || library) && (
+        <div className="cu-incl" aria-label="Included"><b>Included</b>
+          {pass && <p className="cu-pass">Everyone gets the <a href={`/ops/programs/${encodeURIComponent(pass.key)}?step=2`}>{pass.title} →</a> <span>Its meditations are planned there.</span></p>}
+          {library && <p className="cu-pass">Wisdom School Plus adds the <a href={library.href}>Library: {library.count} Learning Pathway{library.count === 1 ? "" : "s"} →</a> <span>The archive of past courses and programs, kept in Website copy › Pathways. Not planned here.</span></p>}
+        </div>)}
       {items.length === 0 && editable && <div className="cu-start"><span>Start with</span>{kinds.map(k => <button key={k[0]} type="button" className="pk-btn" onClick={() => add(k[0])}>A {k[2]}</button>)}</div>}
       {items.length === 0 && !editable && <p className="pk-none">Nothing planned yet.</p>}
       {present.map(type => {
@@ -142,6 +146,7 @@ export default function Curriculum({ series, start, custom, startUpdated, editab
                   </div>
                   {whenOf(c)}
                   <textarea className="pf-in cu-desc" rows={2} aria-label={`Description of this ${one}`} placeholder="A first description: what it is about, who it is for" defaultValue={c.description} disabled={!editable} onBlur={e => setText(c, 'description', e.target.value.trim())} />
+                  {type === 'course' && wisdom && <p className="cu-later">For everyone in Wisdom School while it runs; when it ends, it joins the Wisdom School Plus library.</p>}
                   {type === 'course' && (
                     <div className="cu-mods">
                       <span className="cu-count"><span className="pf-lbl">Modules</span>
