@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { useView, api, day, Row, driveUpload } from '../content/SocialEngine';
+import { useView, api, day, Row, driveUpload, StyleChips, newSeed } from '../content/SocialEngine';
 
-const TABS = [['art', 'Art'], ['promo', 'Promo graphics'], ['videos', 'Video'], ['designs', 'Designs'], ['canva', 'Canva archive']];
+// Promo graphics (pictures with words on them) left the Library in Dec 2026: they're kept in the sheet's Image Library Archive tab
+const TABS = [['art', 'Art'], ['videos', 'Video'], ['designs', 'Designs'], ['canva', 'Canva archive']];
 const T = v => String(v ?? '').toUpperCase() === 'TRUE';
 const ago = d => { if (!d) return 'never'; const n = Math.round((Date.now() - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };
 const licenceOf = v => String(v.license || v.licence || '').trim();
@@ -13,25 +14,28 @@ export default function LibraryPage({ canEdit, director = false }) {
   const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState(''); const [deity, setDeity] = useState(''); const [program, setProgram] = useState('');
+  const [family, setFamily] = useState(''); const [style, setStyle] = useState(''); const [seed, setSeed] = useState('');
+  const [styleFacets, setStyleFacets] = useState(null);
   const [use, setUse] = useState({ reuse: true, nowords: true, gap: false, licence: false });
   const [offset, setOffset] = useState(0);
   const [sel, setSel] = useState(null);           // the row whose provenance is open
   const [picking, setPicking] = useState(false);  // bulk-select mode
   const [picked, setPicked] = useState({});
-  const [bulk, setBulk] = useState({ category: '', program: '', deity: '', hidden: '', reuse_ok: '' });
+  const [bulk, setBulk] = useState({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', style: '' });
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState('');
   const [counts, setCounts] = useState(null);
   const [pct, setPct] = useState(null);
   const view = tab === 'canva' ? 'art' : tab;
   const flags = [use.reuse && 'reuse', use.nowords && tab === 'art' && 'nowords', use.gap && 'gap', use.licence && 'licence'].filter(Boolean).join(',');
-  const extra = `&f=${flags}&category=${encodeURIComponent(category)}&deity=${encodeURIComponent(deity)}&program=${encodeURIComponent(program)}`;
+  const extra = `&f=${flags}&category=${encodeURIComponent(category)}&deity=${encodeURIComponent(deity)}&program=${encodeURIComponent(program)}&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}${seed ? `&seed=${seed}` : ''}`;
   const [data, reload] = useView(view, q, offset, tab === 'videos' ? '' : extra);
   const [plan] = useView('plan');
   const [rows, setRows] = useState([]);
-  const sig = `${tab}|${q}|${category}|${deity}|${program}|${flags}`;
+  const sig = `${tab}|${q}|${category}|${deity}|${program}|${flags}|${family}|${style}|${seed}`;
   const lastSig = useRef('');
   useEffect(() => { if (lastSig.current !== sig) { lastSig.current = sig; setOffset(0); setRows([]); setSel(null); } }, [sig]);
+  useEffect(() => { if (data?.facets) setStyleFacets(data.facets); }, [data]);
   useEffect(() => { if (data?.rows) setRows(r => offset === 0 ? data.rows : [...r, ...data.rows.filter(x => !r.some(y => y.row === x.row))]); }, [data]);
   useEffect(() => { fetch('/api/ops/social?view=art&counts=1').then(r => r.json()).then(j => setCounts(j.counts)).catch(() => {}); }, []);
 
@@ -43,11 +47,13 @@ export default function LibraryPage({ canEdit, director = false }) {
   const openTemplate = () => { try { sessionStorage.setItem('ep-social-seed', JSON.stringify({ image_id: selected.values.image_id, thumb: selected.thumb, drive: selected.values.drive_file_id, openCard: true })); } catch {} window.location.href = '/ops/publish?view=compose&seed=1'; };
   const hide = async () => { const j = await api({ view, row: selected.row, changes: { hidden: T(selected.values.hidden) ? 'FALSE' : 'TRUE' }, before: selected.values }); setMsg(j.ok ? (T(selected.values.hidden) ? 'Back in the planner.' : 'Hidden from the planner.') : j.error); reload(); };
   const applyBulk = async () => {
-    const changes = Object.fromEntries(Object.entries(bulk).filter(([, v]) => v !== ''));
+    const { style: st, ...rest } = bulk;
+    const changes = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== ''));
+    if (st) { const fam = (styleFacets?.styles || []).find(f => f.styles.some(x => x.name === st)); Object.assign(changes, { style: st, style_family: fam?.name || '' }); }
     const list = rows.filter(r => picked[r.row]).map(r => ({ row: r.row, before: r.values }));
     const j = await api({ view, bulk: { rows: list, changes } });
     setMsg(j.ok ? `Changed ${j.changed} picture${j.changed === 1 ? '' : 's'}${j.skipped?.length ? `; ${j.skipped.length} were changed by someone else and left alone` : ''}.` : (j.errors ? Object.values(j.errors).join(' ') : j.error));
-    if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '' }); setOffset(0); reload(); }
+    if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', style: '' }); setOffset(0); reload(); }
   };
   const drop = async files => {
     for (const f of files) {
@@ -60,7 +66,7 @@ export default function LibraryPage({ canEdit, director = false }) {
   return (
     <div className="soc lib">
       <header className="soc-head">
-        <div><span className="eyebrow">Content · Social</span><h1>Library</h1><p>One place for art, promo graphics, video and finished designs.</p></div>
+        <div><span className="eyebrow">Content · Social</span><h1>Library</h1><p>One place for art, video and finished designs. Browse by style, or Remix to see different pictures first.</p></div>
         <div className="soc-act">
           {canEdit && <label className="soc-btn primary upl">{pct != null ? `Uploading… ${pct}%` : 'Upload images or video'}<input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" disabled={pct != null} onChange={e => { drop([...e.target.files]); e.target.value = ''; }} /></label>}
           <a className="soc-btn" href="/ops/publish?view=library&s=quotes">Quotes &amp; captions</a>
@@ -72,7 +78,7 @@ export default function LibraryPage({ canEdit, director = false }) {
       <div className="lib-cols">
         <aside className="lib-filters" aria-label="Filters">
           <label className="cap" htmlFor="lib-q">Search</label>
-          <input id="lib-q" placeholder="Gaṇeśa, Kalighat, Navarātri…" value={q} onChange={e => setQ(e.target.value)} />
+          <input id="lib-q" placeholder="Gaṇeśa, Kalighat, lotus…" value={q} onChange={e => setQ(e.target.value)} />
           {tab !== 'videos' && tab !== 'canva' && <>
             <label className="cap" htmlFor="lib-cat">Category</label>
             <select id="lib-cat" value={category} onChange={e => setCategory(e.target.value)}><option value="">Any</option>{(facets.category || []).map(f => <option key={f.name} value={f.name}>{f.name} ({f.n})</option>)}</select>
@@ -89,6 +95,7 @@ export default function LibraryPage({ canEdit, director = false }) {
         </aside>
         <section className="lib-main">
           {tab === 'canva' ? <p className="ops-empty">The Canva archive (about 220 finished pages) isn’t imported yet. Once it is, each page will appear here as a Designed asset you can reuse.</p> : (<>
+            {tab !== 'videos' && <StyleChips facets={styleFacets} family={family} style={style} seed={seed} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} onRemix={() => setSeed(newSeed())} />}
             <div className="lib-bar">
               <span className="sub">{data ? `${data.total} ${tab === 'videos' ? 'videos' : 'pictures'}${flags.includes('reuse') ? ' · reuse OK' : ''}` : 'Loading…'}</span>
               {canEdit && tab !== 'videos' && <span className="soc-act"><button className="soc-btn small" aria-pressed={picking} onClick={() => { setPicking(x => !x); setPicked({}); }}>{picking ? 'Done selecting' : 'Select'}</button></span>}
@@ -99,6 +106,7 @@ export default function LibraryPage({ canEdit, director = false }) {
                 <input placeholder="Category" aria-label="Category" value={bulk.category} onChange={e => setBulk({ ...bulk, category: e.target.value })} />
                 <input placeholder="Program" aria-label="Program" value={bulk.program} onChange={e => setBulk({ ...bulk, program: e.target.value })} />
                 <input placeholder="Deity" aria-label="Deity" value={bulk.deity} onChange={e => setBulk({ ...bulk, deity: e.target.value })} />
+                <select aria-label="Style" value={bulk.style} onChange={e => setBulk({ ...bulk, style: e.target.value })}><option value="">Style: no change</option>{(styleFacets?.styles || []).filter(f => f.name !== 'Not sorted yet').map(f => <optgroup key={f.name} label={f.name}>{f.styles.filter(x => x.name !== 'Not sorted yet').map(x => <option key={x.name} value={x.name}>{x.name}</option>)}</optgroup>)}</select>
                 <select aria-label="Reuse" value={bulk.reuse_ok} onChange={e => setBulk({ ...bulk, reuse_ok: e.target.value })}><option value="">Reuse: no change</option><option value="TRUE">Reuse OK</option><option value="FALSE">Not for reuse</option></select>
                 <select aria-label="Planner" value={bulk.hidden} onChange={e => setBulk({ ...bulk, hidden: e.target.value })}><option value="">Planner: no change</option><option value="TRUE">Hide from the planner</option><option value="FALSE">Show to the planner</option></select>
                 <button className="soc-btn small" onClick={applyBulk} disabled={!Object.values(bulk).some(Boolean)}>Apply to {pickedN}</button>
@@ -110,7 +118,7 @@ export default function LibraryPage({ canEdit, director = false }) {
                   <button type="button" onClick={() => picking ? setPicked(p => ({ ...p, [r.row]: !p[r.row] })) : (setSel(r.row), setEditing(false))} aria-pressed={picking ? !!picked[r.row] : sel === r.row}>
                     <span className="th">{r.thumb || (tab === 'videos' && r.values.picture) ? <img src={r.thumb || r.values.picture} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{tab === 'videos' ? '▶' : 'no preview'}</i>}{picking && <span className={`tick${picked[r.row] ? ' on' : ''}`}>{picked[r.row] ? '✓' : ''}</span>}</span>
                     <b>{(tab === 'videos' && r.values.title) || r.values.file_name}</b>
-                    <small>{[r.values.category, r.values.program || r.values.deity].filter(Boolean).join(' · ') || (tab === 'videos' ? [r.values.teacher || r.values.uploaded_by, r.values.duration && `${Math.round(r.values.duration)}s`].filter(Boolean).join(' · ') : '')}</small>
+                    <small>{[r.values.style || r.values.category, r.values.program || r.values.deity].filter(Boolean).join(' · ') || (tab === 'videos' ? [r.values.teacher || r.values.uploaded_by, r.values.duration && `${Math.round(r.values.duration)}s`].filter(Boolean).join(' · ') : '')}</small>
                     {fl && <em>{fl}</em>}
                   </button>
                 </li>); })}
@@ -122,7 +130,7 @@ export default function LibraryPage({ canEdit, director = false }) {
           {!selected ? <p className="sub">Select a picture to see where it came from, its licence and where it has been used.</p> : (<>
             <div className="big">{selected.thumb ? <img src={selected.thumb} alt="" referrerPolicy="no-referrer" /> : <i>no preview</i>}</div>
             <h2>{selected.values.file_name}</h2>
-            <span className="sub">{[selected.values.category, selected.values.program, selected.values.deity].filter(Boolean).join(' · ')}</span>
+            <span className="sub">{[selected.values.style_family && `${selected.values.style_family} › ${selected.values.style}`, selected.values.category, selected.values.program, selected.values.deity].filter(Boolean).join(' · ')}</span>
             {editing ? <Row view={{ key: view, tab: 'Image Library' }} head={data.head} locked={data.locked} row={selected.row} values={selected.values} thumb={selected.thumb} canEdit={canEdit} onDone={c => { setEditing(false); if (c) reload(); }} /> : (
               <dl className="prov">
                 {[['Licence', licenceOf(selected.values) || 'Missing'], ['Artist', selected.values.artist], ['Date', selected.values.date], ['Source', selected.values.source_institution],

@@ -709,6 +709,15 @@
   @media(max-width:720px){.ops-se-pubgrid{grid-template-columns:repeat(2,1fr)}}
   .ops-se .inline{display:flex;gap:8px}
   .ops-se .inline input{flex:1}
+  .ops-se-styles{margin:0 0 8px}
+  .ops-se-styles .row{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px}
+  .ops-se-styles .row.sub{margin-top:2px}
+  .ops-se-styles .chip,.ops-se-picker .ops-se-styles .chip{display:inline-block;width:auto;aspect-ratio:auto;position:static;overflow:visible;flex:none;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--ivory);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .ops-se-styles .row.sub .chip{font-size:12px;padding:3px 9px}
+  .ops-se-styles .chip .mono{opacity:.6;font-size:11px;margin-left:2px}
+  .ops-se-styles .chip.on,.ops-se-picker .ops-se-styles .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ops-se-styles .chip.remix,.ops-se-picker .ops-se-styles .chip.remix{border-color:var(--terra);color:var(--terra);font-weight:600}
+  .ops-se-styles .chip.remix.on,.ops-se-picker .ops-se-styles .chip.remix.on{background:var(--terra);color:#fff}
   .ops-se-picker{grid-column:1/-1;border:1px solid var(--line);padding:8px;background:var(--ivory)}
   .ops-se-picker input{margin-bottom:8px;width:100%}
   .ops-se-picker ul.grid{max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain;margin:0 0 6px}
