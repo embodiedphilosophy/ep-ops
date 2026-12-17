@@ -61,7 +61,9 @@ async function buildPainted(f, t, out, still_ = '') {
   // A Reel's cover can be a still from its own video. While choosing, the still is drawn from the picture the screen sends
   // (it is saved to the Library, and becomes f.art, only when the post is saved)
   const still = t.id === 'reelcover' && preview && !pic && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(still_ || '') && still_.length < 3_000_000 ? still_ : '';
-  out.art = still || (pic ? await addArt(pic, { cover: t.id === 'shelf' }) : preview ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : t.id === 'reelcover' ? 'Choose the cover' : 'Choose the painting'));
+  // An Upadeśa on a flat ground has no painting at all
+  const flat = t.id === 'upadesa' && f.style === 'flat';
+  out.art = still || (pic && !flat ? await addArt(pic, { cover: t.id === 'shelf' }) : preview || flat ? '' : need('', t.id === 'shelf' ? 'Upload the book cover' : t.id === 'reelcover' ? 'Choose the cover' : 'Choose the painting'));
   out.data.pos = POS.test(f.pos || '') ? f.pos : '';
   out.data.label = clip(f.label, 48); // the small label at the top of the cover, when changed
   if (t.id === 'sabda') {
@@ -96,6 +98,8 @@ async function buildPainted(f, t, out, still_ = '') {
     const line = clip(f.line, 160);
     if (line && !p.text.includes(line)) throw new Bad('The cover line has to be words from the passage, exactly as they are');
     out.data.passage = { work: p.work, ref: p.ref, devanagari: p.devanagari, iast: p.iast, translation: p.text };
+    out.data.style = ['arch', 'painting', 'flat'].includes(f.style) ? f.style : 'arch';
+    out.data.ground = ['Pine', 'Terra', 'Ivory', 'Sand'].includes(f.ground) ? f.ground : 'Pine';
     out.data.line = line || p.text.split(/(?<=[.;!?])\s+/)[0].slice(0, 160);
     out.data.credit = p.credit; out.credit = [out.data.credit, out.credit].filter(Boolean).join(' · ');
     if (p.kind === 'sentence') out.newQuote = { quote: p.text, author: p.author, work: p.work, source_link: p.article?.url || '' };
