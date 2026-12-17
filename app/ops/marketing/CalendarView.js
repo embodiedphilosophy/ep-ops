@@ -52,7 +52,8 @@ export default async function CalendarView({ searchParams }) {
     <Shell user={user} current="marketing" eyebrow="Marketing" title="Marketing Calendar"
       desc="Everything that starts, goes out or needs starting, on one page. Dashed means it still needs doing.">
       <div className="mk" data-hide="">
-        <section className="mk-tiles" aria-label="Needs attention">
+        <AdsStrip strip={strip} />
+        <section className="mk-tiles compact" aria-label="Needs attention">
           {groups && <a className="mk-tile" href="/ops/emails?show=unscheduled"><b className={`n${groups.dated.length ? ' risk' : ''}`}>{groups.dated.length}</b>
             <span><b>{groups.dated.length === 1 ? 'email has a date but isn’t scheduled' : 'emails have a date but aren’t scheduled'}</b><small>{nextDraft ? `Next: ${shortDay(nextDraft.planned)}, ${nextDraft.subject}` : 'Open Email Promotions'}</small></span></a>}
           {ads && <a className="mk-tile" href="/ops/campaigns"><b className={`n${late.length ? ' risk' : ''}`}>{late.length}</b>
@@ -63,7 +64,7 @@ export default async function CalendarView({ searchParams }) {
         {!kit && <p className="mk-alert">Couldn’t read Kit just now, so emails are missing from the month. Try again in a minute.</p>}
         {!events && <p className="mk-alert">Couldn’t read the calendar sheet just now, so course starts are missing.</p>}
 
-        <div className="mk-row">
+        <div className="mk-row mk-above">
           <nav className="mk-links" aria-label="Month">
             <a className="btn btn-ghost" href={qs(shiftMonth(month, -1))} aria-label="Previous month">‹</a>
             <b style={{ font: '600 22px var(--serif)', alignSelf: 'center', padding: '0 6px' }}>{monthName(month)}</b>
@@ -72,8 +73,6 @@ export default async function CalendarView({ searchParams }) {
           </nav>
           <Layers showAds={ads} />
         </div>
-
-        <AdsStrip strip={strip} />
 
         <section className="mk-month" aria-label={monthName(month)}>
           <div className="dows">{DOWS.map(d => <span key={d}>{d}</span>)}</div>

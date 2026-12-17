@@ -92,7 +92,12 @@ export function EmailCalendar() {
   return (
     <div className="mk">
       {err && <p className="mk-alert" role="alert">{err}</p>}{msg && <p className="mk-note" role="status">{msg}</p>}
-      <div className="mk-row">
+      {shown('ads') && ads && (<>
+        {ads.live.length > 0 && <p className="mk-note"><b>Ads live now:</b> {ads.live.join(' · ')}</p>}
+        {view === 'month' && <AdsStrip strip={ads.strip} />}
+        {!ads.ok && <p className="mk-alert">Couldn’t read the ads plan (the Ads Schedule tab) just now.</p>}
+      </>)}
+      <div className="mk-row mk-above">
         <nav className="mk-links" aria-label="Dates">
           <button type="button" className="btn btn-ghost" onClick={() => step(-1)} aria-label="Earlier">‹</button>
           <b className="mk-title">{title}</b>
@@ -106,11 +111,6 @@ export function EmailCalendar() {
         </fieldset>
       </div>
       {d?.error && <p className="mk-alert" role="status">{d.error}</p>}
-      {shown('ads') && ads && (<>
-        {ads.live.length > 0 && <p className="mk-note"><b>Ads live now:</b> {ads.live.join(' · ')}</p>}
-        {view === 'month' && <AdsStrip strip={ads.strip} />}
-        {!ads.ok && <p className="mk-alert">Couldn’t read the ads plan (the Ads Schedule tab) just now.</p>}
-      </>)}
       {!d ? <p className="mk-note">Reading Kit and the plan…</p> : view === 'list' ? (
         <section className="mk-list" aria-label="List">
           {days.map(x => ({ x, its: itemsOn(x) })).filter(r => r.its.length).map(({ x, its }) => <div key={x} className="mk-lday"><span className="dnum">{long(x)}</span><div>{its}</div></div>)}
