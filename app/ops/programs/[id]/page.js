@@ -48,6 +48,8 @@ import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { addressBook } from '@/lib/ops/addressbook';
 import { knownTeachers } from '@/lib/ops/teacherknown';
+import { promoOf } from '@/lib/ops/programpromo';
+import { draftUrl } from '@/lib/kit';
 import { getAllTeachers } from '@/lib/content';
 import { moodOf } from '@/lib/ops/mood';
 import { wordsOf } from '@/lib/ops/words';
@@ -104,6 +106,13 @@ async function landingPageOf(r, all) {
 }
 
 // The faculty plan for this program (Wisdom School's Attention Project), as a preview of what it could fill in; null when there is no such plan
+// Promotion: the program's emails from the Email Plan and its lectures' ad campaigns from the Ads Schedule (read only; neither tab is made here)
+async function promoFor(c, events) {
+  const [plan, ads] = await Promise.all([readPlain('Email Plan', { light: true }).catch(() => null), readPlain('Ads Schedule', { light: true }).catch(() => null)]);
+  const p = promoOf({ title: c.title, events, plan: (plan?.rows || []).map(r => r.values), ads: isWisdom(c.title) ? (ads?.rows || []).map(r => r.values) : [] });
+  return { ...p, campaigns: isWisdom(c.title) ? p.campaigns : [], emails: p.emails.map(e => ({ ...e, url: e.kit_id ? draftUrl(e.kit_id) : '' })) };
+}
+
 // The address book for the Teachers step: everyone who has taught (past events), the website's teachers, and everyone invited
 // …and what is already known about each event's teacher: the schedule, the faculty plan for this year (placed, or offered the date), the invitations
 async function teachersFor(c, events) {
@@ -154,7 +163,7 @@ export default async function ProgramPage({ params, searchParams }) {
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} />
+          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} promo={stepQ === 7 && first(sp.step) ? await promoFor(c, events) : null} />
         </Shell>);
     }
   }
