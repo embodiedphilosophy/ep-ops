@@ -4,16 +4,15 @@ import { todayET } from '@/lib/events';
 import { loadCalendar } from '@/lib/calendar';
 import { emailList } from '@/lib/ops/emailkit';
 import { readPlain } from '@/lib/ops/store';
-import { toCampaign, kindKey } from '@/lib/ops/adscalendar';
+import { toCampaign } from '@/lib/ops/adscalendar';
 import { emailGroups, programStarts, monthWeeks, monthOf, shiftMonth, monthName, monthStrip, notBuiltBy, isRunning, isPlanned, isBuilt, shortDay } from '@/lib/ops/marketing';
 import Layers from './Layers';
+import AdsStrip from './AdsStrip';
 import '../ads/ads.css';
 import './marketing.css';
 
 export const dynamic = 'force-dynamic';
 
-// The strip's grid rows: the day numbers are row 1, then one row for each line of each lane
-const stripRows = strip => { let row = 1; return strip.lanes.flatMap(l => Array.from({ length: l.lines }, (_, line) => ({ lane: l.name, line, row: ++row, bars: l.bars.filter(b => b.line === line) }))); };
 const DOWS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const Ext = ({ href, className, children }) => (/^https?:/.test(href) ? <a className={className} href={href} target="_blank" rel="noopener">{children}</a> : <a className={className} href={href}>{children}</a>);
@@ -74,24 +73,7 @@ export default async function CalendarView({ searchParams }) {
           <Layers showAds={ads} />
         </div>
 
-        {strip && strip.lanes.length > 0 && (
-          <section className="mk-strip" aria-label="Ads this month">
-            <div className="mk-row" style={{ marginBottom: 10 }}>
-              <h2 className="mk-h3">Ads this month</h2>
-              <span className="mk-key"><span><i className="run" />running</span><span><i />planned</span><span><i className="prop" />dates not fixed</span><a href="/ops/campaigns">All campaigns →</a></span>
-            </div>
-            <div className="grid" style={{ '--days': strip.days }}>
-              {[1, 5, 10, 15, 20, 25, 30].filter(d => d <= strip.days).map(d => <span key={d} className="dn" style={{ gridRow: 1, gridColumn: d + 1 }}>{d}</span>)}
-              {stripRows(strip).flatMap(({ lane, line, row, bars }) => [
-                <span key={`${lane}-${line}`} className="ln" style={{ gridRow: row }}>{line === 0 ? lane : ''}</span>,
-                ...bars.map(b => (
-                  <a key={b.row} className={`mk-bar k-${kindKey(b.kind)}${b.running ? ' run' : ''}${b.proposed ? ' prop' : ''}`} style={{ gridRow: row, gridColumn: `${b.a + 1} / ${b.b + 2}` }}
-                    href={`/ops/campaigns?view=calendar#r${b.row}`} title={`${b.campaign} · ${b.starts || 'running'} to ${b.ends || 'evergreen'}`}>
-                    {b.campaign}{b.more ? ' →' : ''}
-                  </a>)),
-              ])}
-            </div>
-          </section>)}
+        <AdsStrip strip={strip} />
 
         <section className="mk-month" aria-label={monthName(month)}>
           <div className="dows">{DOWS.map(d => <span key={d}>{d}</span>)}</div>
