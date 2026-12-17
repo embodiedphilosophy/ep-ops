@@ -126,7 +126,15 @@ async function buildPainted(f, t, out, still_ = '') {
     const facts = eventFacts(e);
     if (facts.missing) throw new Bad(`The Calendar is missing: ${facts.missing.join(', ')}. Add ${facts.missing.length === 1 ? 'it' : 'them'} in Programming, then try again.`);
     const month = new Date(e.date + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    // The Calendar's facts, unless the person retyped them for this post; the colours of each part
+    const own = (k, max) => clip(f[k], max);
+    const grounds = ['Pine', 'Terra', 'Ivory', 'Sand'], ground = k => (grounds.includes(f[k]) ? f[k] : '');
     Object.assign(out.data, facts.data, { month, line: clip(f.line, 110) || (preview ? 'What it is, in one line' : need('', 'Say what it is in one line')) });
+    Object.assign(out.data, {
+      title: own('t_title', 90) || facts.data.title, when: own('t_when', 90) || facts.data.when, teacher: own('t_teacher', 80) || facts.data.teacher,
+      price: own('t_price', 60) || facts.data.price, whatHead: own('t_whatHead', 30), withHead: own('t_withHead', 30),
+      endLine: own('t_end', 60) || own('t_price', 60) || facts.data.price || 'Join us', linkLabel: own('t_endStep', 30) || facts.data.linkLabel,
+      band: ground('band'), whatGround: ground('whatGround'), withGround: ground('withGround') });
   }
   return out;
 }
@@ -272,7 +280,7 @@ export async function GET(req) {
       const cal = (await loadCalendar()).filter(e => /public/i.test(e.audience || 'public') && e.newsletter !== 'hide' && !/cancel/i.test(e.status) && !/s[āa]dhana school.*(weekly|session|wk\s*\d+)|weekly.*s[āa]dhana school/i.test([e.program, e.series, e.internal_title].join(' ')));
       // a program of several sessions is one course (its name and price, its first session's date and time)
       const rows = coursesOf(cal).filter(e => (e.last_date || e.date) >= today && e.date <= end).slice(0, 80);
-      return NextResponse.json({ events: rows.map(e => ({ id: e.id, title: e.title, date: e.date, last_date: e.last_date || '', sessions: e.sessions || 0, time: e.time, missing: eventFacts(e).missing || [] })) });
+      return NextResponse.json({ events: rows.map(e => ({ id: e.id, title: e.title, date: e.date, last_date: e.last_date || '', sessions: e.sessions || 0, time: e.time, missing: eventFacts(e).missing || [], facts: eventFacts(e).data || null })) });
     }
     if (what === 'teachers') { const { listTeachers } = await import('@/lib/ops/templates/facts'); return NextResponse.json({ teachers: await listTeachers() }); }
     if (what === 'week') {
