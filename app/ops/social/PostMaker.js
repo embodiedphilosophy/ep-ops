@@ -131,7 +131,7 @@ function CourseStep({ f, set }) {
   return (
     <ul className="pm-list tall">{(list || []).map(e => (
       <li key={e.id}><button type="button" disabled={e.missing.length > 0} className={f.event_id === e.id ? 'on' : ''} aria-pressed={f.event_id === e.id} onClick={() => set({ event_id: e.id, eventTitle: e.title })}>
-        <b>{e.title}</b><span>{day(e.date)}{e.missing.length ? ` · the Calendar is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
+        <b>{e.title}</b><span>{day(e.date)}{e.last_date ? ` – ${day(e.last_date)}` : ''}{e.sessions > 1 ? ` · ${e.sessions} sessions` : ''}{e.missing.length ? ` · the Calendar is missing ${e.missing.join(', ')}` : ''}</span></button></li>))}
       {!list && <li className="pm-empty">Loading the Calendar…</li>}
       {list && !list.length && <li className="pm-empty">Nothing on the Calendar in the next four months.</li>}</ul>);
 }
