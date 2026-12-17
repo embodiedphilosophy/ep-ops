@@ -23,7 +23,7 @@ const EACH = { 0: 'Each part has its own launch and plan, made on that part’s 
   8: 'Delivery, student emails and recordings are handled in each part.' };
 const span = (a, b) => (a ? new Date(`${a}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + (b && b !== a ? ` – ${new Date(`${b}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : '') : 'no dates yet');
 
-// A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Program Details, Mood board and Words are written once here and shared by every part.
+// A program made of parts (Meditation Pass, Wisdom School): no sessions of its own. Its Program Details, Mood board and Copy are written once here and shared by every part.
 export default function Container({ pass = null, entry, series, step, parts, attached = [], candidates, parent, editor, custom = [], fill = null }) {
   const fo = foundationOf(entry);
   if (!fo.title) fo.title = entry.title || series;
@@ -45,7 +45,7 @@ export default function Container({ pass = null, entry, series, step, parts, att
       {step === 2 && <Curriculum wisdom={isWisdom(entry.title)} pass={pass} old={isOldCurriculum(entry)} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 2 && (
         <section className="pf-panel pc-parts"><h2>Parts <span>· {parts.length}</span></h2>
-          <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Program Details, Mood board and Words.</p>
+          <p className="pc-note">This program has no sessions of its own. Each part has its own dates, sessions and teachers, and uses this program’s Program Details, Mood board and Copy.</p>
           {parts.length === 0 && <p className="pc-none">{attached.length ? 'No parts yet. Make the parts below (for example Monthly Lectures, Weekend Seminars), then move each event into its part.' : 'No parts yet. Make one below, or add a program that already exists.'}</p>}
           {editor && <NewPart parent={series} />}
           {parts.map(p => (

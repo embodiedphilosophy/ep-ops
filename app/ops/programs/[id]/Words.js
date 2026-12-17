@@ -19,7 +19,7 @@ export default function Words({ series, start, startUpdated, editable }) {
   const cycle = it => setItems(items.map(x => (x.id === it.id ? { ...x, status: STATUS[(STATUS.indexOf(x.status) + 1) % STATUS.length] } : x)));
   return (
     <section className="pf-panel pw">
-      <h2>Words</h2>
+      <h2>Copy</h2>
       <label className="pf-lbl" htmlFor="pw-pos">Positioning · one sentence everything else comes from</label>
       <input id="pw-pos" className="pf-in" value={f.positioning} disabled={!editable} maxLength={300} placeholder="What is this program, for whom, and why it matters now?"
         onChange={e => setF(v => ({ ...v, positioning: e.target.value }))} onBlur={e => put({ positioning: e.target.value })} />

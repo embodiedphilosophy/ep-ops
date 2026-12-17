@@ -92,7 +92,7 @@ export function Connections({ title, left, right, outside }) {
         {left.map((c, i) => card(c, 0, 20 + 92 * i))}
         {right.map((c, i) => card(c, 850, 20 + 92 * i))}
         {outside.map((o, i) => <div key={o.name} className="pd-out" style={{ left: x0 + gap * i, top: outTop, width: bw }}><b>{o.name}</b><br /><span className="sub">{o.line}</span></div>)}
-        <div className="pd-hub"><span className="k">PROGRAM · ONE SOURCE OF TRUTH</span><span className="serif t">{title}</span><span className="d">Title, dates, teacher, words and pictures live here. Everything around it reads from it.</span></div>
+        <div className="pd-hub"><span className="k">PROGRAM · ONE SOURCE OF TRUTH</span><span className="serif t">{title}</span><span className="d">Title, dates, teacher, copy and pictures live here. Everything around it reads from it.</span></div>
         <span className="pd-cap" style={{ left: 250, top: -2 }}>Programming, Website, Today</span>
         <span className="pd-cap" style={{ right: 250, top: -2 }}>Marketing, Content, Support</span>
         <span className="pd-cap" style={{ left: 480, top: outTop - 26 }}>Outside Ops</span>
