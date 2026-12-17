@@ -63,7 +63,7 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
           {templates.length > 0 && <optgroup label="Templates">{templates.map(t => <option key={t.id} value={`tpl:${t.id}`}>{t.name}</option>)}</optgroup>}
           {past.length > 0 && <optgroup label="Earlier programs">{past.map(p => <option key={p.series} value={p.series}>{p.label}</option>)}</optgroup>}
         </select>
-        {tpl ? <span className="hint">{tpl.note ? `${tpl.note} ` : ''}{describe(tpl)}. Fills in the sessions, module titles and Foundation; you give it a title and dates. <button type="button" className="pg-tpl-del" onClick={delTpl}>Delete this template</button></span>
+        {tpl ? <span className="hint">{tpl.note ? `${tpl.note} ` : ''}{describe(tpl)}. Fills in the sessions, module titles and Program Details; you give it a title and dates. <button type="button" className="pg-tpl-del" onClick={delTpl}>Delete this template</button></span>
           : <span className="hint">Copies its module titles and descriptions (and teachers, emails, host and time where you leave them blank). Give it new dates below.</span>}</div>}
       <div className="row"><label htmlFor="pg-name">Title</label><input id="pg-name" value={f.name} onChange={set('name')} placeholder="e.g. Christian Mysticism: A Learning Pathway" required maxLength={100} /></div>
       <div className="row"><label htmlFor="pg-parent">Part of</label><input id="pg-parent" list="pg-parents" value={f.parent} onChange={set('parent')} placeholder="e.g. Wisdom School (or leave blank)" maxLength={60} />
