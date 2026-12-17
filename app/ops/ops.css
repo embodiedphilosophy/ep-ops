@@ -2256,15 +2256,11 @@
 .ops-shell .pf-two { display: flex; gap: 18px; flex-wrap: wrap }
 .ops-shell .pf-two > div { flex: 1 1 200px }
 .ops-shell .pf-two > div:first-child:nth-last-child(2) { flex-basis: 260px }
-.ops-shell .pf-two > div.pf-narrow { flex: 0 1 150px }
 .ops-shell .pf-seg { display: flex; gap: 6px; flex-wrap: wrap }
 .ops-shell .pf-seg button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--panel); color: var(--ink); min-height: 0; cursor: pointer }
 .ops-shell .pf-seg button.on { background: var(--pine); color: #fff; border-color: var(--pine); font-weight: 600 }
 .ops-shell .pf-note { margin-top: 8px; width: 100%; box-sizing: border-box; font: 12.5px var(--sans); color: #3D3830; background: var(--side); border: 1px solid var(--line-in); border-radius: 10px; padding: 8px 10px; min-height: 0 }
 .ops-shell .pf-help { font-size: 12px; color: var(--mute); display: block; margin-top: 5px }
-.ops-shell .pf-step { display: flex; justify-content: space-between; align-items: center }
-.ops-shell .pf-step button { border: 0; background: none; padding: 0 4px; min-height: 0; color: var(--mute); font-size: 16px; cursor: pointer }
-.ops-shell .pf-step b { font: 600 18px var(--serif) }
 .ops-shell .pf-miss { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #8A6420; background: #F2E8D6; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px }
 .ops-shell .pf-saved { font-size: 12px; color: var(--mute); min-height: 16px }
 .ops-shell .pf-side h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600 }
@@ -2282,7 +2278,6 @@
 .ops-shell .pf .pf-title { font-family: var(--serif); font-size: 20px; font-weight: 600 }
 .ops-shell .pf .pf-line input { background: none; border: 0; box-shadow: none; padding: 0 }
 .ops-shell .pf .pf-note { background: var(--side); border: 1px solid var(--line-in) }
-.ops-shell .pf .pf-step b { font-variant-numeric: lining-nums }
 .ops-shell .pf .pf-in:focus-visible, .ops-shell .pf .pf-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 /* the shared form-control rule is more specific than a class, so Foundation's controls state their look outright */
 .ops-shell .pf .pf-in { background: var(--panel) !important; min-height: 0 !important; padding: 9px 12px !important }
@@ -2729,3 +2724,6 @@
 .ops-shell .cu-fill-acts { display: flex; gap: 12px; align-items: center }
 .ops-shell .cu-fill-acts .pk-send:disabled { opacity: .6 }
 @media (max-width: 760px) { .ops-shell .cu-themes { grid-template-columns: 1fr } }
+
+/* Phone width: the planning window buttons stay inside the card */
+@media (max-width: 760px) { .ops-shell .pd-seg { display: flex; max-width: 100% } .ops-shell .pd-seg button { flex: 1 1 0; min-width: 0; padding: 6px 4px } }
