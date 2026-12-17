@@ -50,5 +50,5 @@ t('an assignment is kept', (await post('/api/ops/inbox', { action: 'assign', thr
 t('archive moves it out of the inbox', (await post('/api/ops/inbox', { action: 'archive', thread: th })).ok && !/Onika Test/.test((await page('/ops/teachers?view=invitations')).text.replace(/.*ib-list/s, '').replace(/ib-thread.*/s, '')));
 t('and into Archived', /Onika Test/.test((await page('/ops/teachers?view=invitations&folder=archived')).text));
 t('an unknown conversation is a 404', (await post('/api/ops/inbox', { action: 'note', thread: 'inv:nope', body: 'x' })).status === 404);
-t('/ops/teachers?view=invitations&new=1 still opens the form', /Invite a teacher/.test((await page('/ops/teachers?view=invitations&new=1')).text));
+t('/ops/teachers?view=invitations&new=1 still opens the form', /Write to a teacher/.test((await page('/ops/teachers?view=invitations&new=1')).text));
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

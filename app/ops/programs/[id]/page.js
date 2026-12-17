@@ -397,7 +397,7 @@ async function TeacherStep({ r, all, title, base, editor, today, plan, sp }) {
   const thread = mine ? `${inbox}&e=${encodeURIComponent(mine.email)}` : invites.length ? `${inbox}&p=${encodeURIComponent(title)}` : '';
   return (<>
     <div className="pf-head"><div><a href={base} className="pf-back">← {title}</a><h1>Step 3 · Teacher onboarding · what {pick ? pick.name.split(' ')[0] : 'your teacher'} sees</h1></div>
-      <div className="pt-btns">{editor && <a className="pf-next" href={`${inbox}&for=${encodeURIComponent(`series:${r.program}`)}`}>{invites.length ? 'Invite another teacher' : 'Invite a teacher'}</a>}
+      <div className="pt-btns">{editor && <a className="pf-next" href={`${inbox}&for=${encodeURIComponent(`series:${r.program}`)}`}>{invites.length ? 'Write to another teacher' : 'Write to a teacher'}</a>}
         {thread && <a className="pt-ghost" href={thread}>Open the thread in Teacher Outreach</a>}
         <a className="pt-ghost" href="/teach" target="_blank" rel="noreferrer">See the teacher’s page</a></div></div>
     {people.length > 1 && <div className="pt-who">{people.map(p => <a key={p.name} className={p.name === pick.name ? 'on' : undefined} href={`${base}?step=3&t=${encodeURIComponent(p.name)}`}>{p.name}</a>)}</div>}

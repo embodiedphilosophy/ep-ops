@@ -44,7 +44,7 @@ export default async function PencilledPage({ id, user }) {
         <aside className="ops-col">
           <h2>Teacher</h2>
           {p.teacher_name ? <p><b>{p.teacher_name}</b><br /><span className="sub">{p.teacher_email} · said yes through Invitations</span></p> : <p className="ops-empty">No one has said yes yet.</p>}
-          {editor && !setUp && !dropped && <p><a className="chip primary" href={inviteHref}>{p.teacher_name ? 'Open invitations' : 'Invite someone'}</a></p>}
+          {editor && !setUp && !dropped && <p><a className="chip primary" href={inviteHref}>{p.teacher_name ? 'Open invitations' : 'Write to someone'}</a></p>}
           <p className="ops-meta">Every message goes from team@ and is tracked in Invitations.</p>
         </aside>
       </div>

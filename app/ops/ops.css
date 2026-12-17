@@ -2727,3 +2727,17 @@
 
 /* Phone width: the planning window buttons stay inside the card */
 @media (max-width: 760px) { .ops-shell .pd-seg { display: flex; max-width: 100% } .ops-shell .pd-seg button { flex: 1 1 0; min-width: 0; padding: 6px 4px } }
+
+/* Write to a teacher (the informal first email) and the formal invitation that follows it from the conversation */
+.ops-shell .ops-edit .row .lab { font-size: 12.5px }
+.ops-shell .ib-letters { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .ib-letters label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; line-height: 1.2; margin: 0; border: 1.5px solid var(--line); border-radius: var(--r-pill); background: #fff; font-size: 13px; cursor: pointer }
+.ops-shell .ib-letters label.on { border-color: var(--pine); background: #F1EEE6 }
+.ops-shell .ib-letters input { position: absolute; opacity: 0; pointer-events: none }
+@media (max-width: 640px) { .ops-shell .ib-letters label { min-height: 44px } }
+.ops-shell .ib-letters label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+.ops-shell .ib-write textarea#iv-body { min-height: 260px; line-height: 1.5 }
+.ops-shell a.ib-big { line-height: 37px; text-align: center; text-decoration: none; color: inherit } .ops-shell a.ib-big.primary { color: #fff }
+.ops-shell .ib-msg p.ib-subj { font-weight: 600 }
+.ops-shell .ib-next { margin: 14px 0 0; padding: 10px 14px; border: 1.5px solid var(--pine); border-radius: 12px; background: #F1EEE6; font-size: 13.5px }
+.ops-shell .ib-next a { font-weight: 600 } .ops-shell .ib-next small { display: block; color: var(--ink-soft); font-size: 12px }

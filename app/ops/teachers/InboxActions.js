@@ -33,7 +33,7 @@ export function Composer({ thread, name, draft, canSend, snippet }) {
     </form>);
 }
 
-export function Rail({ thread, canEdit, status, assigned, team, archived, nextDate }) {
+export function Rail({ thread, offerHref, canEdit, status, assigned, team, archived, nextDate }) {
   const router = useRouter();
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
   const go = async (action, extra = {}, ask) => {
@@ -50,6 +50,9 @@ export function Rail({ thread, canEdit, status, assigned, team, archived, nextDa
       <select id="ib-assign" defaultValue={assigned} onChange={e => go('assign', { to: e.target.value })}>
         {[...new Set([assigned, ...team])].map(n => <option key={n}>{n}</option>)}
       </select>
+      {canEdit && status === 'asked' && <>
+        <a className="ib-big primary" href={offerHref}>Send the formal invitation</a>
+        <button className="ib-big" disabled={!!busy} onClick={() => go('decline', {}, 'Record that they’re not teaching this one? Nothing is sent to them.')}>They’re not available</button></>}
       {canEdit && status === 'sent' && <>
         <button className="ib-big primary" disabled={!!busy} onClick={() => go('confirm', {}, 'Mark this teacher as confirmed? They are added to the sessions and sent their onboarding link.')}>Mark as confirmed</button>
         <button className="ib-big" disabled={!!busy} onClick={() => go('decline', {}, 'Record this as declined? Nothing is sent to them.')}>Decline politely</button></>}
@@ -73,14 +76,14 @@ export function SyncMailbox() {
   return <span className="ib-sync"><button type="button" className="sf-btn" disabled={busy} onClick={() => run(false)}>{busy ? 'Checking…' : 'Check for replies'}</button>{msg && <small role="status">{msg}</small>}</span>;
 }
 
-// "Invite a teacher" as a pop-up over the inbox. The page still opens it from the address (?new=1 or ?for=…), so links from Gaps
+// "Write to a teacher" (and a conversation's formal invitation) as a pop-up over the inbox. The page still opens it from the address (?new=1 or ?for=…), so links from Gaps
 // and Programs keep working; closing it (×, Esc, or a click on the dimmed background) goes back to the inbox address.
-export function InvitePop({ closeHref, children }) {
+export function InvitePop({ closeHref, label = 'Write to a teacher', children }) {
   const router = useRouter(), dlg = useRef(null);
   useEffect(() => { const d = dlg.current; if (d && !d.open) { d.showModal(); d.querySelector('.ops-invite-form input, .ops-invite-form select')?.focus(); } }, []);
   const close = () => router.push(closeHref, { scroll: false });
   return (
-    <dialog ref={dlg} className="ib-pop" aria-label="Invite a teacher" onCancel={e => { e.preventDefault(); close(); }}
+    <dialog ref={dlg} className="ib-pop" aria-label={label} onCancel={e => { e.preventDefault(); close(); }}
       onClick={e => { if (e.target === dlg.current) close(); }}>
       <div className="ib-pop-in">
         <button type="button" className="close" aria-label="Close" onClick={close}>×</button>

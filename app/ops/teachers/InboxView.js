@@ -7,7 +7,8 @@ import { Composer, Rail, SyncMailbox, InvitePop } from './InboxActions';
 import { gmailConfigured } from '@/lib/ops/gmail';
 import { loadPlan } from '@/lib/ops/facultyplan';
 import { loadInvites, loadTemplates, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
-import { InviteForm } from '../staff/Invitations';
+import { OfferForm } from '../staff/Invitations';
+import { WriteToTeacher } from './WriteToTeacher';
 import Shell, { opsUser } from '../Shell';
 import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
@@ -26,13 +27,13 @@ const first = v => (Array.isArray(v) ? v[0] : v) || '';
 const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'), n = Date.now(), diff = Math.floor((n - d) / 864e5);
   return diff < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : diff < 60 ? `${Math.floor(diff / 7)}w` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const stamp = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are on the Calendar and in the invitation above. Let me know if any don’t work.']];
+const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are the ones in my first email. Let me know if any don’t work for you.']];
 
 export default async function InboxView({ searchParams, invite } = {}) {
   const sp = (await searchParams) || {}, user = await opsUser(isStaff), editor = canEditEvents(user), today = todayET();
   const [invites, messages, team, planData, drawer] = await Promise.all([loadInvites().catch(() => []), loadMessages().catch(() => []), loadTeam().catch(() => []),
     editor ? loadPlan('', { light: true }).catch(() => null) : null,
-    invite && editor ? Promise.all([loadTemplates().catch(() => []), offerings().catch(() => [])]) : null]);
+    (invite || first(sp.offer)) && editor ? Promise.all([loadTemplates().catch(() => []), invite ? offerings().catch(() => []) : []]) : null]);
   const all = buildThreads(invites, messages, { today });
   // Each accepted program invitation carries where its teacher is in the eight onboarding steps ("Step 3 of 8"), worked out for every open
   // conversation (not only the folder shown) so the strip can count "Onboarding behind": said yes to a program, and a step is past due
@@ -54,11 +55,11 @@ export default async function InboxView({ searchParams, invite } = {}) {
   const plan = planData?.plan ? planSummary(planData) : null;
   // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
   const onb = cur ? onbOf.get(cur.id) || null : null;
-  // Check for replies and + New invitation sit with the conversations they act on, below the faculty plan, not up in the page header
+  // Check for replies and + Write to a teacher sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
       {editor && gmailConfigured() && <SyncMailbox />}
-      {editor && <a className="sf-btn primary" href={href({ new: '1', t: first(sp.t) })}>+ New invitation</a>}
+      {editor && <a className="sf-btn primary" href={href({ new: '1', t: first(sp.t) })}>+ Write to a teacher</a>}
     </div>);
   return (
     <Shell user={user} current="teachers" eyebrow="Teacher Outreach" title="Inbox"
@@ -97,7 +98,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
                   <span className="ib-l1"><b>{t.name}</b><time>{when(t.at)}</time></span>
                   <span className="ib-l2">{t.subject}</span>
                   <span className="ib-l3">{t.preview}</span>
-                  <span className="ib-l4"><span className="ib-code">{t.code}</span><span className="ib-dots" role="img" aria-label={`Where this stands: ${t.steps.filter(x => x.done).length} of ${t.steps.length} steps done`}>{t.steps.map(x => <i key={x.label} className={x.done ? 'done' : x.next ? 'next' : ''} title={x.label} />)}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">Invited</span>}
+                  <span className="ib-l4"><span className="ib-code">{t.code}</span><span className="ib-dots" role="img" aria-label={`Where this stands: ${t.steps.filter(x => x.done).length} of ${t.steps.length} steps done`}>{t.steps.map(x => <i key={x.label} className={x.done ? 'done' : x.next ? 'next' : ''} title={x.label} />)}</span>{t.folder.needs && <span className="ib-pill hot">Needs reply</span>}{t.folder.waiting && <span className="ib-pill">{t.inv.status === 'asked' ? 'Asked' : 'Invited'}</span>}
                     {t.folder.confirmed && <span className="ib-pill ok">Said yes</span>}{t.folder.declined && <span className="ib-pill">Declined</span>}{stepTag.get(t.id) && <span className="ib-pill ib-step" title={stepTag.get(t.id).hint}>{stepTag.get(t.id).text}</span>}{t.hint && !(t.folder.confirmed && t.hint === 'Said yes') && !(t.folder.declined && t.hint === 'Declined') && <em className={t.folder.needs ? 'hot' : ''}>{t.hint}</em>}</span>
                 </a>
               </li>))}</ul>
@@ -116,9 +117,10 @@ export default async function InboxView({ searchParams, invite } = {}) {
                 ) : (
                   <div key={i} className={`ib-msg ${m.dir}`}>
                     <div className="ib-mh"><span className={`td-av ${m.dir === 'in' ? 'ochre' : ''}`}>{String(m.author || '?')[0].toUpperCase()}</span><span><b>{m.author}</b><small>{m.dir === 'out' ? `to ${cur.name}` : `to team@`}{m.via ? ` · ${m.via}` : ''}</small></span><time>{stamp(m.at)}</time></div>
+                    {m.kind === 'ask' && m.subject && <p className="ib-subj">{m.subject}</p>}
                     {m.body && <p>{m.body}</p>}
                     {m.kind === 'invitation' && (
-                      <div className="ib-inv"><h4>The invitation</h4>
+                      <div className="ib-inv"><h4>{cur.inv.offered_at ? 'The formal invitation' : 'The invitation'}</h4>
                         <dl><dt>Program</dt><dd>{cur.inv.offering_title}</dd><dt>Sessions</dt><dd>{String(cur.inv.dates || '').split(',').map(d => d.trim()).filter(Boolean).map(d => /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : d).join(' · ') || '—'}</dd>
                           <dt>Honorarium</dt><dd>{cur.inv.fee ? `$${cur.inv.fee} ${cur.inv.fee_unit === 'flat' ? 'for the whole offering' : 'per session'}` : 'To be agreed'}</dd></dl></div>)}
                   </div>))}
@@ -128,6 +130,8 @@ export default async function InboxView({ searchParams, invite } = {}) {
                     {onb.rem.map(x => <div key={x.when} className="ib-pl"><span>{x.when}</span><small>{x.sent ? `Sent ${stamp(`${x.sent}T12:00:00Z`)}` : stamp(`${x.on}T12:00:00Z`)}</small></div>)}
                     <small>Reminders for “{onb.now.title}”. {onb.live ? 'Each goes out once, on its day, from EP Admin.' : 'They show here first; nothing goes out until sending is switched on.'}</small>
                   </div>)}
+                {editor && cur.inv.status === 'asked' && (
+                  <p className="ib-next">{cur.msgs.some(m => m.dir === 'in') ? 'Are they in?' : 'When they’re interested:'} <a href={href({ t: cur.id, offer: '1' })}>Send the formal invitation →</a> <small>fee, agreement and the Yes button</small></p>)}
                 <Composer thread={cur.id} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />
               </article>
               <aside className="ib-rail" aria-label="About this conversation">
@@ -137,17 +141,23 @@ export default async function InboxView({ searchParams, invite } = {}) {
                     <ol className="ib-steps">{onb.steps.map(x => <li key={x.key} className={x.kind === 'done' ? 'done' : x.now ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.kind === 'done' ? 'Done' : x.kind === 'soon' ? 'Coming soon' : `Due ${stamp(`${x.due}T12:00:00Z`)}${x.late ? ` · ${x.late} day${x.late === 1 ? '' : 's'} late` : ''}`}</small></span></li>)}</ol>
                   </>)}
                 <ProgramBox cur={cur} />
-                <Rail thread={cur.id} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
+                <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
                 <a className="ib-person" href={`/ops/teachers?view=directory&t=${encodeURIComponent(String(cur.email).toLowerCase())}`}>Their record in People →</a>
               </aside>
-            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + New invitation, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}
+            </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + Write to a teacher, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}
         </div>
       </div>
-      {drawer && (
-        <InvitePop closeHref={href({ new: '', for: '', t: first(sp.t) })}>
-          <h2>Invite a teacher</h2>
-          <p className="when">They get an email with Yes and No. Saying yes adds them to every session of the program and sends their onboarding link.</p>
-          <InviteForm offerings={drawer[1]} templates={drawer[0].map(t => t.name)} kinds={KINDS} units={FEE_UNITS} forOffering={invite.forOffering} prefill={invite.prefill} />
+      {drawer && invite && (
+        <InvitePop label="Write to a teacher" closeHref={href({ new: '', for: '', t: first(sp.t) })}>
+          <h2>Write to a teacher</h2>
+          <p className="when">An informal first email about the program, from team@, with room for their questions. Their reply lands on the conversation; once they’re interested, you send the formal invitation from there.</p>
+          <WriteToTeacher offerings={drawer[1]} forOffering={invite.forOffering} prefill={invite.prefill} me={user.name || ''} />
+        </InvitePop>)}
+      {drawer && !invite && cur && cur.inv.status === 'asked' && (
+        <InvitePop label="Send the formal invitation" closeHref={href({ t: cur.id, offer: '' })}>
+          <h2>Formal invitation for {cur.name.split(' ')[0]}</h2>
+          <p className="when">{cur.subject}. They get an email with Yes and Not this time. Saying yes adds them to the sessions and sends their onboarding link.</p>
+          <OfferForm id={cur.inv.id} name={cur.name} email={cur.email} offering={cur.inv.offering} title={cur.inv.offering_title} kind={cur.inv.kind} templates={drawer[0].map(t => t.name)} kinds={KINDS} units={FEE_UNITS} />
           <p className="ops-meta" style={{ marginTop: 16 }}>With an agreement, they read and sign it online first; it is countersigned for EP automatically and archived with the invitation. Agreements live in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
         </InvitePop>)}
     </Shell>);
@@ -193,7 +203,7 @@ function ProgramBox({ cur }) {
       <h4 className="ib-lab">In Program Design</h4>
       <b>{cur.inv.offering_title || o}</b>
       <small>{dates.length ? dates.join(' · ') : 'Dates to be agreed'}</small>
-      <small className={agreed ? 'ok' : ''}>{agreed ? 'On the sessions' : cur.inv.status === 'declined' ? 'Not on the sessions' : 'Not on the sessions yet · added when they say yes'}</small>
+      <small className={agreed ? 'ok' : ''}>{agreed ? 'On the sessions' : cur.inv.status === 'declined' ? 'Not on the sessions' : cur.inv.status === 'asked' ? 'Not on the sessions yet · added when they accept the formal invitation' : 'Not on the sessions yet · added when they say yes'}</small>
       <a className="ib-person" href={link[0]}>{link[1]}</a>
     </div>);
 }

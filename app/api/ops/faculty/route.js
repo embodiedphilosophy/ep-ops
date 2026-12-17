@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
-import { createInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
+import { createInvite, askTeacher, offerInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { ConflictError, readPlain, addPlain, createTab } from '@/lib/ops/store';
 import { addPerson, setActive, sendOnboardingLink, sendWelcomeLink, teamRows } from '@/lib/ops/people';
 import { emailBook } from '@/lib/ops/teacheremails';
@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 
-// POST { action: 'create', name, email, kind, offering, title?, fee?, fee_unit, message?, template?, terms? }  (no template: no agreement to sign)
+// POST { action: 'ask', name, email, offering, subject, body }  → the informal first email from the team mailbox; the conversation starts 'asked'
+//      { action: 'offer', id, name, email, offering, kind, title?, fee?, fee_unit, message?, template?, terms? }  → that conversation's formal invitation (Yes / Not this time)
+//      { action: 'create', name, email, kind, offering, title?, fee?, fee_unit, message?, template?, terms? }  (both at once, as Faculty planning does; no template: no agreement to sign)
 //      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink' | 'welcomeLink', name, email }
 //      { action: 'preview', …same }  → the contract as the teacher will read it (nothing saved or sent)
 //      { action: 'resend' | 'cancel', id }
@@ -67,6 +69,13 @@ export async function POST(req) {
       const mail = await sendOnboardingLink({ name: b.name, email: b.email }, base);
       return mail.sent ? NextResponse.json({ ok: true, message: `Onboarding link sent to ${b.email}.` }) : fail(mail.why);
     }
+    if (b.action === 'ask') {
+      const name = String(b.name || '').trim(), email = String(b.email || '').trim().toLowerCase();
+      if (!name) return fail('Their name, please');
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const inv = await askTeacher({ name, email, offering: b.offering, subject: String(b.subject || '').slice(0, 200), body: String(b.body || '').slice(0, 8000) }, who);
+      return NextResponse.json({ ok: true, id: inv.id, email_status: inv.email_status });
+    }
     const f = {
       name: String(b.name || '').trim(), email: String(b.email || '').trim().toLowerCase(), kind: b.kind, offering: b.offering,
       title: String(b.title || '').trim().slice(0, 160), fee: String(b.fee || '').replace(/[^0-9.]/g, ''), fee_unit: b.fee_unit || 'session',
@@ -82,6 +91,10 @@ export async function POST(req) {
       if (!off) return fail('Pick what you are inviting them to');
       if (!tpl) return NextResponse.json({ ok: true, text: 'No agreement: they accept the invitation, and are then put on the sessions and sent their onboarding link.' });
       return NextResponse.json({ ok: true, text: fillContract(tpl.body, { ...f, offering_title: f.title || off.title, dates: off.dates.join(', ') }) });
+    }
+    if (b.action === 'offer') {
+      const inv = await offerInvite(String(b.id || ''), f, who, base);
+      return NextResponse.json({ ok: true, id: inv.id, link: inv.link, email_status: inv.email_status });
     }
     if (b.action === 'create') {
       const inv = await createInvite(f, who, base);
