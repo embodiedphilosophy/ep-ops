@@ -181,7 +181,8 @@ export async function renderPlace(place, { searchParams, params } = {}) {
       const own = { ...named, eyebrow: 'Ad Campaigns', title: view.key === 'overview' ? p.title : view.label, desc: CAMPAIGN_DESC[view.key] || p.desc };
       return <Shell {...p} {...own} current={place}><div className="mk-sidewrap"><AdsNav views={views} current={view.key} /><div className="mk-sidemain">{subnav}{p.children}</div></div></Shell>;
     }
-    return <Shell {...p} {...named} current={place} tabs={tabs || undefined}>{backLink}{subnav}{p.children}</Shell>;
+    // Tasks & Workflows: All tasks / Workflows sit just under the line below the description (Jake, Dec 18 2026)
+    return <Shell {...p} {...named} current={place} tabs={tabs || undefined} tabsBelow={place === 'tasks'}>{backLink}{subnav}{p.children}</Shell>;
   }
   return el;
 }
