@@ -36,6 +36,7 @@ before merging.
 | `course-post.cjs` | The New course post (Social › Post types › Edit this example), desktop and phone: the colours step sets the band, “What it is” and “With” grounds, the words step retypes the Calendar's words for the post (and Back to the Calendar), the teachers' list (add and remove), the preview turning to the slide each step or box is about, and the preview asks for all of it. |
 | `invite-two-step.mjs` | Teacher Outreach's two-step invitation: the pre-written letters and the thread rules (pure), then on the mock: Write to a teacher (first email from team@, no link), their reply, the formal invitation from the thread, their Yes, and "They're not available". `node --import ./scripts/ce-test/register.mjs scripts/ops-test/invite-two-step.mjs` (fresh `run.sh`, `source env.sh`). |
 | `invite-ui.cjs` | Shared by the browser tests: with Write to a teacher open, send the first email, open the conversation and send the formal invitation; returns its link. |
+| `gaps-popup.cjs` | Teacher Outreach › Sessions to fill as a pop-up over the inbox, desktop and phone: opens from the inbox, the program toggle, Write to someone opens the composer over the inbox, closing it returns to Sessions to fill on the same program. After `run.sh`. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Two things that look like failures but aren't

@@ -1760,6 +1760,16 @@
 .ops-shell .ib-pop h2 { font-size: 28px; line-height: 1.1; margin: 0 44px 6px 0 }
 .ops-shell .ib-pop .when { font-size: 13px; color: var(--ink-soft); margin: 0 }
 .ops-shell .ib-pop .ops-invite-form { margin-top: 16px }
+.ops-shell .ib-pop.wide { width: min(1120px, calc(100vw - 32px)) }
+.ops-shell .gp { max-width: none }
+.ops-shell .ib-pop .gp .sf-card h2 { margin: 0; font-size: 14px; line-height: normal }
+.ops-shell .gp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 0 44px 16px 0 }
+.ops-shell .gp .sf-only a { display: inline-flex; align-items: center; gap: 8px }
+.ops-shell .gp .sf-only i { width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; flex: 0 0 auto }
+.ops-shell .gp .sf-only i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s }
+.ops-shell .gp .sf-only i.on { background: var(--pine) }
+.ops-shell .gp .sf-only i.on::after { left: 14px }
+@media (max-width: 900px) { .ops-shell .gp .sf-tiles.five { grid-template-columns: repeat(2, 1fr) } }
 @media (max-width: 600px) { .ops-shell .ib-pop { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0 } .ops-shell .ib-pop-in { padding: 20px 18px 28px } }
 .ops-shell .ib-list { border-right: 1px solid var(--line) }
 .ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }

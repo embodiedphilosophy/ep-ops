@@ -77,14 +77,14 @@ export function SyncMailbox() {
   return <span className="ib-sync"><button type="button" className="sf-btn" disabled={busy} onClick={() => run(false)}>{busy ? 'Checking…' : 'Check for replies'}</button>{msg && <small role="status">{msg}</small>}</span>;
 }
 
-// "Write to a teacher" (and a conversation's formal invitation) as a pop-up over the inbox. The page still opens it from the address (?new=1 or ?for=…), so links from Gaps
+// "Write to a teacher", a conversation's formal invitation, and Sessions to fill (wide) as pop-ups over the inbox. The page still opens it from the address (?new=1 or ?for=…), so links from Gaps
 // and Programs keep working; closing it (×, Esc, or a click on the dimmed background) goes back to the inbox address.
-export function InvitePop({ closeHref, label = 'Write to a teacher', children }) {
+export function InvitePop({ closeHref, label = 'Write to a teacher', wide = false, children }) {
   const router = useRouter(), dlg = useRef(null);
   useEffect(() => { const d = dlg.current; if (d && !d.open) { d.showModal(); d.querySelector('.ops-invite-form input, .ops-invite-form select')?.focus(); } }, []);
   const close = () => router.push(closeHref, { scroll: false });
   return (
-    <dialog ref={dlg} className="ib-pop" aria-label={label} onCancel={e => { e.preventDefault(); close(); }}
+    <dialog ref={dlg} className={`ib-pop${wide ? ' wide' : ''}`} aria-label={label} onCancel={e => { e.preventDefault(); close(); }}
       onClick={e => { if (e.target === dlg.current) close(); }}>
       <div className="ib-pop-in">
         <button type="button" className="close" aria-label="Close" onClick={close}>×</button>
