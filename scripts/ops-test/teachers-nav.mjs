@@ -40,11 +40,14 @@ for (const u of ['/ops/helpdesk', '/ops/teachers', '/ops/teachers?view=sessions'
 const tb = await (await get('/ops/teachers')).text();
 // Board A (Teacher Inbox portal): one window, no tab row; a stage strip of count cards; quiet links under it
 t('Teachers has no tab row', !/aria-label="teachers views"/.test(tb));
-const strip = (tb.match(/<nav class="ib-strip" aria-label="Stages">(.*?)<\/nav>/s)?.[1] || ''), cards = [...strip.matchAll(/<a [^>]*>.*?<span>([^<]*)<\/span><\/a>/gs)].map(m => m[1]);
-t('the stage strip: Needs our reply, Waiting on them, Said yes, Onboarding behind, Drafts, Everyone', JSON.stringify(cards) === JSON.stringify(['Needs our reply', 'Waiting on them', 'Said yes', 'Onboarding behind', 'Drafts', 'Everyone']), cards.join(','));
-t('every card shows a count', [...strip.matchAll(/<b>(\d+)<\/b>/g)].length === 6);
+// Dec 18 2026: the stages are a line inside the Sessions to fill card (no more boxes)
+const strip = (tb.match(/<nav class="ib-fill-stages" aria-label="Stages">(.*?)<\/nav>/s)?.[1] || ''), cards = [...strip.matchAll(/<a [^>]*><b>\d+<\/b> (?:<!-- -->)?([^<]*)<\/a>/gs)].map(m => m[1].trim());
+t('the stages in the card: needs our reply, waiting on them, said yes, onboarding behind, drafts, all', cards.length === 6 && /needs our reply/.test(cards[0]) && /in all/.test(cards[5]), cards.join(','));
+t('every stage shows a count', [...strip.matchAll(/<b>(\d+)<\/b>/g)].length === 6);
+t('the Sessions to fill card is at the top', /<section class="ib-fill" aria-label="Sessions to fill">/.test(tb) && !/class="ib-strip"/.test(tb));
 const more = tb.match(/<p class="ib-more"[^>]*>(.*?)<\/p>/s)?.[1] || '';
-for (const [label, href] of [['Address book', 'view=directory'], ['Sessions to fill', 'view=invitations&(amp;)?gaps=1'], ['Teacher reminders', 'view=reminders']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
+for (const [label, href] of [['Address book', 'view=directory'], ['Teacher reminders', 'view=invitations&(amp;)?rem=1']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
+t('Sessions to fill opens from the card, not a quiet link', /class="ib-fill"[\s\S]*?href="\/ops\/teachers\?view=invitations&(amp;)?gaps=1"/.test(tb) && !/>Sessions to fill</.test(more));
 for (const l of ['Declined', 'Sent', 'Archived']) t(`quiet link: ${l}`, new RegExp(`folder=${l.toLowerCase()}`).test(more));
 t('the old folder chips are gone', !/aria-label="Folders"/.test(tb));
 t('no "Where this stands" box in the rail', !/<aside[^>]*>[\s\S]*Where this stands<\/h4>/.test(tb));

@@ -28,7 +28,7 @@ const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > wi
   await p.waitForSelector('.fp-overview', { timeout: 20000 });
   const top = await p.locator('main.ops').innerText();
   { const ib = await ctx.newPage(); await ib.goto(BASE + '/ops/teachers?view=invitations', { waitUntil: 'networkidle' });
-    ok((await ib.locator('a.ib-plan[href*="view=planning"]').count()) === 1, 'the Inbox shows the plan, with what is waiting in it, one click away'); await ib.close(); }
+    ok((await ib.locator('section.ib-fill a.ib-fill-plan[href*="view=planning"]').count()) === 1, 'the Inbox links to the plan from its Sessions to fill card'); await ib.close(); }
   const lo = top.toLowerCase(); ok(lo.includes('start here') && lo.indexOf('start here') < lo.indexOf('this week'), 'the overview comes first, then this week');
   ok((await p.locator('.fp-table tbody tr').count()) === 12, 'twelve 2027 lectures on the board');
   ok(/No one has offered this date yet/.test(top) && !/Placed\s*\n\s*[A-Z][a-z]+ [A-Z]/.test(top.split('Lectures:')[1] || ''), 'no lecture looks decided in advance');
