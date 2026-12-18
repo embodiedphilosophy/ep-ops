@@ -19,10 +19,10 @@ const short = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { 
 // Every session becomes its own row on the Schedule (so reminders, tasks, Circle and the website work as
 // they do today), tied together by one series name.
 // initial: an idea from Ads › Audience insights opens the form already filled in with its title, school and track ({ name, parent, track }); a person still checks it and saves it as usual
-export function AddProgram({ tracks, past = [], templates = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false, inline = false }) {
+export function AddProgram({ tracks, kinds = [], past = [], templates = [], initial = null, label = 'Add a program', secondary = false, focusFrom = false, inline = false }) {
   const router = useRouter();
   const [open, setOpen] = useState(!!initial || inline);
-  const [f, setF] = useState({ template: '', name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '' });
+  const [f, setF] = useState({ template: '', name: initial?.name || '', parent: initial?.parent || '', track: tracks.includes(initial?.track) ? initial.track : '', start: '', count: 8, every: 'weekly', time: '', teachers: '', emails: '', course_host: '', website: true, series: '', copyFrom: '', launch_date: '', window: '', kind: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [mode0, setMode] = useState('');
@@ -72,6 +72,11 @@ export function AddProgram({ tracks, past = [], templates = [], initial = null, 
       <div className="row"><label htmlFor="pg-track">Track</label>
         <select id="pg-track" value={f.track} onChange={set('track')} required><option value="">Choose…</option>{tracks.map(t => <option key={t}>{t}</option>)}</select>
         <span className="hint">Sets the task templates and track defaults each session uses.</span></div>
+      {kinds.length > 0 && (
+        <div className="row"><label htmlFor="pg-kind">Workflow</label>
+          <select id="pg-kind" value={f.kind} onChange={set('kind')}><option value="">The track’s own</option>{kinds.map(k => <option key={k.key} value={k.key}>{k.name}</option>)}</select>
+          <span className="hint">Its tasks come from this kind’s workflow (Tasks &amp; Workflows), all made as soon as it’s saved.</span></div>
+      )}
       <div className="row"><label htmlFor="pg-start">First session</label><input id="pg-start" type="date" value={f.start} onChange={set('start')} required /></div>
       {tpl?.parts ? <div className="row"><label>Parts</label><div className="pg-tpl-parts">{f.start ? partStarts(tpl, f.start).map(p => <span key={p.name}><b>{p.name}</b> · {short(p.start)} · {p.count} session{p.count === 1 ? '' : 's'}</span>) : <span>Pick the first date and each part’s dates appear here.</span>}</div></div> : <>
       <div className="row"><label htmlFor="pg-count">Sessions</label>

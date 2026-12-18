@@ -46,7 +46,7 @@ export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, s
         <div className="wf-head">
           <div>
             {kind && <Title key={kind.track} name={kind.name} usual={kind.builtIn} body={name => ({ action: 'rename', track: kind.track, name })} onDone={() => router.refresh()} />}
-            <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date. The daily job makes the tasks of steps that are on, 30 days ahead. Steps that are off are dimmed: open one to switch it on.`}</p>
+            <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date, or once for the whole program. A program built in Program Design gets all of its tasks as soon as it’s saved; other sessions get theirs 30 days ahead. Steps that are off are dimmed: open one to switch it on.`}</p>
             {usual && <p className="hint wf-usual">Before it starts, its launch usually follows <button type="button" className="linkish" onClick={() => pickKind(`pb:${usual.id}`)}>the {usual.name} run-up</button> ({usual.steps.length} steps from {(usual.anchors || []).map(a => a[1].toLowerCase()).join(', ')}).</p>}
           </div>
           {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
@@ -112,8 +112,9 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
         <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
           <option value="before">days before the session</option><option value="after">days after the session</option></select></span>, '0 = on the day.')}
       {row('anchor', 'Counted from', <select id={id('anchor')} value={vals.anchor || 'Each event'} disabled={busy} onChange={e => set('anchor', e.target.value)}>
-        {ANCHORS.map(a => <option key={a} value={a}>{a === 'Each event' ? 'Each session' : a === 'Term start' ? 'The start of the term (once per series)' : 'The first session each month'}</option>)}</select>,
-        vals.anchor && vals.anchor !== 'Each event' ? 'Steps counted from a term or month start show on the calendar but don’t make tasks.' : '')}
+        {ANCHORS.map(a => <option key={a} value={a}>{a === 'Each event' ? 'Each session' : a === 'Whole program' ? 'The whole program (once, from its first session)' : a === 'Term start' ? 'The start of the term (once per series)' : 'The first session each month'}</option>)}</select>,
+        vals.anchor === 'Whole program' ? 'One task for the program as a whole, counted from its first session.'
+          : vals.anchor && vals.anchor !== 'Each event' ? 'Steps counted from a term or month start show on the calendar but don’t make tasks.' : '')}
       {row('phase', 'Phase', <select id={id('phase')} value={vals.phase} disabled={busy} onChange={e => set('phase', e.target.value)}>
         <option value="">—</option>{PHASE_NAMES.map(p => <option key={p} value={p}>{p}</option>)}</select>)}
       {row('only_if', 'Only for sessions whose name contains', <input id={id('only_if')} value={vals.only_if} disabled={busy} onChange={e => set('only_if', e.target.value)} />, 'Leave blank for every session.')}

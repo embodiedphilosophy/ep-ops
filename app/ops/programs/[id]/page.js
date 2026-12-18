@@ -38,6 +38,10 @@ import Curriculum from './Curriculum';
 import FillFromPlan from './FillFromPlan';
 import { curriculumOf, isOldCurriculum, isWisdom } from '@/lib/ops/curriculum';
 import Container from './Container';
+import ProgramKind from './ProgramKind';
+import { readAssign, kindOfEvent } from '@/lib/ops/taskgroups';
+import { customNames } from '@/lib/ops/workflownames';
+import { nameOf } from '@/lib/ops/workflows';
 import SaveTemplate from './SaveTemplate';
 import MadeBy from './MadeBy';
 import CategoryPick from '../CategoryPick';
@@ -254,8 +258,17 @@ export default async function ProgramPage({ params, searchParams }) {
   const onTree = builder && step === null && !['checklist', 'timeline'].includes(view);
   const crumb = (
     <nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span>{groupLabel && groupLabel !== title && <><span>{groupLabel}</span>{!onTree && <span aria-hidden="true">/</span>}</>}{!onTree && <span>{title}</span>}</nav>);
+  // Which kind's workflow its tasks come from (Tasks & Workflows): its track's, or a kind added there
+  let kindPick = null;
+  if (editor && r.program && all.length) {
+    const [assign, names] = await Promise.all([readAssign(), customNames()]);
+    const track = String(all[0].track || '').toUpperCase();
+    const added = Object.entries(names).filter(([k]) => /^K-/.test(k)).map(([key, name]) => ({ key, name }));
+    if (added.length) kindPick = <ProgramKind series={r.program} kind={kindOfEvent(all[0], assign)} track={{ key: track, name: nameOf(track, {}, names) }} kinds={added} />;
+  }
   const head = (
     <div className={builder ? 'pd-headside' : 'pg-head-row'}>
+      {kindPick}
       {builder ? <span className="pd-count">{tree.ready} of {tree.total} pieces ready</span>
         : <nav className="pg-jump" aria-label="On this page">{jump.map(([k, label]) => <a key={k} href={`#${k}`}>{label}</a>)}</nav>}
       {/* On every view of the program, the builder's overview included, so a session can be taken off without the sheet */}

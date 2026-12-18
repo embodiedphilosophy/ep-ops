@@ -1,3 +1,4 @@
+import { customNames } from '@/lib/ops/workflownames';
 import { listTasks } from '@/lib/ops/taskstore';
 import { dedupe, visibleTo } from '@/lib/ops/tasks';
 import { loadCalendar } from '@/lib/calendar';
@@ -131,6 +132,8 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     return [...by.values()].filter(p => p.count > 1).sort((a, b) => b.first.localeCompare(a.first)).map(p => ({ ...p, label: `${p.name} (${p.first.slice(0, 7)}, ${p.count} sessions)` }));
   })() : [];
   const tracks = editor ? await pTracks : [];
+  // Kinds added on Tasks & Workflows, for "+ Add program" › Workflow (lib/ops/kindsteps.js)
+  const addedKinds = editor ? Object.entries(await customNames()).filter(([k]) => /^K-/.test(k)).map(([key, name]) => ({ key, name })) : [];
   const templates = editor ? await listTemplates().catch(() => []) : [];
 
   // The rows, each with its launch, Circle state and group. Launches that belong to no program (Cyber Week, the Practice Report) are
@@ -263,7 +266,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const cols = staff ? 6 : 4;
   // Master Schedule: one Add event (a session, a meeting or anything else). Programs are added in Program Design.
   const head = design
-    ? (editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} past={pastPrograms} templates={templates} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>)
+    ? (editor && <div className="pg-add"><AddEvent tracks={tracks} /><AddProgram key={pick?.id || 'blank'} tracks={tracks} kinds={addedKinds} past={pastPrograms} templates={templates} initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>)
     : (staff || editor) && <div className="pg-add"><AddToCalendar tracks={tracks} canSession={editor} calendarId={teamCalendarId()} today={today} /></div>;
 
   // The calendar's items (Master Schedule › calendar): sessions, the team meetings this person is invited to, their own open
@@ -381,7 +384,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         <Shell user={user} current="programs" title="New program" desc="Start with the launch and plan. The other steps open as soon as you save.">
           <div className="pd-layout">
             <Rail steps={STEPS.map(s => ({ ...s, state: 'todo', pieces: [] }))} nowN={0} current={0} onOverview={false} locked />
-            <div className="pd-body"><AddProgram key={pick?.id || 'new'} inline focusFrom={!!first(sp.from)} tracks={tracks} past={pastPrograms} templates={templates}
+            <div className="pd-body"><AddProgram key={pick?.id || 'new'} inline focusFrom={!!first(sp.from)} tracks={tracks} kinds={addedKinds} past={pastPrograms} templates={templates}
               initial={pick ? { name: pick.title, parent: pick.parent, track: pick.track } : null} /></div>
           </div>
         </Shell>);
