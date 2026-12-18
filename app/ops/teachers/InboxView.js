@@ -202,7 +202,7 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
                   </>)}
                 {editor && cur.email && <a className="sf-btn ib-seeob" href={href({ t: cur.id, ob: '1' })}>See their onboarding, step by step</a>}
                 <ProgramBox cur={cur} />
-                <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
+                <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} who={{ name: cur.name, email: String(cur.email || ''), offering: cur.inv.offering }} />
                 <a className="ib-person" href={href({ ab: '1', at: String(cur.email).toLowerCase(), t: cur.id })}>Their record in the address book →</a>
               </aside>
             </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + Write to a teacher, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}

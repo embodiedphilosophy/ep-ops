@@ -45,7 +45,9 @@ export async function GET(req) {
       const data = await onboardingData(email, { actingAs: email });
       const team = (await teamRows().catch(() => [])).find(r => r.email === email);
       const checks = await readyChecks(data, team).catch(e => { console.error('Onboarding checks failed', e.message); return [['warn', 'Couldn’t run the checks just now. Try again before you send.']]; });
-      return NextResponse.json({ data, checks, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || '' });
+      // What we already hold about them elsewhere (a bio or headshot written for a landing page, say), to put on their profile before they start
+      const found = await (await import('@/lib/ops/foundbio')).foundBios(data.onFile?.name || data.nameGuess || team?.name || '', email).catch(() => []);
+      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || '' });
     }
     // Everyone with an email on an upcoming session, plus the teachers on the Team tab
     const today = todayET(), people = new Map();
@@ -91,6 +93,25 @@ export async function POST(req) {
       const mail = await sendOnboardingLink({ name, email, scope: scopeOf(offs[0]) }, base, { to: user.email, link: `${base}/teach?as=${encodeURIComponent(email)}` });
       if (!mail.sent) return fail(`The test wasn’t sent: ${mail.why}`, 502);
       return NextResponse.json({ ok: true, message: `A test went to ${user.email}. Its button opens ${name.split(' ')[0]}’s onboarding as a preview; ${name.split(' ')[0]} got nothing.` });
+    }
+
+    // Their bio and headshot, written by staff before they onboard (Dec 18 2026): the Teachers tab row, made if they have none. The teacher
+    // then sees it as "We have you on file" and confirms or changes it. A profile live on the website changes there too, so it asks first.
+    if (b.action === 'profile') {
+      const email = lower(b.email);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const f = { name: String(b.name || '').trim().slice(0, 120), role: String(b.role || '').trim().slice(0, 200), bio: String(b.bio || '').replace(/\r/g, '').trim().slice(0, 2000), photo_url: String(b.photo_url || '').trim().slice(0, 500) };
+      if (!f.name) return fail('Their name, please');
+      if (f.photo_url && !/^https?:\/\//.test(f.photo_url)) return fail('The headshot needs to be a web address (https://…)');
+      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email), now = todayET();
+      if (row) {
+        const v = row.values;
+        if (lower(v.status) === 'approved' && (f.bio !== v.bio || f.name !== v.name) && !b.confirm) return NextResponse.json({ error: 'Their profile is live on the website, so saving changes it there straight away. Please confirm.', needConfirm: true }, { status: 400 });
+        const ch = { name: f.name, role: f.role, bio: f.bio, photo_url: f.photo_url, updated_on: now, ...(f.bio !== v.bio ? { bio_updated_on: now } : {}), ...(lower(v.status) === 'approved' && f.bio !== v.bio ? { live_bio: f.bio } : {}), ...(lower(v.status) === 'approved' && f.photo_url !== v.photo_url ? { live_photo_url: f.photo_url } : {}) };
+        await updatePlain('Teachers', row.row, ch, { before: Object.fromEntries(['name', 'role', 'bio', 'photo_url'].map(k => [k, b.before?.[k] ?? v[k]])), who });
+      } else await addPlain('Teachers', { email, ...f, status: 'on file', updated_on: now, bio_updated_on: f.bio ? now : '' }, { who });
+      refreshSite();
+      return NextResponse.json({ ok: true, message: `Saved to ${f.name.split(' ')[0]}’s profile. In onboarding they’ll see it and confirm it, or change it.` });
     }
 
     if (b.action === 'prefill') {

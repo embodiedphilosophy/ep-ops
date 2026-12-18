@@ -28,6 +28,15 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', 
   const [mail, setMail] = useState(() => fresh());
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sent, setSent] = useState(null);
+  // Already agreed by email or in person (Dec 18 2026, Jake): skip the first email and the invitation, record the yes, and go straight to their onboarding
+  const [mode, setMode] = useState('write'), [fee, setFee] = useState({ fee: '', fee_unit: 'session' });
+  const agreed = async e => {
+    e.preventDefault(); setBusy(true); setErr('');
+    const res = await fetch('/api/ops/faculty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'agreed', name: f.name, email: f.email, offering: f.offering, ...fee }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({})) || {};
+    if (!res?.ok) { setBusy(false); return setErr(j.error || 'Couldn’t record it. Try again.'); }
+    router.push(`/ops/teachers?view=invitations&t=${encodeURIComponent(`inv:${j.id}`)}&ob=1`);
+  };
   // name, program or letter changed: the letter follows, unless they've already written in it (then only a new letter replaces it, on a yes)
   const change = k => e => {
     const x = { ...f, [k]: e.target.value };
@@ -56,8 +65,13 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', 
       </div>
     </div>);
   return (
-    <form className="ops-edit ops-add ops-invite-form ib-write" onSubmit={send}>
-      {senders.length > 1 && (
+    <form className="ops-edit ops-add ops-invite-form ib-write" onSubmit={mode === 'agreed' ? agreed : send}>
+      <div className="row"><span className="lab" id="iv-mode">Where are you</span>
+        <div className="ib-letters" role="radiogroup" aria-labelledby="iv-mode">
+          <label className={mode === 'write' ? 'on' : ''}><input type="radio" name="iv-mode" checked={mode === 'write'} onChange={() => setMode('write')} />Start the conversation here</label>
+          <label className={mode === 'agreed' ? 'on' : ''}><input type="radio" name="iv-mode" checked={mode === 'agreed'} onChange={() => setMode('agreed')} />Already agreed, by email or in person</label></div>
+        {mode === 'agreed' && <span className="hint">No first email and no invitation: their yes is recorded, they go on the session, and their onboarding opens for you to look over, fill in what we have, and send. Nothing goes to them until you send it.</span>}</div>
+      {mode === 'write' && senders.length > 1 && (
         <div className="row"><label htmlFor="iv-from">From</label>
           <select id="iv-from" value={f.from} onChange={change('from')}>{senders.map(s => <option key={s.email} value={s.email}>{s.label}</option>)}</select>
           <span className="hint">{(s => !s || s.team ? 'Their reply comes to team@ and into this inbox.' : `It goes from ${s.name.split(' ')[0]}’s own Gmail and sits in its Sent folder. The teacher’s reply comes back to ${s.name.split(' ')[0]}, and Ops brings this one conversation into the inbox here (nothing else in that mailbox is read).`)(senders.find(s => s.email === f.from))}</span></div>)}
@@ -72,14 +86,21 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', 
             <option value={programOf(offerings, f.offering)}>The whole program · {parts.length} sessions</option>
             {parts.map(x => <option key={x.key} value={x.key}>{x.label}</option>)}</select>
           <span className="hint">Choose one session to invite them to that module only; each session can have its own teacher.</span></div>))((offerings.find(o => o.key === programOf(offerings, f.offering))?.parts) || [])}
+      {mode === 'agreed' && (
+        <div className="row"><label htmlFor="iv-fee">Fee (optional)</label>
+          <span className="ib-fee"><input id="iv-fee" inputMode="decimal" placeholder="$" value={fee.fee} onChange={e => setFee(x => ({ ...x, fee: e.target.value }))} />
+            <select aria-label="Per session or for the whole offering" value={fee.fee_unit} onChange={e => setFee(x => ({ ...x, fee_unit: e.target.value }))}><option value="session">per session</option><option value="flat">for the whole offering</option></select></span>
+          <span className="hint">What you agreed, so it reaches Payroll. Leave it blank if it’s still to be settled.</span></div>)}
+      {mode === 'write' && <>
       <div className="row"><span className="lab" id="iv-letters">Start from</span>
         <div className="ib-letters" role="radiogroup" aria-labelledby="iv-letters">{LETTERS.map(l => (
           <label key={l.key} className={f.letter === l.key ? 'on' : ''}><input type="radio" name="iv-letter" value={l.key} checked={f.letter === l.key} onChange={change('letter')} />{l.label}</label>))}</div></div>
       <div className="row"><label htmlFor="iv-subject">Subject</label><input id="iv-subject" value={mail.subject} onChange={write('subject')} required /></div>
       <div className="row"><label htmlFor="iv-body">Message</label><textarea id="iv-body" rows={14} value={mail.body} onChange={write('body')} required />
         <span className="hint">Change anything you like. No fee, agreement or Yes button yet: those come in the formal invitation, once they’re interested.</span></div>
+      </>}
       <div className="bar">
-        <button className="chip primary" disabled={busy}>{busy ? 'Sending…' : 'Send the first email'}</button>
+        <button className="chip primary" disabled={busy}>{mode === 'agreed' ? (busy ? 'Recording…' : 'Record their yes and open onboarding') : busy ? 'Sending…' : 'Send the first email'}</button>
         {err && <span className="hint" role="alert">{err}</span>}
       </div>
     </form>);

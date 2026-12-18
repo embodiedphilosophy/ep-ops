@@ -53,6 +53,7 @@ before merging.
 | `onboarding-walkthrough.cjs` | Teacher Outreach's "See their onboarding, step by step" pop-up for a single talk (seeded: ask, formal invitation, yes) and its rail tracker; Before you send; words for one program only (saved, live in the preview, back to the general wording); Send me a test; phone width. Fresh `run.sh` (`MOCK_RESEND=1` for the test email). |
 | `module-when.cjs` | Program Design › Curriculum: a module's date and time saved together, the module moving to its new place (date, then time), same-day order by time, a bad time and a stale move refused, the ordering rule itself, phone width. Fresh `run.sh`. |
 | `module-teachers.cjs` | Program Design › Curriculum: a module's teachers (add from the faculty list, save, the Teachers list follows; someone else's change in between not overwritten; take everyone off), phone width. Fresh `run.sh`. |
+| `onboard-direct.cjs` | Already agreed by email: Write to a teacher › Already agreed (no email, on the session, onboarding opens), what we already hold offered and saved to their profile, a conversation's "They've agreed by email", nothing sent, phone width. Fresh `run.sh`, `source env.sh`. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Two things that look like failures but aren't
