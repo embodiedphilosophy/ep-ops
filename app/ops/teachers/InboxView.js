@@ -233,7 +233,7 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
       {editor && cur && first(sp.ob) === '1' && !invite && !fill && !remData && !book && (
         <InvitePop label="Their onboarding" wide closeHref={href({ t: cur.id })}>
           <h2>{cur.name.split(' ')[0]}’s onboarding, step by step</h2>
-          <p className="when">Exactly what {cur.name.split(' ')[0]} will see, as a preview: click through the steps. Change the words for every program or only theirs, check what we already hold, then send.</p>
+          <p className="when">In the Editor, go through the standard steps: switch off any {cur.name.split(' ')[0]} doesn’t need, and change what’s particular to them or the words. The Preview shows exactly what they’ll see. Then check and send.</p>
           <SeeOnboarding email={String(cur.email).toLowerCase()} name={cur.name} />
         </InvitePop>)}
       {drawer && !invite && cur && cur.inv.status === 'asked' && (

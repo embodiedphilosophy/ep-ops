@@ -55,6 +55,7 @@ before merging.
 | `module-teachers.cjs` | Program Design › Curriculum: a module's teachers (add from the faculty list, save, the Teachers list follows; someone else's change in between not overwritten; take everyone off), phone width. Fresh `run.sh`. |
 | `onboard-direct.cjs` | Already agreed by email: Write to a teacher › Already agreed (no email, on the session, onboarding opens), what we already hold offered and saved to their profile, a conversation's "They've agreed by email", nothing sent, phone width. Fresh `run.sh`, `source env.sh`. |
 | `onboarding-offering.cjs` | The onboarding editor per offering: program name, a page it already has, Circle off, what they owe (untick), words for one offering, every email after onboarding editable; the reminder and slides email words (pure). `node --import ./scripts/ce-test/register.mjs …`, fresh `run.sh`. |
+| `onboarding-editor.cjs` | The onboarding studio's two views: the Editor (the standard steps with a switch each, the chosen step's settings and words, Check and send) and the full-width Preview; leaving a step out for one teacher (saved, gone from the preview, put back), Edit this step and See it in the preview, phone width. Fresh `run.sh`, `source env.sh`. |
 | `zoom-one-link.cjs` | Links › Join: a pasted first link goes on every coming session without one, a different own link is left alone, a later change moves only the old link's sessions. Fresh `run.sh`. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 

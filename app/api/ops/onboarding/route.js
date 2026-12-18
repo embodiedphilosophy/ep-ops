@@ -4,7 +4,7 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain, addPlain, updatePlain, createTab, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, emailsOf } from '@/lib/events';
-import { onboardingState, profileFor, offeringsFor, circleGroupsFor } from '@/lib/teach';
+import { onboardingState, profileFor, offeringsFor, circleGroupsFor, SKIPPABLE } from '@/lib/teach';
 import { circleConfigured } from '@/lib/circle';
 import { scopeOf, scopesOf, scopeLabel } from '@/lib/teachcopy-defaults';
 import { onboardingData } from '@/lib/teachdata';
@@ -131,6 +131,21 @@ export async function POST(req) {
       else await addPlain(PAGES, { offering: o.key, track: o.track, teacher_emails: email, status: 'draft', ...fields }, { who });
       refreshSite();
       return NextResponse.json({ ok: true, message: `Saved for ${o.title}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
+    }
+
+    // The steps of the standard onboarding left out for this teacher (Dec 18 2026, the editor view): saved on their Teachers row
+    // (made if they have none, with their name), so their own onboarding, the finish check and the daily task job all leave them out
+    if (b.action === 'skip') {
+      const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const skip = [...new Set((Array.isArray(b.skip) ? b.skip : []).map(lower))].filter(k => SKIPPABLE.includes(k));
+      await ensureColumns('Teachers', ['onb_skip']);
+      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email), text = skip.join(' | ');
+      if (row) await updatePlain('Teachers', row.row, { onb_skip: text, ...(row.values.name ? {} : { name }) }, { before: { onb_skip: String(b.before ?? row.values.onb_skip ?? '') }, who });
+      else { if (!name) return fail('Their name, please'); await addPlain('Teachers', { email, name, onb_skip: text, updated_on: todayET() }, { who }); }
+      refreshSite();
+      const first = (name || row?.values.name || 'They').split(' ')[0];
+      return NextResponse.json({ ok: true, message: skip.length ? `Saved. ${first}’s onboarding leaves out ${skip.length} step${skip.length === 1 ? '' : 's'}.` : `Saved. ${first} gets every step.` });
     }
 
     if (b.action === 'prefill') {
