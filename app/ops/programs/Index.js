@@ -283,7 +283,9 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const by = d => d < today ? `was due ${day(d)}` : d === today ? 'due today' : `due ${day(d)}`;
     for (const r of shown) {
       const nextUp = r.events.find(e => e.date && (e.end_date || e.date) >= today);
-      const firstDay = r.events.map(e => e.date).filter(Boolean).sort()[0]; // the program's first session (Today's "Coming up" card)
+      // The program's first session (Today's "Coming up" › Program starts). Only real multi-session programs count: weekly drop-ins
+      // (Meditation Mondays) and one-off events never "start", and a program already running doesn't start again in this window.
+      const firstDay = r.program ? r.first_date : null;
       for (const e of r.events) {
         if (!e.date) continue;
         const warn = [...(e.sched_id ? byId[e.sched_id] || [] : [])];
