@@ -3035,3 +3035,12 @@
 .ops-shell .ob-own { font-style: normal; color: var(--accent); font-size: 12px }
 .ops-shell .ib-seeob { display: block; text-align: center; margin: 4px 0 10px }
 .ops-shell .ib-pop .ob-studio { margin-top: 14px }
+/* Program Design › Curriculum: a module's date and time (Dec 18 2026) */
+.ops-shell .ps-btn.ps-when { display: flex; flex-direction: column; gap: 1px; height: auto; min-height: 38px; padding-top: 5px; padding-bottom: 5px }
+.ops-shell .ps-btn.ps-when b { font-weight: 600; font-size: 13px }
+.ops-shell .ps-btn.ps-when small { color: var(--mute); font-size: 11.5px }
+.ops-shell .ps-when-edit { display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ps-when-edit small { color: var(--mute); font-size: 11.5px }
+.ops-shell .ps-when-acts { display: flex; gap: 10px; align-items: center }
+.ops-shell .ps-link { background: none; border: 0; padding: 4px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px }
+.ops-shell .ps-mod.ps-flash { background: color-mix(in srgb, var(--ochre) 18%, transparent); transition: background .6s }
