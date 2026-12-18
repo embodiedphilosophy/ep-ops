@@ -2,6 +2,7 @@
 import { useState } from 'react';
 
 // "From Jacob": one pinned line, the one dark element on Today. Directors edit it inline; everyone else just reads it.
+// With no note it isn't shown at all; a director gets only a quiet "Write a note to the team" link to start one.
 export default function Note({ note, editable, author }) {
   const [text, setText] = useState(note.text);
   const [draft, setDraft] = useState(note.text);
@@ -26,11 +27,16 @@ export default function Note({ note, editable, author }) {
       {err && <span className="err">{err}</span>}
     </div>
   );
+  if (!text) return (
+    <div className="ops-pin-add">
+      <button className="link" onClick={() => { setDraft(''); setEditing(true); }}>+ Write a note to the team</button>
+    </div>
+  );
   return (
-    <div className={`ops-pin${text ? '' : ' is-empty'}`}>
+    <div className="ops-pin">
       <span className="who">From {author}</span>
-      <span className="txt">{text || 'No note this week. Add one line of priorities for the team.'}</span>
-      {editable && <button className="chip" onClick={() => { setDraft(text); setEditing(true); }}>{text ? 'Edit' : 'Add'}</button>}
+      <span className="txt">{text}</span>
+      {editable && <button className="chip" onClick={() => { setDraft(text); setEditing(true); }}>Edit</button>}
     </div>
   );
 }

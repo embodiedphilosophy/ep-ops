@@ -133,7 +133,9 @@
 /* ---------- Pinned note: the one dark element on a page ---------- */
 .ops-shell .ops-pin { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: var(--pine); color: var(--ivory); border: 0; border-radius: var(--r-panel); padding: 12px 16px; margin-bottom: 16px; font-size: 14px }
 .ops-shell .ops-pin .who { font-size: 11.5px; font-weight: 700; text-transform: none; color: var(--ochre) }
-.ops-shell .ops-pin.is-empty .txt { color: #C9C2B2 }
+.ops-shell .ops-pin-add { margin-bottom: 12px }
+.ops-shell .ops-pin-add .link { background: none; border: 0; padding: 0; font-size: 12.5px; color: var(--muted, #7a7466); cursor: pointer }
+.ops-shell .ops-pin-add .link:hover { color: var(--terra, inherit); text-decoration: underline }
 .ops-shell .ops-pin .chip { background: transparent; border-color: rgba(250, 245, 235, .35); color: var(--ivory) }
 .ops-shell .ops-pin .chip:hover:not(:disabled) { border-color: var(--ivory) }
 .ops-shell .ops-pin input { border-color: rgba(250, 245, 235, .35); background: rgba(255, 255, 255, .08); color: var(--ivory) }
