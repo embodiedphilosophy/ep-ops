@@ -44,6 +44,8 @@ import CategoryPick from '../CategoryPick';
 import { listCategories } from '@/lib/ops/offerings';
 import { categoryLabel, allCategories } from '@/lib/ops/categories';
 import { keyOf } from '@/lib/ops/parts';
+import { homesOf, homeFor, isPassTitle } from '@/lib/ops/homes';
+import { groupFor } from '@/lib/ops/categories';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { addressBook } from '@/lib/ops/addressbook';
@@ -161,6 +163,11 @@ export default async function ProgramPage({ params, searchParams }) {
   let r = find(await readinessRows(user, tasks, { teacherView, weeks: 26 }).catch(() => []));
   r ||= find(await readinessRows(user, tasks, { teacherView, weeks: 104 }).catch(() => []));
   if (r && r.key !== key) redirect(`/ops/programs/${encodeURIComponent(r.key)}${first(sp.tab) ? `?tab=${encodeURIComponent(first(sp.tab))}` : ''}`);
+  // The monthly Meditation Mondays programs are gone (Jacob, 18 Dec 2026): an old month's address opens the Meditation Pass, where every Monday is
+  if (!r && /^MM-\d{4}-\d{2}$/.test(key)) {
+    const pass = (await listOfferings().catch(() => [])).find(o => o.container && o.series && isPassTitle(o.title));
+    if (pass) redirect(`/ops/programs/${encodeURIComponent(pass.series)}?step=2`);
+  }
   if (!r && staff) {
     // A program made of parts has no sessions of its own, so it has no row above: its page is its entry
     const c = await entryFor(key).catch(() => null);
@@ -171,11 +178,23 @@ export default async function ProgramPage({ params, searchParams }) {
       const moments = await listMoments().catch(() => []);
       const events = moments.filter(m => keyOf(m.program) === keyOf(key)).map(m => { const e = evs.find(v => v.sched_id === m.sid || v.id === m.sid); return e ? { sid: m.sid, title: e.title || m.title || '', date: e.date || '', time: e.time || '', track: e.track || '', teachers: e.teachers || '', kind: kindLabel(m.kind), kindId: m.kind || 'other', launch: e.launch_date || '' } : null; })
         .filter(Boolean).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+      // The Meditation Pass is its weekly meditations: every Meditation Monday is in its Curriculum, without being attached one by one
+      if (isPassTitle(c.title)) {
+        const have = new Set(events.map(e => e.sid));
+        for (const e of evs) if (String(e.track || '').toUpperCase() === 'MM' && e.sched_id && !have.has(e.sched_id))
+          events.push({ sid: e.sched_id, title: e.title || 'Meditation Mondays', date: e.date || '', time: e.time || '', track: 'MM', teachers: e.teachers || '', kind: 'Meditation', kindId: 'meditation', launch: e.launch_date || '' });
+        events.sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+      }
+      // The programs that live inside this one on Program Design (lib/ops/homes.js): the weekend immersions in Sahṛdaya Upāya, the seasons in a Sādhana School year
+      const cats = await listCategories().catch(() => ({ by: new Map(), custom: [] }));
+      const homes = homesOf(offs.filter(o => o.container && o.series).map(o => ({ key: o.series, title: o.title })));
+      const inside = isPassTitle(c.title) ? [] : rows.filter(x => x.program && homeFor({ ...x, group: groupFor(x, cats.by), series: x.program }, homes) === (c.series || key))
+        .map(x => ({ key: x.key, title: x.program_name || x.title, date: x.date, end: x.end_date, count: x.allSessions })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const tracks = [...new Set(evs.map(e => String(e.track || '').toUpperCase()).filter(Boolean))].sort();
       const stepQ = Number(first(sp.step) || 0);
       return (
         <Shell user={user} current="programs" eyebrow={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/programs">Program Design</a><span aria-hidden="true">/</span><span>{c.title}</span></nav>} title={c.title}>
-          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} promo={stepQ === 7 && first(sp.step) ? await promoFor(c, events) : null} copy={editor && stepQ === 5 && first(sp.step) ? await copyFor(c, events) : null} />
+          <Container library={await plusLibrary(c.title)} pass={passFor(offs, c.title)} fill={editor ? await fillFor(c) : null} custom={await listCurriculumTypes().catch(() => [])} entry={c} inside={inside} series={c.series || key} step={first(sp.step) && stepQ >= 0 && stepQ <= 8 ? stepQ : 2} events={events} tracks={tracks} editor={editor} {...(stepQ === 3 && first(sp.step) ? await teachersFor(c, events) : {})} promo={stepQ === 7 && first(sp.step) ? await promoFor(c, events) : null} copy={editor && stepQ === 5 && first(sp.step) ? await copyFor(c, events) : null} />
         </Shell>);
     }
   }
