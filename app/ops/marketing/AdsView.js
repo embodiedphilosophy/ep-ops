@@ -26,13 +26,14 @@ export default async function AdsView(props) {
   const user = await opsUser(canAds);
   const today = todayET();
   const [proposals, changes] = await Promise.all([pendingProposals().catch(() => []), recentAutoChanges().catch(() => [])]);
-  const [sched, windows, live] = await Promise.all([
+  const [sched, windows, live, uploads] = await Promise.all([
     readPlain('Ads Schedule', { light: true }).catch(() => null),
     readPlain('Site PWYC Windows', { light: true }).then(t => t.rows.map(r => r.values)).catch(() => []),
     import('@/lib/ops/adslive').then(m => m.liveView({ win: 7 })).catch(() => null),
+    import('@/lib/ops/adsuploads').then(m => m.peekUploads()).catch(() => []),
   ]);
   const campaigns = (sched?.rows || []).map(r => toCampaign(r.values, r.row)).filter(c => c.campaign);
-  const check = adsCheck({ campaigns, live, windows, proposals: proposals.length, today, planOk: !!sched });
+  const check = adsCheck({ campaigns, live, windows, proposals: proposals.length, today, planOk: !!sched, fresh: uploads.filter(u => u.status === 'new') });
 
   const N = check.numbers;
 

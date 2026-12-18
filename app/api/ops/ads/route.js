@@ -16,6 +16,7 @@ import { relaunch } from '@/lib/ops/adsrelaunch';
 import { launchDraft } from '@/lib/ops/adslaunch';
 import { rankedGallery, addReviewNote, recrop } from '@/lib/ops/adsqueuebuild';
 import { CROP_FOCUS } from '@/lib/ops/adsimages';
+import { peekUploads, markUsed } from '@/lib/ops/adsuploads';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -59,6 +60,11 @@ export async function GET(req) {
       if (q.get('gallery')) out.gallery = await rankedGallery(t).catch(() => []);
       if (q.get('review')) out.crop_focus = CROP_FOCUS;
       if (q.get('art')) out.art = (await artChoices({ limit: 40 }).catch(() => [])).map(a => ({ id: a.id, name: a.name }));
+      if (q.get('art')) {   // what was uploaded in Ad creative, new ones first (not what was set aside)
+        const up = (await peekUploads()).filter(u => u.status !== 'set_aside').sort((a, b) => (a.status !== 'new') - (b.status !== 'new'));
+        out.uploads = up.filter(u => u.kind === 'image').map(u => ({ id: u.id, name: u.name, status: u.status, for_campaign: u.for_campaign }));
+        out.videos = up.filter(u => u.kind === 'video').map(u => ({ id: u.id, name: u.name, url: u.url }));
+      }
       return NextResponse.json(out);
     }
     const cs = exists ? await listRows('campaigns') : [], launches = cs.some(c => c.launch_id) ? await launchRows().catch(() => []) : [];
@@ -199,8 +205,14 @@ export async function POST(req) {
         if (b.data.length > 8_000_000 || !/^(\/9j\/|iVBOR)/.test(b.data)) return bad('Send a JPEG or PNG picture under 6 MB');
         images = await cropUpload(b.data, `${id}/${x.position}`); source = `Uploaded by ${me}`;
       } else {
-        const a = (await artChoices({ limit: 200 })).find(r => r.id === b.image_id); if (!a) return bad('That picture isn’t in the library’s Art');
-        images = await cropFrom(a, `${id}/${x.position}`); source = a.source;
+        if (String(b.image_id).startsWith('upl_')) {   // a picture uploaded in Ad creative: cut it, and mark it used in this campaign
+          const u = await getRow('uploads', String(b.image_id)); if (!u || u.kind !== 'image') return bad('That upload isn’t a picture in Ad creative any more');
+          images = await cropFrom(u.url.startsWith('data:') ? { data: u.url } : { url: u.url }, `${id}/${x.position}`); source = `Ad creative · ${u.name}`;
+          await markUsed(u.id, c.name, me);
+        } else {
+          const a = (await artChoices({ limit: 200 })).find(r => r.id === b.image_id); if (!a) return bad('That picture isn’t in the library’s Art');
+          images = await cropFrom(a, `${id}/${x.position}`); source = a.source;
+        }
       }
       await updateRow('creatives', x.id, { kind: 'image', images, source, video_url: '' });
       await updateRow('campaigns', id, { meta_settings: markEdited(c, 'creatives', x.position, me) }); return NextResponse.json({ ok: true });
