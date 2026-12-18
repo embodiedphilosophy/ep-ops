@@ -8,7 +8,7 @@ const U = 'http://localhost:3100', LOG = path.join(__dirname, 'out/mock.log');
 const cookie = fs.readFileSync(path.join(__dirname, 'out/cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
 const logNow = () => fs.readFileSync(LOG, 'utf8');
 let bad = 0; const ck = (n, c, x = '') => { if (!c) { bad++; console.log('FAIL', n, x); } else console.log('ok  ', n); };
-const WF = U + '/ops/programs?show=workflows';
+const WF = U + '/ops/tasks?view=workflows';
 (async () => {
   const b = await chromium.launch();
   const open = async (vp = { width: 1440, height: 1000 }) => { const ctx = await b.newContext({ viewport: vp }); await ctx.addCookies([{ name: 'ep_ops', value: cookie, url: U }]); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return p; };

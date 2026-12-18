@@ -2869,6 +2869,11 @@
 .ops-shell .pg-pop .sc-task .sc-linkbtn { border: 0; padding: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit }
 .ops-shell .pg-pop .sc-task .sc-notes { margin: 0 0 12px; max-height: 180px; overflow: auto; font-size: 13px }
 .ops-shell .pg-pop .sc-task .row.bad input { border-color: var(--risk) }
+.ops-shell .wf-step.off { background: var(--ground); border-style: dashed; color: var(--soft) }
+.ops-shell .wf-step.off .t { font-weight: 400 }
+.ops-shell .wf-on { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; font-size: 14px }
+.ops-shell .wf-on input { width: 20px; height: 20px }
+.ops-shell .wf-form .lbl { font-size: 12.5px; color: var(--soft) }
 
 /* Teacher reminders pop-up (app/ops/teachers/RemindersBody.js, 18 Dec 2026) */
 .ops-shell .rm-body h2 { margin: 0 0 6px }
