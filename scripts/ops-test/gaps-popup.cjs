@@ -13,9 +13,14 @@ async function run(width) {
   await p.goto('http://localhost:3100/ops/teachers', { waitUntil: 'networkidle' });
   await p.locator('.ib-more a:has-text("Sessions to fill")').click(); await p.waitForURL(/gaps=1/); await p.waitForTimeout(800);
   t(`${width}: Sessions to fill opens as a pop-up over the inbox`, await p.locator('dialog.ib-pop.wide[open] h2:has-text("Sessions to fill")').count() === 1 && await p.locator('.ib-grid').count() === 1);
+  t(`${width}: no count cards, one list by date`, await p.locator('.gp .sf-tile').count() === 0 && await p.locator('.gp .gp-day').count() > 0);
+  const order = await p.locator('.gp .gp-day').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+  const allProgs = new Set(await p.locator('.gp .gp-prog').allInnerTexts());
+  t(`${width}: the list mixes programs, day by day`, allProgs.size > 1 && order.length === new Set(order).size, `${allProgs.size} programs over ${order.length} days`);
+  await p.screenshot({ path: `${O}/gaps-popup-${width}-all.png` });
   const chips = await p.locator('.gp .sf-chips a').allInnerTexts();
   await p.locator('.gp .sf-chips a').nth(1).click(); await p.waitForURL(/gp=/); await p.waitForTimeout(800);
-  const cards = await p.locator('.gp .sf-card').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
+  const cards = [...new Set(await p.locator('.gp .gp-prog').allInnerTexts())];
   t(`${width}: the program toggle shows one program, still in the pop-up`, await p.locator('dialog.ib-pop.wide[open]').count() === 1 && cards.length <= 1 && (!cards.length || cards[0] === chips[1]), `${chips[1]} → ${cards.join(',')}`);
   await p.screenshot({ path: `${O}/gaps-popup-${width}.png` });
   const w = p.locator('.gp a:has-text("Write to someone"), .gp a:has-text("Invite formally")').first();

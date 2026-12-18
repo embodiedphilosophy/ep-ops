@@ -1,54 +1,48 @@
-// Sessions to fill (Gaps) as it reads inside its pop-up over the Teacher Outreach inbox (Dec 18 2026): the counts, the program toggle, and
-// one card per program with a row per session. Every link is built by the inbox (link), so a program choice keeps the pop-up open, and
-// "Write to someone" / "Invite formally" open the composer pop-up over the inbox instead, with the program already chosen.
-const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Sessions to fill as it reads inside its pop-up over the Teacher Outreach inbox (Dec 18 2026): the program toggle, the open-only switch,
+// and every session of the next 90 days in one list by date, programs mixed where their dates overlap, each day in time order. Every link is
+// built by the inbox (link), so a program choice keeps the pop-up open, and "Write to someone" / "Invite formally" open the composer pop-up
+// over the inbox instead, with that session already chosen.
+const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const month = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const COLOR = { MM: '#B98A3E', LRL: '#2E3F86', WSML: '#20302A', WSQ: '#5B3E78', CHIT: '#8A4B2E' };
 const colorOf = c => COLOR[c] || '#A5432A';
-const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+// The session's own name, without the program's name in front of it when it repeats it ("Meditation Resolution 2027: Lecture: …" → "Lecture: …")
+// (a title that is only the program and a number, "Open Session 1", stays whole)
+const own = r => { const t = String(r.title || ''); if (!t.toLowerCase().startsWith(r.program.toLowerCase())) return t; const rest = t.slice(r.program.length).replace(/^\s*[:—–-]\s*/, ''); return rest.length < 4 || /^\d+$/.test(rest) ? t : rest; };
 
 // all: sessionsToFill(); link({ program, open }) keeps the pop-up open; write(offering) opens the composer; waiting: the Waiting folder
 export default function GapsBody({ all, today, editor, pick, onlyOpen, link, write, waiting }) {
-  const groups = all.groups.filter(g => !pick || g.name === pick).map(g => ({ ...g, rows: onlyOpen ? g.rows.filter(r => r.state === 'needs_teacher') : g.rows })).filter(g => g.rows.length);
-  const t = all.tiles, nextOpen = all.groups.filter(g => !pick || g.name === pick).flatMap(g => g.rows).find(r => r.state === 'needs_teacher');
-  const end = all.groups.flatMap(g => g.rows).reduce((m, r) => (r.date > m ? r.date : m), today);
+  const rows = all.rows.filter(r => (!pick || r.program === pick) && (!onlyOpen || r.state === 'needs_teacher'));
+  const end = all.rows.reduce((m, r) => (r.date > m ? r.date : m), today);
+  const days = [...rows.reduce((m, r) => m.set(r.date, [...(m.get(r.date) || []), r]), new Map())];
   return (
     <div className="sf gp">
-      <div className="gp-head">
-        <div><h2>Sessions to fill</h2>
-          <p className="when">Which sessions still need a teacher, from the Calendar for the next 90 days ({day(today)} – {day(end)}). Updates itself as people reply.</p></div>
-        {editor && nextOpen && <a className="sf-btn primary" href={write(nextOpen.offering)}>Invite for the next open session</a>}
-      </div>
-      <div className="sf-tiles five" aria-label="Counts">
-        <a className="sf-tile hot" href={link({ open: '1' })}><b>{t.soon}</b><span>Open within 30 days</span><i>start with these</i></a>
-        <a className="sf-tile" href={link({ open: '1' })}><b>{t.open}</b><span>Still open</span><i>no one asked, declined or draft</i></a>
-        <a className="sf-tile" href={waiting}><b>{t.waiting}</b><span>Waiting on a reply</span><i>invited, no answer yet</i></a>
-        <div className="sf-tile"><b>{t.byHand}</b><span>Added by hand</span><i>named in Programs, never invited here</i></div>
-        <div className="sf-tile"><b>{t.confirmed}</b><span>Teacher confirmed</span><i>said yes or signed</i></div>
-      </div>
+      <h2>Sessions to fill</h2>
+      <p className="when">Every session in the next 90 days ({short(today)} – {short(end)}) by date, and who is teaching it. Updates itself as people reply.</p>
       <nav className="sf-chips" aria-label="Program">
         <a href={link({ program: '' })} aria-current={!pick ? 'page' : undefined}>All programs</a>
         {all.groups.map(g => <a key={g.name} href={link({ program: g.name })} aria-current={pick === g.name ? 'page' : undefined}>{g.name}</a>)}
       </nav>
       <p className="sf-only"><a href={link({ open: onlyOpen ? '' : '1' })} role="switch" aria-checked={onlyOpen}><i className={onlyOpen ? 'on' : ''} aria-hidden="true" />Only sessions without a confirmed teacher</a></p>
-      {groups.length === 0 && <p className="ops-empty">{pick ? `Every session of ${pick} in the next 90 days has a teacher.` : 'Every session in the next 90 days has a teacher.'}</p>}
-      {groups.map(g => {
-        const open = g.rows.filter(r => r.state === 'needs_teacher'), n = open.length;
-        return (
-          <section key={g.name} className="sf-card" aria-label={g.name}>
-            <h2><span className="sf-code" style={{ background: colorOf(g.code) }}>{g.code}</span><em>{g.name}</em>
-              <small>{g.filled} of {g.total} filled</small><span className="sf-bar" aria-hidden="true"><i style={{ width: `${(100 * g.filled) / g.total}%` }} /></span></h2>
-            <ul>{g.rows.map(r => (
+      {rows.length === 0 && <p className="ops-empty">{pick ? `Every session of ${pick} in the next 90 days has a teacher.` : 'Every session in the next 90 days has a teacher.'}</p>}
+      <div className="gp-list">
+        {days.map(([d, list], i) => (
+          <section key={d} className="gp-day" aria-label={day(d)}>
+            {(i === 0 || month(d) !== month(days[i - 1][0])) && <h3 className="gp-month">{month(d)}</h3>}
+            <h4>{day(d)}</h4>
+            <ul>{list.map(r => (
               <li key={r.id}>
-                <span className="sf-date">{day(r.date)}</span>
-                <span className="sf-title">{r.title}{r.soon && <small> · within 30 days</small>}</span>
+                <span className="gp-time">{r.time.replace(/\s*ET$/i, '') || '—'}</span>
+                <span className="gp-what"><span className="gp-prog"><i style={{ background: colorOf(r.code) }} aria-hidden="true" />{r.program}</span>
+                  <b>{own(r)}</b>{r.soon && <small> · within 30 days</small>}</span>
                 <span className="sf-state"><span className={`sf-pill ${r.state}`}>{r.word}</span> <span className="sf-note">{r.note}</span></span>
                 <span className="sf-act">{editor && (r.state === 'needs_teacher' ? <a className="sf-btn primary" href={write(r.offering)}>Write to someone</a>
                   : r.state === 'invited_waiting' ? <a className="sf-btn" href={waiting}>Open conversation</a>
                   : r.state === 'added_by_hand' ? <a className="sf-btn" href={write(r.offering)}>Invite formally</a> : null)}</span>
               </li>))}
             </ul>
-            {n > 0 && <p className="sf-foot">{n} session{n === 1 ? '' : 's'} open{open[0].date >= today ? ` and the first is in ${days(today, open[0].date)} days` : ''}.</p>}
-          </section>);
-      })}
+          </section>))}
+      </div>
     </div>);
 }
