@@ -12,6 +12,8 @@ import { FIELDS, check } from '@/lib/ops/eventfields';
 import { todayET } from '@/lib/events';
 import { emailBook, emailsFor, missingNote } from '@/lib/ops/teacheremails';
 import { followCircle } from '@/lib/ops/circlefollow';
+import { reorderLessons } from '@/lib/ops/circlecourse';
+import { byWhen } from '@/lib/ops/when';
 import { requestsFor, markEdited } from '@/lib/ops/teacherask';
 import { embedNote } from '@/lib/ops/vimeoembed';
 
@@ -60,6 +62,7 @@ const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
 // POST { action: 'add', date, track, name, time?, teachers?, past?, video?, summary? }   a new event on the Schedule tab (past: already over, Status Done)
 //      { action: 'move', id, date }                             a new date; its open tasks move with it
+//      { action: 'when', id, date, time, before: { date, time } }   a module's date and time (Program Design), the program's order following
 //      { action: 'cancel' | 'restore', id }                     Status Cancelled (hidden everywhere) / back
 //      { id, changes: { field: value }, before: { field: value as shown } }   edit details
 export async function POST(req) {
@@ -69,6 +72,7 @@ export async function POST(req) {
   try {
     if (body.action === 'add') return await addEvent(body, who);
     if (body.action === 'move') return await moveEvent(body, who);
+    if (body.action === 'when') return await setWhen(body, who);
     if (body.action === 'cancel' || body.action === 'restore') return await setCancelled(body, who);
     if (body.action === 'cancelMany') return await cancelMany(body, who);
   } catch (e) {
@@ -175,6 +179,42 @@ async function moveEvent({ id, date }, who) {
   refreshSite();
   note += await followCircle([{ id, track: String(ev.track || '').toUpperCase() }]);
   return NextResponse.json({ ok: true, key: keyOf(date, ev.track), message: `Moved to ${date}.${moved ? ` ${moved} open task${moved === 1 ? '' : 's'} moved with it.` : ''}${note}` });
+}
+
+// Program Design › Curriculum (Dec 18 2026): a module's date and time in one save. The module then takes its place in the program's order
+// (date, then time: lib/ops/when.js), and so does everything that lists the sessions: the landing page reads them in that order, the
+// Circle events follow their new times (and a shared title's "Session n" numbers), and a Circle course's upcoming lessons follow too.
+async function setWhen({ id, date, time, before = {} }, who) {
+  if (!ID.test(String(id))) return fail('Unknown event');
+  if (!DATE.test(String(date)) || isNaN(Date.parse(date))) return fail('Pick the date');
+  const tm = String(time || '').trim() ? check(FIELDS.find(f => f.key === 'Time'), time) : { value: '' };
+  if (tm.error) return fail(tm.error);
+  const cal = await loadCalendar({ fresh: true, includeCancelled: true }), ev = cal.find(e => e.sched_id === id);
+  if (!ev) return fail(`${id} isn't on the Calendar`, 404);
+  // Someone else moved it since the page was opened: say so rather than overwrite
+  if (before.date && before.date !== ev.date) return NextResponse.json({ error: `Someone moved this to ${ev.date} since you opened the page. Reload and try again.` }, { status: 409 });
+  const row = await getRow('schedule', id), changes = {};
+  if (date !== ev.date) changes.Date = date;
+  if (tm.value !== String(row.fields.Time || '').trim() && (tm.value || row.fields.Time)) changes.Time = tm.value;
+  if (!Object.keys(changes).length) return NextResponse.json({ ok: true, message: 'Nothing changed.' });
+  const was = { Date: row.fields.Date, Time: row.fields.Time };
+  await updateRow('schedule', id, changes, { before: Object.fromEntries(Object.keys(changes).map(k => [k, was[k]])), who, dates: ['Date'] });
+  let note = '', moved = 0;
+  if (changes.Date) {
+    try { moved = await moveEventTasks(ev.id, keyOf(date, ev.track), ev.date, date); }
+    catch (e) { note = ' Its tasks couldn’t be moved; the daily sync will make new ones.'; console.error('Task move failed', e.message); }
+    if (zoomMode(ev.zoom) === 'one-off') note += ' The Zoom sync makes a meeting for the new date; delete the old one in Zoom.';
+  }
+  refreshSite();
+  // Its place now, among the program's sessions
+  const now = { ...ev, date, time: changes.Time !== undefined ? (changes.Time || ev.time) : ev.time };
+  const sibs = ev.series ? cal.filter(e => e.series === ev.series && !/cancel/i.test(e.status) && e.sched_id) : [ev];
+  const order = sibs.map(e => (e.sched_id === id ? now : e)).sort(byWhen), place = order.findIndex(e => e.sched_id === id) + 1;
+  const ids = order.map(e => e.sched_id);
+  note += await followCircle(order.map(e => ({ id: e.sched_id, track: String(e.track || '').toUpperCase() })));
+  note += await reorderLessons(ids, who).catch(() => '');
+  const placeWords = order.length > 1 ? ` It is now module ${place} of ${order.length}.` : '';
+  return NextResponse.json({ ok: true, place, message: `Saved: ${date}${now.time ? `, ${now.time}` : ''}.${placeWords}${moved ? ` ${moved} open task${moved === 1 ? '' : 's'} moved with it.` : ''} The landing page shows the new order within a minute.${note}` });
 }
 
 // The program page's "Cancel event" for a program with several sessions still to come: every one given, in one sheet write,

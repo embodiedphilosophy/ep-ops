@@ -1896,3 +1896,18 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
 - **A single talk or event** (no Program Design steps) now shows an Onboarding tracker in the conversation's rail: agreement, bio & headshot,
   course page sent, finished onboarding (`liteOnboarding` in `InboxView.js`, read only).
 - Test: `scripts/ops-test/onboarding-walkthrough.cjs` (fresh `run.sh`; `MOCK_RESEND=1` to see the test email go to the mock's recorder).
+
+## Module dates and times, and one order everywhere (Dec 18 2026, branch `claude/module-dates`)
+- Program Design › Curriculum: each module's **When** shows its date and time ("Fri 1 Jan · 9am ET", with "+n days" under it). Click it to change
+  both (a date box and a time box, Eastern), Save: `POST /api/ops/event { action: 'when', id, date, time, before: { date } }` writes Date and
+  Time in one save (refused if someone else moved it since: 409), moves its open tasks, then the module takes its new place in the list
+  (the moved one is lit and scrolled to) and the message says "It is now module n of N".
+- **One order** (`lib/ops/when.js`, `byWhen`): date, then time of day, then the sheet's row. Used by `modulesOf` (Program Design), the landing
+  page facts (`lpbuild.js`), Circle's "Session n" numbering (`circlesync.js` › wanted) and a Circle course's sessions (`circlecourse.js`). The
+  website's landing pages sort the same way (ep-website `lib/lp/sessionsof.js`, same rule, its own copy). A time like "9am" used to sort after
+  "11am" as text.
+- **Circle**: after the save every session of the program is brought in step (`followCircle`), so event times and "Session n" numbers follow.
+  A Circle **course**'s upcoming lessons follow too (`reorderLessons`): Circle's API can't move a lesson, so the lessons keep their places and
+  their names and descriptions move to match the new order. Only upcoming sessions with one lesson each, and only while each lesson holds just
+  what Ops wrote; if anything was added in Circle, nothing moves and the message says to drag it there.
+- Test: `scripts/ops-test/module-when.cjs` (fresh `run.sh`). `reorderLessons` is not covered by the mock tests.

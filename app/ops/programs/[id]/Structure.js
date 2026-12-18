@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { OPENS, FORGET } from '@/lib/ops/foundation';
 import { opensText, modWord } from '@/lib/ops/structure';
+import { sheetTime, boxTime } from '@/lib/ops/when';
 
 const post = async (url, body) => {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -10,19 +11,42 @@ const post = async (url, body) => {
   return { ok: !!res?.ok, j: j || {} };
 };
 
-function Module({ m, first, series, editable, onSaved, onErr }) {
-  const [t, setT] = useState(m.title), [s, setS] = useState(m.summary), [day, setDay] = useState(false), [pick, setPick] = useState(false), [rec, setRec] = useState(m.replay);
+const dayWords = d => d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : 'No date';
+
+// When a module happens: its date and time, changed together (Dec 18 2026). Saving puts the module in its new place in the list, and
+// the same order on the landing page and in Circle (app/api/ops/event › when).
+function When({ m, first, editable, onSaved, onErr }) {
+  const [open, setOpen] = useState(false), [d, setD] = useState(m.date), [t, setT] = useState(boxTime(m.time)), [busy, setBusy] = useState(false);
+  const reset = () => { setD(m.date); setT(boxTime(m.time)); setOpen(false); };
+  const save = async () => {
+    if (!d) return onErr('Pick a date.');
+    if (d === m.date && t === boxTime(m.time)) return setOpen(false);
+    setBusy(true);
+    const r = await post('/api/ops/event', { action: 'when', id: m.id, date: d, time: t ? sheetTime(t) : '', before: { date: m.date } });
+    setBusy(false);
+    if (!r.ok) return onErr(r.j.error || 'Couldn’t save the date.');
+    setOpen(false); onSaved(r.j.message || 'Saved', m.id);
+  };
+  if (open) return (
+    <div className="ps-when-edit">
+      <input type="date" className="pf-in" aria-label={`Module ${m.n} date`} value={d} onChange={e => setD(e.target.value)} />
+      <input type="time" className="pf-in" aria-label={`Module ${m.n} time (Eastern)`} value={t} step="900" onChange={e => setT(e.target.value)} />
+      <span className="ps-when-acts"><button type="button" className="pf-add" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="ps-link" onClick={reset}>Cancel</button></span>
+      <small>Eastern time. The list re-sorts when you save.</small>
+    </div>);
+  return (
+    <button type="button" className="pf-in ps-btn ps-when" disabled={!editable} onClick={() => setOpen(true)} aria-label={`Module ${m.n}: ${dayWords(m.date)}${m.time ? `, ${m.time}` : ''}. Change the date or time`}>
+      <b>{dayWords(m.date)}{m.time ? ` · ${m.time}` : ''}</b><small>{m.date && first ? opensText(m.date, first) : ''}</small>
+    </button>);
+}
+
+function Module({ m, first, series, editable, onSaved, onErr, flash }) {
+  const [t, setT] = useState(m.title), [s, setS] = useState(m.summary), [pick, setPick] = useState(false), [rec, setRec] = useState(m.replay);
   const save = async () => {
     if (t === m.title && s === m.summary) return;
     const r = await post('/api/ops/program', { action: 'modules', series, modules: [{ id: m.id, module: t, summary: s }], before: { [m.id]: { module: m.title, summary: m.summary } } });
     if (!r.ok) return onErr(Object.values(r.j.errors || {})[0] || r.j.error || 'Couldn’t save.');
     onSaved('Saved');
-  };
-  const move = async d => {
-    if (!d || d === m.date) return setDay(false);
-    const r = await post('/api/ops/event', { action: 'move', id: m.id, date: d });
-    if (!r.ok) return onErr(r.j.error || 'Couldn’t move it.');
-    setDay(false); onSaved(r.j.message || 'Moved');
   };
   const attach = async () => {
     const v = rec.trim(); if (!v || v === m.replay) return setPick(false);
@@ -32,15 +56,13 @@ function Module({ m, first, series, editable, onSaved, onErr }) {
   };
   const has = m.replay || m.video;
   return (
-    <div className="ps-mod">
+    <div className={`ps-mod${flash ? ' ps-flash' : ''}`} id={`mod-${m.id}`}>
       <span className={`ps-n${t || s ? ' on' : ''}`}>{m.n}</span>
       <div className="ps-text">
         <input className="pf-in ps-title" aria-label={`Module ${m.n} title`} placeholder={`Module ${m.n} · untitled`} value={t} disabled={!editable} onChange={e => setT(e.target.value)} onBlur={save} />
         <input className="pf-in ps-desc" aria-label={`Module ${m.n} description`} placeholder="Description" value={s} disabled={!editable} onChange={e => setS(e.target.value)} onBlur={save} />
       </div>
-      <div className="ps-col ps-open"><span className="pf-lbl">Opens</span>
-        {day ? <input type="date" className="pf-in" aria-label={`Module ${m.n} opens`} defaultValue={m.date} autoFocus onChange={e => move(e.target.value)} onBlur={() => setDay(false)} />
-          : <button type="button" className="pf-in ps-btn" disabled={!editable} title={m.date} onClick={() => setDay(true)}>{opensText(m.date, first)}</button>}</div>
+      <div className="ps-col ps-open"><span className="pf-lbl">When</span><When m={m} first={first} editable={editable} onSaved={onSaved} onErr={onErr} /></div>
       <div className="ps-col ps-content"><span className="pf-lbl">Content</span>
         {has ? <a className="pf-in ps-btn ps-yes" href={m.replay || `https://vimeo.com/${m.video}`} target="_blank" rel="noreferrer">▶ Recording attached</a>
           : pick ? <input className="pf-in" aria-label={`Module ${m.n} recording link`} placeholder="Paste the recording link" value={rec} autoFocus onChange={e => setRec(e.target.value)} onBlur={attach} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
@@ -52,7 +74,9 @@ function Module({ m, first, series, editable, onSaved, onErr }) {
 export default function Structure({ series, mods, opens, teachers, forget, editable }) {
   const router = useRouter();
   const [mode, setMode] = useState(opens || ''), [ticks, setTicks] = useState(forget), [msg, setMsg] = useState(''), [err, setErr] = useState('');
-  const saved = m => { setErr(''); setMsg(m); router.refresh(); };
+  const [flash, setFlash] = useState('');
+  // After a save the page reloads its modules in their new order; the one just moved is lit for a moment and scrolled into view
+  const saved = (m, id = '') => { setErr(''); setMsg(m); router.refresh(); if (id) { setFlash(id); setTimeout(() => document.getElementById(`mod-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 900); setTimeout(() => setFlash(''), 4000); } };
   const meta = async patch => { const r = await post('/api/ops/program', { action: 'foundation', series, changes: patch }); if (!r.ok) setErr(r.j.error || 'Couldn’t save.'); };
   const add = async () => { const r = await post('/api/ops/program', { action: 'add-session', series }); if (!r.ok) return setErr(r.j.error || 'Couldn’t add it.'); saved('Added'); };
   const first = mods[0]?.date;
@@ -63,7 +87,7 @@ export default function Structure({ series, mods, opens, teachers, forget, edita
           <div className="ps-modes"><span>Modules open</span>
             <div className="pf-seg" role="group" aria-label="Modules open">{OPENS.map(([k, t]) => <button key={k} type="button" className={mode === k ? 'on' : undefined} aria-pressed={mode === k} disabled={!editable}
               onClick={() => { const v = mode === k ? '' : k; setMode(v); meta({ opens: v }); }}>{t}</button>)}</div></div></div>
-        {mods.map(m => <Module key={m.id + m.date} m={m} first={first} series={series} editable={editable} onSaved={saved} onErr={setErr} />)}
+        {mods.map(m => <Module key={m.id + m.date + m.time} m={m} first={first} series={series} editable={editable} onSaved={saved} onErr={setErr} flash={flash === m.id} />)}
         <div className="ps-foot">{editable && <button type="button" className="pf-add" onClick={add}>+ Add module</button>}<span>· Each module becomes a Circle lesson group, a line on the landing page and a row in the Calendar</span></div>
         <div className="pf-saved" role="status" aria-live="polite">{err ? <span className="ps-err">{err}</span> : msg}</div>
       </section>
