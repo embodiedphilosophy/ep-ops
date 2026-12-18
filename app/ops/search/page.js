@@ -43,7 +43,7 @@ export default async function Search({ searchParams }) {
     }
     const visible = user.director ? tasks : visibleTo(user, tasks);
     const ts = visible.filter(t => hit(t.name, t.labels.join(' '))).sort((a, b) => a.completed - b.completed || (a.due || '9').localeCompare(b.due || '9'))
-      .map(t => ({ href: `/ops?view=tasks&show=${t.completed ? 'done' : 'open'}${eventIdFromTag(t.description) ? `&event=${encodeURIComponent(eventIdFromTag(t.description))}` : ''}`, title: t.name, sub: `${t.completed ? 'Done' : t.due && t.due < today ? 'Late' : 'Open'}${t.due ? ` · due ${short(t.due)}` : ''} · ${t.labels.join(', ') || 'no owner'}` }));
+      .map(t => ({ href: `/ops/tasks?show=${t.completed ? 'done' : 'open'}${eventIdFromTag(t.description) ? `&event=${encodeURIComponent(eventIdFromTag(t.description))}` : ''}`, title: t.name, sub: `${t.completed ? 'Done' : t.due && t.due < today ? 'Late' : 'Open'}${t.due ? ` · due ${short(t.due)}` : ''} · ${t.labels.join(', ') || 'no owner'}` }));
     const people = [];
     const pseen = new Set();
     for (const m of team) if (hit(m.name, m.email, m.roles.join(' '), m.type)) { pseen.add(m.email); people.push({ href: `mailto:${m.email}`, title: m.name, sub: [m.type, m.roles.join(', '), m.email].filter(Boolean).join(' · ') }); }

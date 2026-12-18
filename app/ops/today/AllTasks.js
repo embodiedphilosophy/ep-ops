@@ -1,6 +1,6 @@
 // Today › All tasks (Dec 2026: the Tasks page became a tab of Today, so there is one place for what you do): every task in one list,
 // yours by default, everyone's for directors, by person or by event, with the same row actions. This week's slice stays Today's own tab.
-// /ops/tasks and its query strings redirect here (lib/ops/redirects.mjs).
+// Shown at /ops/tasks (Programming › Tasks & Workflows › All tasks, today/TasksView.js); /ops?view=tasks redirects there.
 import { listTasks } from '@/lib/ops/taskstore';
 import { loadCalendar } from '@/lib/calendar';
 import { loadTeam, dedupe, needsOwner, visibleTo, groupByEvent, bucket } from '@/lib/ops/tasks';
@@ -47,17 +47,16 @@ export async function allTasks(user, sp = {}) {
   const roleNames = {};
   for (const m of team) for (const r of m.roles) (roleNames[r] ||= []).push(m.name);
   const qs = extra => {
-    const p = new URLSearchParams({ view: 'tasks' });
+    const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ who: user.director ? sp?.who : '', event: sp?.event, show: view, ...extra })) if (v) p.set(k, v);
-    return `/ops?${p}`;
+    return `/ops/tasks?${p}`;
   };
   // Open work grouped by event (like Today); finished and triage views stay one flat list
   const groups = ['open', 'late', 'blocked'].includes(view) ? groupByEvent(shown, cal) : [{ key: 'all', title: '', tasks: shown }];
   const events = eventOptions(cal);
   const head = (<>
     {user.director && (
-      <form className="ops-view" action="/ops">
-        <input type="hidden" name="view" value="tasks" />
+      <form className="ops-view" action="/ops/tasks">
         <input type="hidden" name="show" value={view} />
         <label>Person <select name="who" defaultValue={who}><option value="all">Everyone</option>{names.map(n => <option key={n}>{n}</option>)}</select></label>
         <label>Event <select name="event" defaultValue={sp?.event || ''}><option value="">Any</option>{events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select></label>

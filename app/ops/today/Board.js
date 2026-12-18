@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, use, useState } from 'react';
+import { Suspense, use, useState, useRef, useEffect } from 'react';
 import ScheduleCalendar, { itemsOn, Item } from '../programs/ScheduleCalendar';
 
 const long = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '');
@@ -12,12 +12,28 @@ export default function Board({ calendar, today, needs, needsN = 0, health = nul
   const tabs = [['day', picked === today ? 'Today' : long(picked).split(' ').slice(0, 2).join(' ')], ['needs', 'Needs you', needsN], ...(health ? [['health', 'Health', healthN]] : [])];
   const [tab, setTab] = useState('day');
   const pick = d => { setPicked(d); setTab('day'); };
+  // The drawer's top lines up with the top of the calendar's own card (below its bar and layer toggles), Jake 18 Dec 2026. Measured,
+  // since the bar wraps differently at each width; on narrow screens the drawer stacks and this is 0.
+  const cal = useRef(null);
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const el = cal.current; if (!el) return;
+    const measure = () => {
+      const card = el.querySelector('.sc-scroll');
+      const side = getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length > 1;
+      setLift(card && side ? Math.max(0, Math.round(card.getBoundingClientRect().top - el.getBoundingClientRect().top)) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    const mo = new MutationObserver(measure); mo.observe(el, { childList: true, subtree: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
   return (
     <div className="tb">
-      <section className="tb-cal" aria-label="Calendar">
+      <section className="tb-cal" aria-label="Calendar" ref={cal}>
         <Suspense fallback={<p className="ops-meta">Loading the calendar…</p>}><Cal calendar={calendar} today={today} picked={picked} onPick={pick} add={add} /></Suspense>
       </section>
-      <aside className="tb-drawer" aria-label="Today">
+      <aside className="tb-drawer" aria-label="Today" style={lift ? { marginTop: lift } : undefined}>
         <div className="tb-tabs" role="tablist">
           {tabs.map(([k, label, n]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>

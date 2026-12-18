@@ -19,6 +19,8 @@ const LOADERS = {
   },
   // Website (Dec 15 2026): the Course Library (with the member Library in Circle) and the landing pages, once Program Design › Library & pages
   'course-library': { library: () => import('./programs/Library') },
+  // Programming › Tasks & Workflows (Dec 18 2026): All tasks (was Today's second tab) and Workflows (was a link in Program Design)
+  tasks: { all: () => import('./today/TasksView'), workflows: () => import('./programs/Workflows') },
   // Support › Retreat Bookings (Dec 17 2026, was a Program Design tab)
   retreats: { bookings: () => import('./programs/RetreatsView') },
   'landing-pages': { landing: () => import('./programs/Landing') },
