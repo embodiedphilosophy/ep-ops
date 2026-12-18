@@ -1,0 +1,96 @@
+// Ad Campaigns › Ad creative end to end (start with `MOCK_ADS=dry bash run.sh`, then `source env.sh`): a director uploads a picture with a
+// campaign and a note, it shows as New and on Check on the ads as a to-do, a campaign draft's picture step offers it and choosing it cuts it
+// and marks it used in that campaign, Mark used / Set aside / Back to new / Remove, the Ads role (Rebecka) can use it and nobody else can,
+// phone width. Mock only: files are kept inline (ADS_TEST_BLOB=inline), the ads database is PGlite, Meta is the mock and nothing is sent.
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const B = 'http://localhost:3100', here = __dirname;
+const DIR = fs.readFileSync(path.join(here, 'out/cookie.txt'), 'utf8').trim().replace(/^ep_ops=/, '');
+const cookie = who => execFileSync('node', [path.join(here, 'cookie.mjs'), who]).toString().trim().replace(/^ep_ops=/, '');
+const call = async (method, url, c, body) => { const r = await fetch(B + url, { method, headers: { Cookie: `ep_ops=${c}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})) }; };
+let bad = 0;
+const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; console.log('FAIL', n, x); } };
+
+(async () => {
+  const b = await chromium.launch(), errs = [];
+  // 1. who may use it
+  ck('Rebecka (Ads role) can read Ad creative', (await call('GET', '/api/ops/ads-uploads', cookie('rebecka@example.com'))).status === 200);
+  ck('Floss can’t', (await call('GET', '/api/ops/ads-uploads', cookie('floss@example.com'))).status === 403);
+  ck('Floss can’t add either', (await call('POST', '/api/ops/ads-uploads', cookie('floss@example.com'), { action: 'add' })).status === 403);
+  ck('a file from anywhere else is refused', /didn’t arrive/.test((await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', kind: 'image', url: 'https://example.com/x.jpg' })).j.error || ''));
+
+  // 2. upload in the browser
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
+  await ctx.addCookies([{ name: 'ep_ops', value: DIR, domain: 'localhost', path: '/' }]);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.type() === 'prompt' ? d.accept('Meditation Pass') : d.accept());
+  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' });
+  ck('the page opens with its menu entry lit', (await p.locator('.mk-side a[aria-current=page]').innerText()) === 'Ad creative');
+  await p.waitForSelector('.mk-drop');
+  ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.mk-sidemain').innerText()));
+  const opts = await p.locator('.mk-drop select option').allInnerTexts();
+  ck('the campaigns to choose from come from the plan', opts.includes('PWYC 2: Embodied Anatomy'), opts.slice(0, 4).join('|'));
+  await p.locator('.mk-drop select').selectOption('PWYC 2: Embodied Anatomy');
+  await p.locator('.mk-drop textarea').fill('For the cold audiences');
+  await p.locator('.mk-drop input[type=file]').setInputFiles(path.join(here, 'out/upload-test.png'));
+  await p.waitForSelector('.mk-cre li', { timeout: 20000 });
+  const card = await p.locator('.mk-cre li').first().innerText();
+  ck('the picture shows as New, from Jacob, with its size', /New/.test(card) && /Picture · \d+×\d+/.test(card) && /Jacob/.test(card), card.replace(/\n/g, ' | '));
+  ck('its campaign and note came with it', (await p.locator('.mk-cre li select').first().inputValue()) === 'PWYC 2: Embodied Anatomy' && (await p.locator('.mk-cre li textarea').first().inputValue()) === 'For the cold audiences');
+  ck('the picture itself is shown', await p.locator('.mk-cre li img').first().evaluate(i => i.complete && i.naturalWidth > 0));
+
+  // 3. the check page asks for it
+  await p.goto(`${B}/ops/campaigns`, { waitUntil: 'networkidle' });
+  const todo = await p.locator('.mk-todo').innerText().catch(() => '');
+  ck('Check on the ads has the to-do', /New ad creative: 1 picture from Jacob/.test(todo) && /For PWYC 2: Embodied Anatomy/.test(todo), todo.slice(0, 200));
+
+  // 4. a campaign draft offers it, and choosing it cuts it and marks it used
+  const L = await call('POST', '/api/ops/email/launches', DIR, { action: 'create', confirm: true, name: 'Creative test launch', kind: 'Enrollment', event_id: 'E034', playbook_id: 'PB-enrol',
+    dates: { open: '2027-01-06', close: '2027-01-26', term: '2027-01-27' }, landing_url: 'http://localhost:4555/site/lp/kali', audience: { include: [], exclude: [] }, make_drafts: false,
+    steps: [{ type: 'email', step: 'Doors open', date: '2027-01-06', time: '09:00' }] });
+  const D = await call('POST', '/api/ops/ads', DIR, { action: 'saveSwitch', launch_id: L.j.id, on: true, goal: 'Purchase', structure: 'test', daily_cents: 10000 });
+  const cid = D.j.campaign?.id;
+  ck('a draft to try it in', !!cid, JSON.stringify(D.j).slice(0, 200));
+  const t = (await call('GET', `/api/ops/ads?id=${cid}&art=1`, DIR)).j;
+  const up = (t.uploads || [])[0];
+  ck('the picture step offers the upload, marked new and with its campaign', up && up.status === 'new' && up.for_campaign === 'PWYC 2: Embodied Anatomy', JSON.stringify(t.uploads));
+  const ch = await call('POST', '/api/ops/ads', DIR, { action: 'chooseArt', id: cid, creative_id: t.creatives[0].id, image_id: up.id });
+  ck('choosing it works', ch.status === 200, JSON.stringify(ch.j));
+  const t2 = (await call('GET', `/api/ops/ads?id=${cid}`, DIR)).j, cr = t2.creatives.find(x => x.id === t.creatives[0].id);
+  ck('the ad now has the four sizes, from Ad creative', Object.keys(cr.images || {}).length === 4 && /^Ad creative · /.test(cr.source), cr.source);
+  let list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
+  ck('and the upload is marked used in that campaign', list.uploads[0].status === 'used' && list.uploads[0].used_in === t2.campaign.name, JSON.stringify(list.uploads[0]).slice(0, 200));
+  await call('POST', '/api/ops/ads', DIR, { action: 'deleteDraft', id: cid });
+
+  // 5. the buttons
+  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('.mk-orders');
+  ck('New is empty now and says why', /Nothing new/.test(await p.locator('.mk-sidemain').innerText()));
+  await p.locator('.mk-orders a', { hasText: 'Used' }).click();
+  ck('Used shows it with its campaign', /Used in Creative test launch|Used in /.test(await p.locator('.mk-cre li').first().innerText()));
+  await p.locator('.mk-cre button', { hasText: 'Back to new' }).click(); await p.waitForTimeout(800);
+  await p.locator('.mk-orders a', { hasText: 'New' }).click();
+  await p.locator('.mk-cre button', { hasText: 'Mark used' }).click(); await p.waitForTimeout(800);   // the prompt answers "Meditation Pass"
+  list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
+  ck('Mark used asks where and keeps it', list.uploads[0].status === 'used' && list.uploads[0].used_in === 'Meditation Pass');
+  await call('POST', '/api/ops/ads-uploads', DIR, { action: 'edit', id: list.uploads[0].id, status: 'new' });
+  ck('Rebecka can’t remove Jacob’s upload', /Only the person/.test((await call('POST', '/api/ops/ads-uploads', cookie('rebecka@example.com'), { action: 'remove', id: list.uploads[0].id })).j.error || ''));
+
+  // 6. phone width
+  const ph = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ph.addCookies([{ name: 'ep_ops', value: DIR, domain: 'localhost', path: '/' }]);
+  const q = await ph.newPage(); q.on('pageerror', e => errs.push(e.message));
+  await q.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await q.waitForSelector('.mk-cre li');
+  ck('phone: no sideways scrolling', !(await q.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+  await q.screenshot({ path: path.join(here, 'out/ads-uploads-phone.png'), fullPage: true });
+  await p.screenshot({ path: path.join(here, 'out/ads-uploads-desktop.png'), fullPage: true });
+
+  // 7. remove (the uploader)
+  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-cre li');
+  await p.locator('.mk-cre button', { hasText: 'Remove' }).click(); await p.waitForTimeout(800);
+  ck('Remove takes it away', (await call('GET', '/api/ops/ads-uploads', DIR)).j.uploads.length === 0);
+  ck('no page errors', errs.length === 0, errs.join('; '));
+  await b.close();
+  console.log(bad ? `\n${bad} failed` : '\nads uploads: ok');
+  process.exit(bad ? 1 : 0);
+})();

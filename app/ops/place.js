@@ -35,7 +35,7 @@ const LOADERS = {
   },
   campaigns: {
     overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), rules: () => import('./ads/SettingsView'),
-    how: () => import('./marketing/AdsHow'),
+    how: () => import('./marketing/AdsHow'), uploads: () => import('./ads/UploadsView'),
     build: () => import('./marketing/BuildView'), calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },

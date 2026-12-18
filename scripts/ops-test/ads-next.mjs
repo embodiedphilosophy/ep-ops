@@ -86,6 +86,16 @@ ok('a campaign starting within five days is urgent', () => {
   assert.equal(SOON_DAYS, 14);
 });
 
+ok('new ad creative is a to-do, after what costs money and before building', () => {
+  const fresh = [{ kind: 'image', uploaded_by: 'Jacob Kyle', for_campaign: 'PWYC 2: Embodied Anatomy' }, { kind: 'image', uploaded_by: 'Jacob Kyle' }, { kind: 'video', uploaded_by: 'Jacob Kyle' }];
+  const r = adsCheck({ campaigns: plan, live, windows: [], today, fresh });
+  assert.deepEqual(r.todo.map(t => t.key), ['needs-s', 'creative', 'build-4']);
+  assert.equal(r.todo[1].title, 'New ad creative: 2 pictures and 1 video from Jacob Kyle');
+  assert.match(r.todo[1].why, /^For PWYC 2: Embodied Anatomy\. Use them/);
+  assert.equal(r.todo[1].href, '/ops/campaigns?view=uploads');
+  assert.equal(adsCheck({ campaigns: [], live: { campaigns: [] }, today }).todo.length, 0);
+});
+
 ok('one word per running campaign', () => {
   assert.equal(stateOf({ adsets: [set('hold'), set('pause')] }).word, 'Losing money');
   assert.equal(stateOf({ adsets: [set('raise')] }).word, 'Doing well');
