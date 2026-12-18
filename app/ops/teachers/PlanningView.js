@@ -59,7 +59,7 @@ export default async function PlanningView({ searchParams } = {}) {
             <h2>This week</h2>
             {steps.length === 0 ? <p className="ops-empty">Nothing waiting on you here this week.</p> : <ol className="fp-steps">{steps.map(s => (
               <li key={s.key} className={s.risk ? 'risk' : ''}><div><b>{s.what}</b><p><span>Why now:</span> {s.why}</p></div><a className="sf-btn primary" href={s.href}>Open</a></li>))}</ol>}
-            <p className="fp-weekly">Every week: <a href="/ops/teachers?view=sessions">check Gaps</a> for anything coming up without a teacher, and <a href="/ops/programs?view=reminders">confirm this week’s student reminder emails are scheduled</a>.</p>
+            <p className="fp-weekly">Every week: <a href="/ops/teachers?view=invitations&gaps=1">check Sessions to fill</a> for anything coming up without a teacher, and <a href="/ops/programs?view=reminders">confirm this week’s student reminder emails are scheduled</a>.</p>
           </section>
 
           <section aria-label="Lectures">

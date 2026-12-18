@@ -44,7 +44,7 @@ const strip = (tb.match(/<nav class="ib-strip" aria-label="Stages">(.*?)<\/nav>/
 t('the stage strip: Needs our reply, Waiting on them, Said yes, Onboarding behind, Drafts, Everyone', JSON.stringify(cards) === JSON.stringify(['Needs our reply', 'Waiting on them', 'Said yes', 'Onboarding behind', 'Drafts', 'Everyone']), cards.join(','));
 t('every card shows a count', [...strip.matchAll(/<b>(\d+)<\/b>/g)].length === 6);
 const more = tb.match(/<p class="ib-more"[^>]*>(.*?)<\/p>/s)?.[1] || '';
-for (const [label, href] of [['Address book', 'view=directory'], ['Sessions to fill', 'view=sessions'], ['Teacher reminders', 'view=reminders']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
+for (const [label, href] of [['Address book', 'view=directory'], ['Sessions to fill', 'view=invitations&(amp;)?gaps=1'], ['Teacher reminders', 'view=reminders']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
 for (const l of ['Declined', 'Sent', 'Archived']) t(`quiet link: ${l}`, new RegExp(`folder=${l.toLowerCase()}`).test(more));
 t('the old folder chips are gone', !/aria-label="Folders"/.test(tb));
 t('no "Where this stands" box in the rail', !/<aside[^>]*>[\s\S]*Where this stands<\/h4>/.test(tb));
@@ -71,6 +71,27 @@ for (const u of ['/ops/teachers?view=planning', '/ops/teachers?view=review', '/o
 const nw = await (await get('/ops/teachers?view=invitations&new=1')).text();
 t('a new invitation opens in a pop-up over the inbox', /class="ib-pop"/.test(nw) && /class="ib-grid"/.test(nw));
 const pp = await (await get('/ops/programs')).text();
-t('Programs’ teacher line links to Gaps', /aria-label="Teachers, next 90 days"/.test(pp) ? /href="\/ops\/teachers\?view=sessions/.test(pp) : true);
+t('Programs’ teacher line links to Sessions to fill', /aria-label="Teachers, next 90 days"/.test(pp) ? /href="\/ops\/teachers\?view=invitations&(amp;)?gaps=1/.test(pp) : true);
+// Sessions to fill (Dec 18 2026): a wide pop-up over the inbox, with the program toggle; its Write to someone opens the composer over the
+// inbox, and closing that composer comes back to Sessions to fill on the same program. The older ?view=sessions opens the same pop-up.
+for (const u of ['/ops/teachers?view=invitations&gaps=1', '/ops/teachers?view=sessions']) {
+  const g = await (await get(u)).text();
+  t(`${u}: Sessions to fill pops up over the inbox`, /class="ib-pop wide"/.test(g) && /<h2>Sessions to fill<\/h2>/.test(g) && /class="ib-grid"/.test(g));
+}
+const gpage = await (await get('/ops/teachers?view=invitations&gaps=1')).text();
+const chip = [...gpage.matchAll(/<nav class="sf-chips" aria-label="Program">(.*?)<\/nav>/gs)][0]?.[1] || '';
+const prog = [...chip.matchAll(/href="([^"]*gp=[^"]*)"[^>]*>([^<]+)</g)][0];
+t('the program toggle keeps the pop-up open', !!prog && /gaps=1/.test(prog[1]), chip.slice(0, 200));
+if (prog) {
+  const one = await (await get(prog[1].replace(/&amp;/g, '&'))).text();
+  const cards = [...one.matchAll(/<section class="sf-card" aria-label="([^"]+)"/g)].map(m => m[1]);
+  t('choosing a program shows only its sessions', cards.length <= 1 && (!cards.length || cards[0] === prog[2].replace(/&amp;/g, '&')), cards.join(','));
+}
+const wr = [...gpage.matchAll(/href="([^"]*from=gaps[^"]*)"[^>]*>(Write to someone|Invite formally)</g)][0];
+t('Write to someone opens the composer over the inbox', !!wr && /view=invitations/.test(wr[1]) && /for=/.test(wr[1]) && !/gaps=1/.test(wr[1]), wr?.[1]);
+if (wr) {
+  const cp = await (await get(wr[1].replace(/&amp;/g, '&'))).text();
+  t('...the composer pop-up is open, and closing it comes back to Sessions to fill', /class="ib-pop"/.test(cp) && /Write to a teacher/.test(cp) && !/<h2>Sessions to fill<\/h2>/.test(cp));
+}
 const st = await get('/ops/staff?view=invitations'); t('/ops/staff?view=invitations is sent to Teachers', st.status === 307 && st.headers.get('location').includes('/ops/teachers'));
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

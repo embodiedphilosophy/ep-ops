@@ -11,6 +11,11 @@ import { OfferForm } from '../staff/Invitations';
 import { WriteToTeacher } from './WriteToTeacher';
 import InviteDraft from './InviteDraft';
 import { defaultReplyBy } from '@/lib/ops/invitechain';
+import { loadCalendar } from '@/lib/calendar';
+import { signedEmails } from '@/lib/ops/faculty';
+import { teacherRows } from '@/lib/ops/teachers';
+import { sessionsToFill } from '@/lib/ops/sessionsfill';
+import GapsBody from './GapsBody';
 import Shell, { opsUser } from '../Shell';
 import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
@@ -31,12 +36,17 @@ const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'
 const stamp = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are the ones in my first email. Let me know if any don’t work for you.']];
 
-export default async function InboxView({ searchParams, invite } = {}) {
+export default async function InboxView({ searchParams, invite, gaps: gapsView = false } = {}) {
   const sp = (await searchParams) || {}, user = await opsUser(isStaff), editor = canEditEvents(user), today = todayET();
+  // Sessions to fill as a pop-up over the inbox (?gaps=1, with ?gp=<program> and ?go=1 for only the open ones; the older ?view=sessions too)
+  const showGaps = gapsView || first(sp.gaps) === '1';
+  const gp = first(sp.gp) || (gapsView ? first(sp.program) : ''), go = first(sp.go) === '1' || (gapsView && first(sp.open) === '1');
+  const gapsData = showGaps ? Promise.all([loadCalendar().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]) : null;
   const [invites, messages, team, planData, drawer] = await Promise.all([loadInvites().catch(() => []), loadMessages().catch(() => []), loadTeam().catch(() => []),
     editor ? loadPlan('', { light: true }).catch(() => null) : null,
     (invite || first(sp.offer)) && editor ? Promise.all([loadTemplates().catch(() => []), invite ? offerings().catch(() => []) : []]) : null]);
   const all = buildThreads(invites, messages, { today });
+  const fill = gapsData ? await gapsData.then(([cal, profiles, signed]) => sessionsToFill(cal, { invites, profiles, signed, today })) : null;
   // Each accepted program invitation carries where its teacher is in the eight onboarding steps ("Step 3 of 8"), worked out for every open
   // conversation (not only the folder shown) so the strip can count "Onboarding behind": said yes to a program, and a step is past due
   const seriesOf = t => /^series:/.test(t.inv.offering || '') && ['accepted', 'signed'].includes(t.inv.status) ? String(t.inv.offering).slice(7) : '';
@@ -82,7 +92,7 @@ export default async function InboxView({ searchParams, invite } = {}) {
         <p className="ib-more" aria-label="More">
           {MORE.map(k => <a key={k} href={href({ folder: k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{FOLDERS.find(([x]) => x === k)[1]}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
           <i aria-hidden="true">|</i>
-          <a href="/ops/teachers?view=directory">Address book</a><a href="/ops/teachers?view=sessions">Sessions to fill</a><a href="/ops/teachers?view=reminders">Teacher reminders</a>
+          <a href="/ops/teachers?view=directory">Address book</a><a href={href({ gaps: '1', t: first(sp.t) })}>Sessions to fill</a><a href="/ops/teachers?view=reminders">Teacher reminders</a>
         </p>
         {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
           <p className="ib-filters">
@@ -153,10 +163,16 @@ export default async function InboxView({ searchParams, invite } = {}) {
         </div>
       </div>
       {drawer && invite && (
-        <InvitePop label="Write to a teacher" closeHref={href({ new: '', for: '', t: first(sp.t) })}>
+        <InvitePop label="Write to a teacher" closeHref={first(sp.from) === 'gaps' ? href({ gaps: '1', gp, go: go ? '1' : '', t: first(sp.t) }) : href({ new: '', for: '', t: first(sp.t) })}>
           <h2>Write to a teacher</h2>
           <p className="when">An informal first email about the program, from team@ or from Jacob’s or Floss’s own Gmail, with room for their questions. Their reply lands on the conversation; once they’re interested, you send the formal invitation from there.</p>
           <WriteToTeacher offerings={drawer[1]} forOffering={invite.forOffering} prefill={invite.prefill} me={user.name || ''} meEmail={user.email} senders={inviteSenders()} />
+        </InvitePop>)}
+      {fill && !invite && (
+        <InvitePop label="Sessions to fill" wide closeHref={href({ t: first(sp.t) })}>
+          <GapsBody all={fill} today={today} editor={editor} pick={gp} onlyOpen={go}
+            link={o => href({ gaps: '1', gp: 'program' in o ? o.program : gp, go: 'open' in o ? o.open : go ? '1' : '', t: first(sp.t) })}
+            write={offering => href({ for: offering, from: 'gaps', gp, go: go ? '1' : '', t: first(sp.t) })} waiting={href({ folder: 'waiting', t: '' })} />
         </InvitePop>)}
       {drawer && !invite && cur && cur.inv.status === 'asked' && (
         <InvitePop label="Send the formal invitation" closeHref={href({ t: cur.id, offer: '' })}>
