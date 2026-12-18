@@ -4,7 +4,7 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain, updatePlain, addPlain, removePlain, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { refreshSite } from '@/lib/ops/refresh';
-import { TAB, COLUMNS, checkStep, checkPbStep } from '@/lib/ops/workflows';
+import { TAB, COLUMNS, WHO, checkStep, checkPbStep, nameOf } from '@/lib/ops/workflows';
 import { parse } from '@/lib/ops/launches';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,22 @@ export const dynamic = 'force-dynamic';
 // Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const tracksNow = () => readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean));
+
+// GET → the kinds of program a step can be added to ({ track, name }) and the usual roles, for "+ Task" › Add to a workflow
+export async function GET() {
+  const user = await currentUser();
+  if (!user) return fail('Please sign in again', 401);
+  if (!canEditEvents(user)) return fail('Only Jacob, Irene and Floss can change workflows', 403);
+  try {
+    const defs = await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects);
+    const names = Object.fromEntries(defs.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
+    const tracks = ['ALL', ...defs.map(r => String(r.track || '').toUpperCase()).filter(t => t && t !== 'ALL')];
+    return NextResponse.json({ kinds: [...new Set(tracks)].map(track => ({ track, name: nameOf(track, names) })), who: WHO });
+  } catch (e) {
+    console.error('Workflow kinds failed', e.message);
+    return fail('Couldn’t load the kinds of program. Try again.', 502);
+  }
+}
 
 export async function POST(req) {
   const user = await currentUser();

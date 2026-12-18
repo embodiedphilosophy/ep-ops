@@ -24,6 +24,7 @@ import Shell, { opsUser } from './Shell';
 import { allTasks } from './today/AllTasks';
 import TaskList from './TaskList';
 import Note from './Note';
+import { TaskPop } from './programs/CalendarInfo';
 import { flagOf } from './SocialGrid';
 import { TABS as SUPPORT_TABS, onePerPerson, ago } from './helpdesk/SupportView';
 import Board from './today/Board';
@@ -137,8 +138,9 @@ export default async function Home({ searchParams }) {
   }
   const things = waitN + needsYou.length;
 
-  const add = isStaff(user) && own && <AddTask team={teamNames} me={user.name} events={eventOptions(cal)} />;
-  const head = (add || user.director) && (<>
+  const add = isStaff(user) && own && <AddTask team={teamNames} me={user.name} events={eventOptions(cal)} workflows={canEditEvents(user)} />;
+  // "+ Task" sits on the calendar's bar, after Month / Week / Day (Board → ScheduleCalendar actions)
+  const head = user.director && (<>
     {user.director && <form className="ops-view" action="/ops">
       <label>View as{' '}
         <select name="person" defaultValue={sp?.person || ''}>
@@ -148,7 +150,6 @@ export default async function Home({ searchParams }) {
       </label>
       <button className="chip">Show</button>
     </form>}
-    {add}
   </>);
 
   // The calendar (the same one as Programming › Calendar, for the signed-in person) loads on its own; the drawer doesn't wait for it
@@ -203,7 +204,7 @@ export default async function Home({ searchParams }) {
     <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
     {firstFew.length > 0 && <div className="tb-due">
       <h3>Due or late{own ? '' : ` · ${first}`}</h3>
-      <ul>{firstFew.map(t => <li key={t.id}><span>{clip(plain(t.name), 60)}</span><small className={late.has(t) ? 'late' : ''}>{t.due ? (late.has(t) ? `late · ${shortDate(t.due)}` : shortDate(t.due)) : ''}</small></li>)}</ul>
+      <ul>{firstFew.map(t => <li key={t.id}><TaskPop task={t} title={plain(t.name)} date={t.due} warn={[]} team={teamNames} cls="tb-due-open" href="/ops?view=tasks"><span>{clip(plain(t.name), 60)}</span><small className={late.has(t) ? 'late' : ''}>{t.due ? (late.has(t) ? `late · ${shortDate(t.due)}` : shortDate(t.due)) : ''}</small></TaskPop></li>)}</ul>
     </div>}
     {waitN > 0 && <p className="tb-wait">{plural(waitN, 'thing')} waiting on your yes · {kindsLine(waiting)}</p>}
   </>;
@@ -213,7 +214,7 @@ export default async function Home({ searchParams }) {
       eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={<>{tabsFor('week', own ? '' : viewing.name)}{head || null}</>}>
       <AwayBanner away={away} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
-      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} />
+      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} add={add || null} />
     </Shell>
   );
 }

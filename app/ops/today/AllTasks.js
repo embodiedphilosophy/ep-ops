@@ -8,6 +8,7 @@ import { todayET } from '@/lib/events';
 import { eventOptions, staffNames } from '@/lib/ops/pickers';
 import TaskList from '../TaskList';
 import AddTask from '../AddTask';
+import { canEditEvents } from '@/lib/ops/nav';
 
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['unowned', 'No owner'], ['done', 'Done']];
@@ -63,7 +64,7 @@ export async function allTasks(user, sp = {}) {
         <button className="chip">Show</button>
       </form>
     )}
-    <AddTask team={names} me={user.name} events={events} event={sp?.event || ''} />
+    <AddTask team={names} me={user.name} events={events} event={sp?.event || ''} workflows={canEditEvents(user)} />
     <nav className="ops-filters" aria-label="Which tasks">
       {VIEWS.filter(([k]) => k !== 'unowned' || user.director).map(([k, l]) => (
         <a key={k} href={qs({ show: k })} aria-current={k === view ? 'page' : undefined}>{l} <span className="n">{counts[k] || ''}</span></a>
