@@ -11,7 +11,7 @@ async function run(width) {
   const c = await b.newContext({ viewport: { width, height: width < 600 ? 844 : 1000 } }); await c.addCookies([{ name: 'ep_ops', value: C, domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:3100/ops/teachers', { waitUntil: 'networkidle' });
-  await p.locator('.ib-more a:has-text("Sessions to fill")').click(); await p.waitForURL(/gaps=1/); await p.waitForTimeout(800);
+  await p.locator('section.ib-fill a:has-text("Open sessions to fill")').click(); await p.waitForURL(/gaps=1/); await p.waitForTimeout(800);
   t(`${width}: Sessions to fill opens as a pop-up over the inbox`, await p.locator('dialog.ib-pop.wide[open] h2:has-text("Sessions to fill")').count() === 1 && await p.locator('.ib-grid').count() === 1);
   t(`${width}: no count cards, one list by date`, await p.locator('.gp .sf-tile').count() === 0 && await p.locator('.gp .gp-day').count() > 0);
   const order = await p.locator('.gp .gp-day').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
