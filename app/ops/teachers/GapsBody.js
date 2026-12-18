@@ -1,3 +1,5 @@
+import NavSelect from './NavSelect';
+
 // Sessions to fill as it reads inside its pop-up over the Teacher Outreach inbox (Dec 18 2026): the program toggle, the open-only switch,
 // and every session of the next 90 days in one list by date, programs mixed where their dates overlap, each day in time order. Every link is
 // built by the inbox (link), so a program choice keeps the pop-up open, and "Write to someone" / "Invite formally" open the composer pop-up
@@ -20,11 +22,10 @@ export default function GapsBody({ all, today, editor, pick, onlyOpen, link, wri
     <div className="sf gp">
       <h2>Sessions to fill</h2>
       <p className="when">Every session in the next 90 days ({short(today)} – {short(end)}) by date, and who is teaching it. Updates itself as people reply.</p>
-      <nav className="sf-chips" aria-label="Program">
-        <a href={link({ program: '' })} aria-current={!pick ? 'page' : undefined}>All programs</a>
-        {all.groups.map(g => <a key={g.name} href={link({ program: g.name })} aria-current={pick === g.name ? 'page' : undefined}>{g.name}</a>)}
-      </nav>
+      <div className="gp-bar">
+        <NavSelect label="Program" value={pick} options={[['', 'All programs', link({ program: '' })], ...all.groups.map(g => [g.name, g.name, link({ program: g.name })])]} />
       <p className="sf-only"><a href={link({ open: onlyOpen ? '' : '1' })} role="switch" aria-checked={onlyOpen}><i className={onlyOpen ? 'on' : ''} aria-hidden="true" />Only sessions without a confirmed teacher</a></p>
+      </div>
       {rows.length === 0 && <p className="ops-empty">{pick ? `Every session of ${pick} in the next 90 days has a teacher.` : 'Every session in the next 90 days has a teacher.'}</p>}
       <div className="gp-list">
         {days.map(([d, list], i) => (
