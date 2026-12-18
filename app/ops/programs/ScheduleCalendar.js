@@ -31,7 +31,7 @@ const mins = t => { const [h, m] = String(t || '').split(':').map(Number); retur
 const clock = t => { const m = mins(t); if (m == null) return ''; const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`; };
 
 // "7pm ET", "7:30 pm", "10am–12pm ET", "11-12:30pm": the start (and end, if given) as HH:MM. Blank when it can't be read.
-function readTime(s) {
+export function readTime(s) {
   const t = String(s || '').toLowerCase().replace(/\s+/g, '');
   const m = t.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?(?:[-–—to]+(\d{1,2})(?::(\d{2}))?(am|pm)?)?/);
   if (!m) return { start: '', end: '' };
