@@ -5,11 +5,13 @@ import { listTasks } from '@/lib/ops/taskstore';
 import { loadCalendar } from '@/lib/calendar';
 import { loadTeam, dedupe, needsOwner, visibleTo, groupByEvent, bucket } from '@/lib/ops/tasks';
 import { todayET } from '@/lib/events';
-import { eventOptions, staffNames } from '@/lib/ops/pickers';
+import { groupedEventOptions, staffNames } from '@/lib/ops/pickers';
 import TaskList from '../TaskList';
-import AddTask from '../AddTask';
+import AddTask, { EventOptions } from '../AddTask';
+import { NewKind, ProgramMover } from './TaskGroups';
 import { canEditEvents } from '@/lib/ops/nav';
-import { eventIdFromTag } from '@/lib/ops/tasks';
+import { addDays } from '@/lib/ops/tasks';
+import { readAssign, programsOf, taskKind, kindList, progOf } from '@/lib/ops/taskgroups';
 import { nameOf } from '@/lib/ops/workflows';
 import { customNames } from '@/lib/ops/workflownames';
 
@@ -19,9 +21,10 @@ const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['uno
 // Every task in one list: yours by default, everyone's for directors. Today shows only this week;
 // this is the whole list, by person or by event, with the same row actions.
 // Dec 18 2026: laid out like Workflows, the kinds of program down the left (with how many tasks each has in the view picked) and the
-// tasks on the right; ?kind=<track> (or `none` for tasks not tied to a session) narrows the list to one kind.
+// tasks on the right; ?kind=<track> (or `none` for tasks not tied to a session) narrows the list to one kind. Kinds can be added, and
+// programs moved between them, for tasks only (lib/ops/taskgroups.js); a task can be for a whole program (?event=prog:<series>) or one session.
 export async function allTasks(user, sp = {}) {
-  const [team, cal, custom] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => []), customNames()]);
+  const [team, cal, custom, assign] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => []), customNames(), readAssign()]);
   let all = [], error = '';
   try { all = dedupe(await listTasks()); } catch (e) { error = e.message; }
   const today = todayET();
@@ -31,11 +34,18 @@ export async function allTasks(user, sp = {}) {
   let tasks = !user.director ? visibleTo(user, all)
     : who === 'all' ? all
     : visibleTo({ ...person, name: who, roles: person?.roles || [], director: false }, all);
-  if (sp?.event) tasks = tasks.filter(t => (t.description || '').includes(`[ep:${sp.event}:`));
+  // One session's tasks, or a whole program's: its own tasks and every session's
+  const progSeries = String(sp?.event || '').startsWith('prog:') ? sp.event.slice(5) : '';
+  if (progSeries) {
+    const ids = new Set(cal.filter(e => e.series === progSeries).map(e => e.id));
+    tasks = tasks.filter(t => progOf(t.description) === progSeries || ids.has((String(t.description || '').match(/\[ep:([^:\]]+):/) || [])[1]));
+  } else if (sp?.event) tasks = tasks.filter(t => (t.description || '').includes(`[ep:${sp.event}:`));
 
-  // The kind of program each task belongs to: its session's track (Workflows' names), or none
+  // The kind of program each task belongs to: its program's or session's kind (lib/ops/taskgroups.js), or none
   const byId = Object.fromEntries(cal.map(e => [e.id, e]));
-  const kindOf = t => String(byId[eventIdFromTag(t.description)]?.track || '').toUpperCase() || 'none';
+  const bySeries = {};
+  for (const e of cal) if (e.series && !bySeries[e.series]) bySeries[e.series] = e;
+  const kindOf = t => taskKind(t, { byId, bySeries, assign });
   const kind = String(sp?.kind || '');
   const pickKind = list => kind ? list.filter(t => kindOf(t) === kind) : list;
 
@@ -60,8 +70,18 @@ export async function allTasks(user, sp = {}) {
   // The left-hand list: every kind with a task in this view, busiest first, then the tasks with no session
   const perKind = {};
   for (const t of inView) perKind[kindOf(t)] = (perKind[kindOf(t)] || 0) + 1;
-  const kinds = Object.entries(perKind).filter(([k]) => k !== 'none').map(([k, n]) => ({ key: k, name: nameOf(k, {}, custom), n }))
+  // Programs coming up (the next six months), each in its kind; a kind shows on the left when it has tasks or programs, or was added here
+  const today0 = addDays(today, -7), until = addDays(today, 182);
+  const progs = programsOf(cal.filter(e => e.date >= today0 && e.date <= until && !/cancel/i.test(e.status || '')), assign);
+  const allKinds = kindList(cal, custom);
+  const kinds = allKinds.filter(k => perKind[k.key] || k.added || k.key === kind || progs.some(p => p.kind === k.key))
+    .map(k => ({ key: k.key, name: k.name, n: perKind[k.key] || 0 }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  for (const [k, n] of Object.entries(perKind)) if (k !== 'none' && !kinds.some(x => x.key === k)) kinds.push({ key: k, name: nameOf(k, {}, custom), n });
+  const dates = p => p.first === p.last ? short(p.first) : `${short(p.first)} – ${short(p.last)}`;
+  const progRow = p => ({ key: p.key, name: p.name, dates: dates(p), sessions: p.sessions.length, track: String(p.sessions[0].track || '').toUpperCase(),
+    kindName: allKinds.find(k => k.key === p.kind)?.name || p.kind });
+  const kindName = kind === 'none' ? 'Not tied to a session' : allKinds.find(k => k.key === kind)?.name || nameOf(kind, {}, custom);
 
   const roleNames = {};
   for (const m of team) for (const r of m.roles) (roleNames[r] ||= []).push(m.name);
@@ -72,14 +92,14 @@ export async function allTasks(user, sp = {}) {
   };
   // Open work grouped by event (like Today); finished and triage views stay one flat list
   const groups = ['open', 'late', 'blocked'].includes(view) ? groupByEvent(shown, cal) : [{ key: 'all', title: '', tasks: shown }];
-  const events = eventOptions(cal);
+  const events = groupedEventOptions(cal, { assign, names: custom });
   const toolbar = (<div className="ops-tasks-bar">
     {user.director && (
       <form className="ops-view" action="/ops/tasks">
         <input type="hidden" name="show" value={view} />
         {kind && <input type="hidden" name="kind" value={kind} />}
         <label>Person <select name="who" defaultValue={who}><option value="all">Everyone</option>{names.map(n => <option key={n}>{n}</option>)}</select></label>
-        <label>Event <select name="event" defaultValue={sp?.event || ''}><option value="">Any</option>{events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select></label>
+        <label>Event <select name="event" defaultValue={sp?.event || ''}><option value="">Any</option><EventOptions events={events} /></select></label>
         <button className="chip">Show</button>
       </form>
     )}
@@ -98,13 +118,16 @@ export async function allTasks(user, sp = {}) {
       <a href={qs({ kind: '' })} aria-current={!kind ? 'page' : undefined}><span className="n">All tasks</span><span className="m">{inView.length}</span></a>
       {kinds.map(k => <a key={k.key} href={qs({ kind: k.key })} aria-current={kind === k.key ? 'page' : undefined}><span className="n">{k.name}</span><span className="m">{k.n}</span></a>)}
       {perKind.none > 0 && <a href={qs({ kind: 'none' })} aria-current={kind === 'none' ? 'page' : undefined}><span className="n">Not tied to a session</span><span className="m">{perKind.none}</span></a>}
+      {canEditEvents(user) && <NewKind base={qs({ kind: '' })} />}
     </nav>
   );
   const body = (<div className="wf">
     {rail}
     <div className="wf-steps">
       {toolbar}
-      <p className="ops-meta">{eyebrow}{kind ? ` · ${kind === 'none' ? 'Not tied to a session' : nameOf(kind, {}, custom)}` : ''}</p>
+      <p className="ops-meta">{eyebrow}{kind ? ` · ${kindName}` : ''}</p>
+      {kind && kind !== 'none' && <ProgramMover kind={kind} kindName={kindName} edit={canEditEvents(user)} kinds={allKinds.map(k => ({ key: k.key, name: k.name }))}
+        here={progs.filter(p => p.kind === kind).map(progRow)} others={progs.filter(p => p.kind !== kind).map(progRow)} />}
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
       {view === 'unowned' && shown.length > 0 && <p className="ops-meta">Assign each one here. “Name the teacher” tasks close themselves once a teacher is named in Programming (Edit details, or the program’s “For every session”).</p>}
       {shown.length === 0 ? <p className="ops-empty">{view === 'done' ? 'Nothing finished recently.' : view === 'open' ? 'No open tasks here.' : 'None.'}</p> : groups.map(g => (

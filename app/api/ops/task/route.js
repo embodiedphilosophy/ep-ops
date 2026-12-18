@@ -9,6 +9,7 @@ import { sendEmail, layout, button, esc } from '@/lib/ops/email';
 import { REPEATS, REPEAT_SHORT, withRepeat, repeatOf, seriesTag, datesBetween, MAX_IN_SERIES } from '@/lib/ops/repeat';
 import { remindTag } from '@/lib/ops/taskreminders';
 import { teachersOf } from '@/lib/ops/pickers';
+import { programsOf, progTag } from '@/lib/ops/taskgroups';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { longDate } from '@/lib/dates';
 
@@ -166,7 +167,13 @@ async function create(user, { name, due, who, event, note, repeat, until, remind
     if (dates.length > MAX_IN_SERIES) return NextResponse.json({ error: `That makes more than ${MAX_IN_SERIES} tasks. Pick an earlier end date.` }, { status: 400 });
   }
   const team = await loadTeam();
-  const ev = event ? (await loadCalendar().catch(() => [])).find(e => e.id === event) : null;
+  // event: one session's id, or prog:<series> for a program as a whole (its name, first date and every session's teachers)
+  const sched = event ? await loadCalendar().catch(() => []) : [];
+  const series = String(event || '').startsWith('prog:') ? String(event).slice(5) : '';
+  const prog = series ? programsOf(sched.filter(e => e.series === series && !/cancel/i.test(e.status || ''))).find(p => p.series === series) : null;
+  if (series && !prog) return NextResponse.json({ error: 'That program isn’t on the calendar any more' }, { status: 400 });
+  const ev = prog ? { id: '', title: prog.name, date: prog.first, teachers: prog.sessions.map(e => e.teachers).join(', '), course_host: prog.sessions.map(e => e.course_host).join(', ') }
+    : event ? sched.find(e => e.id === event) : null;
   // The owner: someone on the team, or a teacher or host named on the chosen event (their address from People, the Teachers tab or earlier sessions)
   let person = team.find(m => m.name === who);
   let teacher = false;
@@ -187,7 +194,10 @@ async function create(user, { name, due, who, event, note, repeat, until, remind
 
   let description = String(note || '').trim().slice(0, 2000);
   let full = title;
-  if (ev) {
+  if (prog) {
+    full = `${title} — ${ev.title} (${ev.date})`;
+    description = `${description ? description + '\n\n' : ''}Program: ${ev.title}, ${prog.first} to ${prog.last}\n${progTag(series)}`;
+  } else if (ev) {
     full = `${title} — ${ev.title} (${ev.date})`;
     description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(title)}:${slug(person.name)}]`;
   }

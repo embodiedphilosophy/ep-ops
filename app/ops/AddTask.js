@@ -108,9 +108,10 @@ export default function AddTask({ team = [], me = '', events = [], event = '', c
           {[[0, 'Today'], [1, 'Tomorrow'], [7, 'In a week']].map(([n, l]) => <button key={n} type="button" className="chip" onClick={() => setF(s => ({ ...s, due: plusDays(n) }))}>{l}</button>)}
         </div>
         {events.length > 0 && (
-          <label>Event<select aria-label="Event" value={f.event} onChange={set('event')}><option value="">None</option>{events.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select></label>
+          <label>{ev?.whole ? 'Program' : 'Event'}<select aria-label="Event" value={f.event} onChange={set('event')}><option value="">None</option><EventOptions events={events} /></select></label>
         )}
         {events.length > 0 && !ev && <span className="pg-zoom-msg">To give this to a teacher, pick their event: its teachers then show under Owner.</span>}
+        {ev?.whole && <span className="pg-zoom-msg">A task for the program as a whole, not one session.</span>}
         {isTeacher
           ? <span className="pg-zoom-msg">{first} is teaching this event. They’ll get an email now, and a reminder the day before{series.length > 1 ? ' each due date' : ''} and on the day. They see it when they sign in.</span>
           : <label className="hd-check"><input type="checkbox" checked={f.remind} onChange={e => setF(s => ({ ...s, remind: e.target.checked }))} /> Email {first} a reminder the day before and on the day</label>}
@@ -168,4 +169,13 @@ export default function AddTask({ team = [], me = '', events = [], event = '', c
       </form>
     </div>
   );
+}
+
+// The event picker's options: grouped by kind of program when the list carries groups (Tasks & Workflows), each program of several
+// sessions first as a whole, then its sessions; a plain list otherwise
+export function EventOptions({ events }) {
+  if (!events.some(e => e.group)) return events.map(e => <option key={e.id} value={e.id}>{e.label}</option>);
+  const groups = [];
+  for (const e of events) { if (groups.at(-1)?.name !== e.group) groups.push({ name: e.group, list: [] }); groups.at(-1).list.push(e); }
+  return groups.map(g => <optgroup key={g.name} label={g.name}>{g.list.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</optgroup>);
 }
