@@ -78,7 +78,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
 
   const user = await opsUser();
   const teacherView = isTeacher(user), staff = isStaff(user), editor = canEditEvents(user);
-  if (mode === 'design' && !staff && !editor) redirect('/ops/schedule'); // a teacher's own sessions are on the Master Schedule
+  if (mode === 'design' && !staff && !editor) redirect('/ops'); // a teacher's own sessions are on This Week's calendar
   const design = mode === 'design', tab = design ? '' : layout === 'calendar' ? 'calendar' : layout === 'sessions' ? 'sessions' : 'programs';
   const href = hrefFor(mode, tab);
   // Every read that doesn't depend on another starts now, side by side, and is waited for only where it's used (Dec 2026: read one

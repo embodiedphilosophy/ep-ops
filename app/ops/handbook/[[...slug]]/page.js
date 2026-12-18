@@ -44,7 +44,7 @@ export default async function Handbook({ params, searchParams }) {
     </nav>);
 
   let body;
-  if (slug === 'health' && lead && !q) body = <div><h1 className="hb-title">Health this week</h1><p>The same checks as on Today. Amber and red lines say where to go and what to do.</p><Suspense fallback={<p className="ops-meta">Checking…</p>}><Health full /></Suspense></div>;
+  if (slug === 'health' && lead && !q) body = <div><h1 className="hb-title">Health this week</h1><p>The same checks as on This Week. Amber and red lines say where to go and what to do.</p><Suspense fallback={<p className="ops-meta">Checking…</p>}><Health full /></Suspense></div>;
   else if (slug === 'links' && !q) body = await TeamLinks({ director: !!user.director });
   else if (editing) body = <Editor page={page || { order: 50 }} isNew={!page} />;
   else if (results) body = (

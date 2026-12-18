@@ -324,8 +324,7 @@ export default async function ProgramPage({ params, searchParams }) {
     const piece = (n, lab) => t(n)?.pieces.find(p => p.label.startsWith(lab));
     const postsP = piece(5, 'Social posts');
     const emailsP = piece(5, 'Promo emails');
-    const left = [L('home', 'Today', '/ops', openLine, '', 'pine'),
-      L('schedule', 'Calendar', '/ops/schedule', `${all.length} session${all.length === 1 ? '' : 's'}`, '', 'pine'),
+    const left = [L('home', 'This Week', '/ops', openLine, `${all.length} session${all.length === 1 ? '' : 's'} on the calendar`, 'pine'),
       L('teachers', 'Teacher Outreach', '/ops/teachers', r.teachers || 'No teacher yet', '', 'pine'),
       L('programs', 'Student reminders', '/ops/programs?view=reminders', 'Welcome and one-hour reminders', '', 'pine'),
       L('landing-pages', 'Landing Pages', '/ops/landing-pages', lp ? lp.url.replace(/^https?:\/\/(www\.)?[^/]+/, '') : 'No page yet', '', 'green'),

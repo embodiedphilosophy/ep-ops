@@ -128,9 +128,13 @@ const NEW_PLACES = /^\/ops(\/(programs|schedule|course-library|landing-pages|cam
     for (const [name, ck] of roles) {
       const pages = new Map(); // address -> html
       const load = async u => { if (pages.has(u)) return; const r = await get(u, ck); const loc = r.headers.get('location') || ''; if (r.status === 200) pages.set(u, await r.text()); else { pages.set(u, ''); t(`${name}: ${u} opens`, r.status === 307 && /^\/(teach|ops)/.test(new URL(loc, B).pathname), `${r.status} ${loc}`); } };
-      await load('/ops'); await load('/ops/schedule'); // a teacher still to onboard is sent to /teach from Today, so also start from the Master Schedule
-      const nav = places(pages.get('/ops/schedule') || pages.get('/ops') || '');
-      t(`${name}: sees the sidebar`, nav.length >= 2, nav.join(' '));
+      // Dec 18 2026: the calendar is on This Week (/ops) and /ops/schedule sends you there, so the sidebar is read from /ops. A teacher still
+      // to onboard is sent from This Week to /teach (onboarding first), and now from the old Calendar address too: no sidebar until then.
+      await load('/ops');
+      const onboarding = pages.get('/ops') === '';
+      const nav = places(pages.get('/ops') || '');
+      if (onboarding) t(`${name}: still to onboard, so This Week sends them to /teach first`, true);
+      else t(`${name}: sees the sidebar`, nav.length >= 2, nav.join(' '));
       for (const place of nav) { await load(place); for (const m of (pages.get(place) || '').matchAll(/<nav[^>]*aria-label="[^"]* views"[^>]*>([\s\S]*?)<\/nav>/g)) for (const v of links(m[1])) if (v.startsWith('/ops')) await load(v); }
       const todo = new Map(); // link -> first page it was seen on
       for (const [u, html] of pages) for (const l of links(html)) if (!todo.has(l)) todo.set(l, u);

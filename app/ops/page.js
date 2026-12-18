@@ -200,7 +200,8 @@ export default async function Home({ searchParams }) {
       eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={head || null}>
       <AwayBanner away={away} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
-      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} add={add || null} />
+      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} add={add || null}
+        calMode={/^(month|week|day)$/.test(String(sp?.cal || '')) ? String(sp.cal) : ''} calDay={/^\d{4}-\d{2}-\d{2}$/.test(String(sp?.d || '')) ? String(sp.d) : ''} />
     </Shell>
   );
 }
