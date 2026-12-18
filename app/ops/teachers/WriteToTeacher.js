@@ -7,14 +7,24 @@ import { LETTERS, fillLetter } from '@/lib/ops/inviteletters';
 // pre-written letters (they fill in the name, program and dates) and change anything. It goes from team@, or from Jacob's or Floss's own
 // Gmail (senders), with nothing for them to click; their reply lands on the conversation either way, and the formal invitation (fee,
 // agreement, Yes) is sent from there once they're interested.
+// A program with several sessions (Dec 18 2026) can be offered whole or one session at a time, so each module can have its own teacher:
+// the program is chosen first, then which session (or the whole program). An invitation to one session puts its teacher on that session only.
+// a session's own name, with its program's in front unless it already says it ("Open Session 2", not "Open Session 1: Open Session 2")
+export const partTitle = (o, p) => (p.title.toLowerCase().startsWith(o.title.replace(/\s+\d+$/, '').toLowerCase()) ? p.title : `${o.title}: ${p.title}`);
+export const findOffering = (offerings, key) => {
+  for (const o of offerings) { if (o.key === key) return o; const p = (o.parts || []).find(x => x.key === key); if (p) return { key, title: partTitle(o, p), dates: [p.date] }; }
+  return null;
+};
+const programOf = (offerings, key) => offerings.find(o => o.key === key || (o.parts || []).some(x => x.key === key))?.key || '';
+
 export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', meEmail = '', senders = [] }) {
   const router = useRouter();
-  const start = offerings.some(o => o.key === forOffering) ? forOffering : '';
+  const start = findOffering(offerings, forOffering) ? forOffering : '';
   const own = senders.find(s => !s.team && s.email === String(meEmail).toLowerCase());
   const [f, setF] = useState({ name: prefill?.name || '', email: prefill?.email || '', offering: start, letter: LETTERS[0].key, from: own?.email || senders.find(s => s.team)?.email || '' });
   // the letter is signed by whoever it goes from: the person, or (from the team) whoever is writing
   const signer = x => { const s = senders.find(y => y.email === x.from); return s && !s.team ? s.name : me; };
-  const fresh = (x = f) => { const o = offerings.find(o => o.key === x.offering); return fillLetter(LETTERS.find(l => l.key === x.letter) || LETTERS[0], { name: x.name, program: o?.title || '', dates: o?.dates || [], me: signer(x) }); };
+  const fresh = (x = f) => { const o = findOffering(offerings, x.offering); return fillLetter(LETTERS.find(l => l.key === x.letter) || LETTERS[0], { name: x.name, program: o?.title || '', dates: o?.dates || [], me: signer(x) }); };
   const [mail, setMail] = useState(() => fresh());
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [sent, setSent] = useState(null);
@@ -54,8 +64,14 @@ export function WriteToTeacher({ offerings, forOffering = '', prefill, me = '', 
       <div className="row"><label htmlFor="iv-name">To</label><input id="iv-name" value={f.name} onChange={change('name')} placeholder="Their name" required /></div>
       <div className="row"><label htmlFor="iv-email">Email</label><input id="iv-email" type="email" value={f.email} onChange={e => setF(s => ({ ...s, email: e.target.value }))} required /></div>
       <div className="row"><label htmlFor="iv-off">About</label>
-        <select id="iv-off" value={f.offering} onChange={change('offering')} required><option value="">Choose a program or session…</option>{offerings.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</select>
+        <select id="iv-off" value={programOf(offerings, f.offering)} onChange={change('offering')} required><option value="">Choose a program or session…</option>{offerings.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}</select>
         <span className="hint">Add the program or session in Programming first.</span></div>
+      {(parts => parts.length > 1 && (
+        <div className="row"><label htmlFor="iv-part">Which session</label>
+          <select id="iv-part" value={f.offering} onChange={change('offering')}>
+            <option value={programOf(offerings, f.offering)}>The whole program · {parts.length} sessions</option>
+            {parts.map(x => <option key={x.key} value={x.key}>{x.label}</option>)}</select>
+          <span className="hint">Choose one session to invite them to that module only; each session can have its own teacher.</span></div>))((offerings.find(o => o.key === programOf(offerings, f.offering))?.parts) || [])}
       <div className="row"><span className="lab" id="iv-letters">Start from</span>
         <div className="ib-letters" role="radiogroup" aria-labelledby="iv-letters">{LETTERS.map(l => (
           <label key={l.key} className={f.letter === l.key ? 'on' : ''}><input type="radio" name="iv-letter" value={l.key} checked={f.letter === l.key} onChange={change('letter')} />{l.label}</label>))}</div></div>

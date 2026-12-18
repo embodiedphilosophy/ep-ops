@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
-import { createInvite, askTeacher, offerInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offerings, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
+import { createInvite, askTeacher, offerInvite, resendInvite, cancelInvite, loadTemplates, fillContract, offeringFor, KINDS, FEE_UNITS } from '@/lib/ops/faculty';
 import { ConflictError, readPlain, addPlain, createTab } from '@/lib/ops/store';
 import { addPerson, setActive, sendOnboardingLink, sendWelcomeLink, teamRows } from '@/lib/ops/people';
 import { emailBook } from '@/lib/ops/teacheremails';
@@ -89,7 +89,7 @@ export async function POST(req) {
     if (!KINDS.includes(f.kind)) return fail('Pick what kind of teaching it is');
     if (!FEE_UNITS.some(u => u.value === f.fee_unit)) return fail('Per session or for the whole offering?');
     if (b.action === 'preview') {
-      const off = (await offerings()).find(o => o.key === f.offering);
+      const off = await offeringFor(f.offering);
       const tpl = (await loadTemplates()).find(t => t.name === f.template);
       if (!off) return fail('Pick what you are inviting them to');
       if (!tpl) return NextResponse.json({ ok: true, text: 'No agreement: they accept the invitation, and are then put on the sessions and sent their onboarding link.' });
