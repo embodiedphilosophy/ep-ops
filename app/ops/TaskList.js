@@ -19,6 +19,7 @@ async function post(body) {
 
 // One task's actions: assign to someone else, snooze, blocked, comments
 function Actions({ t, team, assign, onChange }) {
+  const router = useRouter();
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [who, setWho] = useState('');
@@ -76,8 +77,10 @@ function Actions({ t, team, assign, onChange }) {
       {t.repeat && (
         <div className="row">
           <span className="lbl">Repeats</span>
-          <span className="hint">{REPEATS[t.repeat] || 'Yes'}: ticking it off makes the next one.</span>
-          <button className="chip" disabled={!!busy} onClick={() => run('norepeat', { action: 'norepeat' }, () => onChange({ repeat: '' }))}>Stop repeating</button>
+          <span className="hint">{t.repeatUntil
+            ? `${REPEATS[t.repeat] || 'Yes'}, until ${fmt(t.repeatUntil)}. Stopping it removes the ones still to come.`
+            : `${REPEATS[t.repeat] || 'Yes'}: ticking it off makes the next one.`}</span>
+          <button className="chip" disabled={!!busy} onClick={() => run('norepeat', { action: 'norepeat' }, () => { onChange({ repeat: '', repeatUntil: '' }); if (t.repeatUntil) router.refresh(); })}>Stop repeating</button>
         </div>
       )}
       <div className="row col">
@@ -148,7 +151,7 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
                 {!done && st !== 'done' && daysLate(t.due) ? <span className="late">{daysLate(t.due) === 1 ? '1 day late' : `${daysLate(t.due)} days late`}</span> : fmt(t.due)}
                 {t.assigned ? ` · now with ${t.assigned}` : showWho && t.labels.length ? ` · ${who(t.labels)}` : ''}
                 {t.blockedOn && <span className="blk"> · Waiting on {t.blockedOn.split(' ')[0]}</span>}
-                {t.repeat && <span className="rep"> · {REPEAT_SHORT[t.repeat] || 'Repeats'}</span>}
+                {t.repeat && <span className="rep"> · {REPEAT_SHORT[t.repeat] || 'Repeats'}{t.repeatUntil ? ` until ${fmt(t.repeatUntil)}` : ''}</span>}
                 {st === 'error' ? ' · couldn’t save, try again' : ''}
                 {done && t.auto && st !== 'undone' && <span className="auto"> · Done · auto</span>}
                 {done && st === 'undone' && ' · reopened'}

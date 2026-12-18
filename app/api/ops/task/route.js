@@ -6,7 +6,11 @@ import { loadCalendar } from '@/lib/calendar';
 import { visibleTo, ownersOf, parseTag, loadTeam, addDays, PLACEHOLDERS } from '@/lib/ops/tasks';
 import { todayET } from '@/lib/events';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
-import { REPEATS, withRepeat } from '@/lib/ops/repeat';
+import { REPEATS, REPEAT_SHORT, withRepeat, repeatOf, seriesTag, datesBetween, MAX_IN_SERIES } from '@/lib/ops/repeat';
+import { remindTag } from '@/lib/ops/taskreminders';
+import { teachersOf } from '@/lib/ops/pickers';
+import { emailBook } from '@/lib/ops/teacheremails';
+import { longDate } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +45,9 @@ export async function GET(req) {
   catch (e) { return NextResponse.json({ error: 'Couldn’t load comments. Try again.' }, { status: 502 }); }
 }
 
-// POST { action: 'create', name, due, who, event?, note?, repeat?, cal? }  → a new task (staff only); repeat: a key of REPEATS (lib/ops/repeat.js);
+// POST { action: 'create', name, due, who, event?, note?, repeat?, until?, remind?, cal? }  → a new task (staff only); repeat: a key of REPEATS (lib/ops/repeat.js);
+// until: the last date of a repeating task (every task of the series is made now, one per date); who: someone on the team, or a
+// teacher or host named on the chosen event (they then always get email reminders); remind: email a team member reminders too;
 // cal: a Master Schedule calendar item's id, when the task is that item given to someone (tagged [cal:…], one open task per item)
 // POST { id, action: snooze|block|unblock|norepeat|delete|comment|assign|undo, days? | date?, who?, text? }
 export async function POST(req) {
@@ -83,9 +89,16 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, retired: !!r.retired });
     }
     if (action === 'norepeat') {
+      // A series with an end date already has its later tasks: stopping it takes away the open ones after this one
+      const rep = repeatOf(task.description);
+      let removed = 0;
+      if (rep?.until) {
+        const later = (await listTasks({ fresh: true })).filter(t => t.id !== id && !t.completed && t.due > task.due && String(t.description || '').includes(seriesTag(rep.how, rep.series)));
+        for (const t of later) { await deleteTask(t.id, t.name); removed++; }
+      }
       await updateTask(id, { description: String(task.description || '').replace(/\s*\[repeat:[^\]]+\]/g, '') });
-      await addComment(id, `**${me}** stopped this repeating.`).catch(() => {});
-      return NextResponse.json({ ok: true });
+      await addComment(id, `**${me}** stopped this repeating${removed ? ` and removed the ${removed} still to come` : ''}.`).catch(() => {});
+      return NextResponse.json({ ok: true, removed });
     }
     if (action === 'unblock') {
       await updateTask(id, { description: withoutBlock(task.description) });
@@ -139,38 +152,69 @@ export async function POST(req) {
 
 // Quick add: a task for anyone on the team, optionally tied to an event (it then counts on that event's
 // readiness drawer and groups under it on Today). Owners are labels, as for every other task.
-async function create(user, { name, due, who, event, note, repeat, cal }, base) {
+async function create(user, { name, due, who, event, note, repeat, until, remind, cal }, base) {
   if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can add tasks' }, { status: 403 });
   const title = String(name || '').trim().slice(0, 200);
   if (!title) return NextResponse.json({ error: 'Name the task first' }, { status: 400 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(due || ''))) return NextResponse.json({ error: 'Pick a due date' }, { status: 400 });
+  if (repeat && !REPEATS[repeat]) return NextResponse.json({ error: 'Pick how often it repeats' }, { status: 400 });
+  // Every date of the series, when it has an end date; otherwise just the first
+  let dates = [due];
+  if (repeat && until) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(until)) || until < due) return NextResponse.json({ error: 'The end date has to be on or after the first due date' }, { status: 400 });
+    dates = datesBetween(due, repeat, until);
+    if (dates.length > MAX_IN_SERIES) return NextResponse.json({ error: `That makes more than ${MAX_IN_SERIES} tasks. Pick an earlier end date.` }, { status: 400 });
+  }
   const team = await loadTeam();
-  const person = team.find(m => m.name === who) || team.find(m => m.email === user.email);
-  if (!person) return NextResponse.json({ error: 'Pick someone from the team' }, { status: 400 });
-  let description = String(note || '').trim().slice(0, 2000);
-  let full = title;
-  if (event) {
-    const ev = (await loadCalendar().catch(() => [])).find(e => e.id === event);
-    if (ev) {
-      full = `${title} — ${ev.title} (${ev.date})`;
-      description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(title)}:${slug(person.name)}]`;
+  const ev = event ? (await loadCalendar().catch(() => [])).find(e => e.id === event) : null;
+  // The owner: someone on the team, or a teacher or host named on the chosen event (their address from People, the Teachers tab or earlier sessions)
+  let person = team.find(m => m.name === who);
+  let teacher = false;
+  // Staff who also teach the event stay staff; a teacher (on the Team tab as one, or not on it at all) is looked up by address
+  if (ev && (!person || String(person.type || '').toLowerCase() === 'teacher')) {
+    const named = teachersOf(ev).find(n => n.toLowerCase() === String(who || '').trim().toLowerCase());
+    if (named) {
+      const email = (await emailBook().catch(() => null))?.(named) || '';
+      if (!email) return NextResponse.json({ error: `There’s no email on file for ${named}, so they can’t get reminders. Add it under Teacher Outreach › People first.` }, { status: 400 });
+      person = { name: person?.name || named, email: person?.email || email.toLowerCase(), roles: [] };
+      teacher = true;
     }
   }
+  if (!person && !who) person = team.find(m => m.email === user.email);
+  if (!person) return NextResponse.json({ error: ev ? 'Pick someone from the team or a teacher of this event' : 'Pick someone from the team' }, { status: 400 });
+  // Teachers always get email reminders (that's how they hear about it); team members when asked
+  const reminds = (teacher || remind) && person.email;
+
+  let description = String(note || '').trim().slice(0, 2000);
+  let full = title;
+  if (ev) {
+    full = `${title} — ${ev.title} (${ev.date})`;
+    description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(title)}:${slug(person.name)}]`;
+  }
+  if (reminds) description = `${description ? description + '\n' : ''}${remindTag(person.email)}`;
   if (cal) {
     if (!/^[\w.:-]{1,160}$/.test(String(cal))) return NextResponse.json({ error: 'That calendar item can’t be given to someone' }, { status: 400 });
+    if (dates.length > 1) return NextResponse.json({ error: 'A calendar item can’t repeat' }, { status: 400 });
     const tag = `[cal:${cal}]`;
     const had = (await listTasks({ fresh: true }).catch(() => [])).find(t => !t.completed && String(t.description || '').includes(tag));
     if (had) return NextResponse.json({ error: `It’s already with ${(had.labels || []).join(', ') || 'someone'}. Refresh the page to see it.` }, { status: 409 });
     description = `${description ? description + '\n\n' : ''}${tag}`;
   }
-  if (repeat && !REPEATS[repeat]) return NextResponse.json({ error: 'Pick how often it repeats' }, { status: 400 });
-  if (repeat) description = withRepeat(description, repeat, crypto.randomUUID().replace(/-/g, '').slice(0, 12));
+  if (repeat) description = withRepeat(description, repeat, crypto.randomUUID().replace(/-/g, '').slice(0, 12), dates.length > 1 || until ? until : '');
   const me = user.name || user.email;
   try {
-    const t = await createTask({ name: full, due, labels: [person.name], description, createdBy: me });
-    if (t?.id) await addComment(t.id, `**${me}** added this.`).catch(() => {});
-    if (person.email !== user.email) await notify([person], `New task: ${title}`, `<p>${esc(me)} added a task for you: <b>${esc(title)}</b>, due ${esc(due)}.</p>`, base);
-    return NextResponse.json({ ok: true, id: t?.id || null });
+    let first = null, made = 0;
+    for (const d of dates) {
+      const t = await createTask({ name: full, due: d, labels: [person.name], description, createdBy: me });
+      if (t?.id) { first ||= t; made++; await addComment(t.id, `**${me}** added this${dates.length > 1 ? ` (${made} of ${dates.length})` : ''}.`).catch(() => {}); }
+    }
+    if (person.email && person.email !== user.email) {
+      const series = dates.length > 1
+        ? `<p>${esc(me)} added a task for you: <b>${esc(title)}</b>${ev ? `, for ${esc(ev.title)}` : ''}. It’s ${esc(REPEAT_SHORT[repeat].toLowerCase().replace(/^repeats /, ''))}, ${dates.length} times, from ${esc(longDate(dates[0]))} to ${esc(longDate(dates.at(-1)))}.</p>`
+        : `<p>${esc(me)} added a task for you: <b>${esc(title)}</b>${ev ? `, for ${esc(ev.title)}` : ''}, due ${esc(longDate(due))}.</p>`;
+      await notify([person], `New task: ${title}`, series + (reminds ? '<p>We’ll email you a reminder the day before each due date and on the day.</p>' : ''), base);
+    }
+    return NextResponse.json({ ok: true, id: first?.id || null, made });
   } catch (e) {
     console.error('Task create failed', e.message);
     return NextResponse.json({ error: 'Couldn’t add the task. Try again shortly.' }, { status: 502 });

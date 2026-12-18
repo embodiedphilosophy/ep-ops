@@ -1855,3 +1855,15 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
 - **Removed**: the count cards (`today/Cards.js`), "Programming this week" and "Team meetings this week" (`Meetings.js`): both are on the calendar now. Their CSS went with them (the sweep's ratchet).
 - Phone: the drawer comes first, then the calendar (which starts on the day view).
 - Tests: `scripts/ops-test/today.cjs` follows the new layout (counts are read from the Needs you tab, tabs are clicked before what's on them is measured). Checks that were already failing on `main` before this change and still do: the mock's social posts are no longer "in the next seven days", so the posts lines of Waiting on your yes are empty; tasks need Motion locally; two sidebar checks predate the sidebar groups. `schedule-split.cjs` (5) and `calendar-popup.cjs` (waits for `.pg-cal`) also fail on `main` for the same reason: they predate the Dec 15 calendar.
+
+### Task series with an end date, teachers as owners, task reminder emails (18 Dec 2026)
+- **Until** on a repeating task (“+ Task”): every task of the series is made at once, one per date (`datesBetween` in
+  `lib/ops/repeat.js`, at most 104), tagged `[repeat:<how>:<series>:<until>]`. Ticking one off makes nothing new; “Stop repeating”
+  on any one removes the open ones after it. Repeats without an end date work as before (ticking off makes the next).
+- **A teacher of an event as owner**: with an event picked, its Teachers & Hosts and Course Host show under Owner (“Teaching this
+  event”). Their address comes from `emailBook()` (Team, Teachers tab, earlier sessions); no address → refused with a note. Only the
+  people named on that event can be picked, matching the reminder rule.
+- **`[remind:email]`** (`lib/ops/taskreminders.js`): the daily job emails that address the day before the task is due and on the
+  day, while it's open (step 4b; listed in `&preview=` as `task_reminders`). Teachers always get it; team members when “Email … a
+  reminder” is ticked. The same tag lets the teacher see the task when signed in (`visibleTo`), even under a different name.
+- Tests: `scripts/ops-test/task-reminders.mjs`, `task-series.cjs`.
