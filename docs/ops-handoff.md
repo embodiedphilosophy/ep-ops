@@ -1911,3 +1911,9 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   their names and descriptions move to match the new order. Only upcoming sessions with one lesson each, and only while each lesson holds just
   what Ops wrote; if anything was added in Circle, nothing moves and the message says to drag it there.
 - Test: `scripts/ops-test/module-when.cjs` (fresh `run.sh`). `reorderLessons` is not covered by the mock tests.
+
+## Who teaches each module (Dec 18 2026, branch `claude/module-teachers`)
+- Program Design › Curriculum: each module has a **Teacher** box (the faculty chips, `FacultyPicker`, names from `facultyNames()`). Save teachers
+  writes "Teachers & Hosts" through the event's own save (`POST /api/ops/event { id, changes }`), so the reminder emails follow the new
+  teacher, the Circle event follows, and a new name can be given an email and an onboarding link from the chip box. Before saving it reads
+  the module's current teachers and refuses if someone else changed them since the page opened. Test: `scripts/ops-test/module-teachers.cjs`.
