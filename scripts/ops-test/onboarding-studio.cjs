@@ -12,8 +12,8 @@ let fails = 0; const t = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}
   t('preview shows the welcome step', /teaching with us|good to have you back/i.test(h));
   const ta = p.locator('.ob-edit .ob-f', { hasText: back ? 'Heading for returning teachers' : /^Heading$/ }).locator('textarea').first(); await ta.fill('Welcome to the faculty, {first}');
   t('typing changes the preview at once', /Welcome to the faculty, Jacob/.test(await p.locator('.ob-frame .t-h1').innerText()));
-  await p.locator('.ob-edit').getByRole('button', { name: 'Save' }).first().click(); await p.waitForTimeout(1500);
-  t('saved (Save button gone)', await p.locator('.ob-edit').getByRole('button', { name: 'Save', exact: true }).count() === 0);
+  await p.locator('.ob-edit').getByRole('button', { name: 'Save for every program' }).first().click(); await p.waitForTimeout(1500);
+  t('saved (Save button gone)', await p.locator('.ob-edit').getByRole('button', { name: 'Save for every program' }).count() === 0);
   await p.locator('.ob-frame .t-rail button', { hasText: 'Bio & headshot' }).click(); await p.waitForTimeout(500);
   t('edit panel follows the step', /Bio & headshot/.test(await p.locator('.ob-edit').innerText()) && await p.getByText('Open their profile').count() > 0);
   await p.locator('.ob-frame .t-rail button', { hasText: 'Your offering' }).first().click(); await p.waitForTimeout(500);

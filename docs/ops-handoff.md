@@ -1933,3 +1933,19 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   The teacher then sees it as "We have you on file" and confirms or changes it.
 - Phone: the hidden radio inputs in the pop-up's pill choices ran 48px over at 390px; fixed.
 - Test: `scripts/ops-test/onboard-direct.cjs` (fresh `run.sh`, `source env.sh`).
+
+## Onboarding per offering, and every teacher email editable (Dec 18 2026, branch `claude/onboarding-per-offering`)
+- **How an offering works for them** (onboarding studio › one card per offering, `OfferingSetup`; `POST /api/ops/onboarding { action: 'offering' }`), saved on
+  the offering's Course Pages row in new columns (`ONB_COLS` in `lib/teach.js`): `onb_program` (the program name they see; blank = its track's),
+  `onb_page_url` (the offering already has a page: the "Your offering" and "Course page" steps are skipped, the link is shown, and the title and
+  blurb deliverables aren't asked for; `pageDone`), `onb_circle` ("off": no Circle step, they teach on Zoom), `onb_drop` (what they don't owe,
+  task names joined by " | "). Taken-out items leave onboarding and the dashboard, the daily task sync doesn't make them (`coveredByOnboarding`),
+  and no slides request goes for an offering whose slides were taken out (`slidesDue`). It holds for every teacher of the offering.
+- **Words per offering**: besides every program and one program, words can be for one offering (`offeringScope`, keys like `welcome_title@o-e207`).
+  `copyFor(copy, by, [program, offering])` layers them; the editor's switch has three choices.
+- **Every email after onboarding is editable** (keys of step `mail` in `lib/teachcopy-defaults.js`): the welcome email (`/api/teach/finish`),
+  the session reminders (`reminderEmail`, words from `mailWords()` in `lib/ops/teacherreminder.js`, per session's program and offering), the slides
+  request (`slidesEmail`, moved there from the daily route) and the signed-agreement email. Defaults read as the old fixed text; session details,
+  links and buttons are still added under the words. The "Send teachers the link" email keeps its own editor on the program page.
+- The editor's GET takes `name=` (the conversation's name) so a new teacher is matched for "what we already hold" even before they're on a profile.
+- Test: `scripts/ops-test/onboarding-offering.cjs` (`node --import ./scripts/ce-test/register.mjs`, fresh `run.sh`).

@@ -11,7 +11,10 @@ const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
 const initials = n => { const a = String(n || '?').trim().split(/\s+/); return (a[0]?.[0] || '?') + (a.length > 1 ? a[a.length - 1][0] : ''); };
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const PROGRAM = { wisdom: 'Wisdom School', sadhana: 'Sādhana School', seasonal: 'Seasonal Sādhana', lrl: 'Living Room Lectures', chitheads: 'CHITHEADS Live' };
-const programOf = o => PROGRAM[o.program] || o.host || 'Embodied Philosophy';
+// The program name: as set for this offering in Ops, else its track's program
+const programOf = o => o.programName || PROGRAM[o.program] || o.host || 'Embodied Philosophy';
+// The course page is done: sent, published, or the offering already has its own page (set in Ops)
+const pageSent = o => !!o.pageUrl || ['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase());
 const has = (o, kind) => o.deliverables.some(d => d.kind === kind);
 const hasClip = o => o.deliverables.some(d => /clip|video/i.test(d.task));
 const dateRange = o => o.end && o.end !== o.start ? `${fmt(o.start)} – ${fmt(o.end)}` : fmt(o.start);
@@ -34,7 +37,7 @@ function Avatar({ name, photo, size = 150 }) {
 // embedded: shown inside Ops (Faculty → Onboarding) as a preview: no header or demo bar, every step open, onStep says which one
 export default function Onboarding({ data, embedded = false, onStep }) {
   const as = data.actingAs || undefined;
-  const pendingOfferings = data.offerings.filter(o => !['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase()));
+  const pendingOfferings = data.offerings.filter(o => !pageSent(o));
   const anyCircle = data.offerings.some(o => o.circle);
 
   const steps = useMemo(() => {
@@ -75,7 +78,7 @@ export default function Onboarding({ data, embedded = false, onStep }) {
     title: o.page?.title || '', subtitle: o.page?.subtitle || '', summary: o.page?.summary || o.summary || '', explore: o.page?.explore || '',
     audience: o.page?.audience || '', readings_mode: o.page?.readings_mode || '', readings: o.page?.readings || '',
     promo_1: o.page?.promo_1 || '', promo_2: o.page?.promo_2 || '', promo_3: o.page?.promo_3 || '', promo_clip: o.page?.promo_clip || '',
-    submitted: ['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase()),
+    submitted: pageSent(o),
   }])));
   const setPage = (key, patch) => setPages(p => ({ ...p, [key]: { ...p[key], ...patch, submitted: patch.submitted ?? false } }));
 
@@ -83,7 +86,7 @@ export default function Onboarding({ data, embedded = false, onStep }) {
   useEffect(() => { onStep?.(cur.key.split(':')[0], cur.offering || '', { n: Math.min(step, steps.length - 1) + 1, of: steps.length, label: cur.label }); }, [cur.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const offering = cur.offering ? data.offerings.find(o => o.key === cur.offering) : null;
   // The words for this step: a program can have its own (Ops → onboarding editor); steps that aren't about one offering use their first one's
-  const words = useMemo(() => copyFor(data.copy, data.copyBy, (offering || data.offerings[0])?.scope), [data.copy, data.copyBy, offering]); // eslint-disable-line react-hooks/exhaustive-deps
+  const words = useMemo(() => { const o = offering || data.offerings[0]; return copyFor(data.copy, data.copyBy, o ? [o.scope, o.oscope] : []); }, [data.copy, data.copyBy, offering]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || data.nameGuess || '';
   const first = name.split(' ')[0] || 'there';
 
@@ -200,8 +203,10 @@ function Welcome({ data, first, next }) {
                 {['bio', 'confirm', 'promo'].includes(d.kind) || (d.kind === 'readings') ? <span className="t-pill terra">{d.kind === 'readings' ? 'Can be done here' : 'Done here'}</span> : <span className="t-pill">Later, from your dashboard</span>}
               </li>
             ))}
-            {!o.deliverables.length && <li><div className="t">Your course details</div><span className="t-pill terra">Done here</span></li>}
+            {!o.deliverables.length && (o.pageUrl ? <li><div className="t">Nothing to send us ahead of time</div><span className="t-pill ok">Just join us live</span></li>
+              : <li><div className="t">Your course details</div><span className="t-pill terra">Done here</span></li>)}
           </ul>
+          {o.pageUrl && <p className="t-small" style={{ marginTop: 10 }}>Your offering’s page: <a href={o.pageUrl} target="_blank" rel="noreferrer">{o.pageUrl.replace(/^https?:\/\/(www\.)?/, '')}</a></p>}
           {String(o.page?.status).toLowerCase() === 'submitted' && <p className="t-small" style={{ marginTop: 10 }}><span className="t-pill ok">Course page sent</span> We have your course page for this one.</p>}
         </div>
       ))}
@@ -501,7 +506,7 @@ function Emails({ data, pages, next }) {
   const [copied, setCopied] = useState('');
   const rows = [];
   const today = data.today;
-  if (!data.onboarded) rows.push({ when: today, what: 'Welcome to the faculty', who: 'From us, when you finish here, with a link to your dashboard' });
+  if (!data.onboarded) rows.push({ when: today, what: t('welcome_mail_subject', {}).replace(/^Welcome to the Embodied Philosophy faculty$/, 'Welcome to the faculty'), who: 'From us, when you finish here, with a link to your dashboard' });
   if (data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
   for (const o of data.offerings) {
     const t = pages[o.key]?.title || o.title;
@@ -545,7 +550,7 @@ function Done({ data, first, profile, pages, agreement, as, steps, go }) {
       <div className="t-card"><ul className="t-checks">
         {data.agreement?.status === 'needed' && <li className={agreement.status === 'signed' ? 'on' : ''}><span className="tick">{agreement.status === 'signed' ? '✓' : ''}</span><span><b>Teaching agreement</b> · <span className="t-muted">{agreement.status === 'signed' ? 'Signed and countersigned' : 'Not signed yet'}</span></span></li>}
         <li className={profile.saved ? 'on' : ''}><span className="tick">{profile.saved ? '✓' : ''}</span><span><b>Bio & headshot</b> · <span className="t-muted">{profile.saved ? 'Saved' : 'Not saved yet'}</span></span></li>
-        {data.offerings.map(o => <li key={o.key} className={pages[o.key]?.submitted ? 'on' : ''}><span className="tick">{pages[o.key]?.submitted ? '✓' : ''}</span><span><b>{pages[o.key]?.title || o.title}</b> · <span className="t-muted">{pages[o.key]?.submitted ? 'Course page sent for review' : 'Course page not sent yet'}</span></span></li>)}
+        {data.offerings.map(o => <li key={o.key} className={pages[o.key]?.submitted ? 'on' : ''}><span className="tick">{pages[o.key]?.submitted ? '✓' : ''}</span><span><b>{pages[o.key]?.title || o.title}</b> · <span className="t-muted">{o.pageUrl ? <>Its page is <a href={o.pageUrl} target="_blank" rel="noreferrer">here</a></> : pages[o.key]?.submitted ? 'Course page sent for review' : 'Course page not sent yet'}</span></span></li>)}
         {data.offerings.length > 0 && <li className="on"><span className="tick">✓</span><span><b>Reminders</b> · <span className="t-muted">First one {addDays(data.offerings[0].start, -7) >= data.today ? `arrives ${fmt(addDays(data.offerings[0].start, -7), { month: 'long', day: 'numeric' })}` : 'is on its way'}</span></span></li>}
       </ul></div>
       {err && <p className="t-error">{err}</p>}

@@ -33,7 +33,7 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
   useEffect(() => { if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => setPeople([])); }, [fixed]);
   const load = useCallback(async (e = email) => {
     if (!e) return; setErr(''); setD(null);
-    const res = await fetch(`${API}?email=${encodeURIComponent(e)}`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
+    const res = await fetch(`${API}?email=${encodeURIComponent(e)}${nameHint ? `&name=${encodeURIComponent(nameHint)}` : ''}`).catch(() => null), j = await res?.json().catch(() => ({})) || {};
     if (!res?.ok) { setErr(j.error || 'Couldn’t open this teacher’s onboarding'); return; }
     if (!j.name && nameHint) j.name = nameHint;
     if (!j.data.nameGuess && nameHint) j.data.nameGuess = nameHint; // as the Team tab will have it once Send adds them
@@ -45,7 +45,9 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
   const sorted = useMemo(() => [...(people || [])].sort((a, b) => (a.next?.date || '9').localeCompare(b.next?.date || '9')), [people]);
   const offs = d?.data.offerings || [];
   // The program the current step is about (its offering's, or their first offering's), whose own words this teacher sees
-  const scope = (offs.find(o => o.key === at.offering) || offs[0])?.scope || '';
+  // The program and the offering the current step is about (its offering, or their first): each can have its own words
+  const levelsOf = o => (o ? [{ key: o.scope, label: `all ${scopeLabel(o.scope)}` }, { key: o.oscope, label: o.title }] : []);
+  const levels = levelsOf(offs.find(o => o.key === at.offering) || offs[0]), firstLevels = levelsOf(offs[0]);
   const onStep = useCallback((key, offering, pos = {}) => setAt({ key, offering, ...pos }), []);
   const warns = (d?.checks || []).filter(c => c[0] === 'warn').length;
 
@@ -74,10 +76,11 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
           <aside className="ob-edit" aria-label="Edit">
             <Checks checks={d.checks || []} warns={warns} filed={d.data.filed || {}} name={d.name} email={email} />
             <ProfileFill key={`${email}-${nonce}`} d={d} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
-            <Send d={d} copy={copyFor(copy, by, offs[0]?.scope)} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
+            {offs.map(o => <OfferingSetup key={`${o.key}-${nonce}`} o={o} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />)}
+            <Send d={d} copy={copyFor(copy, by, [offs[0]?.scope, offs[0]?.oscope])} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
               onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} />
             <ThisTeacher d={d} stepKey={at.key} offering={at.offering} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
-            <Words stepKey={at.key} scope={scope} firstScope={offs[0]?.scope || ''} copy={copy} by={by} saved={saved} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
+            <Words stepKey={at.key} levels={levels} firstLevels={firstLevels} copy={copy} by={by} saved={saved} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
           </aside>
         </div>)}
     </div>
@@ -183,75 +186,82 @@ function Prefill({ o, offs, which, setWhich, email, reload, setMsg, setErr }) {
   );
 }
 
-// The words on this step: for every program, or only for this teacher's program. Typing changes the preview at once; Save keeps it.
-function Words({ stepKey, scope, firstScope, copy, by, saved, setCopy, setBy, setSaved, setErr }) {
+// The words on this step: for every program, only for this teacher's program, or only for this offering (Dec 18 2026). Typing changes the
+// preview at once; Save keeps it. levels: [{ key, label }] for the program and the offering, widest first.
+function Words({ stepKey, levels, firstLevels, copy, by, saved, setCopy, setBy, setSaved, setErr }) {
   const keys = COPY.filter(c => c[1] === stepKey);
-  const invite = COPY.filter(c => c[1] === 'invite');
-  const own = (sc, k) => by?.[sc]?.[k] !== undefined;
+  const invite = COPY.filter(c => c[1] === 'invite'), mail = COPY.filter(c => c[1] === 'mail');
+  const common = { copy, by, saved, setCopy, setBy, setSaved, setErr };
   return (<>
-    <WordSet title={`Words on “${stepName(stepKey)}”`} keys={keys} scope={scope} copy={copy} by={by} saved={saved} own={own} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
-    <details className="ob-card"><summary><b>The invitation email’s words</b></summary>
-      <WordSet keys={invite} scope={firstScope} copy={copy} by={by} saved={saved} own={own} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} bare />
-    </details>
+    <WordSet title={`Words on “${stepName(stepKey)}”`} keys={keys} levels={levels} {...common} />
+    <details className="ob-card"><summary><b>The invitation email’s words</b></summary><WordSet keys={invite} levels={firstLevels} {...common} bare /></details>
+    <details className="ob-card ob-mails"><summary><b>Every email they’ll get after onboarding</b></summary>
+      <p className="sub">The welcome email when they finish, the session reminders (a week before, the day before, the day of), the slides request the day after (only if they owe slides) and the signed-agreement email (only if they sign one here). The session details, links and buttons are added under your words.</p>
+      <WordSet keys={mail} levels={firstLevels} {...common} bare /></details>
   </>);
 }
 
-function WordSet({ title, keys, scope, copy, by, saved, own, setCopy, setBy, setSaved, setErr, bare = false }) {
-  const anyOwn = keys.some(([k]) => own(scope, k));
-  const [only, setOnly] = useState(anyOwn);
-  useEffect(() => setOnly(keys.some(([k]) => own(scope, k))), [scope, keys.map(k => k[0]).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+function WordSet({ title, keys, levels = [], copy, by, saved, setCopy, setBy, setSaved, setErr, bare = false }) {
+  const ls = levels.filter(l => l.key);
+  const own = (b, sc, k) => !!sc && b?.[sc]?.[k] !== undefined;
+  // Opens on the narrowest level that already has its own words here
+  const start = () => { for (let i = ls.length - 1; i >= 0; i--) if (keys.some(([k]) => own(by, ls[i].key, k))) return i + 1; return 0; };
+  const [lv, setLv] = useState(start);
+  useEffect(() => setLv(start()), [ls.map(l => l.key).join(), keys.map(k => k[0]).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState('');
-  const label = scope ? scopeLabel(scope) : '';
-  const forProgram = only && !!scope;
-  const value = k => forProgram ? (by[scope]?.[k] ?? copy[k]) : copy[k];
-  const savedVal = k => forProgram ? (saved.by[scope]?.[k] ?? saved.copy[k]) : saved.copy[k];
-  const change = (k, v) => forProgram ? setBy(b => ({ ...b, [scope]: { ...(b[scope] || {}), [k]: v } })) : setCopy(c => ({ ...c, [k]: v }));
-  const keepSaved = (k, text, sc) => setSaved(s => sc
-    ? { ...s, by: { ...s.by, [sc]: text ? { ...(s.by[sc] || {}), [k]: text } : Object.fromEntries(Object.entries(s.by[sc] || {}).filter(([x]) => x !== k)) } }
+  const sc = lv ? ls[lv - 1]?.key || '' : '', label = lv ? ls[lv - 1]?.label || '' : '';
+  // The words at a level: its own, else the next level out, down to the general wording
+  const at = (b, c, k, upto) => { for (let i = upto; i >= 1; i--) { const x = ls[i - 1]?.key; if (own(b, x, k)) return b[x][k]; } return c[k]; };
+  const value = k => at(by, copy, k, lv), savedVal = k => at(saved.by, saved.copy, k, lv);
+  // A narrower level's own words, which this teacher sees instead of these
+  const shadow = k => { for (let i = ls.length; i > lv; i--) if (own(saved.by, ls[i - 1].key, k)) return ls[i - 1].label; return ''; };
+  const change = (k, v) => sc ? setBy(b => ({ ...b, [sc]: { ...(b[sc] || {}), [k]: v } })) : setCopy(c => ({ ...c, [k]: v }));
+  const keepSaved = (k, text, s2) => setSaved(s => s2
+    ? { ...s, by: { ...s.by, [s2]: text ? { ...(s.by[s2] || {}), [k]: text } : Object.fromEntries(Object.entries(s.by[s2] || {}).filter(([x]) => x !== k)) } }
     : { ...s, copy: { ...s.copy, [k]: text } });
   const save = async k => {
     setBusy(k); setErr('');
     try {
-      const sc = forProgram ? scope : '', j = await post({ action: 'copy', key: k, text: value(k), scope: sc });
+      const j = await post({ action: 'copy', key: k, text: value(k), scope: sc });
       keepSaved(k, j.text, sc);
       if (sc) setBy(b => ({ ...b, [sc]: { ...(b[sc] || {}), [k]: j.text } })); else setCopy(c => ({ ...c, [k]: j.text }));
     } catch (e) { setErr(e.message); }
     setBusy('');
   };
-  // Drop this program's own wording, so it follows the general one again
-  const useGeneral = async k => {
+  // Drop this level's own wording, so it follows the next level out again
+  const useWider = async k => {
     setBusy(k); setErr('');
     try {
-      await post({ action: 'copy', key: k, text: '', scope }); keepSaved(k, '', scope);
-      setBy(b => ({ ...b, [scope]: Object.fromEntries(Object.entries(b[scope] || {}).filter(([x]) => x !== k)) }));
+      await post({ action: 'copy', key: k, text: '', scope: sc }); keepSaved(k, '', sc);
+      setBy(b => ({ ...b, [sc]: Object.fromEntries(Object.entries(b[sc] || {}).filter(([x]) => x !== k)) }));
     } catch (e) { setErr(e.message); }
     setBusy('');
   };
-  const undo = k => forProgram ? setBy(b => { const sv = saved.by[scope]?.[k]; const next = { ...(b[scope] || {}) }; if (sv === undefined) delete next[k]; else next[k] = sv; return { ...b, [scope]: next }; })
+  const undo = k => sc ? setBy(b => { const sv = saved.by[sc]?.[k]; const next = { ...(b[sc] || {}) }; if (sv === undefined) delete next[k]; else next[k] = sv; return { ...b, [sc]: next }; })
     : setCopy(c => ({ ...c, [k]: saved.copy[k] }));
   const field = ([k, , lab, , hint]) => {
-    const dirty = value(k) !== savedVal(k), mine = own(scope, k) && saved.by[scope]?.[k] !== undefined, custom = !forProgram && saved.copy[k] !== DEFAULTS[k];
+    const dirty = value(k) !== savedVal(k), mine = own(saved.by, sc, k), custom = !sc && saved.copy[k] !== DEFAULTS[k], sh = shadow(k);
     return (
       <div key={k} className="ob-f">
         <span className="cap">{lab}{mine && <em className="ob-own"> · {label}’s own</em>}</span>
         <textarea rows={Math.min(6, Math.max(1, Math.ceil(String(value(k)).length / 42)))} value={value(k)} onChange={e => change(k, e.target.value)} />
         {hint && <span className="sub">{hint}</span>}
-        {!forProgram && mine && <span className="sub">This teacher sees {label}’s own wording here; a change for every program won’t show in their preview.</span>}
+        {sh && <span className="sub">This teacher sees {sh}’s own wording here; a change at this level won’t show in their preview.</span>}
         <span className="ob-acts">
-          {dirty && <button className="chip primary" disabled={busy === k} onClick={() => save(k)}>{busy === k ? 'Saving…' : forProgram ? `Save for ${label}` : 'Save for every program'}</button>}
+          {dirty && <button className="chip primary" disabled={busy === k} onClick={() => save(k)}>{busy === k ? 'Saving…' : sc ? `Save for ${label}` : 'Save for every program'}</button>}
           {dirty && <button className="chip" onClick={() => undo(k)}>Undo</button>}
-          {!dirty && forProgram && mine && <button className="chip" disabled={busy === k} onClick={() => useGeneral(k)}>Use the general wording</button>}
+          {!dirty && mine && <button className="chip" disabled={busy === k} onClick={() => useWider(k)}>Use the {lv > 1 ? `${ls[lv - 2].label} wording` : 'general wording'}</button>}
           {!dirty && custom && <button className="chip" onClick={() => setCopy(c => ({ ...c, [k]: DEFAULTS[k] }))}>Back to the original wording</button>}
         </span>
       </div>);
   };
   const body = (<>
-    {scope && keys.length > 0 && (
+    {ls.length > 0 && keys.length > 0 && (
       <div className="ob-scope" role="radiogroup" aria-label="Who these words are for">
-        <button type="button" role="radio" aria-checked={!forProgram} className={!forProgram ? 'on' : ''} onClick={() => setOnly(false)}>Every program</button>
-        <button type="button" role="radio" aria-checked={forProgram} className={forProgram ? 'on' : ''} onClick={() => setOnly(true)}>Only {label}</button>
+        {[{ label: 'Every program' }, ...ls.map(l => ({ label: `Only ${l.label}` }))].map((x, i) => (
+          <button key={i} type="button" role="radio" aria-checked={lv === i} className={lv === i ? 'on' : ''} onClick={() => setLv(i)}>{x.label}</button>))}
       </div>)}
-    <p className="sub">{forProgram ? `Changes here are for teachers on ${label} only; every other program keeps the general wording.` : 'The same for every program, unless a program has its own.'} Typing changes the preview; Save puts it live. {'{first}'} is their first name.</p>
+    <p className="sub">{sc ? `Changes here are for ${label} only; everywhere else keeps its own wording.` : 'The same for every program, unless a program or an offering has its own.'} Typing changes the preview; Save puts it live. {'{first}'} is their first name.</p>
     {keys.length ? keys.map(field) : <p className="sub">Nothing to edit on this step.</p>}
   </>);
   return bare ? body : <section className="ob-card"><h3>{title}</h3>{body}</section>;
@@ -297,5 +307,44 @@ function ProfileFill({ d, email, reload, setMsg, setErr }) {
       <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || !f.name.trim()} onClick={() => save()}>{busy ? 'Saving…' : 'Save to their profile'}</button>
         {dirty && <button type="button" className="chip" onClick={() => setF(from)}>Undo</button>}</span>
       <p className="sub">They’ll see this in onboarding as “We have you on file”, and can confirm or change it. To upload a photo file or crop it, <a href={`/ops/staff/${encodeURIComponent(email)}?tab=profile`}>open their full profile</a>.</p>
+    </details>);
+}
+
+// How one offering's onboarding works for this teacher (Dec 18 2026): the program name they see, whether they write a course page or the
+// offering already has one (a link), whether there's a Circle step (off: they teach on Zoom), and what they owe: untick to take it out.
+// Saved on the offering's Course Pages row, so it holds for every teacher of the offering; what's taken out makes no task and no request.
+function OfferingSetup({ o, email, reload, setMsg, setErr }) {
+  const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: o.circle, drop: o.dropped || [] };
+  const [f, setF] = useState(from), [busy, setBusy] = useState(false), [own, setOwn] = useState(!!o.pageUrl);
+  const all = o.allDeliverables || [], keep = t => !f.drop.includes(t);
+  const dirty = JSON.stringify({ ...f, page_url: own ? f.page_url : '' }) !== JSON.stringify(from);
+  const save = async () => {
+    setBusy(true); setErr('');
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'offering', email, offering: o.key, ...f, page_url: own ? f.page_url : '',
+      before: { onb_program: from.program, onb_page_url: from.page_url, onb_circle: o.circleTrack && !from.circle ? 'off' : '', onb_drop: from.drop.join(' | ') } }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({})) || {};
+    setBusy(false);
+    if (!res?.ok) return setErr(j.error || 'Couldn’t save that.');
+    setMsg(j.message); await reload();
+  };
+  return (
+    <details className="ob-card ob-setup" open>
+      <summary><b>{o.title}</b><span className="sub"> · how it works for them</span></summary>
+      <label className="ob-f"><span className="cap">Program, as they see it</span>
+        <input value={f.program} placeholder={scopeLabel(o.scope)} onChange={e => setF({ ...f, program: e.target.value })} />
+        <span className="sub">Blank shows “{scopeLabel(o.scope)}”, from its track.</span></label>
+      <div className="ob-f"><span className="cap">Course page</span>
+        <label className="ob-check"><input type="radio" name={`pg-${o.key}`} checked={!own} onChange={() => setOwn(false)} /> They write it in onboarding</label>
+        <label className="ob-check"><input type="radio" name={`pg-${o.key}`} checked={own} onChange={() => setOwn(true)} /> It has a page already</label>
+        {own && <input value={f.page_url} placeholder="https://www.embodiedphilosophy.com/lp/…" onChange={e => setF({ ...f, page_url: e.target.value })} />}
+        {own && <span className="sub">Their two course page steps are skipped, and they’re shown this link instead.</span>}</div>
+      {o.circleTrack && <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> They teach in Circle <span className="sub">(untick: no Circle step, they just join on Zoom)</span></label>}
+      <div className="ob-f"><span className="cap">What they owe us</span>
+        {all.length ? all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={keep(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)
+          : <span className="sub">Nothing, for this track.</span>}
+        <span className="sub">Untick what you don’t need: it leaves their onboarding and dashboard, and no task, reminder or slides request asks for it.{own ? ' With a page already, the title and email blurbs aren’t asked for either.' : ''}</span></div>
+      <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || (own && !f.page_url.trim())} onClick={save}>{busy ? 'Saving…' : 'Save for this offering'}</button>
+        {dirty && <button type="button" className="chip" onClick={() => { setF(from); setOwn(!!o.pageUrl); }}>Undo</button>}</span>
+      <p className="sub">Saved for {o.title}, so it holds for everyone teaching it.</p>
     </details>);
 }
