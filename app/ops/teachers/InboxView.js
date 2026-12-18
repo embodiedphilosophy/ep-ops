@@ -21,6 +21,7 @@ import AddressBody from './AddressBody';
 import NavSelect from './NavSelect';
 import { teacherCards, counts as cardCounts, FILTERS as CARD_FILTERS } from '@/lib/ops/teacherdir';
 import { peopleChecks } from '@/lib/ops/peoplechecks';
+import { loadContacts } from '@/lib/ops/teachercontacts';
 import { loadReminders } from '@/lib/ops/remindersched';
 import Shell, { opsUser } from '../Shell';
 import { readinessRows } from '@/lib/ops/readiness';
@@ -64,8 +65,8 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
   // The address book's people and what needs a person, read only when it is open
   let book = null;
   if (showAb) {
-    const [cal, profiles, signed] = await gapsData;
-    const cards = teacherCards(cal, { invites, profiles, signed, today }), checks = await peopleChecks(cal, profiles, today).catch(() => ({ bios: 0, names: 0, noEmail: 0 }));
+    const [[cal, profiles, signed], contacts] = await Promise.all([gapsData, loadContacts().catch(() => [])]);
+    const cards = teacherCards(cal, { invites, profiles, contacts, signed, today }), checks = await peopleChecks(cal, profiles, today).catch(() => ({ bios: 0, names: 0, noEmail: 0 }));
     const af = CARD_FILTERS.some(([k]) => k === af0) ? af0 : 'all';
     const shown = cards.filter(c => (af === 'all' || c.group === af) && (!aq || `${c.name} ${c.email} ${c.role} ${c.programs.map(p => p.title).join(' ')}`.toLowerCase().includes(aq)));
     book = { cards, n: cardCounts(cards), af, shown, cur: shown.find(c => c.key === at) || shown[0],

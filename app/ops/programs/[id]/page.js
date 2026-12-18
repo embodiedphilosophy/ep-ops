@@ -53,6 +53,7 @@ import { groupFor } from '@/lib/ops/categories';
 import { listMoments } from '@/lib/ops/offerings';
 import { kindLabel } from '@/lib/ops/moments';
 import { addressBook } from '@/lib/ops/addressbook';
+import { loadContacts } from '@/lib/ops/teachercontacts';
 import { knownTeachers } from '@/lib/ops/teacherknown';
 import { promoOf } from '@/lib/ops/programpromo';
 import { draftUrl } from '@/lib/kit';
@@ -122,9 +123,9 @@ async function promoFor(c, events) {
 // The address book for the Teachers step: everyone who has taught (past events), the website's teachers, and everyone invited
 // …and what is already known about each event's teacher: the schedule, the faculty plan for this year (placed, or offered the date), the invitations
 async function teachersFor(c, events) {
-  const [cal, site, invites, d] = await Promise.all([loadCalendar().catch(() => []), getAllTeachers().catch(() => []), loadInvites().catch(() => []), loadPlan('', { light: true }).catch(() => null)]);
+  const [cal, site, invites, d, contacts] = await Promise.all([loadCalendar().catch(() => []), getAllTeachers().catch(() => []), loadInvites().catch(() => []), loadPlan('', { light: true }).catch(() => null), loadContacts().catch(() => [])]);
   const board = d?.plan && planMatches(d.plan, c.title, c.part_of) ? d.board || [] : [];
-  return { book: addressBook({ cal, site, invites, today: todayET() }), known: knownTeachers({ events, board, invites }), planHref: board.length ? `/ops/teachers?view=planning&plan=${encodeURIComponent(d.plan.id)}` : '' };
+  return { book: addressBook({ cal, site, invites, contacts, today: todayET() }), known: knownTeachers({ events, board, invites }), planHref: board.length ? `/ops/teachers?view=planning&plan=${encodeURIComponent(d.plan.id)}` : '' };
 }
 
 // Wisdom School Plus adds the Library: the website's Learning Pathways (Website copy › Pathways), the archive of past courses

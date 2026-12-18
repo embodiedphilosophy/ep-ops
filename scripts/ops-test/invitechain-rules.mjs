@@ -42,3 +42,9 @@ ok(!nextSteps([{ ...live[0], status: 'accepted' }, live[1]], '2027-02-01').ready
 ok(!nextSteps([{ ...live[0], status: 'sent', reply_by: '' }, live[1]], '2027-02-01').expire.length, 'no reply-by date: it never expires');
 ok(defaultReplyBy('2026-12-17') === '2026-12-31', 'the reply-by date is 14 days on by default');
 ok(/^An invitation to teach: X$/.test(letterFor({ name: 'A', what: 'X', program: 'P' }).subject), 'the subject names what they are invited to');
+// Someone new to the address book (Dec 18 2026): their draft is the informal first letter (step 'ask'), with no Yes link; everyone else's is the invitation
+const fresh = draftsFor({ series: 'ws27', entry: { ...entry, picks: { l1: [{ name: 'Hana Mori', email: 'hana@example.org', new: true }, { name: 'Ben Ode', email: 'ben@example.org' }], p1: [{ name: 'Ivo Tan', email: 'ivo@example.org', new: true }] } }, invites: [], me: 'Jacob' });
+const hana = fresh.add.find(r => r.email === 'hana@example.org'), ben = fresh.add.find(r => r.email === 'ben@example.org'), ivo = fresh.add.find(r => r.email === 'ivo@example.org');
+ok(hana?.step === 'ask' && hana.status === 'draft' && ben?.step === '' && ben.status === 'held', 'a new first choice gets the first letter as its draft; the known second choice stays an invitation, held', JSON.stringify([hana?.step, ben?.step]));
+ok(/^Dear Hana,/.test(hana.message) && /A talk for The Scattered Mind in Wisdom School 2027/.test(hana.subject) && /Tuesday 12 January/.test(hana.message) && !/link below/.test(hana.message) && /Jacob\nEmbodied Philosophy$/.test(hana.message), 'a lecture: the talk letter, naming what, the program and the date, nothing to click', `${hana.subject}\n${hana.message}`);
+ok(ivo?.step === 'ask' && /^Teaching Astrology in Wisdom School 2027 with Embodied Philosophy\?$/.test(ivo.subject), 'a course: the course letter', ivo?.subject);

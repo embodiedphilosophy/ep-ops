@@ -1,3 +1,5 @@
+import AddTeacher from './AddTeacher';
+
 // The address book (Teachers › People) as a pop-up over the Teacher Outreach inbox (Dec 18 2026): everyone who teaches with EP, one record each,
 // with the few things that need a person above the list. Read only, so it can't drift from Programs. Every link is built by the inbox (link), so
 // choosing a filter or a person keeps the pop-up open. Data: lib/ops/teacherdir.js (teacherCards, counts, FILTERS), lib/ops/peoplechecks.js.
@@ -10,6 +12,7 @@ export default function AddressBody({ cards, n, FILTERS, needs, f, q, cur, shown
         <input name="aq" defaultValue={q} placeholder="Search by name or topic" aria-label="Search teachers" />
       </form>
     </div>
+    {editor && <AddTeacher />}
       <div className="sf td">
         {needs.length > 0 && (
           <ul className="td-needs" aria-label="Needs a person">
@@ -25,7 +28,7 @@ export default function AddressBody({ cards, n, FILTERS, needs, f, q, cur, shown
                 <li key={c.key} aria-current={cur?.key === c.key ? 'true' : undefined}>
                   <a href={link({ t: c.key })}>
                     <span className="td-av">{c.initials}</span>
-                    <span className="td-who"><b>{c.name}</b><small>{c.next}</small></span>
+                    <span className="td-who"><b>{c.name}</b><small>{c.programs.length === 0 && c.added ? 'Added by hand · not asked yet' : c.next}</small></span>
                     <span className={`td-pill ${c.group}`}>{c.word}</span>
                   </a>
                 </li>))}
