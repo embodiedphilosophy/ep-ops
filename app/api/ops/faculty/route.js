@@ -13,6 +13,7 @@ const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 // POST { action: 'ask', name, email, offering, from?, subject, body }  (from: blank for team@, or Jacob's or Floss's address)  → the informal first email from the team mailbox; the conversation starts 'asked'
 //      { action: 'offer', id, name, email, offering, kind, title?, fee?, fee_unit, message?, template?, terms? }  → that conversation's formal invitation (Yes / Not this time)
 //      { action: 'create', name, email, kind, offering, title?, fee?, fee_unit, message?, template?, terms? }  (both at once, as Faculty planning does; no template: no agreement to sign)
+//      { action: 'addContact', name, email, note? }  → a teacher into the address book by hand (lib/ops/teachercontacts.js)
 //      { action: 'addPerson', name, email, type, roles?, onboard? } | { action: 'removePerson' | 'restorePerson', email } | { action: 'onboardingLink' | 'welcomeLink', name, email }
 //      { action: 'preview', …same }  → the contract as the teacher will read it (nothing saved or sent)
 //      { action: 'resend' | 'cancel', id }
@@ -37,6 +38,8 @@ export async function POST(req) {
     if (b.action === 'draft-send') { const inv = await (await import('@/lib/ops/invitedrafts')).sendDraft(String(b.id || ''), b, who, base); return NextResponse.json({ ok: true, id: inv.id, email_status: inv.email_status, reply_by: inv.reply_by }); }
     if (b.action === 'resend') return NextResponse.json({ ok: true, ...(await resendInvite(b.id, who, base)) });
     if (b.action === 'cancel') { await cancelInvite(b.id, who); return NextResponse.json({ ok: true }); }
+    // The address book: a new teacher by name and email, before they've taught or been asked (Teacher Contacts tab)
+    if (b.action === 'addContact') { const c = await (await import('@/lib/ops/teachercontacts')).addContact({ name: b.name, email: b.email, note: b.note }, who); return NextResponse.json({ ok: true, ...c, message: c.added ? `${c.name} is in the address book` : `${c.email} was already in the address book` }); }
     // People (the Team tab): add, take off, bring back, and a teacher's onboarding link
     if (b.action === 'addPerson') {
       const p = await addPerson({ name: b.name, email: b.email, type: b.type, roles: b.roles }, user);

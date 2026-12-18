@@ -400,6 +400,8 @@ async function savePicks({ series, picks, before = '' }, who) {
   const k = picksChanges(picks, curriculumOf(o));
   if (k.error) return fail(k.error);
   const saved = await saveOffering({ ...o, picks: k.picks, history: [{ at: new Date().toISOString(), who, what: 'Chose teachers in Program Design' }, ...(o.history || [])].slice(0, 50) });
+  // Anyone new goes into the address book (Teacher Contacts), so they can be chosen again by name
+  await (await import('@/lib/ops/teachercontacts')).rememberNew(k.picks, who).catch(e => console.error('Remembering new teachers failed', e.message));
   // The invitation drafts in Teacher Outreach: the first choice ready to edit and send, the others held back (nothing is sent here)
   let d = null;
   try { d = await (await import('@/lib/ops/invitedrafts')).syncDrafts(o.series || key, { ...o, picks: k.picks }, who); }

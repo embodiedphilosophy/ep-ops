@@ -9,17 +9,19 @@ const post = async body => { const r = await fetch('/api/ops/faculty', { method:
 // A held one (a 2nd or 3rd choice) can be written ahead and saved; it becomes a draft when the choice before says no or doesn't answer in time.
 export default function InviteDraft({ inv, senders = [], before = [], replyBy, editable, programHref }) {
   const router = useRouter();
-  const held = inv.status === 'held';
+  const held = inv.status === 'held', first = inv.step === 'ask'; // first: someone new, asked informally before any formal invitation
   const team = senders.find(s => s.team)?.email || '';
   const [f, setF] = useState({ name: inv.name, email: inv.email, from: inv.sent_from || team, subject: inv.subject || '', body: inv.message || '', reply_by: inv.reply_by || replyBy });
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
   const set = k => e => { setF({ ...f, [k]: e.target.value }); setMsg(''); };
   const go = async action => {
-    if (action === 'draft-send' && !confirm(`Send this invitation to ${f.name} (${f.email}) now?`)) return;
+    if (action === 'draft-send' && !confirm(`Send this ${first ? 'first email' : 'invitation'} to ${f.name} (${f.email}) now?`)) return;
     setBusy(action); setMsg('');
     const { ok, j } = await post({ action, id: inv.id, ...f });
     setBusy('');
     if (!ok) return setMsg(j.error || 'Couldn’t do that. Try again.');
+    // a first email leaves Drafts for Waiting on them: open the conversation there, where the formal invitation is sent once they're interested
+    if (action === 'draft-send' && first) return router.push(`/ops/teachers?view=invitations&t=${encodeURIComponent(`inv:${inv.id}`)}`);
     if (action === 'draft-send') { setMsg(`Sent (${j.email_status}). They’re asked to answer by ${day(j.reply_by)}.`); router.refresh(); }
     else setMsg('Saved');
   };
@@ -46,9 +48,11 @@ export default function InviteDraft({ inv, senders = [], before = [], replyBy, e
       </div>
       <label className="idr-full">Subject <input className="pf-in" value={f.subject} onChange={set('subject')} disabled={!editable} /></label>
       <label className="idr-full">Message <textarea className="pf-in" rows={12} value={f.body} onChange={set('body')} disabled={!editable} /></label>
-      <p className="idr-note">The “Yes, I’d love to” and “Not this time” links and the reply-by date are added below your message when it goes. A yes puts them on the event; a no, or no answer by the reply-by date, lines up the next choice.</p>
+      <p className="idr-note">{first
+        ? <>{f.name.split(' ')[0] || 'They'} {f.name ? 'is' : 'are'} new to EP, so this is the friendly first email to see whether it interests them: nothing to click, no fee or agreement yet. Their reply comes into this conversation, and the formal invitation goes from here once they’re interested. If they’re not, mark it “They’re not available” and the next choice is lined up.</>
+        : <>The “Yes, I’d love to” and “Not this time” links and the reply-by date are added below your message when it goes. A yes puts them on the event; a no, or no answer by the reply-by date, lines up the next choice.</>}</p>
       {editable && <div className="idr-acts">
-        {!held && <button type="button" className="pk-send" disabled={!!busy} onClick={() => go('draft-send')}>{busy === 'draft-send' ? 'Sending…' : 'Send the invitation'}</button>}
+        {!held && <button type="button" className="pk-send" disabled={!!busy} onClick={() => go('draft-send')}>{busy === 'draft-send' ? 'Sending…' : first ? 'Send the first email' : 'Send the invitation'}</button>}
         <button type="button" className="pk-btn" disabled={!!busy} onClick={() => go('draft-save')}>{busy === 'draft-save' ? 'Saving…' : 'Save the draft'}</button>
         <button type="button" className="pk-x" onClick={cancel}>Take it away</button>
         <span className="pf-saved" role="status" aria-live="polite">{msg}</span></div>}
