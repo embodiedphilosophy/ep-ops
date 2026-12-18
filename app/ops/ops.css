@@ -3019,3 +3019,19 @@
 .ops-shell .ab-add-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px }
 .ops-shell .ab-add-hint { margin: 0; font-size: 12.5px; color: var(--ink-soft) }
 @media (max-width: 600px) { .ops-shell .ab-add { grid-template-columns: 1fr } }
+/* Onboarding studio (Dec 18 2026): before you send, per-program words, the Teacher Outreach button */
+.ops-shell .ob-filed { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px }
+.ops-shell .ob-filed span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft) }
+.ops-shell .ob-filed span.on { color: var(--pine); border-color: var(--pine) }
+.ops-shell .ob-chk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.ops-shell .ob-chk li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px }
+.ops-shell .ob-chk i { font-style: normal; font-weight: 700; text-align: center }
+.ops-shell .ob-chk li.ok i { color: var(--pine) }
+.ops-shell .ob-chk li.warn { color: var(--accent) }
+.ops-shell .ob-chk li.info i { color: var(--ink-soft) }
+.ops-shell .ob-scope { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; align-self: flex-start }
+.ops-shell .ob-scope button { border: 0; background: transparent; padding: 6px 12px; min-height: 32px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink) }
+.ops-shell .ob-scope button.on { background: var(--pine); color: #FAF5EB }
+.ops-shell .ob-own { font-style: normal; color: var(--accent); font-size: 12px }
+.ops-shell .ib-seeob { display: block; text-align: center; margin: 4px 0 10px }
+.ops-shell .ib-pop .ob-studio { margin-top: 14px }

@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { fillCopy } from '@/lib/teachcopy-defaults';
+import { fillCopy, copyFor } from '@/lib/teachcopy-defaults';
 import { upload } from '@vercel/blob/client';
 
 // ---------- small helpers ----------
@@ -64,7 +64,7 @@ export default function Onboarding({ data, embedded = false, onStep }) {
 
   // profile state
   const [profile, setProfile] = useState({
-    name: data.onFile?.name || data.nameGuess || '', bio: data.onFile?.bio || '', photo: data.onFile?.photo_url || '',
+    name: data.onFile?.name || data.nameGuess || '', bio: data.onFile?.bio || '', photo: data.onFile?.photo_url || data.filed?.photo_url || '',
     role: data.onFile?.role || 'Guest teacher', updating: !data.onFile, saved: data.profileDone,
   });
 
@@ -80,8 +80,10 @@ export default function Onboarding({ data, embedded = false, onStep }) {
   const setPage = (key, patch) => setPages(p => ({ ...p, [key]: { ...p[key], ...patch, submitted: patch.submitted ?? false } }));
 
   const cur = steps[Math.min(step, steps.length - 1)];
-  useEffect(() => { onStep?.(cur.key.split(':')[0]); }, [cur.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onStep?.(cur.key.split(':')[0], cur.offering || '', { n: Math.min(step, steps.length - 1) + 1, of: steps.length, label: cur.label }); }, [cur.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const offering = cur.offering ? data.offerings.find(o => o.key === cur.offering) : null;
+  // The words for this step: a program can have its own (Ops → onboarding editor); steps that aren't about one offering use their first one's
+  const words = useMemo(() => copyFor(data.copy, data.copyBy, (offering || data.offerings[0])?.scope), [data.copy, data.copyBy, offering]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = profile.name || data.nameGuess || '';
   const first = name.split(' ')[0] || 'there';
 
@@ -100,7 +102,7 @@ export default function Onboarding({ data, embedded = false, onStep }) {
   }[cur.key.split(':')[0]];
 
   return (
-    <CopyCtx.Provider value={data.copy || {}}>
+    <CopyCtx.Provider value={words}>
     <div className={`t-wrap${embedded ? ' t-embedded' : ''}`}>
       {data.actingAs && !embedded && <div className="t-demo">Trying it out as <b>{data.actingAs}</b>. Nothing is saved or sent. <a href="/teach">Back to the teacher list</a></div>}
       {!embedded && <header className="t-top" ref={top}>

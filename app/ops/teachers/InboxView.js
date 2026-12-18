@@ -30,6 +30,8 @@ import { planOf } from '@/lib/ops/plan';
 import { modulesOf } from '@/lib/ops/structure';
 import { stepsOf, remindersOf } from '@/lib/ops/onboarding';
 import { onboardSent } from '@/lib/ops/reminderlog';
+import { onboardingState } from '@/lib/teach';
+import { SeeOnboarding } from './SeeOnboarding';
 import { onboardLive, STAGES } from '@/lib/ops/onboardreminders';
 
 // Teachers › Inbox (board A of the "Teacher Inbox portal" canvas): one Gmail-like window with no tab row. A strip of count cards is the filter; quiet links
@@ -96,6 +98,8 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
   const plan = planData?.plan ? planSummary(planData) : null;
   // A teacher who said yes to a whole program: what they still go through, as set up in Program Design › Step 3 (read only here)
   const onb = cur ? onbOf.get(cur.id) || null : null;
+  // A single talk or event (not a whole program) has no Program Design steps: show what they've done in onboarding itself (18 Dec 2026, Jake)
+  const lite = cur && !onb && cur.folder.confirmed ? await liteOnboarding(cur).catch(() => null) : null;
   // Check for replies and + Write to a teacher sit with the conversations they act on, below the faculty plan, not up in the page header
   const acts = (
     <div className="ib-acts">
@@ -191,6 +195,12 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
                     <h4 className="ib-lab">Onboarding</h4>
                     <ol className="ib-steps">{onb.steps.map(x => <li key={x.key} className={x.kind === 'done' ? 'done' : x.now ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.kind === 'done' ? 'Done' : x.kind === 'soon' ? 'Coming soon' : `Due ${stamp(`${x.due}T12:00:00Z`)}${x.late ? ` · ${x.late} day${x.late === 1 ? '' : 's'} late` : ''}`}</small></span></li>)}</ol>
                   </>)}
+                {lite && (
+                  <>
+                    <h4 className="ib-lab">Onboarding</h4>
+                    <ol className="ib-steps">{lite.map(x => <li key={x.title} className={x.done ? 'done' : x.next ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.note}</small></span></li>)}</ol>
+                  </>)}
+                {editor && cur.email && <a className="sf-btn ib-seeob" href={href({ t: cur.id, ob: '1' })}>See their onboarding, step by step</a>}
                 <ProgramBox cur={cur} />
                 <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
                 <a className="ib-person" href={href({ ab: '1', at: String(cur.email).toLowerCase(), t: cur.id })}>Their record in the address book →</a>
@@ -220,6 +230,12 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
             link={o => href({ gaps: '1', gp: 'program' in o ? o.program : gp, go: 'open' in o ? o.open : go ? '1' : '', t: first(sp.t) })}
             write={offering => href({ for: offering, from: 'gaps', gp, go: go ? '1' : '', t: first(sp.t) })} waiting={href({ folder: 'waiting', t: '' })} />
         </InvitePop>)}
+      {editor && cur && first(sp.ob) === '1' && !invite && !fill && !remData && !book && (
+        <InvitePop label="Their onboarding" wide closeHref={href({ t: cur.id })}>
+          <h2>{cur.name.split(' ')[0]}’s onboarding, step by step</h2>
+          <p className="when">Exactly what {cur.name.split(' ')[0]} will see, as a preview: click through the steps. Change the words for every program or only theirs, check what we already hold, then send.</p>
+          <SeeOnboarding email={String(cur.email).toLowerCase()} name={cur.name} />
+        </InvitePop>)}
       {drawer && !invite && cur && cur.inv.status === 'asked' && (
         <InvitePop label="Send the formal invitation" closeHref={href({ t: cur.id, offer: '' })}>
           <h2>Formal invitation for {cur.name.split(' ')[0]}</h2>
@@ -240,6 +256,20 @@ async function onboardingFor(series, inv, user, today, rows = null) {
   const sent = now ? await onboardSent(`inv:${inv.id}:${now.key}`).catch(() => null) : null;
   const rem = now ? remindersOf(now.due).map((x, i) => ({ ...x, sent: (sent || []).find(y => y.stage === STAGES[i][0])?.day || '' })) : [];
   return { steps, now, rem, live: onboardLive() };
+}
+
+// Where a teacher on a single talk or event is in onboarding itself (/teach): read from their profile and course pages, nothing written
+async function liteOnboarding(cur) {
+  const st = await onboardingState(cur.email), p = st.profile, signed = cur.inv.status === 'signed' || !!cur.inv.signed_at;
+  const pages = st.offerings.length ? st.offerings.length - st.pending.length : 0;
+  const steps = [
+    { title: 'Agreement signed', done: signed || !!p?.onboarded_on, note: signed ? 'With the invitation' : p?.onboarded_on ? 'Done' : 'In onboarding, or none needed' },
+    { title: 'Bio & headshot', done: !!(p?.bio && p?.photo_url), note: p?.bio && p?.photo_url ? `Saved ${p.updated_on || ''}`.trim() : p?.bio ? 'Bio in · no headshot yet' : p?.photo_url ? 'Headshot in · no bio yet' : 'Not yet' },
+    { title: 'Course page sent', done: st.offerings.length > 0 && !st.pending.length, note: !st.offerings.length ? 'Not on a session yet' : `${pages} of ${st.offerings.length} sent` },
+    { title: 'Finished onboarding', done: !!p?.onboarded_on, note: p?.onboarded_on ? `On ${p.onboarded_on}` : 'Not yet' },
+  ];
+  const nx = steps.find(x => !x.done); if (nx) nx.next = true;
+  return steps;
 }
 
 // The faculty plan's line in the inbox: what is waiting in it, as the plan itself counts it
