@@ -17,6 +17,10 @@ import { teacherRows } from '@/lib/ops/teachers';
 import { sessionsToFill } from '@/lib/ops/sessionsfill';
 import GapsBody from './GapsBody';
 import RemindersBody from './RemindersBody';
+import AddressBody from './AddressBody';
+import NavSelect from './NavSelect';
+import { teacherCards, counts as cardCounts, FILTERS as CARD_FILTERS } from '@/lib/ops/teacherdir';
+import { peopleChecks } from '@/lib/ops/peoplechecks';
 import { loadReminders } from '@/lib/ops/remindersched';
 import Shell, { opsUser } from '../Shell';
 import { readinessRows } from '@/lib/ops/readiness';
@@ -38,13 +42,16 @@ const when = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'
 const stamp = iso => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const SNIPPETS = [['fee & recording policy', 'Our standard honorarium applies, and sessions are recorded for members unless you would rather they weren’t. Just say.'], ['session dates', 'The session dates are the ones in my first email. Let me know if any don’t work for you.']];
 
-export default async function InboxView({ searchParams, invite, gaps: gapsView = false, reminders: remView = false } = {}) {
+export default async function InboxView({ searchParams, invite, gaps: gapsView = false, reminders: remView = false, addressBook = null } = {}) {
   const sp = (await searchParams) || {}, user = await opsUser(isStaff), editor = canEditEvents(user), today = todayET();
   // Sessions to fill as a pop-up over the inbox (?gaps=1, with ?gp=<program> and ?go=1 for only the open ones; the older ?view=sessions too)
   const showGaps = gapsView || first(sp.gaps) === '1';
   // Teacher reminders as a pop-up over the inbox (?rem=1, with ?rt=recent for the recent list; the older ?view=reminders too)
   const showRem = remView || first(sp.rem) === '1', remTab = first(sp.rt) === 'recent' || first(sp.when) === 'past' ? 'recent' : 'scheduled';
   const remData = showRem ? loadReminders(todayET()) : null;
+  // The address book as a pop-up over the inbox (?ab=1, with ?af= filter, ?aq= search, ?at=<person>; the older ?view=directory too)
+  const showAb = !!addressBook || first(sp.ab) === '1';
+  const af0 = addressBook ? addressBook.f : first(sp.af), aq = (addressBook ? addressBook.q : first(sp.aq)).trim().toLowerCase(), at = addressBook ? addressBook.t : first(sp.at);
   const gp = first(sp.gp) || (gapsView ? first(sp.program) : ''), go = first(sp.go) === '1' || (gapsView && first(sp.open) === '1');
   // Read every time (18 Dec 2026): the Sessions to fill card at the top counts confirmed / still uninvited sessions (cached sheet reads)
   const gapsData = Promise.all([loadCalendar().catch(() => []), teacherRows({ fresh: false }).then(r => r.map(x => x.values)).catch(() => []), signedEmails().catch(() => new Set())]);
@@ -54,6 +61,20 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
   const all = buildThreads(invites, messages, { today });
   const fillAll = await gapsData.then(([cal, profiles, signed]) => sessionsToFill(cal, { invites, profiles, signed, today })).catch(() => null);
   const fill = showGaps ? fillAll : null;
+  // The address book's people and what needs a person, read only when it is open
+  let book = null;
+  if (showAb) {
+    const [cal, profiles, signed] = await gapsData;
+    const cards = teacherCards(cal, { invites, profiles, signed, today }), checks = await peopleChecks(cal, profiles, today).catch(() => ({ bios: 0, names: 0, noEmail: 0 }));
+    const af = CARD_FILTERS.some(([k]) => k === af0) ? af0 : 'all';
+    const shown = cards.filter(c => (af === 'all' || c.group === af) && (!aq || `${c.name} ${c.email} ${c.role} ${c.programs.map(p => p.title).join(' ')}`.toLowerCase().includes(aq)));
+    book = { cards, n: cardCounts(cards), af, shown, cur: shown.find(c => c.key === at) || shown[0],
+      needs: [
+        [checks.bios, checks.bios === 1 ? 'bio or headshot waiting for a look' : 'bios or headshots waiting for a look', '/ops/teachers?view=review', 'Review them'],
+        [checks.noEmail, checks.noEmail === 1 ? 'session in the next three weeks has no teacher email, so nobody is reminded' : 'sessions in the next three weeks have no teacher email, so nobody is reminded', '/ops/teachers?view=reminders&problems=1', 'See teacher reminders'],
+        editor && [checks.names, checks.names === 1 ? 'teacher name typed in Programs isn’t linked to anyone yet' : 'teacher names typed in Programs aren’t linked to anyone yet', '/ops/teachers?view=match', 'Match names'],
+      ].filter(x => x && x[0] > 0) };
+  }
   // Each accepted program invitation carries where its teacher is in the eight onboarding steps ("Step 3 of 8"), worked out for every open
   // conversation (not only the folder shown) so the strip can count "Onboarding behind": said yes to a program, and a step is past due
   const seriesOf = t => /^series:/.test(t.inv.offering || '') && ['accepted', 'signed'].includes(t.inv.status) ? String(t.inv.offering).slice(7) : '';
@@ -99,28 +120,25 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
               <a href={href({ gaps: '1', t: first(sp.t) })}><b>{fillAll.tiles.waiting}</b> invited, no answer yet</a>
               {fillAll.tiles.byHand > 0 && <a href={href({ gaps: '1', t: first(sp.t) })}><b>{fillAll.tiles.byHand}</b> added by hand</a>}
             </p>) : <p className="ib-fill-n"><span>Couldn’t count the sessions just now.</span></p>}
-          <nav className="ib-fill-stages" aria-label="Stages">
-            {STRIP.map(k => <a key={k} href={href({ folder: k === 'inbox' ? '' : k, t: '' })} aria-current={folder === k ? 'page' : undefined} className={(k === 'needs' || k === 'behind') && counts[k] > 0 ? 'hot' : ''}><b>{counts[k]}</b> {k === 'inbox' ? `conversation${counts[k] === 1 ? '' : 's'} in all` : FOLDERS.find(([x]) => x === k)[1].toLowerCase()}</a>)}
-          </nav>
           {plan && <a className="ib-fill-plan" href={plan.href}>{plan.program} faculty plan: {plan.name} →</a>}
         </section>
         <div className="ib-bar">
           {acts}
         </div>
         <p className="ib-more" aria-label="More">
-          {MORE.map(k => <a key={k} href={href({ folder: k, t: '' })} aria-current={folder === k ? 'page' : undefined}>{FOLDERS.find(([x]) => x === k)[1]}{counts[k] > 0 && <b>{counts[k]}</b>}</a>)}
-          <i aria-hidden="true">|</i>
-          <a href="/ops/teachers?view=directory">Address book</a><a href={href({ rem: '1', t: first(sp.t) })}>Teacher reminders</a>
+          <a href={href({ ab: '1', t: first(sp.t) })}>Address book</a><a href={href({ rem: '1', t: first(sp.t) })}>Teacher reminders</a>
         </p>
         {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
           <p className="ib-filters">
-            {programs.length > 1 && <span><em>Program</em>{programs.map(n => <a key={n} href={href({ p: prog === n ? '' : n, t: '' })} aria-current={prog === n ? 'page' : undefined}>{n}</a>)}</span>}
-            {owners.length > 1 && <span><em>Assigned to</em>{owners.map(([n, c]) => <a key={n} href={href({ a: who === n ? '' : n, t: '' })} aria-current={who === n ? 'page' : undefined}>{n} · {c}</a>)}</span>}
+            {programs.length > 1 && <NavSelect label="Program" value={prog} options={[['', 'All programs', href({ p: '', t: '' })], ...programs.map(n => [n, n, href({ p: n, t: '' })])]} />}
+            {owners.length > 1 && <NavSelect label="Assigned to" value={who} options={[['', 'Anyone', href({ a: '', t: '' })], ...owners.map(([n, c]) => [n, `${n} · ${c}`, href({ a: n, t: '' })])]} />}
             {mail && <span><em>Teacher</em><a href={href({ e: '', t: '' })} aria-current="page">{all.find(t => String(t.email).toLowerCase() === mail)?.name || mail.replace(/@.*/, '@…')} ×</a></span>}
           </p>)}
         <div className="ib-grid">
           <section className="ib-list" aria-label="Conversations">
-            <h2>{FOLDERS.find(([k]) => k === folder)[1]} <small>{list.length} conversation{list.length === 1 ? '' : 's'}</small></h2>
+            {/* The stages and the quieter folders as one dropdown with their counts (Dec 18 2026), in place of the counts line above */}
+            <h2><NavSelect className="ib-folder" label="" value={folder} options={[...STRIP.filter(k => k !== 'inbox'), ...MORE].reduce((o, k) => [...o, [k, `${FOLDERS.find(([x]) => x === k)[1]} · ${counts[k]}`, href({ folder: k, t: '' })]], [['inbox', `Everyone · ${counts.inbox}`, href({ folder: '', t: '' })]])} />
+              <small>{list.length} conversation{list.length === 1 ? '' : 's'}{folder === 'inbox' && counts.needs > 0 ? <b className="hot"> · {counts.needs} need our reply</b> : null}</small></h2>
             {list.length === 0 && <p className="td-none" style={{ padding: 16 }}>Nothing here.</p>}
             <ul>{list.map(t => (
               <li key={t.id} aria-current={cur?.id === t.id ? 'true' : undefined}>
@@ -175,7 +193,7 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
                   </>)}
                 <ProgramBox cur={cur} />
                 <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} />
-                <a className="ib-person" href={`/ops/teachers?view=directory&t=${encodeURIComponent(String(cur.email).toLowerCase())}`}>Their record in People →</a>
+                <a className="ib-person" href={href({ ab: '1', at: String(cur.email).toLowerCase(), t: cur.id })}>Their record in the address book →</a>
               </aside>
             </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + Write to a teacher, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}
         </div>
@@ -189,6 +207,12 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
       {remData && !invite && !fill && (
         <InvitePop label="Teacher reminders" wide closeHref={href({ t: first(sp.t) })}>
           <RemindersBody data={await remData} tab={remTab} editor={editor} link={rt => href({ rem: '1', rt: rt === 'recent' ? 'recent' : '', t: first(sp.t) })} />
+        </InvitePop>)}
+      {book && !invite && !fill && !remData && (
+        <InvitePop label="Address book" wide closeHref={href({ t: first(sp.t) })}>
+          <AddressBody {...book} FILTERS={CARD_FILTERS} f={book.af} q={aq} editor={editor}
+            link={o => href({ ab: '1', af: 'f' in o ? o.f : book.af === 'all' ? '' : book.af, aq, at: 't' in o ? o.t : at, t: first(sp.t) })}
+            search={[['view', 'invitations'], ['ab', '1'], ...(book.af !== 'all' ? [['af', book.af]] : []), ...(first(sp.t) ? [['t', first(sp.t)]] : [])]} />
         </InvitePop>)}
       {fill && !invite && (
         <InvitePop label="Sessions to fill" wide closeHref={href({ t: first(sp.t) })}>

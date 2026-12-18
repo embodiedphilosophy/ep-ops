@@ -1722,7 +1722,6 @@
 .ops-shell .ib-pop .ops-invite-form { margin-top: 16px }
 .ops-shell .ib-pop.wide { width: min(1120px, calc(100vw - 32px)) }
 .ops-shell .gp { max-width: none }
-.ops-shell .gp .sf-chips { margin-top: 16px }
 /* Sessions to fill by date (Dec 18 2026): month headings, a line per day, a row per session with its program */
 .ops-shell .gp-list { display: flex; flex-direction: column }
 .ops-shell .gp-month { margin: 18px 0 6px; font-family: var(--serif); font-size: 22px; font-weight: 600 }
@@ -2902,13 +2901,29 @@
 .ops-shell .ib-fill-head > span { display: flex; flex-direction: column; gap: 2px }
 .ops-shell .ib-fill-head small { font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
 .ops-shell .ib-fill-head b { font: 500 22px var(--font-serif), serif }
-.ops-shell .ib-fill-n, .ops-shell .ib-fill-stages { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px }
-.ops-shell .ib-fill-stages { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px }
-.ops-shell .ib-fill-n a, .ops-shell .ib-fill-stages a { color: var(--ink-soft); text-decoration: none; white-space: nowrap }
-.ops-shell .ib-fill-n a:hover, .ops-shell .ib-fill-stages a:hover { color: var(--ink); text-decoration: underline }
-.ops-shell .ib-fill-n b, .ops-shell .ib-fill-stages b { color: var(--ink); font-variant-numeric: lining-nums }
+.ops-shell .ib-fill-n { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px }
+.ops-shell .ib-fill-n a { color: var(--ink-soft); text-decoration: none; white-space: nowrap }
+.ops-shell .ib-fill-n a:hover { color: var(--ink); text-decoration: underline }
+.ops-shell .ib-fill-n b { color: var(--ink); font-variant-numeric: lining-nums }
 .ops-shell .ib-fill-n b { font-size: 18px }
-.ops-shell .ib-fill-n .hot b, .ops-shell .ib-fill-stages .hot b { color: var(--risk) }
+.ops-shell .ib-fill-n .hot b { color: var(--risk) }
 .ops-shell .ib-fill-n em { font-style: normal; color: var(--risk) }
-.ops-shell .ib-fill-stages a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px }
 .ops-shell .ib-fill-plan { display: inline-block; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft) }
+
+/* Dropdowns that move to an address (Dec 18 2026): the inbox's folder, program and assigned-to filters, Sessions to fill's program */
+.ops-shell .nav-select { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .nav-select select { font: inherit; font-size: 13px; color: var(--ink); min-height: 34px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; max-width: 100%; cursor: pointer }
+.ops-shell .ib-filters { align-items: center }
+.ops-shell .ib-list h2 .ib-folder select { font: 600 15px var(--sans); border-radius: var(--r-ctl); min-height: 34px }
+.ops-shell .ib-list h2 small b.hot { color: var(--risk); font-weight: 600 }
+.ops-shell .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 6px }
+.ops-shell .gp-bar .sf-only { margin: 0 }
+.ops-shell .gp-bar .nav-select select { max-width: min(420px, 70vw) }
+/* The address book as a pop-up */
+.ops-shell .ab-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0 44px 14px 0 }
+.ops-shell .ib-pop .ab-head h2 { margin: 0 0 6px }
+.ops-shell .ib-pop .td-rec h2, .ops-shell .ib-pop .td-card h3 { margin-right: 0 }
+.ops-shell .ib-list h2 { flex-wrap: wrap; gap: 4px }
+.ops-shell .ib-list h2 .ib-folder { flex: 1 1 100% }
+.ops-shell .ib-list h2 .ib-folder select { width: 100% }
+.ops-shell .ib-list h2 small { flex-basis: 100% }
