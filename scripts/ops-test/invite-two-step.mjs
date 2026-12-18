@@ -100,6 +100,18 @@ else {
   t('"They’re not available" closes an asked conversation, and nothing is sent to them', d.status === 200 && !(await gl()).sent.some(x => x.to === 'bo.two@example.com' && /not this time/i.test(JSON.stringify(x))), d);
   t('… it is in Declined', (await until('/ops/teachers?view=invitations&folder=declined', x => x.includes('Bo Lind'))).includes('Bo Lind'));
 
+  // deleting someone from the invitations: it leaves the inbox, nothing is sent; someone who has said yes can't be deleted here
+  const ask4 = await post('/api/ops/faculty', { action: 'ask', name: 'Eli Moss', email: 'eli.four@example.com', offering: series, subject: 'A mistake', body: 'Dear Eli, sent by mistake.' });
+  const tu4 = `/ops/teachers?view=invitations&t=${encodeURIComponent(`inv:${ask4.id}`)}`;
+  t('an open conversation offers "Delete this invitation"', (await until(tu4, x => x.includes('Eli Moss</h2>'))).includes('Delete this invitation'));
+  t('someone who can’t invite can’t delete', (await post('/api/ops/inbox', { action: 'delete', thread: `inv:${ask4.id}` }, ICHHA)).status === 403);
+  const n4 = (await gl()).sent.length;
+  const del = await post('/api/ops/inbox', { action: 'delete', thread: `inv:${ask4.id}` });
+  t('delete takes it off the inbox and sends nothing', del.status === 200 && (await gl()).sent.length === n4, del);
+  t('… it is gone from Everyone', !(await until('/ops/teachers?view=invitations', x => !x.includes('Eli Moss'))).includes('Eli Moss'));
+  t('a teacher who said yes can’t be deleted', (await post('/api/ops/inbox', { action: 'delete', thread })).status >= 400);
+  t('… and the Said yes conversation has no Delete button', !(await page(tu)).includes('Delete this invitation'));
+
   // From whom: the team, or Jacob's or Floss's own Gmail; replies to a person come back from that one thread in their mailbox
   const JB = 'jacob@embodiedphilosophy.com', FL = 'floss@embodiedphilosophy.com';
   t('the pop-up offers the team, Jacob and Floss as senders', /id="iv-from"/.test(pop) && pop.includes('The team (') && pop.includes(`Jacob Kyle (${JB})`) && pop.includes(`Floss Harry (${FL})`));

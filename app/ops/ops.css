@@ -2912,3 +2912,4 @@
 .ops-shell .ib-fill-n em { font-style: normal; color: var(--risk) }
 .ops-shell .ib-fill-stages a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px }
 .ops-shell .ib-fill-plan { display: inline-block; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ib-big.ib-delete { border-color: #b4532a; color: #b4532a }

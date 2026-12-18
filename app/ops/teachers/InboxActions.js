@@ -43,6 +43,7 @@ export function Rail({ thread, offerHref, canEdit, status, assigned, team, archi
     const r = await fetch('/api/ops/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, thread, ...extra }) });
     const j = await r.json().catch(() => ({})); setBusy('');
     if (!r.ok) return setMsg(j.error || 'That didn’t work. Try again shortly.');
+    if (action === 'delete') return router.push('/ops/teachers?view=invitations');
     router.refresh();
   };
   return (
@@ -58,6 +59,7 @@ export function Rail({ thread, offerHref, canEdit, status, assigned, team, archi
         <button className="ib-big primary" disabled={!!busy} onClick={() => go('confirm', {}, 'Mark this teacher as confirmed? They are added to the sessions and sent their onboarding link.')}>Mark as confirmed</button>
         <button className="ib-big" disabled={!!busy} onClick={() => go('decline', {}, 'Record this as declined? Nothing is sent to them.')}>Decline politely</button></>}
       <button className="ib-big" disabled={!!busy} onClick={() => go(archived ? 'unarchive' : 'archive')}>{archived ? 'Move back to the inbox' : 'Archive'}</button>
+      {canEdit && !['accepted', 'signed'].includes(status) && <button className="ib-big ib-delete" disabled={!!busy} onClick={() => go('delete', {}, 'Delete this invitation? It comes off the inbox and its link stops working. Nothing is sent to them.')}>{busy === 'delete' ? 'Deleting…' : 'Delete this invitation'}</button>}
       {msg && <p className="ib-msg" role="alert">{msg}</p>}
     </div>);
 }
