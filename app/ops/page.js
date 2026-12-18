@@ -9,7 +9,6 @@ import { overnightLog } from '@/lib/ops/overnight';
 import { todayET } from '@/lib/events';
 import { onboardingState } from '@/lib/teach';
 import { upcomingSocial } from '@/lib/social';
-import { teamMeetingsFor } from '@/lib/ops/teamcal';
 import { getNote } from '@/lib/ops/note';
 import { oneToOnes } from '@/lib/ops/onetoones';
 import { isStaff, isTeacher, canEditSite, canApproveSocial, canSupport, isDirectorOrGM, canEditEvents, canEditEmail } from '@/lib/ops/nav';
@@ -25,10 +24,11 @@ import Shell, { opsUser } from './Shell';
 import { allTasks } from './today/AllTasks';
 import TaskList from './TaskList';
 import Note from './Note';
-import Meetings from './Meetings';
 import { flagOf } from './SocialGrid';
 import { TABS as SUPPORT_TABS, onePerPerson, ago } from './helpdesk/SupportView';
-import Cards from './today/Cards';
+import Board from './today/Board';
+import ProgramsIndex from './programs/Index';
+import { getHealth } from '@/lib/ops/health';
 import Waiting from './today/Waiting';
 import Overnight from './today/Overnight';
 
@@ -99,9 +99,8 @@ export default async function Home({ searchParams }) {
   const decides = own && isStaff(user) && (canEditSite(user) || canApproveSocial(user));
   const away = await getAway(todayET());
   const lead = own && isDirectorOrGM(user) && away.on, duties = lead ? await thisWeeksDuties(todayET()) : null;
-  const [programming, meetings, note, social, waiting, rows, support, log] = await Promise.all([
-    meetingsFor(asUser, 6, { all: isStaff(asUser) }).catch(() => []),
-    teamMeetingsFor(asUser, 7).catch(e => ({ meetings: [], error: e.message })),
+  const [joinable, note, social, waiting, rows, support, log] = await Promise.all([
+    meetingsFor(asUser, 0, { all: isStaff(asUser) }).then(l => l.filter(m => m.join_url)).catch(() => []), // today's sessions with a Zoom link
     getNote(),
     socialP,
     decides ? waitingOnYou(user, { social: socialP, leave: !away.on }).catch(() => []) : [],
@@ -152,49 +151,69 @@ export default async function Home({ searchParams }) {
     {add}
   </>);
 
+  // The calendar (the same one as Programming › Calendar, for the signed-in person) loads on its own; the drawer doesn't wait for it
+  const calendar = ProgramsIndex({ searchParams: Promise.resolve({}), mode: 'schedule', layout: 'calendar', dataOnly: true })
+    .catch(e => ({ items: [], layers: [], team: [], error: e.message }));
+  const lead$ = own && isDirectorOrGM(user);
+  const healthN = lead$ ? getHealth().then(h => h.items.filter(i => i.level === 'bad' || i.level === 'warn').length).catch(() => 0) : null;
+  const late = new Set(b.pastDue);
+  const firstFew = needsYou.slice(0, 4);
+
+  // Needs you: the counts as one line, then what waits on your yes and your tasks (as before)
+  const needs = <>
+    {cards.length > 0 && <ul className="tb-counts">{cards.filter(c => c.key !== 'tasks').map(c => (
+      <li key={c.key}><a href={c.href} className={c.tone === 'late' ? 'late' : ''}><b>{c.n ?? '–'}</b> {c.label}</a></li>))}
+    </ul>}
+    {lead && <Duties duties={duties} away={away} user={user} />}
+    {decides && <Waiting items={waiting} />}
+    <section className="td-panel" id="needs-you">
+      <h2 className={b.pastDue.length ? 'late' : ''}>Your tasks <span>{needsYou.length}</span></h2>
+      {needsYou.length === 0 ? <p className="ops-empty">Nothing overdue or due this week.</p> : groups.map(g => (
+        <div className="ops-group" key={g.key || 'other'}>
+          <h3>{g.title} <span>{g.date ? `· ${shortDate(g.date)} ` : ''}— {g.tasks.length} task{g.tasks.length === 1 ? '' : 's'}</span></h3>
+          <TaskList tasks={g.tasks} {...listProps} short={!!g.key} empty="" />
+        </div>
+      ))}
+      {later > 0 && <p className="ops-more"><a href={own ? '/ops?view=tasks' : `/ops?view=tasks&who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
+      {socialLine && <p className="ops-more"><a href="/ops/publish">{socialLine} →</a></p>}
+    </section>
+    {myO2o && (
+      <section className="td-panel" id="one-to-ones">
+        <h2>Your one-to-ones <span>{myO2o.items.length}</span></h2>
+        {myO2o.items.length === 0 ? <p className="ops-empty">Nothing booked with you yet.</p> : <ul className="ops-o2o-slots">{myO2o.items.slice(0, 4).map(x => <li key={x.uuid}>{new Date(x.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} UK · {x.name || x.email}</li>)}</ul>}
+        <p className="ops-more"><a href="/ops/mentorship?view=one-to-ones">Summaries, Zoom links and Start as host →</a></p>
+      </section>
+    )}
+    {isTeacher(user) && <p className="ops-more"><a href="/ops/staff">Contacts and your teacher guide →</a></p>}
+  </>;
+
+  // Health: the checks, replays, next week's plan and (directors) what happened overnight
+  const healthBody = (lead$ || (own && isStaff(user))) && <>
+    {lead$ && <Suspense fallback={<section className="td-panel td-health" id="health"><h2>Health this week</h2><p className="ops-meta">Checking…</p></section>}><Health /></Suspense>}
+    {own && isStaff(user) && <Suspense fallback={null}><Replays canFix={canEditEmail(user)} /></Suspense>}
+    {own && canEditEvents(user) && <Suspense fallback={null}><PlanWeek /></Suspense>}
+    {log && <Overnight log={log} />}
+  </>;
+
+  // Under today's calendar items: the director's note, and the first few things due or late
+  const todayExtra = <>
+    {joinable.length > 0 && <ul className="tb-join">{joinable.map(m => (
+      <li key={m.id}><span>{m.time ? `${m.time} · ` : ''}{m.title}</span><a className="join" href={m.join_url} target="_blank" rel="noopener">Join</a></li>))}
+    </ul>}
+    <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
+    {firstFew.length > 0 && <div className="tb-due">
+      <h3>Due or late{own ? '' : ` · ${first}`}</h3>
+      <ul>{firstFew.map(t => <li key={t.id}><span>{clip(plain(t.name), 60)}</span><small className={late.has(t) ? 'late' : ''}>{t.due ? (late.has(t) ? `late · ${shortDate(t.due)}` : shortDate(t.due)) : ''}</small></li>)}</ul>
+    </div>}
+    {waitN > 0 && <p className="tb-wait">{plural(waitN, 'thing')} waiting on your yes · {kindsLine(waiting)}</p>}
+  </>;
+
   return (
     <Shell user={user} current="home" desc={own ? (things ? `${plural(things, 'thing')} ${things === 1 ? 'needs' : 'need'} you this week.` : 'Nothing needs you this week.') : 'What needs them this week.'}
       eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={<>{tabsFor('week', own ? '' : viewing.name)}{head || null}</>}>
       <AwayBanner away={away} />
-      <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
-
-      <Cards cards={cards} />
-      {lead && <Duties duties={duties} away={away} user={user} />}
-      {own && isDirectorOrGM(user) && <Suspense fallback={<section className="td-panel td-health" id="health"><h2>Health this week</h2><p className="ops-meta">Checking…</p></section>}><Health /></Suspense>}
-      {own && isStaff(user) && <Suspense fallback={null}><Replays canFix={canEditEmail(user)} /></Suspense>}
-      {own && canEditEvents(user) && <Suspense fallback={null}><PlanWeek /></Suspense>}
-
-      <div className="ops-grid td-grid">
-      <section className="ops-col">
-        {decides && <Waiting items={waiting} />}
-        <section className="td-panel" id="needs-you">
-          <h2 className={b.pastDue.length ? 'late' : ''}>Needs you <span>{needsYou.length}</span></h2>
-          {needsYou.length === 0 ? <p className="ops-empty">Nothing overdue or due this week.</p> : groups.map(g => (
-            <div className="ops-group" key={g.key || 'other'}>
-              <h3>{g.title} <span>{g.date ? `· ${shortDate(g.date)} ` : ''}— {g.tasks.length} task{g.tasks.length === 1 ? '' : 's'}</span></h3>
-              <TaskList tasks={g.tasks} {...listProps} short={!!g.key} empty="" />
-            </div>
-          ))}
-          {later > 0 && <p className="ops-more"><a href={own ? '/ops?view=tasks' : `/ops?view=tasks&who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
-          {socialLine && <p className="ops-more"><a href="/ops/publish">{socialLine} →</a></p>}
-        </section>
-      </section>
-
-      <aside className="ops-col td-side">
-        <div className="td-panel"><Meetings programming={programming} team={meetings} director={user.director} stacked /></div>
-        {myO2o && (
-          <section className="td-panel" id="one-to-ones">
-            <h2>Your one-to-ones <span>{myO2o.items.length}</span></h2>
-            {myO2o.items.length === 0 ? <p className="ops-empty">Nothing booked with you yet.</p> : <ul className="ops-o2o-slots">{myO2o.items.slice(0, 4).map(x => <li key={x.uuid}>{new Date(x.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} UK · {x.name || x.email}</li>)}</ul>}
-            <p className="ops-more"><a href="/ops/mentorship?view=one-to-ones">Summaries, Zoom links and Start as host →</a></p>
-          </section>
-        )}
-        {isTeacher(user) && <p className="ops-more"><a href="/ops/staff">Contacts and your teacher guide →</a></p>}
-      </aside>
-      </div>
-
-      {log && <Overnight log={log} />}
+      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} />
     </Shell>
   );
 }

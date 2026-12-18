@@ -89,8 +89,11 @@ const BASE = 'http://localhost:3100';
   t('the original name can come back', sent.some(x => x.feedName?.reset && x.feedName.type === 'rsi') && /Ṛṣi/.test(await p.locator('.ex-pop h2').innerText()));
   await p.locator('.ex-pop button:has-text("Close")').click();
 
-  t('the look: Template View is the shaded one, and no Create Post', await p.locator('.sw-views button.on').innerText() === 'Template View' && await p.locator('.soc-head a:has-text("Create Post")').count() === 0);
+  t('the look: Template View is the shaded one, and no Create Post', await p.locator('.sw-views button.on').innerText() === 'Template View' && await p.locator('a:has-text("Create Post")').count() === 0);
+  await p.evaluate(() => window.scrollTo(0, 0)); const toggleAt = await p.locator('.sw-views').boundingBox();
   await p.locator('.sw-views button:has-text("Schedule View")').click(); await p.waitForTimeout(800);
+  await p.evaluate(() => window.scrollTo(0, 0)); const toggleNow = await p.locator('.sw-views').boundingBox();
+  t('the toggle stays where it is when the view changes', Math.abs(toggleAt.x - toggleNow.x) < 1 && Math.abs(toggleAt.y - toggleNow.y) < 1, `${Math.round(toggleAt.x)},${Math.round(toggleAt.y)} then ${Math.round(toggleNow.x)},${Math.round(toggleNow.y)}`);
   t('Schedule View moves to the grid, and is the shaded one now', await p.locator('.sw-views button.on').innerText() === 'Schedule View' && await p.locator('.soc-g3:not(.look)').count() === 1 && await p.locator('.ops-kinds button.on').innerText() === 'Grid');
   t('the views run Grid, Feed, Week, Month', (await p.locator('.sw-bar .ops-kinds button').allInnerTexts()).join('|') === 'Grid|Feed|Week|Month');
   await p.locator('.sw-bar .ops-kinds button:text-is("Month")').click(); await p.waitForTimeout(600);
@@ -114,7 +117,7 @@ const BASE = 'http://localhost:3100';
   // Dec 17 2026: the list's arrows sit in the view bar, so This week's card starts level with the phone
   const [phoneBox, wk] = await Promise.all([p.locator('.soc-phone').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
   t('the This week card starts level with the top of the phone', Math.abs(phoneBox.y - wk.y) <= 2, `phone ${Math.round(phoneBox.y)} · card ${Math.round(wk.y)}`);
-  t('the toggle on top, Create Post beneath it on the right', (await p.locator('.sw-views button').allInnerTexts()).join('|') === 'Schedule View|Template View' && await (async () => { const [v, c] = await Promise.all([p.locator('.sw-views').boundingBox(), p.locator('.soc-head a:has-text("Create Post")').boundingBox()]); return c.y > v.y + v.height - 1 && Math.abs((c.x + c.width) - (v.x + v.width)) <= 2; })());
+  t('Create Post sits at the right end of the bar, level with the week arrows', await (async () => { const [n, c, bar] = await Promise.all([p.locator('.sw-nav').boundingBox(), p.locator('.sw-bar a:has-text("Create Post")').boundingBox(), p.locator('.sw-bar').boundingBox()]); return Math.abs((c.y + c.height / 2) - (n.y + n.height / 2)) <= 2 && Math.abs((c.x + c.width) - (bar.x + bar.width)) <= 2; })());
   const [navBox, cardBox] = await Promise.all([p.locator('.sw-nav').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
   t('the week arrows sit at the left top of the This week card', Math.abs(navBox.x - cardBox.x) <= 2 && navBox.y < cardBox.y, `arrows ${Math.round(navBox.x)} · card ${Math.round(cardBox.x)}`);
   // The grid: the days ahead above the newest posts on Instagram (the mock's Post History), the latest outlined

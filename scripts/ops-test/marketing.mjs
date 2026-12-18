@@ -1,7 +1,7 @@
 // Marketing (Dec 2026): the pure rules in lib/ops/marketing.js. No network.
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/marketing.mjs
 import assert from 'node:assert/strict';
-import { funnelOf, emailRows, plannedDateOf, needsOf, emailGroups, monthStrip, comingUp, notBuiltBy, needsFor, hintFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
+import { funnelOf, emailRows, plannedDateOf, needsOf, emailGroups, monthStrip, notBuiltBy, needsFor, emailLesson, isBuilt } from '../../lib/ops/marketing.js';
 
 const today = '2026-12-17';
 let n = 0, id = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -87,9 +87,8 @@ ok('the month strip', () => {
   assert.equal(s.lanes.some(l => l.name === 'Moments'), false);
 });
 
-ok('coming up and not built', () => {
+ok('not built', () => {
   const rows = [C({ campaign: 'A', starts: '2026-12-27' }), C({ campaign: 'B', starts: '2027-01-06', meta_campaign_id: '123' }), C({ campaign: 'C', starts: '2027-03-01' }), C({ campaign: 'D', starts: '2027-01-10', status: 'running' })];
-  assert.deepEqual(comingUp(rows, today).map(x => x.campaign), ['A', 'B', 'C']);
   assert.deepEqual(notBuiltBy(rows, today, 40).map(x => x.campaign), ['A']);
   assert.equal(isBuilt(rows[1]), true);
   const c = C({ starts: '2027-01-10', ends: '2027-01-23', slug: 'inner-saboteur' });
@@ -97,14 +96,6 @@ ok('coming up and not built', () => {
   assert.equal(needsFor(c, [{ slug: 'inner-saboteur', starts: '2027-01-11', ends: '2027-01-23' }]).find(x => x.key === 'price').text, 'Pay-what-you-can window has other dates');
   assert.equal(needsFor(c, []).find(x => x.key === 'price').done, false);
   assert.equal(needsFor({ ...c, kind: 'pass', metaId: '9' }).find(x => x.key === 'meta').done, true);
-});
-
-ok('the hint that fits', () => {
-  const f = [{ label: 'Ads in ad sets with $20 to $49 a day', text: 'a day' }, { label: 'Ads about Tibetan Book of the Dead', text: 'tbd' }, { label: 'Ads about Navarātri', text: 'nav' }];
-  assert.equal(hintFor({ campaign: 'PWYC 9: Tibetan Book of the Dead' }, f).text, 'tbd');
-  assert.equal(hintFor({ campaign: 'Vasanta Navarātri' }, f).text, 'nav');
-  assert.equal(hintFor({ campaign: 'Meditation Pass' }, f).text, 'a day');
-  assert.equal(hintFor({ campaign: 'x' }, []), null);
 });
 
 ok('the email lesson', () => {
