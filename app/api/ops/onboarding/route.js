@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
-import { readPlain, addPlain, updatePlain, createTab, ConflictError } from '@/lib/ops/store';
+import { readPlain, addPlain, updatePlain, createTab, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, emailsOf } from '@/lib/events';
 import { onboardingState, profileFor, offeringsFor, circleGroupsFor } from '@/lib/teach';
 import { circleConfigured } from '@/lib/circle';
-import { scopeOf, scopeLabel } from '@/lib/teachcopy-defaults';
+import { scopeOf, scopesOf, scopeLabel } from '@/lib/teachcopy-defaults';
 import { onboardingData } from '@/lib/teachdata';
 import { saveCopy } from '@/lib/teachcopy';
 import { teamRows, addPerson, sendOnboardingLink } from '@/lib/ops/people';
@@ -37,7 +37,7 @@ const lastSent = (all, email) => all.filter(s => lower(s.email) === lower(email)
 // GET → the people to onboard   GET ?email= → that teacher's onboarding, as they will see it
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
-  const email = lower(new URL(req.url).searchParams.get('email'));
+  const email = lower(new URL(req.url).searchParams.get('email')), hint = String(new URL(req.url).searchParams.get('name') || '').trim().slice(0, 120);
   try {
     const sent = await sends();
     if (email) {
@@ -46,8 +46,8 @@ export async function GET(req) {
       const team = (await teamRows().catch(() => [])).find(r => r.email === email);
       const checks = await readyChecks(data, team).catch(e => { console.error('Onboarding checks failed', e.message); return [['warn', 'Couldn’t run the checks just now. Try again before you send.']]; });
       // What we already hold about them elsewhere (a bio or headshot written for a landing page, say), to put on their profile before they start
-      const found = await (await import('@/lib/ops/foundbio')).foundBios(data.onFile?.name || data.nameGuess || team?.name || '', email).catch(() => []);
-      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || '' });
+      const found = await (await import('@/lib/ops/foundbio')).foundBios(data.onFile?.name || data.nameGuess || team?.name || hint, email).catch(() => []);
+      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint });
     }
     // Everyone with an email on an upcoming session, plus the teachers on the Team tab
     const today = todayET(), people = new Map();
@@ -90,7 +90,7 @@ export async function POST(req) {
       if (!EMAIL.test(email)) return fail('A valid email address, please');
       if (!process.env.RESEND_API_KEY) return fail('The test wasn’t sent: email isn’t set up here.', 503);
       const base = process.env.OPS_URL || new URL(req.url).origin, offs = await offeringsFor(email).catch(() => []);
-      const mail = await sendOnboardingLink({ name, email, scope: scopeOf(offs[0]) }, base, { to: user.email, link: `${base}/teach?as=${encodeURIComponent(email)}` });
+      const mail = await sendOnboardingLink({ name, email, scope: scopesOf(offs[0]) }, base, { to: user.email, link: `${base}/teach?as=${encodeURIComponent(email)}` });
       if (!mail.sent) return fail(`The test wasn’t sent: ${mail.why}`, 502);
       return NextResponse.json({ ok: true, message: `A test went to ${user.email}. Its button opens ${name.split(' ')[0]}’s onboarding as a preview; ${name.split(' ')[0]} got nothing.` });
     }
@@ -112,6 +112,25 @@ export async function POST(req) {
       } else await addPlain('Teachers', { email, ...f, status: 'on file', updated_on: now, bio_updated_on: f.bio ? now : '' }, { who });
       refreshSite();
       return NextResponse.json({ ok: true, message: `Saved to ${f.name.split(' ')[0]}’s profile. In onboarding they’ll see it and confirm it, or change it.` });
+    }
+
+    // One offering's onboarding (Dec 18 2026): the program name they see, a page the offering already has (the course page steps are then
+    // skipped), Circle on or off (off: they teach on Zoom), and what they don't owe (no task is made, no reminder or slides request asks for it)
+    if (b.action === 'offering') {
+      const email = lower(b.email);
+      const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
+      if (!o) return fail('That offering isn’t on this teacher’s schedule');
+      const url = String(b.page_url || '').trim();
+      if (url && !/^https?:\/\/\S+$/.test(url)) return fail('The page link needs to be a web address (https://…)');
+      const drop = (Array.isArray(b.drop) ? b.drop : []).map(x => String(x).replace(/\|/g, '/').trim()).filter(Boolean).slice(0, 30);
+      const fields = { onb_program: String(b.program || '').trim().slice(0, 80), onb_page_url: url.slice(0, 300), onb_circle: b.circle === false ? 'off' : '', onb_drop: drop.join(' | ') };
+      await ensureColumns(PAGES, ['onb_drop', 'onb_program', 'onb_page_url', 'onb_circle']);
+      const t = await readPlain(PAGES), row = t.rows.find(r => r.values.offering === o.key);
+      const before = Object.fromEntries(Object.keys(fields).filter(k => b.before && k in b.before).map(k => [k, String(b.before[k] ?? '')]));
+      if (row) await updatePlain(PAGES, row.row, fields, { before, who });
+      else await addPlain(PAGES, { offering: o.key, track: o.track, teacher_emails: email, status: 'draft', ...fields }, { who });
+      refreshSite();
+      return NextResponse.json({ ok: true, message: `Saved for ${o.title}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
     }
 
     if (b.action === 'prefill') {
@@ -140,7 +159,7 @@ export async function POST(req) {
       if (!team?.active) await addPerson({ name, email, type: 'teacher' }, user);
       const base = process.env.OPS_URL || new URL(req.url).origin;
       const offs = await offeringsFor(email).catch(() => []);
-      const mail = await sendOnboardingLink({ name, email, scope: scopeOf(offs[0]) }, base);
+      const mail = await sendOnboardingLink({ name, email, scope: scopesOf(offs[0]) }, base);
       if (!mail.sent) return fail(`The invitation wasn’t sent: ${mail.why}`, 502);
       let t = await readPlain(SENDS).catch(() => null);
       if (!t) await createTab(SENDS, ['email', 'name', 'sent_at', 'sent_by'], [], { who });
@@ -177,8 +196,12 @@ async function readyChecks(data, team) {
   out.push(f.photo ? ['ok', `Headshot on file ${src(f.photo)}. They can keep it or upload a new one.`]
     : ['info', 'No headshot on file, so they’ll be asked for one.']);
   for (const o of offs) {
+    if (o.pageUrl) out.push(['ok', `${o.title}: its page is ${o.pageUrl}, so the course page steps are skipped.`]);
+    if (o.dropped?.length) out.push(['info', `${o.title}: taken out for them: ${o.dropped.join(', ')}.`]);
+    if (o.circleTrack && !o.circle) out.push(['ok', `${o.title}: no Circle step; they teach on Zoom.`]);
     const sent = ['submitted', 'published'].includes(lower(o.page?.status));
     if (sent) { out.push(['ok', `${o.title}: course page already sent, so its two steps are skipped.`]); continue; }
+    if (o.pageUrl && !o.deliverables?.length) { out.push(['ok', `${o.title}: nothing for them to send ahead; they just join on Zoom.`]); continue; }
     out.push(o.deliverables?.length ? ['ok', `${o.title}: ${o.deliverables.length} thing${o.deliverables.length === 1 ? '' : 's'} they’ll owe (${o.deliverables.map(d => d.task).join(', ')}).`]
       : ['warn', `${o.title}: no teacher deliverables for the ${o.track} track, so their dashboard will be empty. Add rows assigned to Teacher in Task Templates.`, '/ops/settings?view=templates&s=templates']);
     if (o.circle) {

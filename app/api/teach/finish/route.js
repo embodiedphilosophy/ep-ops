@@ -5,6 +5,9 @@ import { todayET } from '@/lib/events';
 import { longDate } from '@/lib/dates';
 import { sendEmail, layout, esc, button } from '@/lib/ops/email';
 import { agreementFor } from '@/lib/ops/faculty';
+import { loadCopy } from '@/lib/teachcopy';
+import { fillCopy, scopesOf } from '@/lib/teachcopy-defaults';
+import { paras } from '@/lib/ops/teacherreminder';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,11 +26,12 @@ export async function POST(req) {
   const team = await addToTeam({ name: p.name, email: ctx.email }).catch(e => `Team tab: ${e.message}`);
   if (!p.onboarded_on) {
     const base = process.env.OPS_URL || new URL(req.url).origin;
-    const list = (await offeringsFor(ctx.email)).map(o => `<li><b>${esc(o.title)}</b>, ${esc(longDate(o.start))}${o.time ? ' · ' + esc(o.time) : ''}</li>`).join('');
-    await sendEmail({ to: ctx.email, subject: 'Welcome to the Embodied Philosophy faculty',
-      html: layout(`Welcome, ${esc(p.name.split(' ')[0])}`, `<p>Thank you for teaching with us. You’re on the schedule for:</p><ul>${list}</ul>
-        <p>Your course page is with our team for review; we’ll email you when it’s live. Your dashboard lists everything we need from you, with due dates and your Zoom links.</p>
-        <p>Reminders arrive a week before, the day before and the day of each session, from this address. Add it to your contacts so they don’t land in spam.</p>
+    const offs = await offeringsFor(ctx.email), first = p.name.split(' ')[0];
+    const list = offs.map(o => `<li><b>${esc(o.title)}</b>, ${esc(longDate(o.start))}${o.time ? ' · ' + esc(o.time) : ''}</li>`).join('');
+    // The words are edited in Ops (onboarding editor › emails), for every program, their program or their offering
+    const words = await loadCopy({ scope: scopesOf(offs[0]) }).catch(() => ({}));
+    await sendEmail({ to: ctx.email, subject: fillCopy(words, 'welcome_mail_subject', { first }),
+      html: layout(`Welcome, ${esc(first)}`, `${paras(fillCopy(words, 'welcome_mail_body', { first }))}${list ? `<p>You’re on the schedule for:</p><ul>${list}</ul>` : ''}
         ${button(`${base}/ops`, 'Open your dashboard')}`) }).catch(() => {});
   }
   return NextResponse.json({ ok: true, team });
