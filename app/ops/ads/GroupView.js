@@ -1,7 +1,7 @@
 import { cloneElement } from 'react';
 
 // Where each group lives (Dec 17 2026): Ideas to try is a view of Ad Campaigns; What works and Settings are its side panels
-const HREF = { next: '/ops/campaigns?view=next', works: '/ops/campaigns?panel=works', settings: '/ops/campaigns?panel=rules' };
+const HREF = { next: '/ops/campaigns?view=next', works: '/ops/campaigns?view=works', settings: '/ops/campaigns?view=rules' };
 
 // Ad Campaigns › Ideas to try (Next steps), and its What works and Rules & automation side panels, each gather a few of the older Ads pages. The page for the part asked for (?part=) is shown as it
 // always was, with a row of links to the group's other parts above it; only that one part loads, so the page stays quick.

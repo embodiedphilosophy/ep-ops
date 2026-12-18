@@ -62,9 +62,17 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
     t('Social shows only its six views, Calendar first', tabs.join('|') === 'Calendar|Review and approve|This Week at EP|Library|Published|Settings', tabs.join('|')); }
   { const h = await (await get('/ops/programs')).text(), tabs = [...(h.match(/aria-label="programs views"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
     t('Programs shows three tabs: Programs, Reminders, Library & pages (launches moved to Campaigns)', tabs.join('|') === 'Programs|Reminders|Library &amp; pages', tabs.join('|')); }
-  for (const [u, h1] of [['/ops/marketing', 'Marketing Calendar'], ['/ops/emails', 'Email Promotions'], ['/ops/campaigns', 'Ad Campaigns'], ['/ops/ads', 'Performance']]) {   // Marketing, Dec 17 2026: four pages, no tab rows
+  for (const [u, h1] of [['/ops/marketing', 'Marketing Calendar'], ['/ops/emails', 'Email Promotions'], ['/ops/campaigns', 'Check on the ads'], ['/ops/ads', 'Performance']]) {   // Marketing, Dec 17 2026: four pages, no tab rows
     const h = await (await get(u)).text(); t(`${u} is ${h1}`, h.includes(`<h1>${h1}`), (h.match(/<h1>[^<]*/) || [''])[0]); }
-  for (const p of ['rules', 'works']) t(`/ops/campaigns?panel=${p} opens its side panel`, (await (await get('/ops/campaigns?panel=' + p)).text()).includes('class="mk-panel"'));
+  // Ad Campaigns (Dec 18 2026): every view is a page in its own left-hand menu; the old side panels' addresses (?panel=) redirect once to their page
+  for (const p of ['live', 'rules', 'works']) {
+    const r = await get(`/ops/campaigns?panel=${p}&part=x`), loc = r.headers.get('location') || '', g = loc && new URL(loc, B);
+    t(`/ops/campaigns?panel=${p} redirects once to ?view=${p}`, r.status === 307 && g && g.searchParams.get('view') === p && g.searchParams.get('part') === 'x', `${r.status} ${loc}`);
+  }
+  for (const [v, label] of [['', 'Check on the ads'], ['live', 'Live in Meta'], ['calendar', 'The plan'], ['campaigns', 'Build a campaign'], ['build', 'Build dashboard'], ['next', 'Ideas to try'], ['works', 'What works'], ['how', 'How the ads work'], ['rules', 'Rules &amp; automation']]) {
+    const h = await (await get('/ops/campaigns' + (v ? `?view=${v}` : ''))).text(), lit = (h.match(/<nav class="mk-side"[\s\S]*?aria-current="page"[^>]*>([^<]+)</) || [])[1];
+    t(`Ad Campaigns › ${label}: the menu is there with it lit, and it is the title`, lit === label && h.includes(`<h1>${label}`), `${lit} ${(h.match(/<h1>[^<]*/) || [''])[0]}`);
+  }
   for (const [u, to] of [['/ops/programs?view=launches&id=L1', '/ops/emails?view=launches&id=L1'], ['/ops/ads?view=calendar', '/ops/campaigns?view=calendar'], ['/ops/ads?view=campaigns', '/ops/campaigns?view=campaigns'], ['/ops/ads?view=suggestions', '/ops/campaigns?view=next&part=suggestions']]) {
     const r = await get(u), loc = r.headers.get('location') || '', g = loc && new URL(loc, B);
     t(`${u} goes to ${to}`, r.status === 307 && g && g.pathname + g.search === to, `${r.status} ${loc}`); }
@@ -90,10 +98,10 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   for (const v of ['', '?view=finance', '?view=finance&m=2026-10', '?view=forecast', '?view=payroll', '?view=payroll&month=2026-10']) { const r = await get('/ops/business' + v); t(`/ops/business${v} loads`, r.status === 200, String(r.status)); }
   for (const [u, want] of [['/ops/business?view=audience', {}], ['/ops/business?view=audience&f=365', { f: '365' }]]) {   // the funnel's old Business address: the view name changes (audience → insights), everything else is kept
     const res = await get(u), loc = res.headers.get('location') || '', g = loc ? new URL(loc, B) : null;
-    t(`${u} redirects once to Ads › Audience insights`, res.status === 307 && g && g.pathname === '/ops/campaigns' && g.searchParams.get('panel') === 'works' && g.searchParams.get('part') === 'insights' && Object.entries(want).every(([k, v]) => g.searchParams.get(k) === v), `${res.status} ${loc}`);
+    t(`${u} redirects once to Ads › Audience insights`, res.status === 307 && g && g.pathname === '/ops/campaigns' && g.searchParams.get('view') === 'works' && g.searchParams.get('part') === 'insights' && Object.entries(want).every(([k, v]) => g.searchParams.get(k) === v), `${res.status} ${loc}`);
     if (g) t(`${u} lands on a page that loads`, (await get(g.pathname + g.search)).status === 200);
   }
-  for (const v of ['&part=insights', '&part=insights&f=90', '&part=insights&f=365']) { const r = await get('/ops/campaigns?panel=works' + v); t(`What works${v} loads (the quiz funnel, in Ad Campaigns › What works since Dec 2026)`, r.status === 200, String(r.status)); }
+  for (const v of ['&part=insights', '&part=insights&f=90', '&part=insights&f=365']) { const r = await get('/ops/campaigns?view=works' + v); t(`What works${v} loads (the quiz funnel, in Ad Campaigns › What works since Dec 2026)`, r.status === 200, String(r.status)); }
   // /ops/settings stays: its older ?t=<table> and ?view= addresses open on the right group and section (no redirect, no second hop)
   for (const v of ['', '?t=templates', '?t=team', '?t=links', '?t=funnel', '?t=circlegroups', '?t=sreadings', '?t=mpolls', '?view=tables', '?view=tables&t=resources', '?view=team', '?view=social-rules', '?view=reminders', '?view=team&s=signoffs', '?view=templates&s=social-rules', '?view=templates&s=reminders', '?view=website&s=stats',
     '?view=connections', '?view=connections&s=funnel', '?view=connections&s=circlegroups', '?view=team&s=resources']) { const r = await get('/ops/settings' + v); t(`/ops/settings${v} loads`, r.status === 200, String(r.status)); }
@@ -112,7 +120,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('the Payroll role asking for the old Audience address is not given the funnel (Ads is not hers) and does not land on Business', (await get('/ops/business?view=audience', cookie('stephanie@example.com'))).headers.get('location')?.includes('part=insights') && (await get('/ops/campaigns?panel=works&part=insights', cookie('stephanie@example.com'))).status !== 200);
   t('Business is not reachable for a teacher', [307, 403].includes((await get('/ops/business', cookie('abha@example.com'))).status));
   t('Settings is not reachable for a teacher', (await get('/ops/settings', cookie('abha@example.com'))).status === 307);
-  for (const u of ['/ops/ads', '/ops/campaigns?view=live', '/ops/campaigns?panel=works']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
+  for (const u of ['/ops/ads', '/ops/campaigns?view=live', '/ops/campaigns?view=works']) { const r = await get(u); t(`${u} loads`, r.status === 200, String(r.status)); }
   console.log('-- the older stubs');
   for (const [u, to] of [['/ops/content?tab=email', '/ops/emails'], ['/ops/content?tab=media', '/ops/programs'], ['/ops/content?tab=review', '/ops/teachers'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/admin', '/ops'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content?tab=social&s=rules', '/ops/settings']]) {
     let res = await get(u); const loc = res.headers.get('location'); t(`${u} → ${to}`, res.status === 307 && loc && new URL(loc, B).pathname === to, `${res.status} ${loc}`);
@@ -140,7 +148,7 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
   t('Business is not reachable for Floss', [307, 403].includes((await get('/ops/business', cookie('floss@example.com'))).status));
   { // the interim lead (Matt): what he can and can't reach (piece 1 of the leave handoff)
     const m = cookie('matt@example.com'), st = async u => (await get(u, m)).status;
-    const reach = ['/ops/programs', '/ops/teachers', '/ops?view=tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/campaigns?view=live', '/ops/campaigns?panel=rules&part=safety', '/ops/settings?view=team&s=duties'];
+    const reach = ['/ops/programs', '/ops/teachers', '/ops?view=tasks', '/ops/staff', '/ops/publish', '/ops/helpdesk?view=support', '/ops/campaigns?view=live', '/ops/campaigns?view=rules&part=safety', '/ops/settings?view=team&s=duties'];
     for (const u of reach) t(`Matt can open ${u}`, (await st(u)) === 200, await st(u));
     for (const u of ['/ops/business', '/ops/business?view=finance', '/ops/business?view=payroll']) t(`Matt can’t open ${u} (Finance and Payroll stay with directors)`, (await st(u)) === 403, await st(u));
     const sec = h => [...h.matchAll(/class="ops-setitem">(?:<span class="g">[^<]*<\/span>)?<a href="[^"]*"[^>]*>([^<]*)/g)].map(x => x[1]);
