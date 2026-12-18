@@ -1876,3 +1876,23 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   program set up stays on its own. Nothing on the schedule, Circle or Kit moves.
 - A program made of parts lists what is filed inside it on its Curriculum step ("Programs in …"); the Meditation Pass's Curriculum lists every Monday.
 - Test: `node --import ./scripts/ce-test/register.mjs scripts/ops-test/program-homes.mjs`.
+
+## Onboarding walkthrough (Dec 18 2026, branch `claude/onboarding-walkthrough`)
+- **Teacher Outreach → a conversation → "See their onboarding, step by step"** (`?ob=1`, editors): the onboarding studio (`app/ops/staff/OnboardingStudio.js`)
+  in a pop-up, fixed to that teacher (`fixed`, `nameHint` from the invitation). The bar shows "Step n of N" as you click through.
+- **Before you send** (top of the studio's panel): bio and headshot on file, part by part (`data.filed`: from their profile or the website's Teachers
+  page; a headshot without a bio is now put in place for the teacher too), and `readyChecks` in `app/api/ops/onboarding/route.js`: email set up,
+  sign-in, on a session, agreement, bio, headshot, deliverables per offering (Task Templates), Circle space or access group per Circle offering,
+  what Program Design tracks that these screens don't ask for, words particular to their program. ✓ works · ! fix first · • good to know.
+- **Words per program**: on the Onboarding Copy tab a key written `welcome_title@sadhana` is that program's own wording (`scopeOf`: the offering's
+  Track Defaults program, or `track-<code>`). `loadAllCopy` → `{ copy, by }`; `/teach` uses the current offering's program (steps not about one
+  offering use their first). The editor has "Every program / Only <program>" per step; "Use the general wording" drops the program's own.
+  The invitation email uses their first offering's program.
+- **Send me a test**: the invitation, with this teacher's words, to the person pressing it; its button opens `/teach?as=<teacher>` (tried-as,
+  nothing saved). The teacher gets nothing; nothing is recorded on Onboarding Sends.
+- **Fixed**: saving onboarding words now calls `refreshSite()` (before, the teacher's screens, the invitation email and the editor kept the old
+  words until the cache ran out). People checks count bios waiting with `awaitingReview`, so "Dismiss for now" takes them out of the Teacher
+  Outreach line too.
+- **A single talk or event** (no Program Design steps) now shows an Onboarding tracker in the conversation's rail: agreement, bio & headshot,
+  course page sent, finished onboarding (`liteOnboarding` in `InboxView.js`, read only).
+- Test: `scripts/ops-test/onboarding-walkthrough.cjs` (fresh `run.sh`; `MOCK_RESEND=1` to see the test email go to the mock's recorder).
