@@ -5,6 +5,7 @@ import { VIEWS, colType, PLAN_EDITABLE, readSlides, MAX_SLIDES, MIN_SLIDES, POST
 import Cropper, { shrink } from './Cropper';
 import TemplatePanel from '../social/TemplatePanel';
 import TranslationPanel from '../social/TranslationPanel';
+import BulkAdd from '../social/BulkAdd';
 import { TEXT_TYPES } from '@/lib/ops/socialweek';
 import { TEMPLATES } from '@/lib/ops/templates/registry';
 import { guardrails } from '@/lib/ops/socialrules';
@@ -507,14 +508,28 @@ export function StyleChips({ facets, family, style, onFamily, onStyle, seed, onR
     </div>
   );
 }
+// Sets added together through "Add in bulk": choosing one shows it in order, the next one not posted yet first
+export function SetChips({ sets, value, onChange }) {
+  if (!sets?.length) return null;
+  return (
+    <div className="ops-se-styles sets">
+      <div className="row" role="group" aria-label="Sets">
+        <span className="lbl">Sets</span>
+        {sets.map(x => <button key={x.name} type="button" className={`chip${value === x.name ? ' on' : ''}`} aria-pressed={value === x.name} onClick={() => onChange(value === x.name ? '' : x.name)}>{x.name} <span className="mono">{x.n}</span></button>)}
+      </div>
+      {value && <p className="hint">In the order they were added, the next one not used in a post yet first.</p>}
+    </div>
+  );
+}
 export function ImagePicker({ onPick }) {
   const [q, setQ] = useState('');
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState([]);
   const [fresh, setFresh] = useState(false); // hide pictures used in the last 60 days
-  const [family, setFamily] = useState(''), [style, setStyle] = useState(''), [seed, setSeed] = useState('');
+  const [family, setFamily] = useState(''), [style, setStyle] = useState(''), [seed, setSeed] = useState(''), [set, setSet] = useState('');
   const [facets, setFacets] = useState(null);  // kept while a page loads, so the chips don't flicker
-  const extra = `&pick=1&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}${seed ? `&seed=${seed}` : ''}`;
+  const [adding, setAdding] = useState(false), [tick, setTick] = useState(0);
+  const extra = `&pick=1&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}&set=${encodeURIComponent(set)}${seed ? `&seed=${seed}` : ''}&t=${tick}`;
   const [data] = useView('art', q, offset, extra);
   useEffect(() => { setOffset(0); setRows([]); }, [q, extra]);
   useEffect(() => { if (data?.facets) setFacets(data.facets); }, [data]);
@@ -531,9 +546,15 @@ export function ImagePicker({ onPick }) {
     io.observe(el);
     return () => io.disconnect();
   }, [more, rows.length]);
-  return (
+  // The popup sits beside the picker, not inside it: the picker's tile style would turn its buttons into squares
+  return (<>
+    {adding && <BulkAdd onClose={() => setAdding(false)} onDone={r => { if (r.kind === 'files') { setAdding(false); if (r.set) { setSet(r.set); setFamily(''); setStyle(''); setSeed(''); } setTick(t => t + 1); } }} />}
     <div className="ops-se-picker">
-      <input placeholder="Search images by name, tag, style…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      <div className="ops-se-pickbar">
+        <input placeholder="Search images by name, tag, style, set…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+        <button type="button" className="chip" onClick={() => setAdding(true)}>+ Add new</button>
+      </div>
+      <SetChips sets={facets?.sets} value={set} onChange={v => { setSet(v); setSeed(''); }} />
       <StyleChips facets={facets} family={family} style={style} seed={seed} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} onRemix={() => setSeed(newSeed())} />
       <label className="hint fresh"><input type="checkbox" checked={fresh} onChange={e => setFresh(e.target.checked)} /> Hide pictures used in the last 2 months</label>
       {data?.error ? <p className="hint">{data.error}</p> : !rows.length && !data ? <p className="hint">Loading…</p> : !rows.length ? <p className="hint">No pictures match.</p> : (<>
@@ -547,7 +568,7 @@ export function ImagePicker({ onPick }) {
         <p className="hint">{data?.total != null ? `${fresh ? `${shown.length} unused lately, from ` : ''}${rows.length} of ${data.total} pictures` : ''}</p>
       </>)}
     </div>
-  );
+  </>);
 }
 
 // ---------- Published: a grid like Instagram's, with each post's type and numbers ----------
@@ -741,7 +762,7 @@ export function specWarnings(m, file, postKind) {
 
 // One file straight to Drive: the server opens the upload, the browser sends the file to Google, the server records it.
 // → { id, kind, image_id, warn: [plain-language spec warnings] }
-export async function driveUpload(file, postKind, onPct = () => {}) {
+export async function driveUpload(file, postKind, onPct = () => {}, { defer = false } = {}) {
   const post = async body => {
     const res = await fetch('/api/ops/social/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
     const j = await res?.json().catch(() => ({})) || {};
@@ -759,8 +780,10 @@ export async function driveUpload(file, postKind, onPct = () => {}) {
   const m = await probe(file), warn = specWarnings(m, file, postKind);
   const { url } = await post({ step: 'start', name: file.name, size: file.size, type: file.type });
   const id = await put(url, file);
-  const d = await post({ step: 'done', id, name: file.name, kind: m.kind, width: m.width, height: m.height, duration: m.duration, codec_ok: !/quicktime/.test(file.type) });
-  return { id, kind: m.kind, image_id: d.image_id, warn };
+  const facts = { width: m.width, height: m.height, duration: m.duration, codec_ok: !/quicktime/.test(file.type) };
+  // defer: "Add in bulk" registers the whole batch in the sheets afterwards, in order (upload route, step 'register')
+  const d = await post({ step: 'done', id, name: file.name, kind: m.kind, defer, ...facts });
+  return { id, kind: m.kind, image_id: d.image_id, warn, m: facts };
 }
 
 function UploadBox({ kind, onDone }) {

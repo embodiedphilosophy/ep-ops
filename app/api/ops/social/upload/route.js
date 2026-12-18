@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditSocial } from '@/lib/ops/nav';
-import { readPlain, addPlain, createTab, ensureColumns } from '@/lib/ops/store';
+import { readPlain, addPlain, addPlainRows, createTab, ensureColumns } from '@/lib/ops/store';
 import { driveUploadConfigured, startUpload, shareFile, ALLOWED, MAX_BYTES } from '@/lib/ops/driveupload';
 import { lh3, DRIVE_ID } from '@/lib/ops/socialimages';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -32,6 +32,8 @@ export async function POST(req) {
       if (!DRIVE_ID.test(b.id || '')) return NextResponse.json({ error: 'Unknown file' }, { status: 400 });
       const kind = b.kind === 'video' ? 'video' : 'image';
       await shareFile(b.id);
+      // "Add in bulk" registers all its files together once they're in Drive (step 'register'), so they land in the sheets in order
+      if (b.defer) return NextResponse.json({ ok: true, id: b.id, kind });
       await ensureLog();
       await addPlain('Upload Log', { drive_file_id: b.id, uploaded_by: who, kind, file_name: String(b.name || '').slice(0, 100), width: b.width, height: b.height, duration: b.duration, codec_ok: b.codec_ok === false ? 'FALSE' : 'TRUE', created_at: new Date().toISOString() }, { who, ...SHEET });
       let image_id = '';
@@ -44,6 +46,7 @@ export async function POST(req) {
       refreshSite();
       return NextResponse.json({ ok: true, id: b.id, image_id, kind, url: kind === 'image' ? lh3(b.id) : '', preview: `https://drive.google.com/file/d/${b.id}/view` });
     }
+    if (b.step === 'register') { const r = await register(b, who); return NextResponse.json(r, { status: r.error ? 400 : 200 }); }
     return NextResponse.json({ error: 'Unknown request' }, { status: 400 });
   } catch (e) {
     console.error('Social upload failed', e.message);
@@ -56,4 +59,38 @@ async function ensureLog() {
   try { await readPlain('Upload Log', SHEET); }
   catch { await createTab('Upload Log', LOG_HEAD, [], SHEET); }
   await ensureColumns('Upload Log', LOG_HEAD, SHEET);
+}
+
+// "Add in bulk": the files just put in Drive, in the order they were arranged, with the details they share.
+// Pictures → Image Library rows (reuse OK, no words on them); every file → an Upload Log row (the Video library reads it).
+// A set name keeps them together: set_order is each file's place in it, counting on from what the set already holds.
+const clean = (x, n = 120) => String(x ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+async function register(b, who) {
+  const files = (Array.isArray(b.files) ? b.files : []).filter(f => DRIVE_ID.test(f?.id || '')).slice(0, 100);
+  if (!files.length) return { error: 'No files to add' };
+  const m = b.meta || {}, set_name = clean(m.set_name, 80), program = clean(m.program), deity = clean(m.deity), style = clean(m.style), style_family = clean(m.style_family);
+  await ensureLog();
+  await ensureColumns('Upload Log', ['set_name', 'set_order', 'program'], SHEET);
+  await ensureColumns('Image Library', ['set_name', 'set_order'], SHEET);
+  const [lib, log] = await Promise.all([readPlain('Image Library', SHEET), readPlain('Upload Log', SHEET)]);
+  const start = set_name ? Math.max(0, ...[...lib.rows, ...log.rows].filter(r => String(r.values.set_name || '').trim() === set_name).map(r => Number(r.values.set_order) || 0)) : 0;
+  let n = Math.max(0, ...lib.rows.map(r => Number(String(r.values.image_id).match(/^IMG-(\d+)$/)?.[1]) || 0));
+  const now = new Date().toISOString(), year = todayET().slice(0, 4), pics = [], logs = [], out = [];
+  files.forEach((f, i) => {
+    const kind = f.kind === 'video' ? 'video' : 'image', name = clean(f.name, 100), set_order = set_name ? String(start + i + 1) : '';
+    logs.push({ drive_file_id: f.id, uploaded_by: who, kind, file_name: name, width: f.width, height: f.height, duration: f.duration, codec_ok: f.codec_ok === false ? 'FALSE' : 'TRUE', created_at: now, set_name, set_order, program });
+    let image_id = '';
+    if (kind === 'image') {
+      image_id = `IMG-${String(++n).padStart(4, '0')}`;
+      pics.push({ image_id, file_name: name, drive_file_id: f.id, public_url: lh3(f.id), folder: 'Social Uploads', type: 'Upload', drive_link: `https://drive.google.com/file/d/${f.id}/view`,
+        year, reuse_ok: 'TRUE', has_text: 'FALSE', times_used: '0', hidden: 'FALSE', width: f.width, height: f.height, program, deity, style, style_family, set_name, set_order,
+        category: deity ? 'Deities' : '', tags: [`uploaded by ${who}`, set_name, program].filter(Boolean).join(', ') });
+    }
+    out.push({ id: f.id, kind, image_id, set_order });
+  });
+  const label = `${files.length} file${files.length === 1 ? '' : 's'} added in bulk${set_name ? ` (${set_name})` : ''}`;
+  await addPlainRows('Upload Log', logs, { who, ...SHEET, label });
+  if (pics.length) await addPlainRows('Image Library', pics, { who, ...SHEET, label });
+  refreshSite();
+  return { ok: true, files: out, set_name };
 }

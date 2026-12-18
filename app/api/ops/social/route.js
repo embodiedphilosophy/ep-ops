@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSocial, canPublishSocial, canDeleteSocial, canApproveSocial } from '@/lib/ops/nav';
 import { readPlain, updatePlain, updatePlainMany, addPlain, ensureColumns, createTab, ConflictError } from '@/lib/ops/store';
-import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold } from '@/lib/ops/socialengine';
+import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold, setFacets, setOf, inSetOrder } from '@/lib/ops/socialengine';
 import { loadCalendar, loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -117,13 +117,15 @@ export async function GET(req) {
     const sp = url.searchParams;
     if (v.images && sp.get('pick')) {
       // The picker: the styles of what it can offer, then only the chosen family / style
-      facets = { styles: styleFacets(rows.map(r => r.values)) };
+      facets = { styles: styleFacets(rows.map(r => r.values)), sets: setFacets(rows.map(r => r.values)) };
       rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
+      if (sp.get('set')) rows = rows.filter(r => setOf(r.values) === sp.get('set'));
     }
     if (v.images && !sp.get('pick')) {
       const distinct = c => Object.entries(rows.reduce((m, r) => { const x = String(r.values[c] || '').trim(); if (x) m[x] = (m[x] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
-      facets = { category: distinct('category'), deity: distinct('deity'), program: distinct('program'), styles: styleFacets(rows.map(r => r.values)) };
+      facets = { category: distinct('category'), deity: distinct('deity'), program: distinct('program'), styles: styleFacets(rows.map(r => r.values)), sets: setFacets(rows.map(r => r.values)) };
       rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
+      if (sp.get('set')) rows = rows.filter(r => setOf(r.values) === sp.get('set'));
       const f = new Set(String(sp.get('f') || '').split(',').filter(Boolean)), t = todayET();
       const daysAgo = d => Math.round((Date.parse(t + 'T12:00:00Z') - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5);
       for (const c of ['category', 'deity', 'program']) if (sp.get(c)) rows = rows.filter(r => String(r.values[c] || '').trim() === sp.get(c));
@@ -134,6 +136,8 @@ export async function GET(req) {
     }
     // Pictures: a deity or place is found however its name is spelt (Śiva / Shiva / Siva), see fold()
     if (q && v.search) { const fq = v.images ? fold(q) : q; rows = rows.filter(r => v.search.some(c => (v.images ? fold(r.values[c]) : String(r.values[c] || '').toLowerCase()).includes(fq))); }
+    // A set (&set=) shows in the order it was added, the ones not posted yet first (a remix still shuffles it if asked)
+    if (v.images && sp.get('set') && !sp.get('seed')) rows = inSetOrder(rows);
     // Remix (&seed=): shuffled by the seed, so the next page of the same remix carries on; pictures used in the last 60 days go last
     if (v.images && /^\w{1,24}$/.test(sp.get('seed') || '')) {
       const t = todayET(), recent = r => /^\d{4}-\d{2}-\d{2}/.test(r.used || '') && (Date.parse(t + 'T12:00:00Z') - Date.parse(String(r.used).slice(0, 10) + 'T12:00:00Z')) / 864e5 <= 60;
