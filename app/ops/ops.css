@@ -3047,3 +3047,16 @@
 /* Program Design › Curriculum: who teaches each module (Dec 18 2026) */
 .ops-shell .ps-tlbl { margin: 4px 0 0 }
 .ops-shell .ps-teachers { display: flex; flex-direction: column; gap: 6px }
+/* Write to a teacher › Already agreed (Dec 18 2026) */
+.ops-shell .ib-fee { display: flex; gap: 8px; flex-wrap: wrap }
+.ops-shell .ib-fee input { max-width: 120px }
+/* Onboarding studio › their bio and headshot (Dec 18 2026) */
+.ops-shell .ob-found { display: flex; flex-direction: column; gap: 8px; border: 1px dashed var(--line); border-radius: 8px; padding: 10px; background: var(--ground) }
+.ops-shell .ob-found-x { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start }
+.ops-shell .ob-found-x img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover }
+.ops-shell .ob-found-x p { margin: 4px 0 6px }
+.ops-shell .ob-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover }
+/* Phone: the boxes in the Write to a teacher pop-up stay inside it (they ran 48px over at 390px wide) */
+@media (max-width: 600px) { .ops-shell .ib-pop .ops-invite-form input, .ops-shell .ib-pop .ops-invite-form select, .ops-shell .ib-pop .ops-invite-form textarea { max-width: 100%; min-width: 0; box-sizing: border-box } }
+.ops-shell .ib-letters label { position: relative }
+.ops-shell .ib-letters input { width: 1px; height: 1px; left: 0; top: 0 }

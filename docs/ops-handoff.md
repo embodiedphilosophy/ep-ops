@@ -1917,3 +1917,19 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   writes "Teachers & Hosts" through the event's own save (`POST /api/ops/event { id, changes }`), so the reminder emails follow the new
   teacher, the Circle event follows, and a new name can be given an email and an onboarding link from the chip box. Before saving it reads
   the module's current teachers and refuses if someone else changed them since the page opened. Test: `scripts/ops-test/module-teachers.cjs`.
+
+## Agreed by email: straight to onboarding (Dec 18 2026, branch `claude/onboard-direct`)
+- **Write to a teacher › "Already agreed, by email or in person"**: no letter, no invitation. `POST /api/ops/faculty { action: 'agreed', name, email,
+  offering, fee?, fee_unit? }` (`agreedElsewhere` in `lib/ops/faculty.js`) records the yes as a conversation (status accepted, source
+  "agreed elsewhere", a team note), puts them on the session(s) with `addToSessions`, and sends **nothing**. The page then opens their onboarding
+  over the conversation (`?ob=1`). An open conversation (asked, sent, draft, held) for the same person and program becomes the yes instead of
+  a second one. The fee, if given, reaches Payroll as an invitation's does.
+- **A conversation's "They've agreed by email: go to onboarding"** (rail, while asked or sent): the same, from the thread.
+- The thread shows "Agreed outside Ops" as its one step and "Yes: agreed outside Ops…" as the reply; no invitation card (`inboxthreads.js`).
+- **Their bio and headshot** in the onboarding studio (`ProfileFill`): name, role, bio and a headshot address, saved to their Teachers row
+  (made if missing, status "on file"; `POST /api/ops/onboarding { action: 'profile' }`, asks before changing a profile live on the website).
+  Offered above it: what we already hold about them, matched by name (`lib/ops/foundbio.js`): a profile under another email, the website's
+  Teachers page, and any landing page listing them (Site Landing Pages, and the code pages as the website shows them via `siteContent`).
+  The teacher then sees it as "We have you on file" and confirms or changes it.
+- Phone: the hidden radio inputs in the pop-up's pill choices ran 48px over at 390px; fixed.
+- Test: `scripts/ops-test/onboard-direct.cjs` (fresh `run.sh`, `source env.sh`).

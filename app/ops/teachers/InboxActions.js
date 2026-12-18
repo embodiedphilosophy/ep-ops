@@ -34,7 +34,7 @@ export function Composer({ thread, from = 'team@embodiedphilosophy.com', name, d
     </form>);
 }
 
-export function Rail({ thread, offerHref, canEdit, status, assigned, team, archived, nextDate }) {
+export function Rail({ thread, offerHref, canEdit, status, assigned, team, archived, nextDate, who = null }) {
   const router = useRouter();
   const [msg, setMsg] = useState(''), [busy, setBusy] = useState('');
   const go = async (action, extra = {}, ask) => {
@@ -52,6 +52,15 @@ export function Rail({ thread, offerHref, canEdit, status, assigned, team, archi
       <select id="ib-assign" defaultValue={assigned} onChange={e => go('assign', { to: e.target.value })}>
         {[...new Set([assigned, ...team])].map(n => <option key={n}>{n}</option>)}
       </select>
+      {/* Agreed by email or in person (Dec 18 2026): record the yes without the invitation, nothing sent, and open their onboarding */}
+      {canEdit && ['asked', 'sent'].includes(status) && who?.email && <button className="ib-big" disabled={!!busy} onClick={async () => {
+        if (!window.confirm(`Record that ${who.name.split(' ')[0]} has agreed by email or in person? They go on the session${status === 'sent' ? '' : ' without the formal invitation'}, nothing is sent to them, and their onboarding opens for you to look over and send.`)) return;
+        setBusy('agreed'); setMsg('');
+        const r = await fetch('/api/ops/faculty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'agreed', name: who.name, email: who.email, offering: who.offering }) });
+        const j = await r.json().catch(() => ({})); setBusy('');
+        if (!r.ok) return setMsg(j.error || 'That didn’t work. Try again shortly.');
+        router.push(`/ops/teachers?view=invitations&t=${encodeURIComponent(`inv:${j.id}`)}&ob=1`);
+      }}>{busy === 'agreed' ? 'Recording…' : 'They’ve agreed by email: go to onboarding'}</button>}
       {canEdit && status === 'asked' && <>
         <a className="ib-big primary" href={offerHref}>Send the formal invitation</a>
         <button className="ib-big" disabled={!!busy} onClick={() => go('decline', {}, 'Record that they’re not teaching this one? Nothing is sent to them.')}>They’re not available</button></>}

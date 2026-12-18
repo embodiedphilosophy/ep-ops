@@ -73,6 +73,7 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
           </section>
           <aside className="ob-edit" aria-label="Edit">
             <Checks checks={d.checks || []} warns={warns} filed={d.data.filed || {}} name={d.name} email={email} />
+            <ProfileFill key={`${email}-${nonce}`} d={d} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
             <Send d={d} copy={copyFor(copy, by, offs[0]?.scope)} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
               onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} />
             <ThisTeacher d={d} stepKey={at.key} offering={at.offering} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
@@ -254,4 +255,47 @@ function WordSet({ title, keys, scope, copy, by, saved, own, setCopy, setBy, set
     {keys.length ? keys.map(field) : <p className="sub">Nothing to edit on this step.</p>}
   </>);
   return bare ? body : <section className="ob-card"><h3>{title}</h3>{body}</section>;
+}
+
+// Their bio and headshot, filled in before they start (Dec 18 2026): what's on their profile, or nothing yet, with anything we already hold
+// about them elsewhere (another profile, the website's Teachers page, a landing page) offered to use. Saved to their profile, so the preview
+// and the teacher show it as "We have you on file"; the teacher can still change it.
+const wc = t => (String(t || '').trim().match(/\S+/g) || []).length;
+function ProfileFill({ d, email, reload, setMsg, setErr }) {
+  const on = d.data.onFile || {}, filed = d.data.filed || {}, found = d.found || [];
+  const from = { name: on.name || d.name || '', role: on.role || '', bio: on.bio || '', photo_url: on.photo_url || filed.photo_url || '' };
+  const [f, setF] = useState(from), [busy, setBusy] = useState(false);
+  const dirty = Object.keys(from).some(k => (f[k] || '') !== (from[k] || ''));
+  const missing = !filed.bio || !filed.photo;
+  const use = x => setF(v => ({ ...v, bio: x.bio || v.bio, role: x.role || v.role, photo_url: x.photo || v.photo_url }));
+  const save = async (confirm = false) => {
+    setBusy(true); setErr('');
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'profile', email, ...f, before: from, confirm }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({})) || {};
+    setBusy(false);
+    if (j.needConfirm && window.confirm(`${j.error}\n\nSave it to the website now?`)) return save(true);
+    if (!res?.ok) return setErr(j.error || 'Couldn’t save their profile.');
+    setMsg(j.message); await reload();
+  };
+  return (
+    <details className="ob-card ob-fill" open={missing || found.length > 0}>
+      <summary><b>Their bio and headshot</b>{!missing && <span className="sub"> · on file</span>}</summary>
+      {found.length > 0 && (
+        <div className="ob-found"><p className="sub">We already have something for {String(f.name || 'them').split(' ')[0]}:</p>
+          {found.map((x, i) => (
+            <div key={i} className="ob-found-x">
+              {x.photo ? <img src={x.photo} alt="" /> : <span />}
+              <div><b>{x.source}</b>{x.role && <span className="sub"> · {x.role}</span>}{x.bio && <p className="sub">{x.bio}</p>}
+                <button type="button" className="chip" onClick={() => use(x)}>Use this{x.photo && x.bio ? ' bio and photo' : x.photo ? ' photo' : ' bio'}</button></div>
+            </div>))}
+        </div>)}
+      <label className="ob-f"><span className="cap">Name as it should appear</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
+      <label className="ob-f"><span className="cap">Role or title</span><input value={f.role} placeholder="e.g. Professor of Indian Religion and Philosophy" onChange={e => setF({ ...f, role: e.target.value })} /></label>
+      <label className="ob-f"><span className="cap">Bio · {wc(f.bio)} words (60–100 works best)</span><textarea rows={5} value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} /></label>
+      <label className="ob-f"><span className="cap">Headshot (web address)</span><input value={f.photo_url} placeholder="https://…" onChange={e => setF({ ...f, photo_url: e.target.value })} /></label>
+      {f.photo_url && /^https?:\/\//.test(f.photo_url) && <img className="ob-photo" src={f.photo_url} alt={`${f.name} headshot`} />}
+      <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || !f.name.trim()} onClick={() => save()}>{busy ? 'Saving…' : 'Save to their profile'}</button>
+        {dirty && <button type="button" className="chip" onClick={() => setF(from)}>Undo</button>}</span>
+      <p className="sub">They’ll see this in onboarding as “We have you on file”, and can confirm or change it. To upload a photo file or crop it, <a href={`/ops/staff/${encodeURIComponent(email)}?tab=profile`}>open their full profile</a>.</p>
+    </details>);
 }

@@ -75,6 +75,14 @@ export async function POST(req) {
       const mail = await sendOnboardingLink({ name: b.name, email: b.email }, base);
       return mail.sent ? NextResponse.json({ ok: true, message: `Onboarding link sent to ${b.email}.` }) : fail(mail.why);
     }
+    // Already agreed by email or in person: record the yes and put them on the sessions; nothing is sent (lib/ops/faculty.js agreedElsewhere)
+    if (b.action === 'agreed') {
+      const name = String(b.name || '').trim(), email = String(b.email || '').trim().toLowerCase();
+      if (!name) return fail('Their name, please');
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const inv = await (await import('@/lib/ops/faculty')).agreedElsewhere({ name, email, offering: b.offering, fee: b.fee, fee_unit: b.fee_unit }, who);
+      return NextResponse.json({ ok: true, id: inv.id, message: `${name} is on the session${String(inv.dates).includes(',') ? 's' : ''}. Nothing was sent to them.` });
+    }
     if (b.action === 'ask') {
       const name = String(b.name || '').trim(), email = String(b.email || '').trim().toLowerCase();
       if (!name) return fail('Their name, please');
