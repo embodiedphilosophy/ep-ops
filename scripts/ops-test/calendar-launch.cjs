@@ -1,5 +1,5 @@
 // Master Schedule calendar: a program's Launch date (the day promotion begins, set in Program Design) shows on the calendar in the
-// Launches & promotions layer, with a link back to the program. Read only. Fresh run.sh.
+// Promotions layer, with a link back to the program. Read only. Fresh run.sh.
 const { chromium } = require('./pw.cjs');
 const fs = require('fs');
 const cookie = fs.readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
@@ -26,7 +26,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   }
   ok(found, 'the program’s launch date is on the calendar, as “Launch: Lantern Evenings”');
   const ev = p.locator('.sc .ev', { hasText: 'Launch: Lantern Evenings' }).first();
-  ok(/L-launches/.test(await ev.getAttribute('class')), 'in the Launches & promotions layer');
+  ok(/L-launches/.test(await ev.getAttribute('class')), 'in the Promotions layer');
   await p.screenshot({ path: __dirname + '/out/pd/calendar-launch-ours.png' });
   await p.locator('.sc-layer.L-launches').click();
   ok(await p.locator('.sc .ev', { hasText: 'Launch: Lantern Evenings' }).count() === 0, 'and turns off with that layer');

@@ -15,7 +15,7 @@ const LAYERS = [
   ['sessions', 'Sessions'],
   ['meetings', 'Meetings'],
   ['tasks', 'My tasks'],
-  ['launches', 'Launches & promotions'],
+  ['launches', 'Promotions'],
   ['scaffolding', 'The Scaffolding'],
 ];
 const MODES = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];

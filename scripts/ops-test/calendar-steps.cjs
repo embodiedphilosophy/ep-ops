@@ -1,4 +1,4 @@
-// Master Schedule calendar: a launch's social posts and other steps (not only its emails) show on the calendar, in Launches & promotions,
+// Master Schedule calendar: a launch's social posts and other steps (not only its emails) show on the calendar, in Promotions,
 // linking to the launch. Read only. Fresh run.sh.
 const { chromium } = require('./pw.cjs');
 const fs = require('fs');
@@ -28,7 +28,7 @@ const ok = (c, m, d = '') => { console.log(c ? 'PASS' : 'FAIL', m, c ? '' : d); 
   }
   ok(found, 'its social post is on the calendar', month);
   const ev = p.locator('.sc .ev', { hasText: 'Post:' }).first();
-  ok(/L-launches/.test(await ev.getAttribute('class') || ''), 'in the Launches & promotions layer');
+  ok(/L-launches/.test(await ev.getAttribute('class') || ''), 'in the Promotions layer');
   await p.screenshot({ path: __dirname + '/out/pd/calendar-steps-ours.png' });
   const pm = await b.newContext({ viewport: { width: 390, height: 844 } }); await pm.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const m = await pm.newPage(); await m.goto(`${BASE}/ops/schedule?cal=day&d=${social?.v || ''}`, { waitUntil: 'networkidle' });
