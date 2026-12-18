@@ -464,6 +464,13 @@
 .ops-shell .sw-bar.split.feed .ops-kinds { flex-basis: 400px }
 /* The Schedule View / Template View toggle; Create Post at the right end of the view bar */
 .ops-shell .sw-bar .sw-create { margin-left: auto }
+/* Media (Dec 18 2026): just left of Create Post, the pair pushed to the right end of the bar */
+.ops-shell .sw-bar .sw-media { margin-left: auto }
+.ops-shell .sw-bar .sw-media + .sw-create { margin-left: 0 }
+/* The Library as the Media popup: wide, its header buttons in their usual row (not the This Week corner close) */
+.ops-shell .pub .ops-se-modal .tw-pop.media-pop { width: min(1320px, 100%); max-width: 1320px }
+.ops-shell .pub .ops-se-modal .tw-pop.media-pop .soc-head { padding-right: 0 }
+.ops-shell .pub .ops-se-modal .tw-pop.media-pop .soc-head > .soc-act { position: static }
 /* One right edge for the whole Instagram Feed page (Dec 18 2026): the phone (360) + gap (24) + the This week / Next week cards (640),
    so the view toggle and Create Post end where the cards end, on both views */
 .ops-shell .soc.sw { max-width: 1024px }
@@ -680,7 +687,7 @@
   .ops-shell .pub .ops-se-modal .ops-se-comp.cp { padding: 16px }
   .ops-shell .cp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .ops-shell .sw-bar.split .ops-kinds { flex-basis: 100% }
-  .ops-shell .sw-bar .sw-create { margin-left: 0 }
+  .ops-shell .sw-bar .sw-create, .ops-shell .sw-bar .sw-media { margin-left: 0 }
 }
 
 /* Add in bulk (BulkAdd.js): pictures, videos and quotes at once, kept together as a set */
