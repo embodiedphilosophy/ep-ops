@@ -57,22 +57,9 @@
 .ops-shell .mk-layers input { accent-color: var(--pine) }
 
 /* Ad Campaigns */
-.ops-shell .mk-tl .bar.planned[class*=" k-"] { background: var(--panel); border: 1.5px solid var(--k-ink); color: var(--k-ink) }
-.ops-shell .mk-tl .bar.running[class*=" k-"] { background: var(--k-ink); border-color: var(--k-ink); color: #fff }
 .ops-shell .mk-lessons { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px }
 .ops-shell .mk-lessons ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px }
 .ops-shell .mk-lessons li { border-left: 3px solid var(--pine); padding: 2px 0 2px 14px; font-size: 13.5px; color: var(--ink) }
-.ops-shell .mk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px }
-.ops-shell .mk-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px 18px; display: flex; flex-direction: column; gap: 9px }
-.ops-shell .mk-card .when { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--k-ink); text-transform: uppercase }
-.ops-shell .mk-card h3 { margin: 0; font: 600 20px/1.2 var(--serif) }
-.ops-shell .mk-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
-.ops-shell .mk-card li { display: flex; gap: 8px; align-items: flex-start }
-.ops-shell .mk-card li::before { content: ''; flex: 0 0 13px; height: 13px; margin-top: 2px; border: 1.5px solid #A39A8A; border-radius: 3px; box-sizing: border-box }
-.ops-shell .mk-card li.done::before { background: var(--pine); border-color: var(--pine); box-shadow: inset 0 0 0 2px var(--panel) }
-.ops-shell .mk-card li.info::before { border-radius: 50%; border-color: var(--line) }
-.ops-shell .mk-card .hint { margin: 2px 0 0; padding: 8px 10px; border-radius: 8px; background: #EEF3F0; color: #22473A; font-size: 12.5px }
-.ops-shell .mk-card .btn { margin-top: auto; justify-content: center }
 .ops-shell .mk-judge { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; background: #EEF3F0; border-radius: var(--r-panel); padding: 18px 22px }
 .ops-shell .mk-judge b { display: block; font: 600 22px var(--serif); color: var(--pine) }
 .ops-shell .mk-judge p { margin: 4px 0 0; font-size: 13px; color: var(--ink) }
@@ -159,15 +146,14 @@
 /* Ad Campaigns: the funnel (Dec 17 2026). The left column narrows rung by rung, cold to hottest; the words beside it stay full width */
 .ops-shell .mk-funnel { display: flex; flex-direction: column; gap: 10px }
 .ops-shell .mk-funnel .steps { width: 100%; max-width: none; box-sizing: border-box; list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 10px 14px }
-.ops-shell .mk-funnel .rung { display: grid; grid-template-columns: 230px minmax(0, 1fr) minmax(0, 280px); gap: 18px; align-items: center; font-size: 13px }
+.ops-shell .mk-funnel .rung { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: center; font-size: 13px }
 .ops-shell .mk-funnel .rung + .rung { border-top: 1px solid var(--line-in); padding-top: 4px }
 .ops-shell .mk-funnel .band { width: var(--w); margin: 0 auto; box-sizing: border-box; min-height: 84px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 2px; clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%) }
 .ops-shell .mk-funnel .r1 .band { background: #DCE8E1; color: #1F3B30 } .ops-shell .mk-funnel .r2 .band { background: #B7D0C1; color: #1F3B30 }
 .ops-shell .mk-funnel .r3 .band { background: #5F8B75; color: #fff } .ops-shell .mk-funnel .r4 .band { background: var(--pine); color: #fff }
 .ops-shell .mk-funnel .band b { font: 600 19px/1.1 var(--serif) } .ops-shell .mk-funnel .band span { font-size: 11px; line-height: 1.3; opacity: .9 }
-.ops-shell .mk-funnel .what, .ops-shell .mk-funnel .now { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 0 }
-.ops-shell .mk-funnel .what b { font-size: 14px; font-weight: 600 } .ops-shell .mk-funnel .what > span:last-child, .ops-shell .mk-funnel .now span { color: var(--ink-soft); font-size: 12.5px }
-.ops-shell .mk-funnel .now b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-right: 4px }
+.ops-shell .mk-funnel .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 0 }
+.ops-shell .mk-funnel .what b { font-size: 14px; font-weight: 600 } .ops-shell .mk-funnel .what > span:last-child { color: var(--ink-soft); font-size: 12.5px }
 .ops-shell .mk-funnel-rules { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 2px }
 @media (max-width: 900px) { .ops-shell .mk-funnel .rung { grid-template-columns: 1fr; gap: 4px } .ops-shell .mk-funnel .band { min-height: 0 } }
 
@@ -187,3 +173,38 @@
 .ops-shell .mk-copy { white-space: pre-line }
 .ops-shell .mk-words { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px 28px } .ops-shell .mk-words > div { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
 .ops-shell .mk-frame { position: relative } .ops-shell .mk-notmeta { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 600 }
+
+/* Ad Campaigns › the check (Dec 17 2026, the page reworked to answer "do the ads need me?" first). Pine = fine, Terra = costs money now,
+   sand = do before its start date */
+.ops-shell .mk-check { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: center; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--edge); border-radius: var(--r-panel); box-shadow: var(--shadow) }
+.ops-shell .mk-check.ok { border-left-color: var(--pine) } .ops-shell .mk-check.risk { border-left-color: var(--accent) } .ops-shell .mk-check.soon { border-left-color: #C9A45C }
+.ops-shell .mk-check h2 { margin: 4px 0 4px; font: 600 32px/1.1 var(--serif); color: var(--ink) }
+.ops-shell .mk-check .say p { margin: 0; font-size: 14px; color: var(--ink-soft) }
+.ops-shell .mk-check .nums { margin: 0; display: flex; flex-wrap: wrap; gap: 10px 28px }
+.ops-shell .mk-check .nums div { min-width: 120px }
+.ops-shell .mk-check dt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+.ops-shell .mk-check dd { margin: 2px 0 0; font: 600 26px/1.1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums }
+.ops-shell .mk-check dd.ok { color: var(--pine) } .ops-shell .mk-check dd.risk { color: var(--accent-hover) }
+.ops-shell .mk-check dd.sub { font: 400 12px var(--sans); color: var(--mute) }
+@media (max-width: 800px) { .ops-shell .mk-check { grid-template-columns: 1fr } .ops-shell .mk-check h2 { font-size: 27px } }
+.ops-shell .mk-todo { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
+.ops-shell .mk-todo li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 18px }
+.ops-shell .mk-todo li + li { border-top: 1px solid var(--line-in) }
+.ops-shell .mk-todo .n { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sand); color: var(--ink); font-size: 13px; font-weight: 600 }
+.ops-shell .mk-todo .risk .n { background: #F3DDD3; color: var(--accent-hover) }
+.ops-shell .mk-todo b { font-size: 14.5px } .ops-shell .mk-todo p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .mk-todo .act { display: flex; flex-direction: column; align-items: flex-end; gap: 4px } .ops-shell .mk-todo .act .btn { white-space: nowrap }
+.ops-shell .mk-todo .alt { font-size: 12.5px; color: var(--ink-soft) }
+@media (max-width: 700px) { .ops-shell .mk-todo li { grid-template-columns: 30px minmax(0, 1fr) } .ops-shell .mk-todo .act { grid-column: 2; align-items: flex-start } }
+.ops-shell .mk-t td .sub { display: block; color: var(--mute); font-size: 12.5px; margin-top: 3px }
+.ops-shell .mk-ahead { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
+.ops-shell .mk-ahead li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 18px; border-left: 4px solid var(--k-ink, var(--edge)) }
+.ops-shell .mk-ahead li + li { border-top: 1px solid var(--line-in) }
+.ops-shell .mk-ahead .when { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
+.ops-shell .mk-ahead .what { display: flex; flex-direction: column; min-width: 0 } .ops-shell .mk-ahead .what small { color: var(--mute); font-size: 12.5px }
+.ops-shell .mk-how { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 18px }
+.ops-shell .mk-how > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); min-height: 28px; display: flex; align-items: center }
+@media (max-width: 700px) {
+  .ops-shell .mk-check .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px } .ops-shell .mk-check .nums div { min-width: 0 } .ops-shell .mk-check dd { font-size: 22px }
+  .ops-shell .mk-ahead li { grid-template-columns: 52px minmax(0, 1fr); gap: 4px 12px } .ops-shell .mk-ahead .mk-pill { grid-column: 2; justify-self: start }
+}
