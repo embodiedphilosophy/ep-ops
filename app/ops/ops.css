@@ -3044,3 +3044,6 @@
 .ops-shell .ps-when-acts { display: flex; gap: 10px; align-items: center }
 .ops-shell .ps-link { background: none; border: 0; padding: 4px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px }
 .ops-shell .ps-mod.ps-flash { background: color-mix(in srgb, var(--ochre) 18%, transparent); transition: background .6s }
+/* Program Design › Curriculum: who teaches each module (Dec 18 2026) */
+.ops-shell .ps-tlbl { margin: 4px 0 0 }
+.ops-shell .ps-teachers { display: flex; flex-direction: column; gap: 6px }

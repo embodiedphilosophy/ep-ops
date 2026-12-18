@@ -52,6 +52,7 @@ before merging.
 | `gaps-popup.cjs` | Teacher Outreach › Sessions to fill as a pop-up over the inbox, desktop and phone: opens from the inbox, the program toggle, Write to someone opens the composer over the inbox, closing it returns to Sessions to fill on the same program. After `run.sh`. |
 | `onboarding-walkthrough.cjs` | Teacher Outreach's "See their onboarding, step by step" pop-up for a single talk (seeded: ask, formal invitation, yes) and its rail tracker; Before you send; words for one program only (saved, live in the preview, back to the general wording); Send me a test; phone width. Fresh `run.sh` (`MOCK_RESEND=1` for the test email). |
 | `module-when.cjs` | Program Design › Curriculum: a module's date and time saved together, the module moving to its new place (date, then time), same-day order by time, a bad time and a stale move refused, the ordering rule itself, phone width. Fresh `run.sh`. |
+| `module-teachers.cjs` | Program Design › Curriculum: a module's teachers (add from the faculty list, save, the Teachers list follows; someone else's change in between not overwritten; take everyone off), phone width. Fresh `run.sh`. |
 | `out/` | Logs, cookie, screenshots (git-ignored). |
 
 ## Two things that look like failures but aren't

@@ -419,7 +419,7 @@ export default async function ProgramPage({ params, searchParams }) {
         <a className="pf-next" href={`${base}?step=3`}>Next: teachers →</a></div>
       {editor && entry && (fill => fill && <FillFromPlan series={r.program} proposal={fill} curriculum={curriculumOf(entry)} updated={entry.updated_at || ''} />)(await fillFor(entry))}
       {<Curriculum wisdom={isWisdom(entry?.title || title)} library={await plusLibrary(entry?.title || title)} pass={passFor(await listOfferings().catch(() => []), entry?.title || title)} old={isOldCurriculum(entry)} series={r.program} start={curriculumOf(entry || {})} custom={await listCurriculumTypes().catch(() => [])} startUpdated={entry?.updated_at || ''} editable={editor} />}
-      <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} />
+      <Structure series={r.program} mods={mods} opens={entry?.opens || ''} teachers={teachersOf(mods, profiles)} forget={FORGET.map((_, i) => !!(entry?.forget || [])[i])} editable={editor} names={editor ? await facultyNames().catch(() => []) : []} />
     </>, step)}</>;
   } else if ((step === 7 || step === 8) && r.program) {
     const entry = await entryFor(r.program);
