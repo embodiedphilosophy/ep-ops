@@ -15,8 +15,10 @@ const bare = name => String(name).replace(/^\[[^\]]+\]\s*/, '');
 const PLACEHOLDER_SLUGS = new Set(PLACEHOLDERS.map(slug));
 const withoutBlock = d => String(d || '').replace(/\s*\[blocked:[^\]]+\]/g, '');
 
+// Staff can also reach any task that is a calendar item given to someone ([cal:…]), to hand it on from the calendar's pop-up
 async function findTask(user, id) {
-  const find = async fresh => visibleTo(user, await listTasks({ fresh })).find(t => t.id === id);
+  const can = list => isStaff(user) ? list.filter(t => /\[cal:/.test(t.description || '') || visibleTo(user, [t]).length) : visibleTo(user, list);
+  const find = async fresh => can(await listTasks({ fresh })).find(t => t.id === id);
   return (await find(false)) || (await find(true));
 }
 
@@ -39,7 +41,8 @@ export async function GET(req) {
   catch (e) { return NextResponse.json({ error: 'Couldn’t load comments. Try again.' }, { status: 502 }); }
 }
 
-// POST { action: 'create', name, due, who, event?, note?, repeat? }  → a new task (staff only); repeat: a key of REPEATS (lib/ops/repeat.js)
+// POST { action: 'create', name, due, who, event?, note?, repeat?, cal? }  → a new task (staff only); repeat: a key of REPEATS (lib/ops/repeat.js);
+// cal: a Master Schedule calendar item's id, when the task is that item given to someone (tagged [cal:…], one open task per item)
 // POST { id, action: snooze|block|unblock|norepeat|delete|comment|assign|undo, days? | date?, who?, text? }
 export async function POST(req) {
   const user = await currentUser();
@@ -136,7 +139,7 @@ export async function POST(req) {
 
 // Quick add: a task for anyone on the team, optionally tied to an event (it then counts on that event's
 // readiness drawer and groups under it on Today). Owners are labels, as for every other task.
-async function create(user, { name, due, who, event, note, repeat }, base) {
+async function create(user, { name, due, who, event, note, repeat, cal }, base) {
   if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can add tasks' }, { status: 403 });
   const title = String(name || '').trim().slice(0, 200);
   if (!title) return NextResponse.json({ error: 'Name the task first' }, { status: 400 });
@@ -152,6 +155,13 @@ async function create(user, { name, due, who, event, note, repeat }, base) {
       full = `${title} — ${ev.title} (${ev.date})`;
       description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(title)}:${slug(person.name)}]`;
     }
+  }
+  if (cal) {
+    if (!/^[\w.:-]{1,160}$/.test(String(cal))) return NextResponse.json({ error: 'That calendar item can’t be given to someone' }, { status: 400 });
+    const tag = `[cal:${cal}]`;
+    const had = (await listTasks({ fresh: true }).catch(() => [])).find(t => !t.completed && String(t.description || '').includes(tag));
+    if (had) return NextResponse.json({ error: `It’s already with ${(had.labels || []).join(', ') || 'someone'}. Refresh the page to see it.` }, { status: 409 });
+    description = `${description ? description + '\n\n' : ''}${tag}`;
   }
   if (repeat && !REPEATS[repeat]) return NextResponse.json({ error: 'Pick how often it repeats' }, { status: 400 });
   if (repeat) description = withRepeat(description, repeat, crypto.randomUUID().replace(/-/g, '').slice(0, 12));

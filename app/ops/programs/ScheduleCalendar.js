@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import CalendarEvent from './CalendarEvent';
 import MoveItem from './MoveItem';
 import EmailPop from './EmailPop';
-import { TaskPop, InfoPop } from './CalendarInfo';
+import { TaskPop, InfoPop, Assign } from './CalendarInfo';
 
 // Programming › Master Schedule (Dec 15 2026): one calendar, Google Calendar style. Month, week or day, and four layers
 // that can be shown or hidden: Sessions (every program session), Meetings (the Team Meetings Google Calendar, only the
@@ -133,16 +133,21 @@ export function Item({ x, timed, team }) {
   const lead = !timed && x.start ? <b className="t">{clock(x.start)}</b> : null;
   const warn = !x.cont && x.warn?.length ? x.warn : [];
   const bang = warn.length ? <span className="sc-bang" title={warn.join('\n')} aria-label={`Needs attention: ${warn.join('; ')}`}>!</span> : null;
-  const label = <>{bang}{lead}{x.cont ? `↳ ${x.title}` : x.title}</>;
+  // Who has it (an item given to someone from its pop-up): their initials at the end of the chip
+  const who = !x.cont && x.assign?.who ? x.assign.who.split(',')[0].trim() : '';
+  const badge = who ? <span className="sc-who" title={`With ${who}`} aria-label={`With ${who}`}>{who.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()}</span> : null;
+  const label = <>{bang}{lead}{x.cont ? `↳ ${x.title}` : x.title}{badge}</>;
   const when = x.start ? `${clock(x.start)}${x.end ? `–${clock(x.end)}` : ''} ET` : '';
   const cls = `ev L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}${x.done ? ' done' : ''}${warn.length ? ' warn' : ''}`;
   const inner = <>{label}{timed && x.sub && <small>{x.sub}</small>}</>;
-  if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href} warn={warn}>{inner}</CalendarEvent></span>;
-  if (x.issue && !x.cont) return <span className={`sc-edit L-${x.layer}`}><EmailPop issue={x.issue} title={x.title} cls={cls} kit={x.kit} warn={warn}>{inner}</EmailPop></span>;
-  if (x.email && !x.cont) return <span className={`sc-edit L-${x.layer}`}><EmailPop id={x.email} move={x.move} title={x.title} cls={cls} kit={x.kit} warn={warn}>{inner}</EmailPop></span>;
-  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} kit={x.kit} warn={warn}>{inner}</MoveItem></span>;
+  // Who's on it: in every pop-up but a task's own (which has With), for the people who can hand work out
+  const assign = !x.cont && !x.task && team?.length ? <Assign x={x} team={team} /> : null;
+  if (x.edit && !x.cont) return <span className={`sc-edit L-${x.layer}${x.cls ? ` r-${x.cls}` : ''}`}><CalendarEvent id={x.edit.id} date={x.edit.date} track={x.edit.track} title={x.title} cls={cls} href={x.href} warn={warn} assign={assign}>{inner}</CalendarEvent></span>;
+  if (x.issue && !x.cont) return <span className={`sc-edit L-${x.layer}`}><EmailPop issue={x.issue} title={x.title} cls={cls} kit={x.kit} warn={warn} assign={assign}>{inner}</EmailPop></span>;
+  if (x.email && !x.cont) return <span className={`sc-edit L-${x.layer}`}><EmailPop id={x.email} move={x.move} title={x.title} cls={cls} kit={x.kit} warn={warn} assign={assign}>{inner}</EmailPop></span>;
+  if (x.move && !x.cont) return <span className={`sc-edit L-${x.layer}`}><MoveItem move={x.move} title={x.title} cls={cls} href={x.href} kit={x.kit} warn={warn} assign={assign}>{inner}</MoveItem></span>;
   if (x.task) return <span className={`sc-edit L-${x.layer}`}><TaskPop task={x.task} title={x.title} date={x.date} warn={warn} team={team} cls={cls} href={x.href}>{inner}</TaskPop></span>;
-  return <span className={`sc-edit L-${x.layer}`}><InfoPop x={{ ...x, warn }} when={when} cls={cls}>{inner}</InfoPop></span>;
+  return <span className={`sc-edit L-${x.layer}`}><InfoPop x={{ ...x, warn }} when={when} cls={cls} assign={assign}>{inner}</InfoPop></span>;
 }
 
 const MAX = 4;

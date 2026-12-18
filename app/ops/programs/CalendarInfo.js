@@ -19,6 +19,48 @@ export function Warnings({ warn }) {
 
 const nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+// Who's on it (18 Dec 2026): any calendar item can be given to someone on the team, in its own pop-up. Giving it makes a task
+// for them, due that day and tagged [cal:<item id>] so the calendar knows whose it is (programs/Index.js reads the tag back);
+// handing it on moves that task; "Nobody" deletes it. It then sits on their task list and Today like any other task.
+// x: the calendar item (id, title, sub, date, href, assign = { taskId, who, done } once given)
+export function Assign({ x, team }) {
+  const router = useRouter();
+  const now = x.assign?.who || '';
+  const [who, setWho] = useState(now);
+  const [state, setState] = useState(''); // '' | saving | saved | error
+  const [msg, setMsg] = useState('');
+  if (!team?.length || x.task) return null;
+  const changed = who !== now;
+  const first = n => String(n).split(' ')[0];
+  const save = async () => {
+    setState('saving'); setMsg('');
+    try {
+      if (!who) await act({ id: x.assign.taskId, action: 'delete' });
+      else if (x.assign?.taskId) await act({ id: x.assign.taskId, action: 'assign', who });
+      else await act({ action: 'create', cal: x.id, who, due: x.date,
+        name: `${x.title}${x.sub ? ` — ${x.sub.split(' · ')[0]}` : ''}`,
+        note: `From the Master Schedule calendar${x.href && x.href.startsWith('/') ? `: ${x.href}` : ''}` });
+      setState('saved'); setMsg(who ? `Given to ${first(who)}: it’s on ${first(who)}’s task list now.` : `Taken off ${first(now)}’s list.`);
+      router.refresh();
+    } catch (e) { setState('error'); setMsg(e.message); }
+  };
+  return (
+    <div className={`row sc-assign${changed ? ' changed' : ''}`}>
+      <label htmlFor={`as-${x.id}`}>Who’s on it</label>
+      <span className="sc-assign-pick">
+        <select id={`as-${x.id}`} value={who} disabled={state === 'saving'} onChange={e => { setWho(e.target.value); setState(''); setMsg(''); }}>
+          <option value="">Nobody yet</option>
+          {[...new Set([...(now ? [now] : []), ...team])].map(n => <option key={n} value={n}>{n}</option>)}
+        </select>
+        {changed && <button type="button" className="chip primary" disabled={state === 'saving' || state === 'saved'} onClick={save}>{state === 'saving' ? 'Saving…' : who ? `Give to ${first(who)}` : 'Remove'}</button>}
+      </span>
+      <span className={`hint${state === 'error' ? ' err' : ''}`} role="status">
+        {msg || (changed ? (who ? `${first(who)} gets a task for ${nice(x.date)} and an email${now ? `; it comes off ${first(now)}’s list` : ''}.` : `${first(now)}’s task for this is deleted.`)
+          : now ? (x.assign.done ? `${first(now)} has marked it done.` : `On ${first(now)}’s task list.`) : '')}
+      </span>
+    </div>);
+}
+
 function usePop() {
   const dlg = useRef(null);
   const [open, setOpen] = useState(false);
@@ -167,7 +209,7 @@ export function TaskPop({ task, title, date, warn, team, cls, href, children }) 
 
 // Shown, not changed here: a team meeting (changed in Google Calendar, which sends the invitations), a launch date, or a
 // session for someone who doesn't edit events. The button goes to where it is changed.
-export function InfoPop({ x, when, cls, children }) {
+export function InfoPop({ x, when, cls, assign = null, children }) {
   const { dlg, open, setOpen } = usePop();
   const close = () => setOpen(false);
   const meeting = x.layer === 'meetings';
@@ -180,6 +222,7 @@ export function InfoPop({ x, when, cls, children }) {
           <Head kicker={[nice(x.date), when].filter(Boolean).join(' · ')} title={x.title} close={close} />
           <Warnings warn={x.warn} />
           {x.sub && <p className="sc-info-sub">{x.sub}</p>}
+          {assign}
           {meeting && <p className="hint">Meetings live on the Team Meetings Google Calendar, so Google keeps everyone’s invitation up to date. A change made there shows here within a few minutes.</p>}
           <div className="bar">
             {x.href && <a className="chip primary" href={x.href} target={x.external ? '_blank' : undefined} rel={x.external ? 'noopener' : undefined}>{go}{x.external ? ' ↗' : ''}</a>}

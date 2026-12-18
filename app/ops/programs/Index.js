@@ -349,6 +349,25 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches', 'scaffolding'] : [])];
     if (staff) calTeam = (await loadTeam().catch(() => [])).filter(m => String(m.type).toLowerCase() !== 'teacher').map(m => m.name);
   }
+  // Who's on it (18 Dec 2026): a calendar item given to someone from its pop-up (CalendarInfo.js Assign) is a task tagged
+  // [cal:<item id>]. The item shows who has it, and that task isn't drawn a second time on the My tasks layer.
+  if (staff && calItems.length) {
+    const byItem = new Map();
+    for (const t of tasks) {
+      const m = /\[cal:([^\]]+)\]/.exec(t.description || '');
+      if (m && (!byItem.has(m[1]) || byItem.get(m[1]).completed)) byItem.set(m[1], t);
+    }
+    const shown = new Set();
+    for (const x of calItems) {
+      const t = byItem.get(x.id);
+      if (!t || x.task) continue;
+      shown.add(t.id);
+      const who = (t.labels || []).join(', ');
+      x.assign = { taskId: t.id, who, done: !!t.completed };
+      if (who) x.sub = [x.sub, `With ${who.split(' ')[0]}`].filter(Boolean).join(' · ');
+    }
+    if (shown.size) calItems = calItems.filter(x => !(x.task && shown.has(x.task.id)));
+  }
   if (dataOnly) return { items: calItems, layers: calLayers, team: calTeam, meetError, error };
   // Sahṛdaya Upāya: the coming weekend workshops as one outline to edit (titles, descriptions, faculty), Saturday and Sunday side by side
   const weekendSeries = chip === 'sahridaya' && editor ? [...new Set(programs.filter(r => isWeekend(r) && r.program && (r.end_date || r.date) >= today).map(r => r.program))] : [];

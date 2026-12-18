@@ -12,7 +12,7 @@ const post = async body => {
   return { ok: !!res?.ok, j: (await res?.json().catch(() => ({}))) || {} };
 };
 
-export default function MoveItem({ move, title, cls, href, kit = '', warn = [], children }) {
+export default function MoveItem({ move, title, cls, href, kit = '', warn = [], assign = null, children }) {
   const router = useRouter(), dlg = useRef(null);
   const [open, setOpen] = useState(false), [date, setDate] = useState(move.date), [mode, setMode] = useState('one'), [pre, setPre] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { const el = dlg.current; if (!el) return; if (open && !el.open) el.showModal(); if (!open && el.open) el.close(); }, [open]);
@@ -36,6 +36,7 @@ export default function MoveItem({ move, title, cls, href, kit = '', warn = [], 
       <dialog ref={dlg} className="pg-pop mv" onClose={() => setOpen(false)}>
         <h3>{title}</h3>
         <Warnings warn={warn} />
+        {assign && <div className="ops-edit">{assign}</div>}
         <p className="mv-sub">Now on {nice(move.date)}. Nothing is sent or scheduled by moving it.</p>
         <label>Move to <input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
         {others.length > 0 && (
