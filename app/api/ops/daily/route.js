@@ -17,6 +17,7 @@ import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
 import { recipientsFor, whenFor, reminderEmail } from '@/lib/ops/teacherreminder';
 import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
+import { taskRemindersFor, taskReminderEmail } from '@/lib/ops/taskreminders';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
@@ -26,7 +27,7 @@ import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
 
 // Daily (vercel.json cron): fill Motion from the calendar and send teaching reminders.
-// Emails it sends: one nudge to a task's owners when it is 3 days overdue, reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
+// Emails it sends: one nudge to a task's owners when it is 3 days overdue, task reminders ([remind:email], the day before and on the day), reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
 // to that session’s teachers the day after, and a one-time
 // "your course page is live" note to a course page’s teachers when its status becomes published.
 // Run by hand: /api/ops/daily?key=CRON_SECRET  (add &only=sync to just fill Motion)
@@ -93,6 +94,7 @@ export async function GET(req) {
   if (preview) {
     const { cal, byEmail, seriesLinks, find } = await load();
     const today = todayET(); const days = [];
+    let openTasks = []; try { openTasks = await listTasks({ fresh: true }); } catch {}
     for (let i = 0; i < Math.min(preview, 60); i++) {
       const day = addDays(today, i); const items = [];
       for (const ev of cal) {
@@ -101,7 +103,8 @@ export async function GET(req) {
         items.push({ event: ev.title, event_id: ev.id, session_date: ev.date, when, to: [...people].map(([e, p]) => `${e} (${p.role})`), zoom_link: (await joinUrl(ev, seriesLinks, day)) || 'NONE: email will say the link will follow' });
       }
       const slides = slidesDue(cal, await loadTemplates(), byEmail, day).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
-      if (items.length || slides.length) days.push({ send_on: day, reminders: items, slide_requests: slides });
+      const taskMail = taskRemindersFor(openTasks, day).map(r => ({ task: r.task.name, due: r.task.due, to: r.email, when: r.when }));
+      if (items.length || slides.length || taskMail.length) days.push({ send_on: day, reminders: items, slide_requests: slides, task_reminders: taskMail });
     }
     return NextResponse.json({ mode: 'preview: nothing was sent', days });
   }
@@ -194,6 +197,14 @@ export async function GET(req) {
       }
     }
   } catch (e) { out.errors.push('Overdue nudges: ' + e.message); }
+
+  // 4b) Tasks that email their person (a teacher given a task, or a team member who asked): the day before it's due and on the day
+  for (const r of taskRemindersFor(dedupe(tasks), today)) {
+    try {
+      await sendEmail({ to: r.email, ...taskReminderEmail({ task: r.task, when: r.when, name: byEmail[r.email]?.name || r.task.labels[0] || '', base }) });
+      out.reminders.push(`${r.email}: task due ${r.when}: ${r.task.name}`);
+    } catch (e) { out.errors.push(`Task reminder ${r.email}: ${e.message}`); }
+  }
 
   // 5) Course pages that have just gone live: tell their teachers (once)
   try {

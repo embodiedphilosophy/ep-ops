@@ -40,15 +40,24 @@ for (const u of ['/ops/helpdesk', '/ops/teachers', '/ops/teachers?view=sessions'
 const tb = await (await get('/ops/teachers')).text();
 // Board A (Teacher Inbox portal): one window, no tab row; a stage strip of count cards; quiet links under it
 t('Teachers has no tab row', !/aria-label="teachers views"/.test(tb));
-// Dec 18 2026: the stages are a line inside the Sessions to fill card (no more boxes)
-const strip = (tb.match(/<nav class="ib-fill-stages" aria-label="Stages">(.*?)<\/nav>/s)?.[1] || ''), cards = [...strip.matchAll(/<a [^>]*><b>\d+<\/b> (?:<!-- -->)?([^<]*)<\/a>/gs)].map(m => m[1].trim());
-t('the stages in the card: needs our reply, waiting on them, said yes, onboarding behind, drafts, all', cards.length === 6 && /needs our reply/.test(cards[0]) && /in all/.test(cards[5]), cards.join(','));
-t('every stage shows a count', [...strip.matchAll(/<b>(\d+)<\/b>/g)].length === 6);
+// Dec 18 2026 (later): the stages and the quieter folders are one dropdown with counts at the head of the conversation list, not a line in the card
+const folderSel = tb.match(/<section class="ib-list"[\s\S]*?<select[^>]*>([\s\S]*?)<\/select>/)?.[1] || '';
+const folders = [...folderSel.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map(m => [m[1], m[2].replace(/<!-- -->/g, '')]);
+t('the folder dropdown: Everyone, the stages, then Declined, Held back, Sent, Archived, each with a count', folders.map(f => f[0]).join() === 'inbox,needs,waiting,confirmed,behind,drafts,declined,held,sent,archived' && folders.every(f => /· \d+$/.test(f[1])), folders.map(f => f[1]).join(' | '));
+t('no stage line in the card any more', !/ib-fill-stages/.test(tb));
 t('the Sessions to fill card is at the top', /<section class="ib-fill" aria-label="Sessions to fill">/.test(tb) && !/class="ib-strip"/.test(tb));
 const more = tb.match(/<p class="ib-more"[^>]*>(.*?)<\/p>/s)?.[1] || '';
-for (const [label, href] of [['Address book', 'view=directory'], ['Teacher reminders', 'view=invitations&(amp;)?rem=1']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
+for (const [label, href] of [['Address book', 'view=invitations&(amp;)?ab=1'], ['Teacher reminders', 'view=invitations&(amp;)?rem=1']]) t(`quiet link: ${label}`, new RegExp(`href="/ops/teachers\\?${href}"[^>]*>${label}<`).test(more), more.slice(0, 200));
 t('Sessions to fill opens from the card, not a quiet link', /class="ib-fill"[\s\S]*?href="\/ops\/teachers\?view=invitations&(amp;)?gaps=1"/.test(tb) && !/>Sessions to fill</.test(more));
-for (const l of ['Declined', 'Sent', 'Archived']) t(`quiet link: ${l}`, new RegExp(`folder=${l.toLowerCase()}`).test(more));
+t('Declined, Sent and Archived moved into the folder dropdown', !/folder=(declined|sent|archived)/.test(more));
+// The address book (Dec 18 2026): a pop-up over the inbox; the older ?view=directory opens it too, a person's record inside it
+for (const u of ['/ops/teachers?view=invitations&ab=1', '/ops/teachers?view=directory']) {
+  const a = await (await get(u)).text();
+  t(`${u}: the address book pops up over the inbox`, /class="ib-pop wide"/.test(a) && /<h2>Address book<\/h2>/.test(a) && /class="ib-grid"/.test(a) && /class="td-list"/.test(a));
+}
+const abp = await (await get('/ops/teachers?view=invitations&ab=1')).text();
+const person = [...abp.matchAll(/<ul class="td-list"[\s\S]*?href="([^"]*at=[^"]*)"/g)][0]?.[1];
+t('choosing a person keeps the address book open', !!person && /ab=1/.test(person), person);
 t('the old folder chips are gone', !/aria-label="Folders"/.test(tb));
 t('no "Where this stands" box in the rail', !/<aside[^>]*>[\s\S]*Where this stands<\/h4>/.test(tb));
 // Polish: a list row never says the same thing twice (pill + hint); one Program Design link in the rail; the eyebrow stays on one line
@@ -84,9 +93,10 @@ for (const u of ['/ops/teachers?view=invitations&gaps=1', '/ops/teachers?view=se
 const gpage = await (await get('/ops/teachers?view=invitations&gaps=1')).text();
 t('Sessions to fill: no count cards, no "next open session" button, one list by date', /class="gp-list"/.test(gpage) && !/class="sf-tiles/.test(gpage) && !/Invite for the next open session/.test(gpage) && !/class="sf-card"/.test(gpage));
 t('...with no second Meditation Resolution', !/>Meditation Resolution<\/a>/.test(gpage));
-const chip = [...gpage.matchAll(/<nav class="sf-chips" aria-label="Program">(.*?)<\/nav>/gs)][0]?.[1] || '';
-const prog = [...chip.matchAll(/href="([^"]*gp=[^"]*)"[^>]*>([^<]+)</g)][0];
-t('the program toggle keeps the pop-up open', !!prog && /gaps=1/.test(prog[1]), chip.slice(0, 200));
+const progSel = gpage.match(/<div class="gp-bar">[\s\S]*?<select[^>]*>([\s\S]*?)<\/select>/)?.[1] || '';
+const progOpts = [...progSel.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map(m => m[1]);
+t('the program is a dropdown: All programs, then each program', progOpts[0] === '' && progOpts.length > 2, progOpts.join(','));
+const prog = progOpts[1] ? [null, `/ops/teachers?view=invitations&gaps=1&gp=${encodeURIComponent(progOpts[1].replace(/&amp;/g, '&'))}`, progOpts[1]] : null;
 if (prog) {
   const one = await (await get(prog[1].replace(/&amp;/g, '&'))).text();
   const progs = [...new Set([...one.matchAll(/<span class="gp-prog"><i[^>]*><\/i>([^<]+)<\/span>/g)].map(m => m[1]))];

@@ -49,8 +49,9 @@ async function CatBadge({ keys, user }) {
 }
 // Sidebar and page header shared by every ops page. A terra count shows only when something needs action.
 // eyebrow: the small line over the page title (a date, a range, what the page covers).
-// tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views.
-export default async function Shell({ user, current, title, titleEl, eyebrow, desc, head, tabs, children }) {
+// tabs: a place's views (Programs, Launches, Library…). Always the first row of the header, above the title, so it never moves between views;
+// tabsBelow puts them just under the header's line instead (Tasks & Workflows, Dec 18 2026).
+export default async function Shell({ user, current, title, titleEl, eyebrow, desc, head, tabs, tabsBelow = false, children }) {
   const items = navFor(user);
   const staff = isStaff(user);
   const link = i => (
@@ -96,9 +97,10 @@ export default async function Shell({ user, current, title, titleEl, eyebrow, de
           <div className="ops-head">
             {(title || titleEl) && <div className="ttl">{eyebrow && <span className="ops-eyebrow">{eyebrow}</span>}{titleEl || <h1>{title}</h1>}{desc && <p className="ops-desc">{desc}</p>}</div>}
             {head}
-            {tabs && <div className="ops-placetabs">{tabs}</div>}
+            {tabs && !tabsBelow && <div className="ops-placetabs">{tabs}</div>}
           </div>
         )}
+        {tabs && tabsBelow && <div className="ops-placetabs below">{tabs}</div>}
         {children}
       </div></main>
     </div>

@@ -4,9 +4,10 @@ import { readPlain } from '@/lib/ops/store';
 import { readRange, toObjects } from '@/lib/google';
 import { groupWorkflows, WHO } from '@/lib/ops/workflows';
 import { readWorkflows } from '@/lib/ops/workflowstab';
-import { parse, RETIRED_PLAYBOOKS, SEED_PLAYBOOKS } from '@/lib/ops/launches';
+import { parse, RETIRED_PLAYBOOKS, SEED_PLAYBOOKS, firstOfEach } from '@/lib/ops/launches';
 import Shell, { opsUser } from '../Shell';
 import WorkflowsEditor from './WorkflowsEditor';
+import { customNames } from '@/lib/ops/workflownames';
 
 // Programming › Tasks & Workflows › Workflows (/ops/tasks?view=workflows; was Program Design ?show=workflows): what happens before and after each kind of program, who does it and how it ticks
 // itself off. Edits the Workflows tab through /api/ops/workflows (never Task Templates, a formula over it), so nobody opens the sheet.
@@ -16,17 +17,18 @@ export default async function Workflows({ searchParams }) {
   const sp = await searchParams;
   let kinds = [], playbooks = [], owners = WHO, error = '';
   try {
-    const [tab, pbs, defaults] = await Promise.all([
+    const [tab, pbs, defaults, custom] = await Promise.all([
       readWorkflows(),
       readPlain('Playbooks').catch(() => ({ rows: [] })), // a fresh read (one small tab); read only: the launch wizard makes the tab
       readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects).catch(() => []),
+      customNames({ fresh: true }),
     ]);
     const tracks = defaults.map(r => String(r.track || '').toUpperCase()).filter(Boolean);
     const names = Object.fromEntries(defaults.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
-    kinds = groupWorkflows(tab.steps, { tracks, defaults: names });
+    kinds = groupWorkflows(tab.steps, { tracks, defaults: names, custom });
     if (tab.owners.length) owners = tab.owners;
     const order = id => { const i = SEED_PLAYBOOKS.findIndex(p => p.id === id); return i < 0 ? 99 : i; };
-    playbooks = pbs.rows.map(r => ({ id: r.values.id, name: r.values.name, about: r.values.about, anchors: parse(r.values.anchors_json, []), steps: parse(r.values.steps_json, []), raw: r.values.steps_json || '' }))
+    playbooks = firstOfEach(pbs.rows).map(r => ({ id: r.values.id, name: r.values.name, about: r.values.about, anchors: parse(r.values.anchors_json, []), steps: parse(r.values.steps_json, []), raw: r.values.steps_json || '' }))
       .filter(p => p.id && !RETIRED_PLAYBOOKS.includes(p.id)).sort((a, b) => order(a.id) - order(b.id));
   } catch (e) { error = e.message; }
   const pick = String(sp?.track || '').toUpperCase(), pickPb = String(sp?.playbook || '');
