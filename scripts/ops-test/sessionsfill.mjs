@@ -14,4 +14,11 @@ t('"filled" counts confirmed only', r.groups[0].filled === 1 && r.groups[0].tota
 // A LAUNCH row (ENROLLMENT OPENS) marks a launch moment, not a session: it never needs a teacher (Jake, 17 Dec 2026)
 const l = sessionsToFill([ev('E10', '2027-01-06', { series: '', track: 'LAUNCH', program_name: '', title: 'ENROLLMENT OPENS — Winter 2027' })], { today });
 t('an ENROLLMENT OPENS launch row is not a session to fill', l.groups.length === 0 && l.tiles.open === 0, l);
+// Meditation Resolution 2027 (Dec 18 2026): the program's own single entry beside its series' sessions is not a session, and the year stays in the name
+const mr = (id, date, time, title, o = {}) => ({ sched_id: id, date, time, status: 'Confirmed', series: 'MR27', track: 'EVENT', program_name: 'Meditation Resolution 2027', title: `Meditation Resolution 2027: ${title}`, teachers: '', ...o });
+const m = sessionsToFill([{ sched_id: 'E051', date: '2027-01-01', status: 'Confirmed', series: '', track: 'EVENT', program_name: '', title: 'Meditation Resolution 2027', teachers: '' },
+  mr('E207', '2027-01-01', '2pm ET', 'Lecture: Patañjali’s map of the mind'), mr('E202', '2027-01-01', '9am ET', 'Meditation: Binding attention to a place'), mr('E203', '2027-01-02', '9am ET', 'Meditation: The unbroken stream'),
+  ev('E1', '2027-01-01', { series: '', program_name: '', title: 'Open Session 2', time: '11am ET' })], { today });
+t('one Meditation Resolution 2027, its own entry not counted as a session', m.groups.filter(g => /Meditation Resolution/.test(g.name)).map(g => `${g.name}:${g.total}`).join() === 'Meditation Resolution 2027:3', m.groups.map(g => [g.name, g.total]));
+t('the date list mixes programs, each day in time order', m.rows.map(x => x.id).join() === 'E202,E1,E207,E203' && m.rows[1].program === 'Open Session', m.rows.map(x => [x.id, x.time, x.program]));
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);

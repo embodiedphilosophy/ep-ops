@@ -79,13 +79,15 @@ for (const u of ['/ops/teachers?view=invitations&gaps=1', '/ops/teachers?view=se
   t(`${u}: Sessions to fill pops up over the inbox`, /class="ib-pop wide"/.test(g) && /<h2>Sessions to fill<\/h2>/.test(g) && /class="ib-grid"/.test(g));
 }
 const gpage = await (await get('/ops/teachers?view=invitations&gaps=1')).text();
+t('Sessions to fill: no count cards, no "next open session" button, one list by date', /class="gp-list"/.test(gpage) && !/class="sf-tiles/.test(gpage) && !/Invite for the next open session/.test(gpage) && !/class="sf-card"/.test(gpage));
+t('...with no second Meditation Resolution', !/>Meditation Resolution<\/a>/.test(gpage));
 const chip = [...gpage.matchAll(/<nav class="sf-chips" aria-label="Program">(.*?)<\/nav>/gs)][0]?.[1] || '';
 const prog = [...chip.matchAll(/href="([^"]*gp=[^"]*)"[^>]*>([^<]+)</g)][0];
 t('the program toggle keeps the pop-up open', !!prog && /gaps=1/.test(prog[1]), chip.slice(0, 200));
 if (prog) {
   const one = await (await get(prog[1].replace(/&amp;/g, '&'))).text();
-  const cards = [...one.matchAll(/<section class="sf-card" aria-label="([^"]+)"/g)].map(m => m[1]);
-  t('choosing a program shows only its sessions', cards.length <= 1 && (!cards.length || cards[0] === prog[2].replace(/&amp;/g, '&')), cards.join(','));
+  const progs = [...new Set([...one.matchAll(/<span class="gp-prog"><i[^>]*><\/i>([^<]+)<\/span>/g)].map(m => m[1]))];
+  t('choosing a program shows only its sessions', progs.length <= 1 && (!progs.length || progs[0] === prog[2].replace(/&amp;/g, '&')), progs.join(','));
 }
 const wr = [...gpage.matchAll(/href="([^"]*from=gaps[^"]*)"[^>]*>(Write to someone|Invite formally)</g)][0];
 t('Write to someone opens the composer over the inbox', !!wr && /view=invitations/.test(wr[1]) && /for=/.test(wr[1]) && !/gaps=1/.test(wr[1]), wr?.[1]);
