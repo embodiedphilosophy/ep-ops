@@ -682,3 +682,41 @@
   .ops-shell .sw-bar.split .ops-kinds { flex-basis: 100% }
   .ops-shell .sw-bar .sw-create { margin-left: 0 }
 }
+
+/* Add in bulk (BulkAdd.js): pictures, videos and quotes at once, kept together as a set */
+.ops-shell .ops-se-comp.ba { width: min(860px, 100%); max-width: 860px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px }
+.ops-shell .ba .ba-body { display: flex; flex-direction: column; gap: 14px }
+.ops-shell .ba .ba-drop { border: 2px dashed var(--line2, #D8C9AE); border-radius: 10px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; background: var(--card, #FFFDF8) }
+.ops-shell .ba .ba-drop.over { border-color: var(--terra, #A5432A); background: #fbf1e8 }
+.ops-shell .ba .ba-drop p { margin: 0 }
+.ops-shell .ba .ba-drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.ops-shell .ba .ba-drop label { position: relative; cursor: pointer }
+.ops-shell .ba .ba-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto }
+.ops-shell .ba .ba-list li { display: grid; grid-template-columns: 26px 56px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line2, #D8C9AE); border-radius: 8px; background: var(--card, #FFFDF8) }
+.ops-shell .ba .ba-list li.done { border-color: #7f9a76 }
+.ops-shell .ba .ba-list li.error { border-color: var(--terra, #A5432A) }
+.ops-shell .ba .ba-list li > img, .ops-shell .ba .ba-list li > video { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; background: #eee }
+.ops-shell .ba .ba-list .nm { display: flex; flex-direction: column; min-width: 0 }
+.ops-shell .ba .ba-list .nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ops-shell .ba .ba-list .nm small { color: var(--ink-soft) }
+.ops-shell .ba .ba-list .acts { display: flex; gap: 4px }
+.ops-shell .ba .ba-list .acts .soc-btn { min-width: 36px; justify-content: center; padding: 0 8px }
+.ops-shell .ba .ba-meta { border: 1px solid var(--line2, #D8C9AE); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px }
+.ops-shell .ba .ba-meta legend { font-weight: 600; padding: 0 6px }
+.ops-shell .ba .ba-f { display: flex; flex-direction: column; gap: 4px; font-size: 13px }
+.ops-shell .ba .ba-f > span small { color: var(--ink-soft); font-weight: 400 }
+.ops-shell .ba .ba-f input, .ops-shell .ba .ba-f select, .ops-shell .ba .ba-f textarea { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line2, #D8C9AE); border-radius: 6px; font: inherit; background: #fff }
+.ops-shell .ba .ba-f textarea { min-height: 180px; resize: vertical }
+.ops-shell .ba .ba-quotes { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-height: 36vh; overflow-y: auto }
+.ops-shell .ba .ba-quotes q { display: block; white-space: pre-line }
+.ops-shell .ba .ba-quotes small { color: var(--ink-soft) }
+.ops-shell .ba .ba-check { display: flex; gap: 8px; align-items: center; font-size: 13px }
+.ops-shell .ops-se-pickbar { display: flex; gap: 8px; align-items: center }
+.ops-shell .ops-se-pickbar input { flex: 1; min-width: 0 }
+.ops-shell .ops-se-styles.sets .lbl { font-size: 12px; font-weight: 600; align-self: center; margin-right: 2px }
+.ops-shell .ops-se-styles.sets .hint { margin: 2px 0 0 }
+@media (max-width: 720px) { .ops-shell .ops-se-comp.ba { padding: 14px } .ops-shell .ba .ba-list li { grid-template-columns: 22px 44px 1fr; } .ops-shell .ba .ba-list .acts { grid-column: 1 / -1; justify-content: flex-end } .ops-shell .ba .ba-list li > img, .ops-shell .ba .ba-list li > video { width: 44px; height: 44px } }
+/* the picker's tile buttons fill their square; the bar's chip is an ordinary button */
+.ops-shell .ops-se-picker .ops-se-pickbar button.chip { display: inline-flex; align-items: center; width: auto; aspect-ratio: auto; flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--terra, #A5432A); border-radius: 999px; background: var(--card, #FFFDF8); color: var(--terra, #A5432A); font-size: 13px; font-weight: 600; white-space: nowrap }
+.ops-se-picker .ops-se-pickbar input { margin-bottom: 0 }
+.ops-se-picker .ops-se-pickbar { margin-bottom: 8px }

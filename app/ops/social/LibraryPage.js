@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { useView, api, day, Row, driveUpload, StyleChips, newSeed } from '../content/SocialEngine';
+import { useView, api, day, Row, StyleChips, SetChips, newSeed } from '../content/SocialEngine';
+import BulkAdd from './BulkAdd';
 
 // Promo graphics (pictures with words on them) left the Library in Dec 2026: they're kept in the sheet's Image Library Archive tab
 const TABS = [['art', 'Art'], ['videos', 'Video'], ['designs', 'Designs'], ['canva', 'Canva archive']];
@@ -14,7 +15,8 @@ export default function LibraryPage({ canEdit, director = false }) {
   const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState(''); const [deity, setDeity] = useState(''); const [program, setProgram] = useState('');
-  const [family, setFamily] = useState(''); const [style, setStyle] = useState(''); const [seed, setSeed] = useState('');
+  const [family, setFamily] = useState(''); const [style, setStyle] = useState(''); const [seed, setSeed] = useState(''); const [set, setSet] = useState('');
+  const [adding, setAdding] = useState(false);
   const [styleFacets, setStyleFacets] = useState(null);
   const [use, setUse] = useState({ reuse: true, nowords: true, gap: false, licence: false });
   const [offset, setOffset] = useState(0);
@@ -25,14 +27,13 @@ export default function LibraryPage({ canEdit, director = false }) {
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState('');
   const [counts, setCounts] = useState(null);
-  const [pct, setPct] = useState(null);
   const view = tab === 'canva' ? 'art' : tab;
   const flags = [use.reuse && 'reuse', use.nowords && tab === 'art' && 'nowords', use.gap && 'gap', use.licence && 'licence'].filter(Boolean).join(',');
-  const extra = `&f=${flags}&category=${encodeURIComponent(category)}&deity=${encodeURIComponent(deity)}&program=${encodeURIComponent(program)}&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}${seed ? `&seed=${seed}` : ''}`;
+  const extra = `&f=${flags}&category=${encodeURIComponent(category)}&deity=${encodeURIComponent(deity)}&program=${encodeURIComponent(program)}&family=${encodeURIComponent(family)}&style=${encodeURIComponent(style)}&set=${encodeURIComponent(set)}${seed ? `&seed=${seed}` : ''}`;
   const [data, reload] = useView(view, q, offset, tab === 'videos' ? '' : extra);
   const [plan] = useView('plan');
   const [rows, setRows] = useState([]);
-  const sig = `${tab}|${q}|${category}|${deity}|${program}|${flags}|${family}|${style}|${seed}`;
+  const sig = `${tab}|${q}|${category}|${deity}|${program}|${flags}|${family}|${style}|${seed}|${set}`;
   const lastSig = useRef('');
   useEffect(() => { if (lastSig.current !== sig) { lastSig.current = sig; setOffset(0); setRows([]); setSel(null); } }, [sig]);
   useEffect(() => { if (data?.facets) setStyleFacets(data.facets); }, [data]);
@@ -55,20 +56,15 @@ export default function LibraryPage({ canEdit, director = false }) {
     setMsg(j.ok ? `Changed ${j.changed} picture${j.changed === 1 ? '' : 's'}${j.skipped?.length ? `; ${j.skipped.length} were changed by someone else and left alone` : ''}.` : (j.errors ? Object.values(j.errors).join(' ') : j.error));
     if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', style: '' }); setOffset(0); reload(); }
   };
-  const drop = async files => {
-    for (const f of files) {
-      try { setPct(0); const r = await driveUpload(f, 'single', setPct); setMsg(`Uploaded ${f.name} to Drive.${r.warn.length ? ' ' + r.warn.join(' ') : ''}`); } catch (e) { setMsg(e.message); } finally { setPct(null); }
-    }
-    setOffset(0); reload();
-  };
   const pickedN = Object.values(picked).filter(Boolean).length;
 
   return (
     <div className="soc lib">
+      {adding && <BulkAdd onClose={() => setAdding(false)} onDone={r => { if (r.kind === 'files') { setAdding(false); setTab('art'); if (r.set) { setSet(r.set); setFamily(''); setStyle(''); setSeed(''); } setOffset(0); reload(); } }} />}
       <header className="soc-head">
         <div><span className="eyebrow">Content · Social</span><h1>Library</h1><p>One place for art, video and finished designs. Browse by style, or Remix to see different pictures first.</p></div>
         <div className="soc-act">
-          {canEdit && <label className="soc-btn primary upl">{pct != null ? `Uploading… ${pct}%` : 'Upload images or video'}<input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" disabled={pct != null} onChange={e => { drop([...e.target.files]); e.target.value = ''; }} /></label>}
+          {canEdit && <button type="button" className="soc-btn primary" onClick={() => setAdding(true)}>Add pictures, videos or quotes</button>}
           <a className="soc-btn" href="/ops/publish?view=library&s=quotes">Quotes &amp; captions</a>
           {director && <a className="soc-btn" href="/ops/publish?view=library&s=categories">Categories &amp; folders</a>}
         </div>
@@ -95,6 +91,7 @@ export default function LibraryPage({ canEdit, director = false }) {
         </aside>
         <section className="lib-main">
           {tab === 'canva' ? <p className="ops-empty">The Canva archive (about 220 finished pages) isn’t imported yet. Once it is, each page will appear here as a Designed asset you can reuse.</p> : (<>
+            {tab === 'art' && <SetChips sets={styleFacets?.sets} value={set} onChange={v => { setSet(v); setSeed(''); }} />}
             {tab !== 'videos' && <StyleChips facets={styleFacets} family={family} style={style} seed={seed} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} onRemix={() => setSeed(newSeed())} />}
             <div className="lib-bar">
               <span className="sub">{data ? `${data.total} ${tab === 'videos' ? 'videos' : 'pictures'}${flags.includes('reuse') ? ' · reuse OK' : ''}` : 'Loading…'}</span>
