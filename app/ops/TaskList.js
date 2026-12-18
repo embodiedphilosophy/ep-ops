@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { REPEATS, REPEAT_SHORT } from '@/lib/ops/repeat';
 import { EventOptions } from './AddTask';
+import { originLabel } from '@/lib/ops/taskorigin';
 const fmt = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'No date';
 // Days a due date is behind today in New York (the dashboard's day, as todayET), 0 when not late
 const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -19,7 +20,7 @@ async function post(body) {
 }
 
 // One task's actions: assign to someone else, snooze, blocked, comments
-function Actions({ t, team, assign, canDelete = false, events = [], onChange }) {
+function Actions({ t, team, assign, canDelete = false, events = [], workflows = false, kinds = [], onChange }) {
   const router = useRouter();
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -97,8 +98,45 @@ function Actions({ t, team, assign, canDelete = false, events = [], onChange }) 
         </div>
       </div>
       {canDelete && events.length > 0 && !(t.createdBy === '' && /\[ep:/.test(t.description || '')) && <LinkTo t={t} events={events} />}
+      {workflows && ((t.origin?.type === 'hand' && t.origin.kind) || t.origin?.justMade) && <ToWorkflow t={t} kinds={kinds} onDone={o => onChange({ origin: { ...o, justMade: true } })} />}
       {canDelete && <Delete t={t} onGone={many => onChange({ deleted: true, many })} />}
       {busy && <span className="hint">Saving…</span>}
+      {err && <span className="hint err">{err}</span>}
+    </div>
+  );
+}
+
+// "Make this a workflow step": a task someone added that should happen every time a program of this kind runs. It becomes a step of
+// the kind's workflow, timed as it is now from its session (or, for a whole-program task, from the program's first session), and this task
+// becomes that step's task, so nothing is doubled. kinds: [{ key, name }]
+function ToWorkflow({ t, kinds, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState(t.origin.kind);
+  const [owner, setOwner] = useState('person');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState('');
+  const days = t.due && t.origin.eventDate ? Math.round((Date.parse(`${t.due}T12:00:00Z`) - Date.parse(`${t.origin.eventDate}T12:00:00Z`)) / 864e5) : null;
+  const when = days === null ? '' : days === 0 ? 'on the day of' : `${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'} ${days < 0 ? 'before' : 'after'}`;
+  const save = async () => {
+    setBusy(true); setErr('');
+    try { const j = await post({ id: t.id, action: 'to-workflow', kind, owner, whole: t.origin.whole }); setDone(`Added to the ${j.kindName} workflow.`); onDone({ type: 'workflow', kind: j.kind, kindName: j.kindName }); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  if (done) return <div className="row"><span className="lbl">Workflow</span><span className="hint">{done} Every program of that kind gets it from now on.</span></div>;
+  return (
+    <div className="row">
+      <span className="lbl">Workflow</span>
+      {!open ? <button className="chip" onClick={() => setOpen(true)}>Make this a workflow step…</button> : <>
+        <span className="hint">Every program of this kind will get “{t.name.split(' — ')[0].replace(/^\[[^\]]+\]\s*/, '')}”, {when} {t.origin.whole ? 'its first session (once for the whole program)' : 'each session'}.</span>
+        <select aria-label="Kind of program" value={kind} disabled={busy} onChange={e => setKind(e.target.value)}>{kinds.map(k => <option key={k.key} value={k.key}>{k.name}</option>)}</select>
+        <select aria-label="Who does it" value={owner} disabled={busy} onChange={e => setOwner(e.target.value)}>
+          <option value="person">{t.labels[0] || 'Its owner'}</option><option value="Teacher">The session’s teacher</option><option value="Course Host">The course host</option>
+        </select>
+        <button className="chip" disabled={busy} onClick={save}>{busy ? 'Adding…' : 'Add to the workflow'}</button>
+        <button className="chip" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
+      </>}
       {err && <span className="hint err">{err}</span>}
     </div>
   );
@@ -179,7 +217,7 @@ function Delete({ t, onGone }) {
 }
 
 // short: the list sits under its event's heading, so drop the " — Event (date)" part of each name
-export default function TaskList({ tasks, empty, showWho, done, team = [], roleNames = {}, assign = false, short = false, canDelete = false, events = [] }) {
+export default function TaskList({ tasks, empty, showWho, done, team = [], roleNames = {}, assign = false, short = false, canDelete = false, events = [], workflows = false, kinds = [] }) {
   const [state, setState] = useState({});
   const [open, setOpen] = useState('');
   const [patch, setPatch] = useState({});
@@ -229,6 +267,8 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
                 {t.assigned ? ` · now with ${t.assigned}` : showWho && t.labels.length ? ` · ${who(t.labels)}` : ''}
                 {t.blockedOn && <span className="blk"> · Waiting on {t.blockedOn.split(' ')[0]}</span>}
                 {t.repeat && <span className="rep"> · {REPEAT_SHORT[t.repeat] || 'Repeats'}{t.repeatUntil ? ` until ${fmt(t.repeatUntil)}` : ''}</span>}
+                {t.origin && <span className="org"> · {t.origin.type === 'workflow' && workflows
+                  ? <a href={`/ops/tasks?view=workflows&track=${encodeURIComponent(t.origin.kind)}`}>{originLabel(t.origin)}</a> : originLabel(t.origin)}</span>}
                 {st === 'error' ? ' · couldn’t save, try again' : ''}
                 {done && t.auto && st !== 'undone' && <span className="auto"> · Done · auto</span>}
                 {done && st === 'undone' && ' · reopened'}
@@ -240,7 +280,7 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
                 )}
               </span>
             </div>
-            {open === t.id && <Actions t={t} team={team} assign={assign} canDelete={canDelete && !done} events={events} onChange={p => {
+            {open === t.id && <Actions t={t} team={team} assign={assign} canDelete={canDelete && !done} events={events} workflows={workflows && !done} kinds={kinds} onChange={p => {
               setPatch(s => ({ ...s, [t.id]: { ...(s[t.id] || {}), ...p } }));
               if (p.assigned) { setOpen(''); setTimeout(() => setGone(g => ({ ...g, [t.id]: true })), 4000); }
               // Deleted: it leaves the list now; the others like it go when the page re-reads
