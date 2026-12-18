@@ -80,7 +80,7 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
             <Send d={d} copy={copyFor(copy, by, [offs[0]?.scope, offs[0]?.oscope])} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
               onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} />
             <ThisTeacher d={d} stepKey={at.key} offering={at.offering} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
-            <Words stepKey={at.key} levels={levels} firstLevels={firstLevels} copy={copy} by={by} saved={saved} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
+            <Words stepKey={at.key} levels={levels} firstLevels={firstLevels} gets={mailsFor(d.data)} copy={copy} by={by} saved={saved} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
           </aside>
         </div>)}
     </div>
@@ -188,16 +188,30 @@ function Prefill({ o, offs, which, setWhich, email, reload, setMsg, setErr }) {
 
 // The words on this step: for every program, only for this teacher's program, or only for this offering (Dec 18 2026). Typing changes the
 // preview at once; Save keeps it. levels: [{ key, label }] for the program and the offering, widest first.
-function Words({ stepKey, levels, firstLevels, copy, by, saved, setCopy, setBy, setSaved, setErr }) {
+// The emails this teacher will actually get (Dec 18 2026): no slides request when no offering asks them for slides, no signed-agreement email
+// when they have no agreement to sign here, no welcome email once they've finished onboarding
+const mailsFor = data => {
+  const offs = data.offerings || [];
+  return {
+    welcome: !data.onboarded,
+    remind: offs.length > 0,
+    slides: offs.some(o => (o.deliverables || []).some(x => x.kind === 'slides')),
+    agree: data.agreement?.status === 'needed',
+  };
+};
+const MAIL_OF = k => k.replace(/_(subject|body)$/, '').replace(/_mail$/, '');
+
+function Words({ stepKey, levels, firstLevels, gets = {}, copy, by, saved, setCopy, setBy, setSaved, setErr }) {
   const keys = COPY.filter(c => c[1] === stepKey);
-  const invite = COPY.filter(c => c[1] === 'invite'), mail = COPY.filter(c => c[1] === 'mail');
+  const invite = COPY.filter(c => c[1] === 'invite'), mail = COPY.filter(c => c[1] === 'mail' && gets[MAIL_OF(c[0])]);
+  const left = [!gets.slides && 'the slides request (nothing asks them for slides)', !gets.agree && 'the signed-agreement email (no agreement to sign here)', !gets.welcome && 'the welcome email (they’ve already finished)'].filter(Boolean);
   const common = { copy, by, saved, setCopy, setBy, setSaved, setErr };
   return (<>
     <WordSet title={`Words on “${stepName(stepKey)}”`} keys={keys} levels={levels} {...common} />
     <details className="ob-card"><summary><b>The invitation email’s words</b></summary><WordSet keys={invite} levels={firstLevels} {...common} bare /></details>
     <details className="ob-card ob-mails"><summary><b>Every email they’ll get after onboarding</b></summary>
-      <p className="sub">The welcome email when they finish, the session reminders (a week before, the day before, the day of), the slides request the day after (only if they owe slides) and the signed-agreement email (only if they sign one here). The session details, links and buttons are added under your words.</p>
-      <WordSet keys={mail} levels={firstLevels} {...common} bare /></details>
+      <p className="sub">Only the emails this teacher will get. The session details, links and buttons are added under your words.{left.length ? ` Not sent to them, so not shown: ${left.join('; ')}.` : ''}</p>
+      {mail.length ? <WordSet keys={mail} levels={firstLevels} {...common} bare /> : <p className="sub">No emails after onboarding for this teacher.</p>}</details>
   </>);
 }
 

@@ -1949,3 +1949,6 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   links and buttons are still added under the words. The "Send teachers the link" email keeps its own editor on the program page.
 - The editor's GET takes `name=` (the conversation's name) so a new teacher is matched for "what we already hold" even before they're on a profile.
 - Test: `scripts/ops-test/onboarding-offering.cjs` (`node --import ./scripts/ce-test/register.mjs`, fresh `run.sh`).
+- (Dec 18 2026, later) "Every email they'll get after onboarding" lists only the emails this teacher will get (`mailsFor`): no slides request
+  when no offering asks them for slides (e.g. taken out), no signed-agreement email without an agreement to sign here, no welcome email once
+  they've finished. What's left out is named in one line.

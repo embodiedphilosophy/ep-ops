@@ -55,7 +55,8 @@ const until = async (f, n = 20) => { let v; for (let i = 0; i < n; i++) { v = aw
   // The emails
   await p.locator('summary', { hasText: 'Every email they’ll get after onboarding' }).click();
   const mails = await p.locator('.ob-mails').innerText();
-  t('every email after onboarding is editable', ['Welcome email', 'Session reminders', 'Slides request', 'Signed agreement email'].every(x => mails.includes(x)), mails.slice(0, 300));
+  t('the emails they’ll get are editable', ['Welcome email', 'Session reminders'].every(x => mails.includes(x)), mails.slice(0, 300));
+  t('… and only those: no slides request when nothing asks for slides, no agreement email for staff', !/Slides request \(the day after\): subject/.test(mails) && !/Signed agreement email: subject/.test(mails) && /Not sent to them, so not shown: the slides request/.test(mails), mails.slice(0, 500));
   await p.screenshot({ path: O + '/onboarding-offering.png', fullPage: false });
   t('no page errors', !errs.length, errs);
   const m = await b.newContext({ viewport: { width: 390, height: 900 } }); await m.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);
