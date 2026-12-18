@@ -22,7 +22,7 @@ export PLAID_BASE=$M/plaid PLAID_CLIENT_ID=mock PLAID_SECRET=mock-plaid-secret
 unset PLAID_ENV PLAID_REDIRECT_URI BANK_TOKEN_KEY
 # Tasks and the time clock live in Neon when DATABASE_URL is set: unset it so tests never touch the real database
 # (tasks then come read-only from Motion through the mock; the time clock shows as unavailable).
-unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND SHEET_COPY_FIRST SHEETCOPY_TEST_DB
+unset RESEND_API_KEY CIRCLE_API_TOKEN CRON_SECRET OPS_ORIGIN OPS_LIVE REVALIDATE_SECRET REPLAY_REPORT_KEY CIRCLE_EVENT_SYNC DATABASE_URL POSTGRES_URL TASKS_BACKEND SHEET_COPY_FIRST SHEETCOPY_TEST_DB TASKS_TEST_DB
 # Ads database outage flows (ads-outage.sh): MOCK_DBFAIL=quota | auth | timeout makes every Ads database query throw what the real host says (honoured only with ADS_TEST_DB=pglite);
 # MOCK_RESEND=1 gives the app a throwaway mail key (mail goes to the recorder in the mock, nowhere else); MOCK_FALLBACK_EMAIL sets ADS_ALERT_FALLBACK_EMAIL (made-up addresses).
 unset ADS_TEST_DB_FAIL ADS_ALERT_FALLBACK_EMAIL
@@ -113,3 +113,5 @@ export VERCEL_ANALYTICS_TOKEN=mock-vercel-token
 # Sheets read from the database copy first (lib/ops/sheetcopy.js, Dec 17 2026): COPY_FIRST=1 run.sh switches it on, with the copy in an
 # in-process Postgres (never Neon). Off by default, as in production until SHEET_COPY_FIRST=1 is set there.
 if [ "$COPY_FIRST" = 1 ]; then export SHEET_COPY_FIRST=1 SHEETCOPY_TEST_DB=pglite CRON_SECRET=mock-cron-secret; fi
+# Tasks in an in-process Postgres (lib/ops/taskdb.js, Dec 18 2026): TASKS_DB=1 run.sh, so task flows can be tested with real saves.
+if [ "$TASKS_DB" = 1 ]; then export TASKS_TEST_DB=pglite; fi
