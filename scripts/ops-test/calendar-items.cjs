@@ -34,7 +34,7 @@ const CAL = U + '/ops/schedule?cal=month';
   let bangs = 0; for (const m of months) { await p.goto(CAL + m); await p.waitForSelector('.sc-month'); bangs += await p.locator('.sc-month .sc-bang').count(); }
   ck('at least one item carries a !', bangs > 0, String(bangs));
   await tryOpen('.sc-month button.ev.warn', async () => (await dlg.locator('.sc-warn li').count()) > 0, 'a ! item’s pop-up says what it needs');
-  await tryOpen('.sc-month button.ev.L-tasks', async () => (await dlg.getByRole('button', { name: 'Mark done' }).count()) === 1 && (await dlg.locator('.ops-act').count()) === 1, 'a task opens with Mark done and its actions');
+  await tryOpen('.sc-month button.ev.L-tasks', async () => (await dlg.getByRole('button', { name: 'Mark done' }).count()) === 1 && (await dlg.locator('form.sc-task').count()) === 1, 'a task opens as one form with Mark done');
   await tryOpen('.sc-month button.ev.L-meetings', async () => (await dlg.getByText('Change it in Google Calendar').count()) === 1, 'a meeting opens with the Google Calendar button');
   await tryOpen('.sc-month button.ev.L-launches', async () => (await dlg.locator('h3').count()) >= 1, 'a launch item opens');
   // Mark a task done (mock only)
