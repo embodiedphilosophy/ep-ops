@@ -2936,23 +2936,4 @@
 .ops-shell .ib-fill-n .hot b { color: var(--risk) }
 .ops-shell .ib-fill-n em { font-style: normal; color: var(--risk) }
 .ops-shell .ib-fill-plan { display: inline-block; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft) }
-
-/* Dropdowns that move to an address (Dec 18 2026): the inbox's folder, program and assigned-to filters, Sessions to fill's program */
-.ops-shell .nav-select { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-soft) }
-.ops-shell .nav-select select { font: inherit; font-size: 13px; color: var(--ink); min-height: 34px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; max-width: 100%; cursor: pointer }
-.ops-shell .ib-filters { align-items: center }
-.ops-shell .ib-bar > .ib-filters { flex: 1 1 auto; min-width: 0 }
-.ops-shell .ib-bar .ib-filters .nav-select select { max-width: min(340px, 70vw) }
-.ops-shell .ib-list h2 .ib-folder select { font: 600 15px var(--sans); border-radius: var(--r-ctl); min-height: 34px }
-.ops-shell .ib-list h2 small b.hot { color: var(--risk); font-weight: 600 }
-.ops-shell .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 6px }
-.ops-shell .gp-bar .sf-only { margin: 0 }
-.ops-shell .gp-bar .nav-select select { max-width: min(420px, 70vw) }
-/* The address book as a pop-up */
-.ops-shell .ab-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0 44px 14px 0 }
-.ops-shell .ib-pop .ab-head h2 { margin: 0 0 6px }
-.ops-shell .ib-pop .td-rec h2, .ops-shell .ib-pop .td-card h3 { margin-right: 0 }
-.ops-shell .ib-list h2 { flex-wrap: wrap; gap: 4px }
-.ops-shell .ib-list h2 .ib-folder { flex: 1 1 100% }
-.ops-shell .ib-list h2 .ib-folder select { width: 100% }
-.ops-shell .ib-list h2 small { flex-basis: 100% }
+.ops-shell .ib-big.ib-delete { border-color: #b4532a; color: #b4532a }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents, isStaff } from '@/lib/ops/nav';
-import { loadInvites, inviteToken, accept, decline } from '@/lib/ops/faculty';
+import { loadInvites, inviteToken, accept, decline, cancelInvite } from '@/lib/ops/faculty';
 import { gmailCheck } from '@/lib/ops/gmail';
 import { addMessage, sendReply, loadMessages, syncInbound } from '@/lib/ops/inbox';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -12,6 +12,7 @@ const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 // POST { action, thread: 'inv:<id>', body?, to? }
 //   sync (look in the team mailbox for new answers) · reply (send it, and keep it on the thread) · draft · note (private, only the team sees it) · logreply (keep a reply they sent by email)
 //   assign { to } · archive · unarchive · confirm (they said yes by email) · decline (a polite no)
+//   delete (take the conversation off the inbox: the invitation is marked cancelled, its link stops working, nothing is sent and the row stays on the sheet)
 export async function POST(req) {
   const res = await run(req); if (res.status === 200) refreshSite(); return res;
 }
@@ -33,6 +34,7 @@ async function run(req) {
     if (b.action === 'logreply') { if (!body) return fail('Paste what they wrote'); await addMessage({ thread, dir: 'in', author: inv.name, to: 'team', body, via: 'added by the team' }, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'archive' || b.action === 'unarchive') { await addMessage({ thread, dir: 'state', author: who, body: `archive:${b.action === 'archive' ? 'on' : 'off'}` }, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'confirm') { await accept(inviteToken(inv), { base }); refreshSite(); return NextResponse.json({ ok: true }); }
+    if (b.action === 'delete') { await cancelInvite(inv.id, who); return NextResponse.json({ ok: true }); }
     if (b.action === 'decline') { await decline(inviteToken(inv), base); return NextResponse.json({ ok: true }); }
     return fail('Unknown action');
   } catch (e) { console.error('Inbox action failed', b.action, e.message); return fail(e.message, 502); }
