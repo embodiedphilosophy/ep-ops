@@ -1,36 +1,52 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, DONE, doneLabel, whenLabel, phaseOf, suggestionsFor } from '@/lib/ops/workflows';
+import { WHO, DONE, doneLabel, whenLabel, phaseOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Program Design → Workflows: pick a kind of program on the left; its steps, in date order, on the right. Each step opens in place
 // to edit; "Add a step" opens an empty one. Saves through /api/ops/workflows (Task Templates, Change Log, conflict check).
 const blank = track => ({ track, task: '', assign_to: '', offset_days: '-7', details: '', done_when: '' });
 const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'done_when'];
 
-export default function WorkflowsEditor({ kinds, start }) {
+export default function WorkflowsEditor({ kinds, playbooks = [], start }) {
   const router = useRouter();
   const [track, setTrack] = useState(start);
   const [open, setOpen] = useState(null);        // a step's row, or 'new'
-  const kind = kinds.find(k => k.track === track) || kinds[0];
+  const pb = track.startsWith('pb:') ? playbooks.find(p => `pb:${p.id}` === track) : null;
+  const kind = pb ? null : kinds.find(k => k.track === track) || kinds[0];
+  const usual = kind && playbooks.find(p => p.id === PLAYBOOK_FOR[kind.track]);
   const phases = [];
   for (const s of kind?.steps || []) { const p = phaseOf(s.offset_days); if (phases[phases.length - 1]?.label !== p) phases.push({ label: p, steps: [] }); phases[phases.length - 1].steps.push(s); }
-  const pickKind = t => { setTrack(t); setOpen(null); const u = new URL(window.location.href); u.searchParams.set('track', t); window.history.replaceState(null, '', u); };
+  const pickKind = t => {
+    setTrack(t); setOpen(null);
+    const u = new URL(window.location.href); u.searchParams.delete('track'); u.searchParams.delete('playbook');
+    if (t.startsWith('pb:')) u.searchParams.set('playbook', t.slice(3)); else u.searchParams.set('track', t);
+    window.history.replaceState(null, '', u);
+  };
 
   return (
     <div className="wf">
       <nav className="wf-kinds" aria-label="Kinds of program">
+        <span className="wf-group">Around each session</span>
         {kinds.map(k => (
           <button key={k.track} type="button" aria-current={k.track === track ? 'true' : undefined} onClick={() => pickKind(k.track)}>
             <span className="n">{k.name}</span>
             <span className="m">{k.track} · {k.steps.length} step{k.steps.length === 1 ? '' : 's'}</span>
           </button>))}
+        {playbooks.length > 0 && <span className="wf-group">Launch run-ups</span>}
+        {playbooks.map(p => (
+          <button key={p.id} type="button" aria-current={`pb:${p.id}` === track ? 'true' : undefined} onClick={() => pickKind(`pb:${p.id}`)}>
+            <span className="n">{p.name}</span>
+            <span className="m">{p.steps.length} step{p.steps.length === 1 ? '' : 's'} · from {(p.anchors || []).map(a => a[1].toLowerCase()).join(', ')}</span>
+          </button>))}
       </nav>
-      <section className="wf-steps" aria-label={kind?.name}>
+      {pb && <PlaybookView key={pb.id} pb={pb} onDone={() => router.refresh()} />}
+      {kind && <section className="wf-steps" aria-label={kind.name}>
         <div className="wf-head">
           <div>
             <h2>{kind?.name}</h2>
             <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date. The daily job makes these tasks 30 days ahead.`}</p>
+            {usual && <p className="hint wf-usual">Before it starts, its launch usually follows <button type="button" className="linkish" onClick={() => pickKind(`pb:${usual.id}`)}>the {usual.name} run-up</button> ({usual.steps.length} steps from {(usual.anchors || []).map(a => a[1].toLowerCase()).join(', ')}).</p>}
           </div>
           {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
         </div>
@@ -49,7 +65,7 @@ export default function WorkflowsEditor({ kinds, start }) {
                   <span className="who">{s.assign_to}</span>
                 </button>))}
           </div>))}
-      </section>
+      </section>}
     </div>
   );
 }
@@ -128,5 +144,83 @@ function Suggested({ kind, onDone }) {
           <button type="button" className="chip" disabled={!!busy} onClick={() => add(x)}>{busy === x.task ? 'Adding…' : 'Add'}</button>
         </li>))}</ul>
     </div>
+  );
+}
+
+// A launch run-up (Playbooks tab): its steps in order, grouped by the key date they count from; each opens in place to edit
+function PlaybookView({ pb, onDone }) {
+  const [open, setOpen] = useState(null); // a step's index, or 'new'
+  const steps = pbOrdered(pb), groups = [];
+  for (const st of steps) { const label = anchorName(pb, st.anchor); if (groups[groups.length - 1]?.label !== label) groups.push({ label, steps: [] }); groups[groups.length - 1].steps.push(st); }
+  const done = () => { setOpen(null); onDone(); };
+  return (
+    <section className="wf-steps" aria-label={pb.name}>
+      <div className="wf-head">
+        <div>
+          <h2>{pb.name}</h2>
+          <p className="hint">{pb.about} Counted from {(pb.anchors || []).map(a => a[1].toLowerCase()).join(', ')}. A launch set up from it gets these steps; launches already set up keep their own.</p>
+        </div>
+        {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
+      </div>
+      {open === 'new' && <PbForm pb={pb} st={{ type: 'email', step: '', anchor: pb.anchors?.[0]?.[0] || 'event', days: -7, time: '09:00' }} onDone={done} onClose={() => setOpen(null)} />}
+      {!steps.length && open !== 'new' && <p className="ops-empty">No steps yet. Add the first one.</p>}
+      {groups.map(g => (
+        <div key={g.label} className="wf-phase">
+          <h3>Counted from {g.label.toLowerCase()}</h3>
+          {g.steps.map(st => open === st.i
+            ? <PbForm key={st.i} pb={pb} st={st} onDone={done} onClose={() => setOpen(null)} />
+            : (
+              <button key={st.i} type="button" className="wf-step" onClick={() => setOpen(st.i)} aria-label={`Edit step: ${st.step}`}>
+                <span className="when">{pbWhen(pb, st)}</span>
+                <span className="what"><span className="t">{st.step}</span>{st.type === 'email' && <span className="d">Sends at {st.time || '09:00'} ET{st.audience === 'enrolled' ? ' · to enrolled students' : ''}</span>}</span>
+                <span className="who">{STEP_TYPES[st.type] || st.type}</span>
+              </button>))}
+        </div>))}
+    </section>
+  );
+}
+
+function PbForm({ pb, st, onDone, onClose }) {
+  const isNew = st.i === undefined;
+  const n = Number(st.days) || 0;
+  const [vals, setVals] = useState({ step: st.step || '', type: st.type || 'email', anchor: st.anchor || '', days: String(Math.abs(n)), side: n > 0 ? 'after' : 'before', time: st.time || '09:00' });
+  const [errors, setErrors] = useState({});
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k, v) => setVals(s => ({ ...s, [k]: v }));
+  const send = async body => {
+    setBusy(true); setMsg(''); setErrors({});
+    const res = await fetch('/api/ops/workflows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: pb.id, before: pb.raw, ...body }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setBusy(false);
+    if (res?.status === 409) { setMsg(`${j.error}. Close and open it again to see their version.`); return; }
+    if (!res?.ok) { setErrors(j?.errors || {}); setMsg(j?.error || 'Couldn’t save. Try again.'); return; }
+    alert(j.message); onDone();
+  };
+  const days = () => { const d = String(vals.days).trim(); return /^\d+$/.test(d) ? String(vals.side === 'after' ? Number(d) : -Number(d)) : d; };
+  const save = () => send({ action: isNew ? 'pb-add' : 'pb-save', index: st.i, step: { step: vals.step, type: vals.type, anchor: vals.anchor, days: days(), time: vals.type === 'email' ? vals.time : '' } });
+  const remove = () => { if (confirm(`Remove “${st.step}” from the ${pb.name} run-up? Launches already set up keep it.`)) send({ action: 'pb-remove', index: st.i }); };
+  const id = k => `pb-${k}-${isNew ? 'new' : st.i}`;
+  const row = (k, label, input, help) => (
+    <div className={`row${errors[k] ? ' bad' : ''}`}>
+      <label htmlFor={id(k)}>{label}</label>{input}{(errors[k] || help) && <span className="hint">{errors[k] || help}</span>}
+    </div>);
+  return (
+    <form className="ops-edit wf-form" aria-label={isNew ? 'New launch step' : `Edit launch step: ${st.step}`} onSubmit={e => { e.preventDefault(); save(); }}>
+      {row('step', 'Step', <input id={id('step')} value={vals.step} disabled={busy} onChange={e => set('step', e.target.value)} autoFocus={isNew} />)}
+      {row('type', 'Kind of step', <select id={id('type')} value={vals.type} disabled={busy} onChange={e => set('type', e.target.value)}>{Object.entries(STEP_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>)}
+      {row('days', 'When', <span className="wf-when">
+        <input id={id('days')} inputMode="numeric" aria-label="Days" value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
+        <select aria-label="Before or after" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}><option value="before">days before</option><option value="after">days after</option></select>
+        <select id={id('anchor')} aria-label="The date it counts from" value={vals.anchor} disabled={busy} onChange={e => set('anchor', e.target.value)}>{(pb.anchors || []).map(([k, l]) => <option key={k} value={k}>{l.toLowerCase()}</option>)}</select>
+      </span>, errors.anchor || '0 = on the day.')}
+      {vals.type === 'email' && row('time', 'Sends at (Eastern)', <input id={id('time')} type="time" value={vals.time} disabled={busy} onChange={e => set('time', e.target.value)} />)}
+      <div className="bar">
+        <button type="submit" className="chip primary" disabled={busy || !vals.step.trim()}>{busy ? 'Saving…' : isNew ? 'Add step' : 'Save step'}</button>
+        <button type="button" className="chip" disabled={busy} onClick={onClose}>Close</button>
+        {!isNew && <button type="button" className="chip danger" disabled={busy} onClick={remove}>Remove step</button>}
+        {msg && <span className="hint" role="status">{msg}</span>}
+      </div>
+    </form>
   );
 }

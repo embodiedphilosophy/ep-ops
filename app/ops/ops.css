@@ -2830,6 +2830,8 @@
 .ops-shell .wf-suggest .hint { margin: 0 0 8px }
 .ops-shell .wf-suggest ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px }
 .ops-shell .wf-suggest li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px }
+.ops-shell .wf-group { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute) }
+.ops-shell .wf-usual .linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--pine); text-decoration: underline; cursor: pointer }
 
 /* Today, calendar first (17 Dec 2026): the Master Schedule calendar, and a drawer beside it with Today's lists in three tabs.
    The drawer keeps to the screen's height and scrolls inside, so the page itself never runs long. */

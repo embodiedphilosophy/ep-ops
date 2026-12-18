@@ -1,5 +1,5 @@
 // Program Design → Workflows, the pure rules (lib/ops/workflows.js). node scripts/ops-test/workflows.mjs
-import { groupWorkflows, checkStep, whenLabel, phaseOf, doneLabel, nameOf, suggestionsFor } from '../../lib/ops/workflows.js';
+import { groupWorkflows, checkStep, whenLabel, phaseOf, doneLabel, nameOf, suggestionsFor, checkPbStep, pbWhen, pbOrdered, PLAYBOOK_FOR } from '../../lib/ops/workflows.js';
 let bad = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok ? '' : '  ' + JSON.stringify(x)}`); if (!ok) bad++; };
 const rows = [
   { row: 2, values: { track: 'ALL', task: 'Send bio and headshot', assign_to: 'Teacher', offset_days: '-28' } },
@@ -26,4 +26,14 @@ const sug = suggestionsFor({ track: 'WSML', steps: [{ task: 'Check the Zoom link
 t('suggestions leave out steps the kind already has', sug.length === 4 && !sug.some(x => x.task === 'Check the Zoom link'), sug.map(x => x.task));
 t('no suggestions for Every program or launches', !suggestionsFor({ track: 'ALL', steps: [] }).length && !suggestionsFor({ track: 'LAUNCH', steps: [] }).length);
 t('every suggestion passes the step check', sug.every(x => checkStep({ track: 'WSML', ...x }, { tracks: ['WSML'] }).values));
+// Launch run-ups (Playbooks)
+const pb = { anchors: [['open', 'Doors open'], ['close', 'Doors close'], ['term', 'Term starts']],
+  steps: [{ type: 'email', step: 'Welcome', anchor: 'term', days: -1, time: '09:00', audience: 'enrolled' }, { type: 'email', step: 'Doors open', anchor: 'open', days: 0 }, { type: 'page', step: 'Landing page is live', anchor: 'open', days: -14 }, { type: 'email', step: 'Last day', anchor: 'close', days: 0 }] };
+t('run-up steps run by key date, then by days', pbOrdered(pb).map(x => x.step).join('|') === 'Landing page is live|Doors open|Last day|Welcome', pbOrdered(pb).map(x => x.step));
+t('run-up timing reads plainly', pbWhen(pb, pb.steps[2]) === '14 days before doors open' && pbWhen(pb, pb.steps[1]) === 'On doors open' && pbWhen(pb, pb.steps[0]) === '1 day before term starts');
+const good = checkPbStep({ step: ' One week  left ', type: 'email', anchor: 'close', days: '-7', time: '', audience: 'x', i: 3 }, pb);
+t('a good run-up step is tidied, keeps its other settings, and an email gets 09:00', good.value && good.value.step === 'One week left' && good.value.days === -7 && good.value.time === '09:00' && good.value.audience === 'x' && !('i' in good.value), good);
+const badPb = checkPbStep({ step: '', type: 'fax', anchor: 'event', days: 'soon', time: '25:00' }, pb);
+t('every bad run-up field gets a reason', ['step', 'type', 'anchor', 'days', 'time'].every(k => badPb.errors?.[k]), badPb);
+t('each kind with a launch has its usual run-up', PLAYBOOK_FOR.EVENT === 'PB-course' && PLAYBOOK_FOR.SS === 'PB-ss-term' && !PLAYBOOK_FOR.MM);
 console.log(bad ? `\n${bad} FAILED` : '\nall passed'); process.exit(bad ? 1 : 0);
