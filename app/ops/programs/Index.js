@@ -280,7 +280,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
     const by = d => d < today ? `was due ${day(d)}` : d === today ? 'due today' : `due ${day(d)}`;
     for (const r of shown) {
       const nextUp = r.events.find(e => e.date && (e.end_date || e.date) >= today);
-      const firstDay = r.events.map(e => e.date).filter(Boolean).sort()[0]; // the program's first session (Today's "Coming up" card)
+      const firstDay = r.first_day || ''; // a program's real first session (Today's "Coming up" card); weekly drop-ins and one-offs have none
       for (const e of r.events) {
         if (!e.date) continue;
         const warn = [...(e.sched_id ? byId[e.sched_id] || [] : [])];
@@ -291,7 +291,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         if (e === nextUp && r.late > 0) warn.push(`${r.late} task${r.late === 1 ? '' : 's'} for this program ${r.late === 1 ? 'is' : 'are'} late`);
         calItems.push({ id: `s-${e.sched_id || r.key}-${e.date}`, layer: 'sessions', date: e.date, endDate: e.end_date || '', time: e.time || '',
           title: r.program ? r.title : e.title, sub: [r.program && e.module_title, e.teachers].filter(Boolean).join(' · '), href: target(r), cls: tone[r.status] || '',
-          warn, edit: editor && e.sched_id ? { id: e.sched_id, date: e.date, track: e.track } : null, programStart: e.date === firstDay });
+          warn, edit: editor && e.sched_id ? { id: e.sched_id, date: e.date, track: e.track } : null, programStart: !!firstDay && e.date === firstDay });
       }
     }
     const meet = await pMeet;
