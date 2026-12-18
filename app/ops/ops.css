@@ -1707,16 +1707,6 @@
 .ops-shell .ib-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px }
 .ops-shell .ib-bar > .sf-chips { margin: 0 }
 .ops-shell .ib-bar > .ib-acts { margin-left: auto }
-.ops-shell .ib-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 4px 0 14px; padding: 14px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); color: var(--ink); text-decoration: none }
-.ops-shell .ib-plan:hover { border-color: var(--pine) }
-.ops-shell .ib-plan > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 200px }
-.ops-shell .ib-plan small { font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
-.ops-shell .ib-plan > span:first-child b { font-size: 15px }
-.ops-shell .ib-plan-n { display: flex; flex-wrap: wrap; gap: 6px 18px; flex: 1; font-size: 13px; color: var(--ink-soft) }
-.ops-shell .ib-plan-n b { color: var(--ink); font-variant-numeric: lining-nums }
-.ops-shell .ib-plan-n .hot b { color: var(--risk) }
-.ops-shell .ib-plan-n > span { white-space: nowrap }
-@container (max-width: 760px) { .ops-shell .ib-plan { flex-direction: column; align-items: flex-start } }
 .ops-shell .ib-filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 0; font-size: 12.5px }
 .ops-shell .ib-filters > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
 .ops-shell .ib-filters em { font-style: normal; color: var(--ink-soft); margin-right: 2px }
@@ -2632,14 +2622,6 @@
 .ops-shell .pd-body .ops-program-add { margin: 0; max-width: none }
 
 /* ---- Teacher Outreach inbox, board A: stage strip, quiet links, step dots, thread header + track, Program Design box ---- */
-.ops-shell .ib-strip { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 520px }
-.ops-shell .ib-strip a { display: flex; flex-direction: column; gap: 2px; min-width: 112px; flex: 1 1 112px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-panel); background: #FFFEFA; color: var(--ink); text-decoration: none }
-.ops-shell .ib-strip a b { font: 500 26px/1 var(--serif); font-variant-numeric: lining-nums }
-.ops-shell .ib-strip a span { font-size: 12px; color: var(--ink-soft) }
-.ops-shell .ib-strip a.hot b { color: var(--risk) }
-.ops-shell .ib-strip a:hover { border-color: var(--pine) }
-.ops-shell .ib-strip a[aria-current=page] { background: var(--pine); border-color: var(--pine) }
-.ops-shell .ib-strip a[aria-current=page] b, .ops-shell .ib-strip a[aria-current=page] span { color: #fff }
 .ops-shell .ib-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 0 4px; font-size: 12.5px }
 .ops-shell .ib-more a { color: var(--ink-soft); text-decoration: none } .ops-shell .ib-more a:hover { color: var(--pine); text-decoration: underline }
 .ops-shell .ib-more a[aria-current=page] { color: var(--pine); font-weight: 600 }
@@ -2663,7 +2645,6 @@
 .ops-shell .ib-prog small.ok { color: var(--pine); font-weight: 600 } .ops-shell .ib-prog .ib-person { margin-top: 10px }
 .ops-shell .ops-back { margin: 0 0 12px; font-size: 13px }
 @media (max-width: 720px) {
-  .ops-shell .ib-strip { gap: 8px } .ops-shell .ib-strip a { flex: 1 1 calc(50% - 4px); min-width: 0 }
   .ops-shell .ib-track li span { font-size: 11px }
 }
 /* Program page body (board 39): the Plan strip under the four boxes */
@@ -2893,3 +2874,41 @@
 .ops-shell .wf-on { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; font-size: 14px }
 .ops-shell .wf-on input { width: 20px; height: 20px }
 .ops-shell .wf-form .lbl { font-size: 12.5px; color: var(--soft) }
+
+/* Teacher reminders pop-up (app/ops/teachers/RemindersBody.js, 18 Dec 2026) */
+.ops-shell .rm-body h2 { margin: 0 0 6px }
+.ops-shell .rm-body .when { margin: 0 0 14px; color: var(--ink-soft); font-size: 14px }
+.ops-shell .rm-body .ops-filters { margin-bottom: 14px }
+.ops-shell .rm-warn { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: #FBEDE6; border: 1px solid #E9C3B6; font-size: 13.5px }
+.ops-shell .rm-warn ul { margin: 6px 0; padding-left: 18px }
+.ops-shell .rm-warn .sub { margin: 0; color: var(--ink-soft) }
+.ops-shell .rm-teacher { padding: 12px 0; border-top: 1px solid var(--line) }
+.ops-shell .rm-teacher h3 { margin: 0 0 8px; font-size: 17px }
+.ops-shell .rm-teacher h3 .sub, .ops-shell .rm-body td .sub { font: 400 12.5px var(--font-sans, inherit); color: var(--ink-soft) }
+.ops-shell .rm-teacher ul { margin: 0; padding: 0; list-style: none }
+.ops-shell .rm-teacher li { padding: 6px 0 }
+.ops-shell .rm-teacher li + li { border-top: 1px dashed var(--line) }
+.ops-shell .rm-teacher .rm-s { font-size: 14px; margin-bottom: 4px }
+.ops-shell .rm-teacher .chips { display: flex; flex-wrap: wrap; gap: 6px }
+.ops-shell .rm-recent { width: 100%; border-collapse: collapse; font-size: 13.5px }
+.ops-shell .rm-recent th { text-align: left; font-weight: 600; font-size: 12px; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line) }
+.ops-shell .rm-recent td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top }
+.ops-shell .rm-recent tr.bad td:first-child { box-shadow: inset 3px 0 0 var(--risk) }
+@media (max-width: 640px) { .ops-shell .rm-recent thead { display: none } .ops-shell .rm-recent tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line) } .ops-shell .rm-recent td { display: block; border: 0; padding: 2px 8px } }
+
+/* Teacher Outreach's Sessions to fill card (InboxView.js, 18 Dec 2026): replaces the faculty-plan card and the stage boxes */
+.ops-shell .ib-fill { margin: 4px 0 14px; padding: 16px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .ib-fill-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px }
+.ops-shell .ib-fill-head > span { display: flex; flex-direction: column; gap: 2px }
+.ops-shell .ib-fill-head small { font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .ib-fill-head b { font: 500 22px var(--font-serif), serif }
+.ops-shell .ib-fill-n, .ops-shell .ib-fill-stages { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px }
+.ops-shell .ib-fill-stages { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px }
+.ops-shell .ib-fill-n a, .ops-shell .ib-fill-stages a { color: var(--ink-soft); text-decoration: none; white-space: nowrap }
+.ops-shell .ib-fill-n a:hover, .ops-shell .ib-fill-stages a:hover { color: var(--ink); text-decoration: underline }
+.ops-shell .ib-fill-n b, .ops-shell .ib-fill-stages b { color: var(--ink); font-variant-numeric: lining-nums }
+.ops-shell .ib-fill-n b { font-size: 18px }
+.ops-shell .ib-fill-n .hot b, .ops-shell .ib-fill-stages .hot b { color: var(--risk) }
+.ops-shell .ib-fill-n em { font-style: normal; color: var(--risk) }
+.ops-shell .ib-fill-stages a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px }
+.ops-shell .ib-fill-plan { display: inline-block; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft) }
