@@ -122,18 +122,17 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
             </p>) : <p className="ib-fill-n"><span>Couldn’t count the sessions just now.</span></p>}
           {plan && <a className="ib-fill-plan" href={plan.href}>{plan.program} faculty plan: {plan.name} →</a>}
         </section>
+        {/* One line above the inbox (18 Dec 2026, Jake): the program filter, Address book and Reminders on the left, Check for replies and
+            + Write to a teacher on the right, sitting straight on the inbox box */}
         <div className="ib-bar">
-          {acts}
-        </div>
-        <p className="ib-more" aria-label="More">
-          <a href={href({ ab: '1', t: first(sp.t) })}>Address book</a><a href={href({ rem: '1', t: first(sp.t) })}>Teacher reminders</a>
-        </p>
-        {(programs.length > 1 || owners.length > 1 || prog || who || mail) && (
           <p className="ib-filters">
-            {programs.length > 1 && <NavSelect label="Program" value={prog} options={[['', 'All programs', href({ p: '', t: '' })], ...programs.map(n => [n, n, href({ p: n, t: '' })])]} />}
+            {programs.length > 1 && <NavSelect label="" value={prog} options={[['', 'All programs', href({ p: '', t: '' })], ...programs.map(n => [n, n, href({ p: n, t: '' })])]} />}
             {owners.length > 1 && <NavSelect label="Assigned to" value={who} options={[['', 'Anyone', href({ a: '', t: '' })], ...owners.map(([n, c]) => [n, `${n} · ${c}`, href({ a: n, t: '' })])]} />}
             {mail && <span><em>Teacher</em><a href={href({ e: '', t: '' })} aria-current="page">{all.find(t => String(t.email).toLowerCase() === mail)?.name || mail.replace(/@.*/, '@…')} ×</a></span>}
-          </p>)}
+            <span className="ib-more" aria-label="More"><a href={href({ ab: '1', t: first(sp.t) })}>Address book</a><a href={href({ rem: '1', t: first(sp.t) })}>Reminders</a></span>
+          </p>
+          {acts}
+        </div>
         <div className="ib-grid">
           <section className="ib-list" aria-label="Conversations">
             {/* The stages and the quieter folders as one dropdown with their counts (Dec 18 2026), in place of the counts line above */}

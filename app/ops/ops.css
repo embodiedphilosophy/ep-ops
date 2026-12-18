@@ -1701,13 +1701,13 @@
 @media (max-width: 860px) { .ops-shell .td-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px } .ops-shell .td-rows li .sf-date { width: 100% } .ops-shell .td-rows li > a { margin-left: auto } }
 
 /* ---------- Teachers › Invitations inbox ---------- */
-.ops-shell .ib-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 230px; margin-top: 14px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
+.ops-shell .ib-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 230px; margin-top: 0; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; min-height: 620px; align-items: stretch }
 /* Teachers › Inbox in the Teachers layout: header actions, the faculty plan's line, the extra filters, the person link, the invite drawer */
 .ops-shell .ib-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
-.ops-shell .ib-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px }
+.ops-shell .ib-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 10px }
 .ops-shell .ib-bar > .sf-chips { margin: 0 }
 .ops-shell .ib-bar > .ib-acts { margin-left: auto }
-.ops-shell .ib-filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 0; font-size: 12.5px }
+.ops-shell .ib-filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 12.5px }
 .ops-shell .ib-filters > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
 .ops-shell .ib-filters em { font-style: normal; color: var(--ink-soft); margin-right: 2px }
 .ops-shell .ib-filters a { padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); text-decoration: none; background: #FFFEFA }
@@ -2621,7 +2621,7 @@
 .ops-shell .pd-body .ops-program-add { margin: 0; max-width: none }
 
 /* ---- Teacher Outreach inbox, board A: stage strip, quiet links, step dots, thread header + track, Program Design box ---- */
-.ops-shell .ib-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 0 4px; font-size: 12.5px }
+.ops-shell .ib-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0; font-size: 12.5px }
 .ops-shell .ib-more a { color: var(--ink-soft); text-decoration: none } .ops-shell .ib-more a:hover { color: var(--pine); text-decoration: underline }
 .ops-shell .ib-more a[aria-current=page] { color: var(--pine); font-weight: 600 }
 .ops-shell .ib-more b { margin-left: 5px; font-weight: 600 } .ops-shell .ib-more i { font-style: normal; color: var(--dashed) }
@@ -2923,7 +2923,7 @@
 @media (max-width: 640px) { .ops-shell .rm-recent thead { display: none } .ops-shell .rm-recent tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line) } .ops-shell .rm-recent td { display: block; border: 0; padding: 2px 8px } }
 
 /* Teacher Outreach's Sessions to fill card (InboxView.js, 18 Dec 2026): replaces the faculty-plan card and the stage boxes */
-.ops-shell .ib-fill { margin: 4px 0 14px; padding: 16px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .ib-fill { margin: 4px 0 12px; padding: 16px 18px; background: #FFFEFA; border: 1px solid var(--line); border-radius: var(--r-panel) }
 .ops-shell .ib-fill-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px }
 .ops-shell .ib-fill-head > span { display: flex; flex-direction: column; gap: 2px }
 .ops-shell .ib-fill-head small { font: 600 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft) }
@@ -2941,6 +2941,8 @@
 .ops-shell .nav-select { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-soft) }
 .ops-shell .nav-select select { font: inherit; font-size: 13px; color: var(--ink); min-height: 34px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #FFFEFA; max-width: 100%; cursor: pointer }
 .ops-shell .ib-filters { align-items: center }
+.ops-shell .ib-bar > .ib-filters { flex: 1 1 auto; min-width: 0 }
+.ops-shell .ib-bar .ib-filters .nav-select select { max-width: min(340px, 70vw) }
 .ops-shell .ib-list h2 .ib-folder select { font: 600 15px var(--sans); border-radius: var(--r-ctl); min-height: 34px }
 .ops-shell .ib-list h2 small b.hot { color: var(--risk); font-weight: 600 }
 .ops-shell .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 6px }
