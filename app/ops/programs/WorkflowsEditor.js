@@ -45,7 +45,7 @@ export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, s
       {kind && <section className="wf-steps" aria-label={kind.name}>
         <div className="wf-head">
           <div>
-            <h2>{kind?.name}</h2>
+            {kind && <Title key={kind.track} name={kind.name} usual={kind.builtIn} body={name => ({ action: 'rename', track: kind.track, name })} onDone={() => router.refresh()} />}
             <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date. The daily job makes the tasks of steps that are on, 30 days ahead. Steps that are off are dimmed: open one to switch it on.`}</p>
             {usual && <p className="hint wf-usual">Before it starts, its launch usually follows <button type="button" className="linkish" onClick={() => pickKind(`pb:${usual.id}`)}>the {usual.name} run-up</button> ({usual.steps.length} steps from {(usual.anchors || []).map(a => a[1].toLowerCase()).join(', ')}).</p>}
           </div>
@@ -155,6 +155,42 @@ function Suggested({ kind, onDone }) {
   );
 }
 
+// The workflow's name, with a Rename button that edits it in place. usual: a kind's built-in name, so a renamed one can go back to it.
+// body(name): what to send to /api/ops/workflows.
+function Title({ name, usual = '', body, onDone }) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState(name);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const save = async (e, to = v) => {
+    e?.preventDefault();
+    if (!String(to).trim() && !usual) return setErr('Give it a name');
+    if (String(to).trim() === name) return setEdit(false);
+    setBusy(true); setErr('');
+    const res = await fetch('/api/ops/workflows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(String(to).trim())) }).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setBusy(false);
+    if (!res?.ok) return setErr(j?.error || 'Couldn’t rename it. Try again.');
+    setEdit(false); onDone();
+  };
+  if (!edit) return (
+    <div className="wf-title">
+      <h2>{name}</h2>
+      <button type="button" className="linkish" onClick={() => { setV(name); setErr(''); setEdit(true); }}>Rename</button>
+    </div>
+  );
+  return (
+    <form className="wf-title wf-rename" onSubmit={save}>
+      <input aria-label="Name" value={v} onChange={e => setV(e.target.value)} maxLength={80} autoFocus disabled={busy}
+        onKeyDown={e => { if (e.key === 'Escape') setEdit(false); }} />
+      <button type="submit" className="chip primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+      <button type="button" className="chip" disabled={busy} onClick={() => setEdit(false)}>Cancel</button>
+      {usual && name !== usual && <button type="button" className="linkish" disabled={busy} onClick={() => save(null, '')}>Back to “{usual}”</button>}
+      {err && <span className="pg-zoom-msg err" role="alert">{err}</span>}
+    </form>
+  );
+}
+
 // A launch run-up (Playbooks tab): its steps in order, grouped by the key date they count from; each opens in place to edit
 function PlaybookView({ pb, onDone }) {
   const [open, setOpen] = useState(null); // a step's index, or 'new'
@@ -165,7 +201,7 @@ function PlaybookView({ pb, onDone }) {
     <section className="wf-steps" aria-label={pb.name}>
       <div className="wf-head">
         <div>
-          <h2>{pb.name}</h2>
+          <Title key={pb.id} name={pb.name} body={name => ({ action: 'pb-rename', id: pb.id, name, before: pb.name })} onDone={onDone} />
           <p className="hint">{pb.about} Counted from {(pb.anchors || []).map(a => a[1].toLowerCase()).join(', ')}. A launch set up from it gets these steps; launches already set up keep their own.</p>
         </div>
         {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}

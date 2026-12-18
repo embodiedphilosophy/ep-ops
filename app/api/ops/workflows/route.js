@@ -7,6 +7,7 @@ import { refreshSite } from '@/lib/ops/refresh';
 import { WHO, checkStep, checkPbStep, nameOf } from '@/lib/ops/workflows';
 import { readWorkflows, saveStep, addStep, removeStep } from '@/lib/ops/workflowstab';
 import { parse } from '@/lib/ops/launches';
+import { customNames, renameKind } from '@/lib/ops/workflownames';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,7 @@ export const dynamic = 'force-dynamic';
 //   step: { track, task, assign_to, offset_days, details, phase?, anchor?, only_if?, active? }; row: the Workflows tab's row
 // A launch playbook's steps (the Playbooks tab's steps_json, the whole list in one cell; before = that cell as the editor saw it):
 //      { action: 'pb-add', id, step, before }  |  { action: 'pb-save', id, index, step, before }  |  { action: 'pb-remove', id, index, before }
+// Renaming: { action: 'rename', track, name } (a kind of program; empty name = back to its usual one) | { action: 'pb-rename', id, name, before }
 // Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 const tracksNow = () => readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean));
@@ -31,8 +33,8 @@ export async function GET() {
     const defs = await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects);
     const names = Object.fromEntries(defs.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
     const tracks = ['ALL', ...defs.map(r => String(r.track || '').toUpperCase()).filter(t => t && t !== 'ALL')];
-    const owners = await readWorkflows().then(w => w.owners).catch(() => []);
-    return NextResponse.json({ kinds: [...new Set(tracks)].map(track => ({ track, name: nameOf(track, names) })), who: owners.length ? owners : WHO });
+    const [owners, custom] = await Promise.all([readWorkflows().then(w => w.owners).catch(() => []), customNames()]);
+    return NextResponse.json({ kinds: [...new Set(tracks)].map(track => ({ track, name: nameOf(track, names, custom) })), who: owners.length ? owners : WHO });
   } catch (e) {
     console.error('Workflow kinds failed', e.message);
     return fail('Couldn’t load the kinds of program. Try again.', 502);
@@ -46,6 +48,24 @@ export async function POST(req) {
   const who = user.name || user.email;
   const body = await req.json().catch(() => ({}));
   try {
+    if (body.action === 'rename') {
+      const name = String(body.name || '').trim();
+      if (!/^[A-Z0-9_-]{1,20}$/i.test(String(body.track || ''))) return fail('Which kind of program?');
+      if (name.length > 80) return fail('Keep the name under 80 characters');
+      await renameKind(body.track, name, who);
+      refreshSite();
+      return NextResponse.json({ ok: true, message: name ? 'Renamed.' : 'Back to its usual name.' });
+    }
+    if (body.action === 'pb-rename') {
+      const name = String(body.name || '').trim();
+      if (!name) return fail('Give it a name');
+      if (name.length > 80) return fail('Keep the name under 80 characters');
+      const r = (await readPlain('Playbooks')).rows.find(x => x.values.id === String(body.id || ''));
+      if (!r) return fail('That run-up isn’t here', 404);
+      await updatePlain('Playbooks', r.row, { name }, { before: { name: String(body.before ?? r.values.name) }, who });
+      refreshSite();
+      return NextResponse.json({ ok: true, message: 'Renamed. Launches already set up keep the name they were made with.' });
+    }
     if (String(body.action || '').startsWith('pb-')) return await playbook(body, who);
     const row = Number(body.row);
     if (body.action === 'remove') {

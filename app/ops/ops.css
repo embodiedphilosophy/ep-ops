@@ -2815,6 +2815,10 @@
 .ops-shell .wf-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px }
 .ops-shell .wf-head h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.15 }
 .ops-shell .wf-head .hint { margin: 4px 0 0 }
+.ops-shell .wf-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px }
+.ops-shell .wf-title .linkish { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--soft); text-decoration: underline; cursor: pointer }
+.ops-shell .wf-rename { align-items: center }
+.ops-shell .wf-rename input { flex: 1 1 260px; min-width: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink) }
 .ops-shell .wf-phase { display: flex; flex-direction: column; gap: 8px }
 .ops-shell .wf-phase h3 { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute) }
 .ops-shell .wf-step { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 14px; align-items: start; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer }

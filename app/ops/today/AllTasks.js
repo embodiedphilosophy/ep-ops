@@ -11,6 +11,7 @@ import AddTask from '../AddTask';
 import { canEditEvents } from '@/lib/ops/nav';
 import { eventIdFromTag } from '@/lib/ops/tasks';
 import { nameOf } from '@/lib/ops/workflows';
+import { customNames } from '@/lib/ops/workflownames';
 
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['unowned', 'No owner'], ['done', 'Done']];
@@ -20,7 +21,7 @@ const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['uno
 // Dec 18 2026: laid out like Workflows, the kinds of program down the left (with how many tasks each has in the view picked) and the
 // tasks on the right; ?kind=<track> (or `none` for tasks not tied to a session) narrows the list to one kind.
 export async function allTasks(user, sp = {}) {
-  const [team, cal] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => [])]);
+  const [team, cal, custom] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => []), customNames()]);
   let all = [], error = '';
   try { all = dedupe(await listTasks()); } catch (e) { error = e.message; }
   const today = todayET();
@@ -59,7 +60,7 @@ export async function allTasks(user, sp = {}) {
   // The left-hand list: every kind with a task in this view, busiest first, then the tasks with no session
   const perKind = {};
   for (const t of inView) perKind[kindOf(t)] = (perKind[kindOf(t)] || 0) + 1;
-  const kinds = Object.entries(perKind).filter(([k]) => k !== 'none').map(([k, n]) => ({ key: k, name: nameOf(k), n }))
+  const kinds = Object.entries(perKind).filter(([k]) => k !== 'none').map(([k, n]) => ({ key: k, name: nameOf(k, {}, custom), n }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 
   const roleNames = {};
@@ -103,7 +104,7 @@ export async function allTasks(user, sp = {}) {
     {rail}
     <div className="wf-steps">
       {toolbar}
-      <p className="ops-meta">{eyebrow}{kind ? ` · ${kind === 'none' ? 'Not tied to a session' : nameOf(kind)}` : ''}</p>
+      <p className="ops-meta">{eyebrow}{kind ? ` · ${kind === 'none' ? 'Not tied to a session' : nameOf(kind, {}, custom)}` : ''}</p>
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
       {view === 'unowned' && shown.length > 0 && <p className="ops-meta">Assign each one here. “Name the teacher” tasks close themselves once a teacher is named in Programming (Edit details, or the program’s “For every session”).</p>}
       {shown.length === 0 ? <p className="ops-empty">{view === 'done' ? 'Nothing finished recently.' : view === 'open' ? 'No open tasks here.' : 'None.'}</p> : groups.map(g => (
