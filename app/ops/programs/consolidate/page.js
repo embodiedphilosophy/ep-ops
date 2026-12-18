@@ -34,8 +34,9 @@ export default async function Tidy() {
   const loose = rows.filter(r => !r.program && r.events.length === 1 && r.events[0].sched_id && !WEEKLY.has(String(r.track).toUpperCase()) && !done.has(r.events[0].sched_id) && (r.date || '') >= today)
     .sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 80).map(r => ({ r, sid: r.events[0].sched_id, hint: suggest({ title: r.title, date: r.date }, programs) }));
   const hinted = loose.filter(x => x.hint), rest = loose.filter(x => !x.hint);
-  // every upcoming program and event, and every program made of parts, with its category and short description (both saved in Ops only)
-  const kindRows = [...rows.filter(r => (r.date || '') >= today).map(r => ({ key: r.key, title: r.title, date: r.date, guess: groupOf(r) })),
+  // every upcoming program and event, and every program made of parts, with its category and short description (both saved in Ops only).
+  // The weekly Meditation Mondays are left out: each one is the Meditation Pass's.
+  const kindRows = [...rows.filter(r => (r.date || '') >= today && !WEEKLY.has(String(r.track).toUpperCase())).map(r => ({ key: r.key, title: r.title, date: r.date, guess: groupOf(r) })),
     ...offs.filter(o => o.container && o.series).map(o => ({ key: o.series, title: o.title || o.series, date: '', guess: 'other' }))]
     .filter((x, i, a) => a.findIndex(y => y.key === x.key) === i).sort((a, b) => String(a.date || '9').localeCompare(String(b.date || '9'))).slice(0, 150);
   // the coming weekend workshops (Saturday Open Session, Sunday Practicum): the real name of each goes in here, and the calendar follows

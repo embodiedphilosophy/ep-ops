@@ -26,7 +26,7 @@ const ON_EVENT = { 6: 'Each event has its own pages. Open an event to work on it
 
 // A program with no sessions of its own (Wisdom School, the Meditation Pass): its events are attached to it and listed in its Curriculum, each with
 // its date and time. Programs are no longer made of parts (Jacob, 17 Dec 2026): everything is on this one page.
-export default function Container({ entry, series, step, events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '', promo = null, copy = null }) {
+export default function Container({ entry, series, step, inside = [], events = [], tracks = [], editor, custom = [], fill = null, pass = null, library = null, book = [], known = {}, planHref = '', promo = null, copy = null }) {
   const fo = foundationOf(entry), page = sharedPageForTitle(entry.title);
   if (!fo.title) fo.title = entry.title || series;
   const base = `/ops/programs/${encodeURIComponent(series)}`, rows = fo.curriculum.length;
@@ -49,8 +49,13 @@ export default function Container({ entry, series, step, events = [], tracks = [
       {step === 1 && <Tiers series={series} start={entry.tiers || []} updated={entry.updated_at || ''} editable={editor}
         suggest={isWisdom(entry.title) ? [{ name: 'Wisdom School', price: '', includes: `The lectures, workshops and learning pathways planned in the Curriculum${pass ? `, and the ${pass.title}` : ''}.` },
           { name: 'Wisdom School Plus', price: '$497', includes: `Everything in Wisdom School, plus the Library${library ? `: ${library.count} Learning Pathway${library.count === 1 ? "" : "s"}` : ''}, the archive of past courses and programs. Each new pathway joins it when it ends.` }] : []} />}
-      {step === 1 && editor && events.length === 0 && rows === 0 && <DeleteProgram series={series} title={entry.title || series} />}
+      {step === 1 && editor && events.length === 0 && rows === 0 && inside.length === 0 && <DeleteProgram series={series} title={entry.title || series} />}
       {step === 2 && fill && editor && <FillFromPlan series={series} proposal={fill} curriculum={fo.curriculum} updated={entry.updated_at || ''} />}
+      {step === 2 && inside.length > 0 && (
+        <section className="pf-panel pc-promo"><h2>Programs in {entry.title || 'it'}</h2>
+          <p className="pc-note">Each has its own sessions and its own page; on Program Design it sits inside {entry.title || 'this program'}.</p>
+          {inside.map(x => <div key={x.key} className="pc-part"><span><a href={`/ops/programs/${encodeURIComponent(x.key)}`}>{x.title}</a><br /><small>{[x.date && (x.end && x.end !== x.date ? `${day(x.date)} – ${day(x.end)}` : day(x.date)), x.count ? `${x.count} session${x.count === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</small></span></div>)}
+        </section>)}
       {step === 2 && <Curriculum wisdom={isWisdom(entry.title)} pass={pass} library={library} old={isOldCurriculum(entry)} events={events} tracks={tracks} series={series} start={fo.curriculum} custom={custom} startUpdated={entry.updated_at || ''} editable={editor} />}
       {step === 6 && page && (
         <section className="pf-panel pc-promo wp"><h2>The {page.name} page</h2>

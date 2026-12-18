@@ -1867,3 +1867,12 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   day, while it's open (step 4b; listed in `&preview=` as `task_reminders`). Teachers always get it; team members when “Email … a
   reminder” is ticked. The same tag lets the teacher see the task when signed in (`visibleTo`), even under a different name.
 - Tests: `scripts/ops-test/task-reminders.mjs`, `task-series.cjs`.
+
+## Where each program lives on Program Design (Dec 18 2026, branch `claude/program-homes`)
+- `lib/ops/homes.js` files each program inside the program made of parts it belongs to, on the front page only: every Meditation Monday in the
+  **Meditation Pass** (each Monday is its own row now; the monthly `MM-YYYY-MM` programs are gone and their old addresses open the Meditation Pass),
+  the weekend immersions (Saturday **Open Session**, Sunday **Practicum**) in **Sahṛdaya Upāya** (never the one-to-ones), anything filed as Sādhana
+  School in the **Sādhana School year** whose title covers its date (Sept to Aug), and Wisdom School by calendar year. A season of a year with no
+  program set up stays on its own. Nothing on the schedule, Circle or Kit moves.
+- A program made of parts lists what is filed inside it on its Curriculum step ("Programs in …"); the Meditation Pass's Curriculum lists every Monday.
+- Test: `node --import ./scripts/ce-test/register.mjs scripts/ops-test/program-homes.mjs`.
