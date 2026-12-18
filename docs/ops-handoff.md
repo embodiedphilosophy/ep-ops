@@ -1952,3 +1952,10 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
 - (Dec 18 2026, later) "Every email they'll get after onboarding" lists only the emails this teacher will get (`mailsFor`): no slides request
   when no offering asks them for slides (e.g. taken out), no signed-agreement email without an agreement to sign here, no welcome email once
   they've finished. What's left out is named in one line.
+
+## One Zoom link made by hand, for a whole program (Dec 18 2026, branch `claude/one-link-program`)
+- Program page › Links › Join: when the sessions are set to a Circle live stream with no link, the card now also has "Or paste a Zoom link you
+  already have". `POST /api/ops/zoom { action: 'set', before: '' }` puts a first link on **every coming session without a link of its own**
+  (before, only the first session got it, and the rest fell back to Circle, since `inCircle` wins over a series link). A later change still
+  moves only the sessions that used the old link. Made for Meditation Resolution 2027 (one meeting, made by hand, in its Kit welcome email).
+- Test: `scripts/ops-test/zoom-one-link.cjs` (fresh `run.sh`).

@@ -16,9 +16,10 @@ export default function ZoomLink({ id, link, recipients, series, title = '', own
   const [draft, setDraft] = useState(null);
   const say = (text, err = false) => setMsg({ text, err });
 
-  async function save(e) {
+  const [paste, setPaste] = useState('');
+  async function save(e, given = '') {
     e.preventDefault();
-    const url = val.trim();
+    const url = (given || val).trim();
     if (!/^https:\/\/\S+$/.test(url)) return say('Paste the full link, starting https://', true);
     setBusy('save'); say('');
     try {
@@ -105,6 +106,11 @@ export default function ZoomLink({ id, link, recipients, series, title = '', own
       <span>{circleLink ? <>Circle: <a href={circleLink} target="_blank" rel="noopener">{circleLink}</a></> : 'Circle live stream: the event isn’t made yet'}</span>
       <span className="pg-zoom-msg">Run it on Zoom instead:</span>
       {makeButtons}
+      {/* A meeting made by hand already (Meditation Resolution's one link for all ten sessions): paste it, and every coming session uses it */}
+      <form className="pg-zoom-row" onSubmit={e => save(e, paste)}>
+        <input type="text" inputMode="url" value={paste} onChange={e => setPaste(e.target.value)} placeholder={series ? 'Or paste a Zoom link you already have (it goes on every session)' : 'Or paste a Zoom link you already have'} aria-label="Zoom link you already have" />
+        <button type="submit" disabled={!!busy || !paste.trim()}>{busy === 'save' ? 'Saving…' : 'Use this link'}</button>
+      </form>
       {msg.text && <span className={`pg-zoom-msg${msg.err ? ' err' : ''}`} role="status">{msg.text}</span>}
     </div>);
   return (

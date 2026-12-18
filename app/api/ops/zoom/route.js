@@ -34,7 +34,9 @@ export async function POST(req) {
     if (!/^https:\/\/\S+$/.test(url)) return NextResponse.json({ error: 'Paste the full link, starting https://' }, { status: 400 });
     const old = String(oldLink || '').trim();
     const coming = sessions.filter(e => !/cancel/i.test(e.status || '') && (e.end_date || e.date) >= today);
-    const targets = coming.filter(e => e.sched_id === ev.sched_id || (old && zoomLinkOf(e) === old));
+    // The first link for a program (Dec 18 2026, Meditation Resolution: one meeting made by hand for all ten sessions): every coming session
+    // that has no link of its own gets it, so none of them falls back to a Circle live stream or "the link will follow"
+    const targets = coming.filter(e => e.sched_id === ev.sched_id || (old ? zoomLinkOf(e) === old : !zoomLinkOf(e)));
     try {
       await updateRows('details', targets.map(e => ({ id: e.sched_id, changes: { 'Zoom Link': url }, before: { 'Zoom Link': zoomLinkOf(e) } })), { who, create: true });
     } catch (e) {
@@ -42,7 +44,7 @@ export async function POST(req) {
       throw e;
     }
     refreshSite();
-    return NextResponse.json({ ok: true, link: url, message: targets.length > 1 ? `Saved for all ${targets.length} coming sessions that used the old link.` : 'Saved.' });
+    return NextResponse.json({ ok: true, link: url, message: targets.length > 1 ? `Saved for all ${targets.length} coming sessions${old ? ' that used the old link' : ' without a link of their own'}.` : 'Saved.' });
   }
   try {
     if (mode === 'each' || sessions.length === 1) {
