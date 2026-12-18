@@ -7,7 +7,7 @@ import { refreshSite } from '@/lib/ops/refresh';
 import { WHO, checkStep, checkPbStep, nameOf } from '@/lib/ops/workflows';
 import { readWorkflows, saveStep, addStep, removeStep } from '@/lib/ops/workflowstab';
 import { parse } from '@/lib/ops/launches';
-import { customNames, renameKind, setHidden } from '@/lib/ops/workflownames';
+import { customNames, renameKind, setHidden, setRunup } from '@/lib/ops/workflownames';
 import { addKind, deleteKind } from '@/lib/ops/taskgroups';
 import { syncTasksSoon } from '@/lib/ops/tasksoon';
 
@@ -23,6 +23,7 @@ export const dynamic = 'force-dynamic';
 //      { action: 'pb-add', id, step, before }  |  { action: 'pb-save', id, index, step, before }  |  { action: 'pb-remove', id, index, before }
 // Kinds: { action: 'add-kind', name } → { code } | { action: 'delete-kind', track } (an added kind: its steps and the kind go; its programs go
 //   back to their own track's) | { action: 'hide-kind', track } / { action: 'show-kind', track } (a Master Schedule track: its steps off, off the list)
+// Run-up: { action: 'runup', track, playbook } (a Playbooks id, or 'none') — which launch run-up the kind's page shows and its launches follow
 // Renaming: { action: 'rename', track, name } (a kind of program; empty name = back to its usual one) | { action: 'pb-rename', id, name, before }
 // Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -84,6 +85,14 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: added
         ? `Deleted, with its ${steps.length} step${steps.length === 1 ? '' : 's'}.${moved ? ` Its ${moved === 1 ? 'program goes' : `${moved} programs go`} back to ${moved === 1 ? 'its' : 'their'} track’s workflow.` : ''}`
         : `Hidden, and its ${steps.length} step${steps.length === 1 ? '' : 's'} switched off. Its sessions keep only the steps for every program.` });
+    }
+    if (body.action === 'runup') {
+      const track = String(body.track || '').toUpperCase(), pb = String(body.playbook || '');
+      if (!(await tracksNow()).includes(track)) return fail('Which kind?');
+      if (pb !== 'none' && !(await readPlain('Playbooks')).rows.some(r => r.values.id === pb)) return fail('Pick a run-up from the list');
+      await setRunup(track, pb, who);
+      refreshSite();
+      return NextResponse.json({ ok: true });
     }
     if (body.action === 'rename') {
       const name = String(body.name || '').trim();
