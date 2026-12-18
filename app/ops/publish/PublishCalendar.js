@@ -6,6 +6,7 @@ import ComposePage from '../social/ComposePage';
 import ThisWeek from '../social/ThisWeek';
 import PostMaker from '../social/PostMaker';
 import CreatePost from '../social/CreatePost';
+import LibraryPage from '../social/LibraryPage';
 import { FEED_TYPES, GENERAL_TYPES, typeOf, generalOf, typesWith, planFeed, archAllowed } from '@/lib/ops/feedplan';
 
 // Social (Dec 15 2026): one page, the preset week. Everything else is a popup over it: making or opening a post (the composer, with the
@@ -16,15 +17,17 @@ const fromHref = href => {
   if (u.origin !== window.location.origin || u.pathname !== '/ops/publish') return null;
   if (q.get('view') === 'this-week') return { thisWeek: true, date: q.get('date') || '' };
   // Create Post: the chooser and example pages (?view=create&type=… opens on that type's example)
+  // Media (Dec 18 2026): the Library as a popup
+  if (q.get('view') === 'media') return { media: true };
   if (q.get('view') === 'create') return { create: true, type: q.get('type') || '' };
   if (q.get('view') !== 'compose') return null;
   return { row: q.get('row') || '', type: q.get('type') || '', date: q.get('date') || '', kind: q.get('kind') || '', concept: q.get('concept') || '', seeded: q.has('seed'), make: q.get('make') || '', full: q.has('full'), created: q.get('from') === 'create' };
 };
-const toHref = c => c.create ? `/ops/publish?${new URLSearchParams({ view: 'create', ...(c.type && { type: c.type }) })}` : c.thisWeek ? `/ops/publish?${new URLSearchParams({ view: 'this-week', ...(c.date && { date: c.date }) })}`
+const toHref = c => c.media ? '/ops/publish?view=media' : c.create ? `/ops/publish?${new URLSearchParams({ view: 'create', ...(c.type && { type: c.type }) })}` : c.thisWeek ? `/ops/publish?${new URLSearchParams({ view: 'this-week', ...(c.date && { date: c.date }) })}`
   : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.make && { make: c.make }), ...(c.created && { from: 'create' }), ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }), ...(c.concept && { concept: c.concept }), ...(c.full && { full: '1' }) })}`;
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
-export default function PublishCalendar({ compose = null, canSchedule = false }) {
+export default function PublishCalendar({ compose = null, canSchedule = false, canEditMedia = false, director = false }) {
   const plan = useView('plan');
   const [open, setOpen] = useState(compose);
   const [note, setNote] = useState('');
@@ -37,11 +40,12 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
   }, []);
   // Escape closes This Week at EP (the composer handles its own Escape, saving an edited post first)
   useEffect(() => {
-    if (!open?.thisWeek) return undefined;
-    const key = e => { if (e.key === 'Escape') close(); };
+    if (!open?.thisWeek && !open?.media) return undefined;
+    // the Library's own Add in bulk popup takes Escape first
+    const key = e => { if (e.key === 'Escape' && !document.querySelector('.ba')) close(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [open?.thisWeek]);
+  }, [open?.thisWeek, open?.media]);
   // Every link on the page that would go to the composer or This Week opens the popup instead (a new-tab click still opens the address)
   const intercept = e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -56,7 +60,7 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
   const editPost = open?.row && !open.full ? posts.find(p => p._row === Number(open.row)) : null;
   const editGeneral = editPost ? generalOf(editPost) : '';
   const editType = editGeneral || (editPost && FEED_TYPES[typeOf(editPost)] && editPost.media_kind !== 'story' && String(editPost.template_id || '') && (FEED_TYPES[typeOf(editPost)].template === editPost.template_id || typeOf(editPost) === editPost.template_id) ? typeOf(editPost) : '');
-  const makeType = open && !open.thisWeek && !open.create && !open.full ? (FEED_TYPES[open.make] || GENERAL_TYPES[open.make] ? open.make : editType) : '';
+  const makeType = open && !open.thisWeek && !open.create && !open.media && !open.full ? (FEED_TYPES[open.make] || GENERAL_TYPES[open.make] ? open.make : editType) : '';
   // A clip sent from Videos (Dec 2026): ?make=reel&seed=1 opens the Reel maker with the clip already in Drive (sessionStorage 'ep-reel-seed'),
   // on the date asked for or else the next day the feed plan gives to a Reel
   const [reelSeed, setReelSeed] = useState(null);
@@ -87,7 +91,13 @@ export default function PublishCalendar({ compose = null, canSchedule = false })
           fullHref={editPost ? toHref({ row: String(editPost._row), full: true }) : null} onClose={close} advice={advice}
           onBack={open.created && !editPost ? () => show({ create: true, type: makeType }) : undefined} onDone={m => { try { sessionStorage.removeItem('ep-reel-seed'); } catch {} plan[1](); close(); setNote(m); }} />)}
       {open?.create && data && !data.error && <CreatePost key={open.type || 'new'} examples={data.feedExamples} names={data.feedNames || {}} initial={open.type} onClose={close} onPick={type => show({ make: type, created: true })} />}
-      {open && !open.thisWeek && !open.create && !makeType && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
+      {open && !open.thisWeek && !open.create && !open.media && !makeType && <ComposePage key={toHref(open)} {...open} plan={plan} onClose={close} onOpen={show} />}
+      {open?.media && (
+        <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="Media" onClick={e => { if (e.target === e.currentTarget) close(); }}>
+          <div className="ops-se-comp tw-pop media-pop">
+            <LibraryPage canEdit={canEditMedia} director={director} onClose={close} />
+          </div>
+        </div>)}
       {open?.thisWeek && (
         <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="This Week at EP" onClick={e => { if (e.target === e.currentTarget) close(); }}>
           <div className="ops-se-comp tw-pop">

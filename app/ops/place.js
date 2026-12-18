@@ -41,7 +41,7 @@ const LOADERS = {
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
   publish: {
-    calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), 'this-week': () => import('./publish/ThisWeekView'), create: () => import('./publish/CreateView'),
+    calendar: () => import('./publish/CalendarView'), compose: () => import('./publish/ComposeView'), 'this-week': () => import('./publish/ThisWeekView'), create: () => import('./publish/CreateView'), media: () => import('./publish/MediaView'),
     library: () => import('./publish/LibraryView'), review: () => import('./publish/CalendarView'), published: () => import('./publish/CalendarView'),
     settings: () => import('./publish/CalendarView'),
   },

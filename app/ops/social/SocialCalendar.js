@@ -169,6 +169,8 @@ export default function SocialCalendar({ plan }) {
             <button className="soc-btn small" onClick={() => setMonth(t.slice(0, 7))} disabled={month === t.slice(0, 7)}>This month</button>
             <button className="soc-btn small" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Later month">→</button>
           </>}
+          {/* Dec 18 2026: Media opens the Library (pictures, videos, quotes, Add in bulk) as a popup, just left of Create Post */}
+          <a className={`soc-btn sw-media${data.canEdit ? '' : ' sw-create'}`} href="/ops/publish?view=media">Media</a>
           {data.canEdit && <a className="soc-btn primary sw-create" href="/ops/publish?view=create">Create Post</a>}
         </div>
         {mode === 'weeks' && weeks.map(week)}

@@ -11,7 +11,7 @@ const licenceOf = v => String(v.license || v.licence || '').trim();
 const creditOf = v => String(v.credit_line || '').trim() || (licenceOf(v) ? [v.artist, v.source_institution].filter(Boolean).join(', ') : '');
 
 // The Library (design: "Media library"): filters on the left, the pictures in the middle, provenance on the right
-export default function LibraryPage({ canEdit, director = false }) {
+export default function LibraryPage({ canEdit, director = false, onClose = null }) {
   const [tab, setTab] = useState('art');
   const [q, setQ] = useState('');
   const [category, setCategory] = useState(''); const [deity, setDeity] = useState(''); const [program, setProgram] = useState('');
@@ -62,11 +62,12 @@ export default function LibraryPage({ canEdit, director = false }) {
     <div className="soc lib">
       {adding && <BulkAdd onClose={() => setAdding(false)} onDone={r => { if (r.kind === 'files') { setAdding(false); setTab('art'); if (r.set) { setSet(r.set); setFamily(''); setStyle(''); setSeed(''); } setOffset(0); reload(); } }} />}
       <header className="soc-head">
-        <div><span className="eyebrow">Content · Social</span><h1>Library</h1><p>One place for art, video and finished designs. Browse by style, or Remix to see different pictures first.</p></div>
+        <div><span className="eyebrow">{onClose ? 'Media' : 'Content · Social'}</span><h1>Library</h1><p>One place for art, video and finished designs. Browse by style, or Remix to see different pictures first.</p></div>
         <div className="soc-act">
           {canEdit && <button type="button" className="soc-btn primary" onClick={() => setAdding(true)}>Add pictures, videos or quotes</button>}
           <a className="soc-btn" href="/ops/publish?view=library&s=quotes">Quotes &amp; captions</a>
           {director && <a className="soc-btn" href="/ops/publish?view=library&s=categories">Categories &amp; folders</a>}
+          {onClose && <button type="button" className="soc-btn" onClick={onClose} aria-label="Close the library">Close</button>}
         </div>
       </header>
       <nav className="ops-soc-tabs" aria-label="Library">{TABS.map(([k, l]) => (
