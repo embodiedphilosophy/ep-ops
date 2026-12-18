@@ -38,7 +38,7 @@ import { readLandingPages, pageForProgram } from '@/lib/ops/landingpages';
 import { landingRows, pageUrl } from '@/lib/ops/landing';
 import { seriesLinksOf, inCircle, circleLinkFor } from '@/lib/ops/joinurl';
 import { zoomMode } from '@/lib/zoomplan';
-import { evId } from '@/lib/ops/emailkit';
+import { evId, kitSnapshot } from '@/lib/ops/emailkit';
 import { draftUrl } from '@/lib/kit';
 import { loadInvites, signedEmails } from '@/lib/ops/faculty';
 import { teacherRows } from '@/lib/ops/teachers';
@@ -97,6 +97,9 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
   const pMeet = !design && layout === 'calendar' ? teamMeetingsFor(user, 380, { back: 35 }).catch(e => ({ meetings: [], error: e.message })) : null;
   // ...and The Scaffolding: each Sunday's send and the Friday it must be finished by (staff)
   const pNews = !design && layout === 'calendar' && staff ? issueList().then(r => r.list).catch(() => []) : null;
+  // ...and what Kit itself says was sent or is scheduled (18 Dec 2026: emails sent from Kit, or never put in the Email Plan, were missing).
+  // Read only, cached two minutes (lib/ops/emailkit.js).
+  const pKit = !design && layout === 'calendar' && staff ? kitSnapshot().catch(() => null) : null;
   let pFaculty = null; const faculty$ = () => (pFaculty ||= facultyNames().catch(() => []));
   pTasks.catch(() => {}); // its failure is reported below, where it's awaited
   let tasks = [], error = '';
@@ -342,13 +345,32 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         seenLaunch.add(r.key);
         calItems.push({ id: `pd-${r.key}-launch`, layer: 'launches', date: d, title: `Launch: ${r.title}`, sub: 'Promotion begins · Program Design', href: target(r) });
       }
-      for (const p of plan) {
+      // Kit has the last word on an email's state and send date; the Email Plan only knows what Ops last recorded
+      const kitSnap = await pKit;
+      const kitById = new Map((kitSnap?.broadcasts || []).map(b => [String(b.id), b]));
+      const kitState = b => !b ? '' : /abort|cancel/i.test(b.status || '') ? '' : b.published_at || b.status === 'completed' || b.status === 'sending' ? 'Sent' : b.send_at ? 'Scheduled' : '';
+      const kitWhen = b => { const iso = b.published_at || b.send_at; if (!iso) return null; const t = new Date(iso);
+        return { date: t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), start: t.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }) }; };
+      const planned = new Set();
+      for (const p0 of plan) {
+        const b = p0.kit_id ? kitById.get(String(p0.kit_id)) : null, ks = kitState(b), kw = ks ? kitWhen(b) : null;
+        if (p0.kit_id) planned.add(String(p0.kit_id));
+        const p = ks ? { ...p0, status: ks, planned_date: kw?.date || p0.planned_date } : p0;
         const d = String(p.planned_date || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || /not needed|skip/i.test(p.status || '')) continue;
-        calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, time: p.planned_time_et || '', title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
+        calItems.push({ id: `e-${p.id}`, layer: 'launches', date: d, ...(kw ? { start: kw.start } : { time: p.planned_time_et || '' }), title: `Email: ${p.step || p.type || 'promo'}`, sub: [nameOf(p.launch_id), p.status].filter(Boolean).join(' · '),
           href: p.launch_id ? `/ops/emails?view=launches&id=${encodeURIComponent(p.launch_id)}` : '/ops/emails?view=launches', done: p.status === 'Sent', kit: p.kit_id ? draftUrl(p.kit_id) : '', email: p.id || '',
           move: canEditEmail(user) && !['Scheduled', 'Sent'].includes(p.status) ? { launch: p.launch_id || '', kind: 'email', ref: p.id, date: d } : null });
       }
+      // Every other email Kit has sent or scheduled (made straight in Kit, a reminder, a one-off): the calendar shows it too
+      const kitFrom = new Date(Date.parse(today) - 180 * 864e5).toISOString().slice(0, 10);
+      for (const b of kitById.values()) {
+        const ks = kitState(b), kw = ks && kitWhen(b);
+        if (!kw || planned.has(String(b.id)) || kw.date < kitFrom) continue;
+        calItems.push({ id: `k-${b.id}`, layer: 'launches', date: kw.date, start: kw.start, title: `Email: ${b.subject || '(no subject)'}`,
+          sub: ks === 'Sent' ? 'Sent from Kit' : 'Scheduled in Kit', done: ks === 'Sent', kit: draftUrl(b.id) });
+      }
+      if (kitSnap?.error) calItems.push({ id: 'k-error', layer: 'launches', date: today, title: 'Kit emails may be missing', sub: kitSnap.error, warn: [kitSnap.error] });
     }
     if (staff) calItems.push(...scaffoldingItems((await pNews) || [], today));
     calLayers = ['sessions', 'meetings', 'tasks', ...(staff ? ['launches', 'scaffolding'] : [])];
