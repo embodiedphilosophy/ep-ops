@@ -444,7 +444,7 @@
 .ops-shell .fl-types .stp .soc-btn { min-height: 34px; width: 34px; padding: 0; justify-content: center }
 .ops-shell .fl-types .stp b { font-family: var(--mono); font-size: 13px; min-width: 24px; text-align: center }
 .ops-shell .fl-typerow h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--ink) }
-.ops-shell .fl-types { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(7, minmax(136px, 1fr)); gap: 12px; min-width: 1030px }
+.ops-shell .fl-types { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(8, minmax(112px, 1fr)); gap: 12px; min-width: 980px }
 .ops-shell .fl-types li { display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 12px 12px 14px }
 .ops-shell .fl-types img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; margin-bottom: 8px }
 .ops-shell .fl-types b { font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.1; color: var(--ink) }
@@ -464,6 +464,9 @@
 .ops-shell .sw-bar.split.feed .ops-kinds { flex-basis: 400px }
 /* The Schedule View / Template View toggle; Create Post at the right end of the view bar */
 .ops-shell .sw-bar .sw-create { margin-left: auto }
+/* One right edge for the whole Instagram Feed page (Dec 18 2026): the phone (360) + gap (24) + the This week / Next week cards (640),
+   so the view toggle and Create Post end where the cards end, on both views */
+.ops-shell .soc.sw { max-width: 1024px }
 .ops-shell .sw-views { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--card) }
 .ops-shell .sw-views button { font: inherit; font-size: 14px; font-weight: 600; padding: 0 18px; min-height: 42px; border: 0; background: none; color: var(--ink-soft); cursor: pointer }
 .ops-shell .sw-views button + button { border-left: 1px solid var(--line) }
