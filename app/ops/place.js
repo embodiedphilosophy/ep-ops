@@ -77,6 +77,8 @@ const ADS_OLD = { suggestions: ['next', 'suggestions'], experiments: ['next', 'e
 // page should see (a few older addresses are really a view plus a setting).
 function wanted(place, sp) {
   const v = first(sp.view);
+  // The task list's older addresses (/ops/tasks?show=late, ?who=…, ?event=…, ?kind=…) open All tasks, not Workflows
+  if (place === 'tasks' && !v && ['show', 'who', 'event', 'kind'].some(k => first(sp[k]))) return { view: 'all', sp };
   // Teachers: the older Faculty and Teacher profiles addresses (?tab=invitations, ?tab=onboarding, ?needs=profile&tab=review)
   if (place === 'teachers' && !v) { const t = first(sp.tab); if (t === 'invitations' || t === 'onboarding') return { view: t, sp }; if (t === 'review' && first(sp.needs) === 'profile') return { view: 'review', sp }; }
   // Settings: the older ?t=<table> and ?view=tables | team | social-rules | reminders addresses open the right group and section
@@ -181,8 +183,9 @@ export async function renderPlace(place, { searchParams, params } = {}) {
       const own = { ...named, eyebrow: 'Ad Campaigns', title: view.key === 'overview' ? p.title : view.label, desc: CAMPAIGN_DESC[view.key] || p.desc };
       return <Shell {...p} {...own} current={place}><div className="mk-sidewrap"><AdsNav views={views} current={view.key} /><div className="mk-sidemain">{subnav}{p.children}</div></div></Shell>;
     }
-    // Tasks & Workflows: All tasks / Workflows sit just under the line below the description (Jake, Dec 18 2026)
-    return <Shell {...p} {...named} current={place} tabs={tabs || undefined} tabsBelow={place === 'tasks'}>{backLink}{subnav}{p.children}</Shell>;
+    // All tasks belongs to This Week in the sidebar; Workflows is its own place under Programming
+    const lights = place === 'tasks' && view.key === 'all' ? 'home' : place;
+    return <Shell {...p} {...named} current={lights} tabs={tabs || undefined}>{backLink}{subnav}{p.children}</Shell>;
   }
   return el;
 }

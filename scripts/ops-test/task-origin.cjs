@@ -10,7 +10,7 @@ const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8')
   const c = await b.newContext({ viewport: { width: 1048, height: 900 } });
   await c.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:3100/ops/tasks');
+  await p.goto('http://localhost:3100/ops/tasks?view=all');
   const row = p.locator('.ops-tasks li', { hasText: 'practice sheet' }).first();
   ok('says who added it', (await row.locator('.meta').textContent()).includes('added by Jacob'));
   await row.getByRole('button', { name: 'Task actions' }).click();

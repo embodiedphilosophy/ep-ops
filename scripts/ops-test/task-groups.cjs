@@ -11,7 +11,7 @@ const B = 'http://localhost:3100';
   const c = await b.newContext({ viewport: { width: 1048, height: 900 } });
   await c.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`${B}/ops/tasks`);
+  await p.goto(`${B}/ops/tasks?view=all`);
   // A new kind
   await p.getByRole('button', { name: '+ New kind' }).click();
   await p.getByLabel('Name of the new kind').fill('Seasonal Sādhana');
@@ -52,7 +52,7 @@ const B = 'http://localhost:3100';
   ok('picker grouped by kind', await p.locator('select[name=event] optgroup[label="Seasonal Sādhana"]').count() === 1);
   ok('no page errors', !errs.length, errs.join(';'));
   // Delete the kind: the program goes back to its own kind, the tasks stay
-  await p.goto(`${B}/ops/tasks`);
+  await p.goto(`${B}/ops/tasks?view=all`);
   await p.locator('.wf-kinds a', { hasText: 'Seasonal Sādhana' }).click();
   await p.locator('.tg-programs summary').click();
   await p.getByRole('button', { name: 'Delete this kind' }).click();
@@ -62,7 +62,7 @@ const B = 'http://localhost:3100';
   ok('its tasks are still there', (await p.locator('.wf-steps').textContent()).includes('Plan the season'));
   // Put it back, at phone width
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto(`${B}/ops/tasks?kind=SS`);
+  await p.goto(`${B}/ops/tasks?view=all&kind=SS`);
   ok('phone: no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
   await p.screenshot({ path: `${__dirname}/out/task-groups-phone.png`, fullPage: false });
   await c.close(); await b.close(); process.exit(bad ? 1 : 0);

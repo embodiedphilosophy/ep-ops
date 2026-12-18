@@ -56,7 +56,7 @@ export default async function Home({ searchParams }) {
     const st = await onboardingState(user.email).catch(() => null);
     if (st?.needed) redirect('/teach');
   }
-  // All tasks moved to Programming › Tasks & Workflows (/ops/tasks, Dec 18 2026); Today is this page only
+  // All tasks is this page's full list (/ops/tasks?view=all, Dec 18 2026); Workflows (Programming) shapes the recurring work
   const allTeam = await loadTeam().catch(() => []);
   // Directors can look at Today as any one person
   const viewing = user.director && sp?.person ? allTeam.find(t => t.name === sp.person) || user : user;
@@ -109,7 +109,7 @@ export default async function Home({ searchParams }) {
   const waitN = waiting.reduce((n, w) => n + (w.count || 1), 0);
   if (decides) cards.push({ key: 'waiting', label: 'Waiting on your yes', n: waitN, detail: kindsLine(waiting) || 'Nothing is waiting', href: '#waiting' });
   const nextTask = b.thisWeek.find(t => t.due) || b.thisWeek[0];
-  const tasksHref = !isStaff(asUser) ? '#needs-you' : own ? '/ops/tasks' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`;
+  const tasksHref = !isStaff(asUser) ? '#needs-you' : own ? '/ops/tasks?view=all' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`;
   const nThisWeek = b.thisWeek.length + blocked.length;
   cards.push({ key: 'tasks', label: own ? 'Your tasks this week' : `${first}’s tasks this week`, n: nThisWeek, href: tasksHref,
     detail: nextTask ? `Next: ${clip(plain(nextTask.name), 34)}${nextTask.due ? `, ${weekday(nextTask.due)}` : ''}` : 'Nothing due this week' });
@@ -127,7 +127,8 @@ export default async function Home({ searchParams }) {
   }
   const things = waitN + needsYou.length;
 
-  const add = isStaff(user) && own && <AddTask team={teamNames} me={user.name} events={eventOptions(cal)} workflows={canEditEvents(user)} />;
+  // One-off tasks are added here (Dec 18 2026); the whole list is a click away
+  const add = isStaff(user) && own && <><AddTask team={teamNames} me={user.name} events={eventOptions(cal)} workflows={canEditEvents(user)} /><a className="chip" href="/ops/tasks?view=all">All tasks</a></>;
   // "+ Task" sits on the calendar's bar, after Month / Week / Day (Board → ScheduleCalendar actions)
   const head = user.director && (<>
     {user.director && <form className="ops-view" action="/ops">
@@ -164,7 +165,7 @@ export default async function Home({ searchParams }) {
           <TaskList tasks={g.tasks} {...listProps} short={!!g.key} empty="" />
         </div>
       ))}
-      {later > 0 && <p className="ops-more"><a href={own ? '/ops/tasks' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
+      {later > 0 && <p className="ops-more"><a href={own ? '/ops/tasks?view=all' : `/ops/tasks?who=${encodeURIComponent(viewing.name)}`}>{later} more in the next 4 weeks →</a></p>}
       {socialLine && <p className="ops-more"><a href="/ops/publish">{socialLine} →</a></p>}
     </section>
     {myO2o && (
@@ -193,7 +194,7 @@ export default async function Home({ searchParams }) {
     <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
     {firstFew.length > 0 && <div className="tb-due">
       <h3>Due or late{own ? '' : ` · ${first}`}</h3>
-      <ul>{firstFew.map(t => <li key={t.id}><TaskPop task={t} title={plain(t.name)} date={t.due} warn={[]} team={teamNames} cls="tb-due-open" href="/ops/tasks"><span>{clip(plain(t.name), 60)}</span><small className={late.has(t) ? 'late' : ''}>{t.due ? (late.has(t) ? `late · ${shortDate(t.due)}` : shortDate(t.due)) : ''}</small></TaskPop></li>)}</ul>
+      <ul>{firstFew.map(t => <li key={t.id}><TaskPop task={t} title={plain(t.name)} date={t.due} warn={[]} team={teamNames} cls="tb-due-open" href="/ops/tasks?view=all"><span>{clip(plain(t.name), 60)}</span><small className={late.has(t) ? 'late' : ''}>{t.due ? (late.has(t) ? `late · ${shortDate(t.due)}` : shortDate(t.due)) : ''}</small></TaskPop></li>)}</ul>
     </div>}
     {waitN > 0 && <p className="tb-wait">{plural(waitN, 'thing')} waiting on your yes · {kindsLine(waiting)}</p>}
   </>;

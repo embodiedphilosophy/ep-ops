@@ -2995,3 +2995,6 @@
 .ops-shell .wf-part .linkish { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer }
 .ops-shell .wf-kind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 420px }
 .ops-shell .wf-kind-acts .hint { font-size: 13px; color: var(--soft) }
+/* A step a system runs (⚙ Automatic): in the workflow, makes no task */
+.ops-shell .wf-step.auto { background: var(--ground); border-style: dashed }
+.ops-shell .wf-step.auto .who { background: transparent; border: 1px solid var(--line); color: var(--soft) }

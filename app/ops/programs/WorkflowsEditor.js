@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
+import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Tasks & Workflows → Workflows (Dec 18 2026: centred on programs): pick a kind of program on the left; on the right its two workflows,
 // for the program as a whole (once, from its first session) and for each session (once per session; Program Design sets how many). Each step opens in place
@@ -62,8 +62,9 @@ const isEach = s => !s.anchor || s.anchor === 'Each event';
 function countLine(k) {
   const on = k.steps.filter(s => s.active), off = k.steps.length - on.length;
   if (k.track === 'ALL') return `${on.length} step${on.length === 1 ? '' : 's'} for every session with a teacher`;
-  const w = on.filter(isWhole).length, e = on.filter(isEach).length;
-  return [k.hidden ? 'hidden' : '', w ? `${w} for the program` : '', e ? `${e} per session` : '', !w && !e ? 'no steps yet' : '', off ? `${off} off` : ''].filter(Boolean).join(' · ');
+  const people = on.filter(s => !isAutomatic(s)), auto = on.length - people.length;
+  const w = people.filter(isWhole).length, e = people.filter(isEach).length;
+  return [k.hidden ? 'hidden' : '', w ? `${w} for the program` : '', e ? `${e} per session` : '', auto ? `${auto} automatic` : '', !w && !e && !auto ? 'no steps yet' : '', off ? `${off} off` : ''].filter(Boolean).join(' · ');
 }
 
 // One kind of program: its name (rename), delete or hide it, then its two workflows: for the program as a whole, and around each session
@@ -112,7 +113,7 @@ function KindView({ kind, usual, owners, open, setOpen, pickKind, onDone }) {
           <h3>{all ? 'Around each session' : 'For each session'}</h3>
           {open !== 'new-each' && <button type="button" className="chip" onClick={() => setOpen('new-each')}>+ Add a step</button>}
         </div>
-        {!all && <p className="hint">Repeated for every session of the program, counted from that session’s date: readings, the Zoom link, the replay.</p>}
+        {!all && <p className="hint">Repeated for every session of the program, counted from that session’s date: readings, the Zoom link, the replay. Steps marked ⚙ Automatic are done by a system (Make, Kit, Zoom, Ops) and make no task.</p>}
         {open === 'new-each' && <StepForm key={`new-each-${kind.track}`} step={blank(kind.track)} owners={owners} onDone={done} onClose={() => setOpen(null)} />}
         {!each.length && open !== 'new-each' && <p className="ops-empty">No steps for each session yet.</p>}
         {stepList(each)}
@@ -132,11 +133,11 @@ function KindView({ kind, usual, owners, open, setOpen, pickKind, onDone }) {
 
 function StepRow({ s, onOpen }) {
   return (
-    <button type="button" className={`wf-step${s.active ? '' : ' off'}`} onClick={onOpen} aria-label={`Edit step: ${s.task}${s.active ? '' : ' (off)'}`}>
+    <button type="button" className={`wf-step${s.active ? '' : ' off'}${isAutomatic(s) ? ' auto' : ''}`} onClick={onOpen} aria-label={`Edit step: ${s.task}${s.active ? '' : ' (off)'}`}>
       <span className="when">{whenLabel(s.offset_days)}{isWhole(s) ? <><br />the first session</> : ''}</span>
       <span className="what"><span className="t">{s.task}</span>
-        <span className="d">{s.active ? `Ticks off: ${doneLabel(s)}` : `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}`}{reachOf(s) === 'Calendar only' && isEach(s) ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span></span>
-      <span className="who">{s.assign_to}</span>
+        <span className="d">{!s.active ? `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}` : isAutomatic(s) ? (s.details || 'Runs by itself, no task') : `Ticks off: ${doneLabel(s)}`}{reachOf(s) === 'Calendar only' && isEach(s) ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span></span>
+      <span className="who">{isAutomatic(s) ? '⚙ Automatic' : s.assign_to}</span>
     </button>);
 }
 
@@ -236,7 +237,9 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
       {row('task', 'Step', <input id={id('task')} value={vals.task} disabled={busy} onChange={e => set('task', e.target.value)} autoFocus={isNew} />,
         isNew ? 'What needs doing, e.g. “Check the Zoom link”.' : 'Renaming closes the open tasks under the old name and makes new ones.')}
       {row('assign_to', 'Who does it', <><input id={id('assign_to')} list="wf-who" value={vals.assign_to} disabled={busy} onChange={e => set('assign_to', e.target.value)} />
-        <datalist id="wf-who">{owners.map(w => <option key={w} value={w} />)}</datalist></>, `One of ${owners.join(', ')}, or another name.`)}
+        <datalist id="wf-who">{[...new Set([...owners, AUTOMATIC])].map(w => <option key={w} value={w} />)}</datalist></>,
+        isAutomatic(vals) ? 'Nobody: a system runs it (Make, Kit, Zoom, Ops). It’s shown in the workflow and makes no task. Say what runs it in Details.'
+          : `One of ${owners.join(', ')}, or another name. “${AUTOMATIC}” for something a system does by itself.`)}
       {row('offset_days', 'When', <span className="wf-when">
         <input id={id('offset_days')} inputMode="numeric" aria-label="Days" value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
         <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
@@ -279,7 +282,7 @@ function Suggested({ kind, onDone }) {
       <p className="hint">Suggested for this kind of program. Each ticks itself off where Ops can tell it’s done:</p>
       <ul>{list.map(x => (
         <li key={x.task}>
-          <span><strong>{x.task}</strong> · {x.assign_to} · {whenLabel(x.offset_days)}{doneLabel(x) !== 'Someone ticks it' ? ' · ticks itself off' : ''}</span>
+          <span><strong>{x.task}</strong> · {isAutomatic(x) ? '⚙ automatic, no task' : x.assign_to} · {whenLabel(x.offset_days)}{!isAutomatic(x) && doneLabel(x) !== 'Someone ticks it' ? ' · ticks itself off' : ''}</span>
           <button type="button" className="chip" disabled={!!busy} onClick={() => add(x)}>{busy === x.task ? 'Adding…' : 'Add'}</button>
         </li>))}</ul>
     </div>

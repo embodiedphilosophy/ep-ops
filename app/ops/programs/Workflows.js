@@ -13,7 +13,7 @@ import { customNames, hiddenKinds } from '@/lib/ops/workflownames';
 // itself off. Edits the Workflows tab through /api/ops/workflows (never Task Templates, a formula over it), so nobody opens the sheet.
 export default async function Workflows({ searchParams }) {
   const user = await opsUser();
-  if (!canEditEvents(user)) redirect('/ops/tasks');
+  if (!canEditEvents(user)) redirect('/ops/tasks?view=all');
   const sp = await searchParams;
   let kinds = [], playbooks = [], owners = WHO, error = '';
   try {
@@ -36,8 +36,8 @@ export default async function Workflows({ searchParams }) {
   } catch (e) { error = e.message; }
   const pick = String(sp?.track || '').toUpperCase(), pickPb = String(sp?.playbook || '');
   return (
-    <Shell user={user} current="tasks" title="Tasks & Workflows" eyebrow="Programming"
-      desc="Each kind of program’s recipe: what happens for the program as a whole, and what happens around each of its sessions. Programs built in Program Design get these as tasks, one set per session they have.">
+    <Shell user={user} current="tasks" title="Workflows" eyebrow="Programming"
+      desc="Each kind of program’s recipe: what happens for the program as a whole, and what happens around each of its sessions. Programs built in Program Design get these as tasks, one set per session they have. To add a step, pick the kind and the part it belongs to; one-off tasks go on This Week.">
       {error ? <p className="ops-note">Couldn’t load the workflows right now ({error}).</p>
         : <WorkflowsEditor kinds={kinds} playbooks={playbooks} owners={owners} start={playbooks.some(p => p.id === pickPb) ? `pb:${pickPb}` : kinds.some(k => k.track === pick) ? pick : (kinds.find(k => k.track !== 'ALL' && !k.hidden && k.steps.some(st => st.active))?.track || 'ALL')} />}
     </Shell>
