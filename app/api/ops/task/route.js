@@ -12,13 +12,18 @@ import { remindTag } from '@/lib/ops/taskreminders';
 import { teachersOf } from '@/lib/ops/pickers';
 import { programsOf, progTag } from '@/lib/ops/taskgroups';
 import { likeTasks, stepOf, findStep, bareName } from '@/lib/ops/tasklike';
-import { readWorkflows, saveStep } from '@/lib/ops/workflowstab';
+import { readWorkflows, saveStep, addStep } from '@/lib/ops/workflowstab';
+import { checkStep } from '@/lib/ops/workflows';
+import { readAssign, kindOfEvent, progOf } from '@/lib/ops/taskgroups';
+import { readRange, toObjects } from '@/lib/google';
+import { syncTasksSoon } from '@/lib/ops/tasksoon';
 import { nameOf } from '@/lib/ops/workflows';
 import { customNames } from '@/lib/ops/workflownames';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { longDate } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // "Make this a workflow step" makes its tasks right after (lib/ops/tasksoon.js)
 
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const bare = name => String(name).replace(/^\[[^\]]+\]\s*/, '');
@@ -82,6 +87,8 @@ export async function GET(req) {
 // cal: a Master Schedule calendar item's id, when the task is that item given to someone (tagged [cal:…], one open task per item)
 // POST { id, action: snooze|block|unblock|norepeat|delete|delete-like|comment|assign|undo, days? | date?, who?, text?, step? }
 // delete-like: this task and every open task like it; step: true also switches off the workflow step that makes them
+// to-workflow: { id, action: 'to-workflow', kind?, owner: 'person'|'Teacher'|'Course Host', whole? } makes a hand-added task a step of its kind's
+//   workflow, timed as it is now from its session (or from the program's first session), so every program of that kind gets it
 // link: { id, action: 'link', event } puts the task under a session (its id) or a whole program (prog:<series>); event '' takes it out
 export async function POST(req) {
   const user = await currentUser();
@@ -134,6 +141,37 @@ export async function POST(req) {
       }
       console.log('Tasks deleted like', id, 'by', me, `${removed} deleted, ${retired} retired`, stepOff ? `(step off: ${stepOff})` : '');
       return NextResponse.json({ ok: true, count: removed + retired, stepOff, stepKind: l.step?.kind || '' });
+    }
+    if (action === 'to-workflow') {
+      if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can change workflows' }, { status: 403 });
+      if (task.createdBy === '') return NextResponse.json({ error: 'This one already comes from a workflow' }, { status: 400 });
+      const cal = await loadCalendar();
+      const series = progOf(task.description);
+      const epId = (String(task.description || '').match(/\[ep:([^:\]]+):/) || [])[1];
+      const evs = series ? cal.filter(e => e.series === series).sort((a, b) => a.date.localeCompare(b.date)) : cal.filter(e => e.id === epId);
+      const ev = evs[0];
+      if (!ev) return NextResponse.json({ error: 'Put it under a session or program first (Program, above), so it knows what to count from' }, { status: 400 });
+      if (!task.due) return NextResponse.json({ error: 'Give it a due date first' }, { status: 400 });
+      const [assign, names, wfNow, defs] = await Promise.all([readAssign({ fresh: true }), customNames({ fresh: true }), readWorkflows({ fresh: true }),
+        readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(toObjects).catch(() => [])]);
+      const kinds = [...defs.map(r => String(r.track).toUpperCase()).filter(Boolean), ...Object.keys(names).filter(k => /^K-/.test(k))];
+      const kind = String(body.kind || kindOfEvent(ev, assign)).toUpperCase();
+      const whole = body.whole === undefined ? !!series : !!body.whole;
+      const owner = ['Teacher', 'Course Host'].includes(body.owner) ? body.owner : (task.labels[0] || '');
+      const offset = Math.round((Date.parse(`${task.due}T12:00:00Z`) - Date.parse(`${ev.date}T12:00:00Z`)) / 864e5);
+      const name = bareName(task.name);
+      const c = checkStep({ track: kind, task: name, assign_to: owner, offset_days: String(offset), details: '', anchor: whole ? 'Whole program' : 'Each event', active: true },
+        { tracks: kinds, others: wfNow.steps.filter(x => x.track === kind) });
+      if (c.errors) return NextResponse.json({ error: Object.values(c.errors)[0] }, { status: 400 });
+      const cadence = wfNow.steps.find(x => x.track === kind && x.cadence)?.cadence || 'All';
+      await addStep({ ...c.values, cadence, source: 'Ops' }, { who: me });
+      // This task becomes that step's task for its session, so the sync doesn't make a second one: the step's tag on the session it counts from
+      const tag = `[ep:${ev.id}:${slug(name)}:${slug(['Teacher', 'Course Host'].includes(owner) ? (task.labels[0] || owner) : owner)}]`;
+      if (!String(task.description || '').includes(tag)) await updateTask(id, { description: `${String(task.description || '').replace(/\s*\[ep:[^\]]+\]/g, '')}\n${tag}` });
+      await addComment(id, `**${me}** made this a step of the ${nameOf(kind, {}, names)} workflow, so every program of that kind gets it.`).catch(() => {});
+      refreshSite();
+      syncTasksSoon('Task made a workflow step');
+      return NextResponse.json({ ok: true, kind, kindName: nameOf(kind, {}, names), when: offset, whole });
     }
     if (action === 'link') {
       if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can move tasks' }, { status: 403 });

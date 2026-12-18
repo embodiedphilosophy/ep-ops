@@ -2972,3 +2972,5 @@
 .ops-shell .pg-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--soft) }
 .ops-shell .pg-kind select { max-width: 260px; min-width: 0; font: inherit; font-size: 13.5px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink) }
 .ops-shell .pg-kind a { font-size: 13px; color: var(--soft) }
+/* Where a task came from, after its date and owner (lib/ops/taskorigin.js) */
+.ops-shell .ops-tasks .meta .org a { color: inherit; text-decoration: underline; text-decoration-color: var(--line) }

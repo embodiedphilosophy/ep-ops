@@ -4,6 +4,7 @@ import { loadCalendar } from '@/lib/calendar';
 import { meetingsFor, loadTeam, dedupe, needsOwner, needsYouFor, groupByEvent, addDays, ESCALATE_DAYS } from '@/lib/ops/tasks';
 import { eventOptions, staffNames } from '@/lib/ops/pickers';
 import AddTask from './AddTask';
+import { withOrigins } from '@/lib/ops/taskoriginread';
 import { waitingOnYou, kindsLine } from '@/lib/ops/waiting';
 import { overnightLog } from '@/lib/ops/overnight';
 import { todayET } from '@/lib/events';
@@ -72,7 +73,9 @@ export default async function Home({ searchParams }) {
   const { b, blocked, list: needsYou } = needsYouFor(asUser, all);
   const later = b.upcoming.filter(t => t.due <= addDays(todayET(), 35) && !blocked.includes(t)).length;
   const cal = await loadCalendar().catch(() => []);
-  const groups = groupByEvent(needsYou, cal);
+  // Where each task came from (a workflow, added by someone…), shown on its line
+  const shownTasks = await withOrigins(needsYou, cal).catch(() => needsYou);
+  const groups = groupByEvent(shownTasks, cal);
 
   const roleNames = {};
   for (const m of allTeam) for (const r of m.roles) (roleNames[r] ||= []).push(m.name);

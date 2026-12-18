@@ -10,6 +10,7 @@ import TaskList from '../TaskList';
 import AddTask, { EventOptions } from '../AddTask';
 import { NewKind, ProgramMover } from './TaskGroups';
 import TaskFilters from './TaskFilters';
+import { withOrigins } from '@/lib/ops/taskoriginread';
 import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { addDays } from '@/lib/ops/tasks';
 import { readAssign, programsOf, taskKind, kindList, progOf } from '@/lib/ops/taskgroups';
@@ -27,7 +28,7 @@ const VIEWS = [['open', 'Open'], ['late', 'Late'], ['blocked', 'Blocked'], ['uno
 export async function allTasks(user, sp = {}) {
   const [team, cal, custom, assign] = await Promise.all([loadTeam().catch(() => []), loadCalendar().catch(() => []), customNames(), readAssign()]);
   let all = [], error = '';
-  try { all = dedupe(await listTasks()); } catch (e) { error = e.message; }
+  try { all = await withOrigins(dedupe(await listTasks()), cal); } catch (e) { error = e.message; }
   const today = todayET();
   const names = staffNames(team);
   const who = user.director ? (sp?.who ?? 'all') : user.name;
@@ -137,7 +138,7 @@ export async function allTasks(user, sp = {}) {
       {shown.length === 0 ? <p className="ops-empty">{view === 'done' ? 'Nothing finished recently.' : view === 'open' ? 'No open tasks here.' : 'None.'}</p> : groups.map(g => (
         <div className="ops-group" key={g.key || 'other'}>
           {g.title && <h3>{g.title} <span>{g.date ? `· ${short(g.date)} ` : ''}— {g.tasks.length}</span></h3>}
-          <TaskList tasks={g.tasks} showWho={user.director} team={names} roleNames={roleNames} short={!!g.key && g.key !== 'all'} canDelete={isStaff(user)} events={isStaff(user) ? events : []}
+          <TaskList tasks={g.tasks} showWho={user.director} team={names} roleNames={roleNames} short={!!g.key && g.key !== 'all'} canDelete={isStaff(user)} events={isStaff(user) ? events : []} workflows={canEditEvents(user)} kinds={allKinds.map(k => ({ key: k.key, name: k.name }))}
             assign={view === 'unowned' ? (user.director && 'triage') : view !== 'done'} done={view === 'done'} empty="" />
         </div>
       ))}
