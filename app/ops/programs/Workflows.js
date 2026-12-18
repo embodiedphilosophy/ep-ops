@@ -23,7 +23,8 @@ export default async function Workflows({ searchParams }) {
       readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects).catch(() => []),
       customNames({ fresh: true }),
     ]);
-    const tracks = defaults.map(r => String(r.track || '').toUpperCase()).filter(Boolean);
+    // The tracks, then the kinds added on Tasks & Workflows (K-…), which can have steps of their own (lib/ops/kindsteps.js)
+    const tracks = [...defaults.map(r => String(r.track || '').toUpperCase()).filter(Boolean), ...Object.keys(custom).filter(k => /^K-/.test(k))];
     const names = Object.fromEntries(defaults.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
     kinds = groupWorkflows(tab.steps, { tracks, defaults: names, custom });
     if (tab.owners.length) owners = tab.owners;

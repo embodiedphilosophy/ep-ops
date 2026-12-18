@@ -22,7 +22,9 @@ export const dynamic = 'force-dynamic';
 // Renaming: { action: 'rename', track, name } (a kind of program; empty name = back to its usual one) | { action: 'pb-rename', id, name, before }
 // Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
-const tracksNow = () => readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean));
+// The tracks, plus the kinds added on Tasks & Workflows (K-…), which can have steps of their own
+const tracksNow = async () => [...await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50").then(v => toObjects(v).map(r => String(r.track).toUpperCase()).filter(Boolean)),
+  ...Object.keys(await customNames({ fresh: true })).filter(k => /^K-/.test(k))];
 
 // GET → the kinds of program a step can be added to ({ track, name }) and the usual roles, for "+ Task" › Add to a workflow
 export async function GET() {
@@ -32,8 +34,8 @@ export async function GET() {
   try {
     const defs = await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:Z50").then(toObjects);
     const names = Object.fromEntries(defs.filter(r => r.track).map(r => [String(r.track).toUpperCase(), String(r.program || r.public_title || '').trim()]).filter(([, n]) => n));
-    const tracks = ['ALL', ...defs.map(r => String(r.track || '').toUpperCase()).filter(t => t && t !== 'ALL')];
     const [owners, custom] = await Promise.all([readWorkflows().then(w => w.owners).catch(() => []), customNames()]);
+    const tracks = ['ALL', ...defs.map(r => String(r.track || '').toUpperCase()).filter(t => t && t !== 'ALL'), ...Object.keys(custom).filter(k => /^K-/.test(k))];
     return NextResponse.json({ kinds: [...new Set(tracks)].map(track => ({ track, name: nameOf(track, names, custom) })), who: owners.length ? owners : WHO });
   } catch (e) {
     console.error('Workflow kinds failed', e.message);
@@ -89,8 +91,8 @@ export async function POST(req) {
       const cadence = others.find(x => x.cadence)?.cadence || 'All';
       await addStep({ ...r.values, cadence, source: 'Ops' }, { who });
       refreshSite();
-      return NextResponse.json({ ok: true, message: r.values.active && r.values.anchor === 'Each event' && !r.values.only_if
-        ? 'Step added. Its tasks are made the next morning, for sessions within the next 30 days.' : 'Step added.' });
+      return NextResponse.json({ ok: true, message: r.values.active && ['Each event', 'Whole program'].includes(r.values.anchor) && !r.values.only_if
+        ? 'Step added. Its tasks are made the next morning: for every session of programs built in Program Design, and for other sessions within the next 30 days.' : 'Step added.' });
     }
     const { track: _t, ...changes } = r.values;
     const written = await saveStep(row, changes, { before: body.before || {}, who });

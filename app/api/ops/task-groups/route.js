@@ -3,10 +3,12 @@ import { currentUser } from '@/lib/ops/auth';
 import { canEditEvents } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { refreshSite } from '@/lib/ops/refresh';
+import { syncTasksSoon } from '@/lib/ops/tasksoon';
 import { customNames } from '@/lib/ops/workflownames';
 import { kindList, addKind, assignProgram, programKey, eventKey, deleteKind } from '@/lib/ops/taskgroups';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Tasks & Workflows › All tasks: kinds of program and the programs in them (lib/ops/taskgroups.js). A grouping for tasks only: the
 // Master Schedule's tracks never change here. Saves through lib/ops/store.js (Change Log).
@@ -38,6 +40,7 @@ export async function POST(req) {
       if (!kinds.some(k => k.key === code && k.added)) return fail('Only kinds added here can be deleted; the others come from the Master Schedule');
       const moved = await deleteKind(code, who);
       refreshSite();
+      if (moved) syncTasksSoon('Tasks & Workflows: kind deleted');
       return NextResponse.json({ ok: true, moved });
     }
     if (body.action === 'assign') {
@@ -48,6 +51,7 @@ export async function POST(req) {
       const own = cal.find(e => programKey(e) === key || eventKey(e) === key);
       await assignProgram(key, kind === String(own.track || '').toUpperCase() ? '' : kind, who);
       refreshSite();
+      syncTasksSoon('Tasks & Workflows: program moved to a kind'); // its tasks follow its new kind's workflow
       return NextResponse.json({ ok: true });
     }
     return fail('Unknown action');

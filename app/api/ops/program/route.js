@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { syncTasksSoon } from '@/lib/ops/tasksoon';
+import { assignProgram } from '@/lib/ops/taskgroups';
+import { customNames } from '@/lib/ops/workflownames';
 import { ensureEntry, entryFor } from '@/lib/ops/programentry';
 import { saveOffering, saveCurriculumType, deleteOffering } from '@/lib/ops/offerings';
 import { foundationChanges } from '@/lib/ops/foundation';
@@ -129,8 +132,17 @@ async function getProgram(req) {
 //      { action: 'shared', series, changes: { field: value }, before: { field: value } }
 //      { action: 'add-session', series, date? }
 //      { action: 'readings', series, order: [week for session 1, 2, …], before: [week titles as shown] }
+// Saves that change which sessions a program has or when they are also make its tasks straight away (lib/ops/tasksoon.js), from its
+// kind's workflow (lib/ops/kindsteps.js), rather than the next morning
+export const maxDuration = 60;
+const MAKES_TASKS = new Set(['create', 'plan', 'add-session', 'launch-date', 'partof', 'partof-many', 'container', 'shared', 'modules']);
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
+  const res = await handle(body, req);
+  if (res.ok && MAKES_TASKS.has(body.action)) syncTasksSoon(`Program Design: ${body.action}`);
+  return res;
+}
+async function handle(body, req) {
   const [user, denied] = await editor({ teachers: body.action === 'modules' }); if (!user) return denied;
   const who = user.name || user.email;
   try {
@@ -215,10 +227,13 @@ export async function POST(req) {
 const ensureProgramCols = () => ensureColumns(TABLES.details.title, [...PROGRAM_COLS, ...PLAN_COLS], { headerRow: TABLES.details.headerRow });
 const done = (written, extra = {}) => { if (written.length) refreshSite(); return NextResponse.json({ ok: true, written: written.length, ...extra }); };
 
-async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '', launch_date = '', window = '', template = '', mods = null }, who) {
+async function create({ name, parent = '', track, start, count, every = 'weekly', time = '', teachers = '', emails = '', course_host = '', website = false, series = '', copyFrom = '', launch_date = '', window = '', template = '', mods = null, kind = '' }, who) {
+  // kind: one of the kinds added on Tasks & Workflows (K-…), so the program follows that kind's workflow; blank = its track's
+  const K = String(kind || '').toUpperCase();
+  if (K && !(/^K-/.test(K) && (await customNames({ fresh: true }))[K])) return fail('Pick a kind from the list');
   const tpl = template ? await getTemplate(String(template)) : null;
   if (template && !tpl) return fail('That template is gone. Pick another, or start blank.');
-  if (tpl?.parts) return await createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window }, who);
+  if (tpl?.parts) return await createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window, kind: K }, who);
   const tracks = toObjects(await readRange(process.env.CALENDAR_SHEET_ID, "'Track Defaults'!A1:A50")).map(r => String(r.track).toUpperCase()).filter(Boolean);
   const T = String(track || '').toUpperCase();
   const title = String(name || '').trim();
@@ -286,6 +301,7 @@ async function create({ name, parent = '', track, start, count, every = 'weekly'
   // A failure never stops the program being made: it is kept as a problem, shown in Program Design and tried again daily.
   const mail = await setupStudentEmails(slug, who).catch(e => { console.error('Student emails setup failed', e.message); return { failed: true }; });
   const mailNote = mail.failed ? ' The student emails couldn’t be set up just now: press “Set up again” under Student emails on the program page.' : mail.message ? ` ${mail.message}` : '';
+  if (K) await assignProgram(`series:${slug}`, K, who).catch(e => console.error('Program kind not saved', e.message));
   return done(written, { series: slug, key: `P-${slug}`, problems: mail.problems?.length || (mail.failed ? 1 : 0), message: `Added ${n} session${n === 1 ? '' : 's'}, ${dates[0]} to ${dates.at(-1)}.${from.length ? ` Modules copied from the earlier program; check them.` : ' Add each module’s title and description next.'}${String(emails || '').trim() ? '' : missingNote([...missing])}${entry?.made ? ' Its Course Library entry is made: fill it in from the program page.' : ''}${mailNote}` });
 }
 
@@ -630,7 +646,7 @@ async function addSession({ series, date = '' }, who) {
 }
 
 // A template that is a program made of parts: the program (no sessions of its own), then each part from its own dates, attached to it
-async function createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window }, who) {
+async function createFromParts({ name, parent, track, start, tpl, website, course_host, launch_date, window, kind = '' }, who) {
   const made = await makeContainer({ name }, who);
   const mj = await made.json();
   if (!made.ok) return NextResponse.json(mj, { status: made.status });
@@ -640,7 +656,7 @@ async function createFromParts({ name, parent, track, start, tpl, website, cours
   const done = [];
   for (const p of partStarts(tpl, start)) {
     const res = await create({ name: `${title}: ${p.name}`, parent: parent || tpl.parent, track: track || tpl.track, start: p.start, count: p.count, every: p.every, time: p.time, website, course_host, window,
-      launch_date: launch_date && p.offset_days === 0 ? launch_date : '', series: seriesSlug(`${title}-${p.name}-${p.start.slice(0, 7)}`), mods: p.modules }, who);
+      launch_date: launch_date && p.offset_days === 0 ? launch_date : '', series: seriesSlug(`${title}-${p.name}-${p.start.slice(0, 7)}`), mods: p.modules, kind }, who);
     const j = await res.json();
     if (!res.ok) return fail(`Made ${title}${done.length ? ` and ${done.join(', ')}` : ''}, then stopped at ${p.name}: ${j.error}. Open ${title} to add the rest.`, res.status);
     const r = await savePartOf({ series: j.series, parent: slug }, who);

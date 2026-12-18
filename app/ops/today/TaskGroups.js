@@ -64,7 +64,7 @@ export function ProgramMover({ kind, kindName, here, others, kinds, edit, added 
   return (
     <details className="tg-programs" open={here.length === 0 || undefined}>
       <summary>Programs in {kindName} <span className="n">{here.length}</span></summary>
-      <p className="hint">Programs coming up, each with its sessions. Moving one only changes where its tasks are grouped here; its track on the Master Schedule stays as it is.</p>
+      <p className="hint">Programs coming up, each with its sessions. A program here follows this kind’s workflow, once the kind has steps (Workflows tab); until then it keeps its track’s. Its track on the Master Schedule stays as it is.</p>
       {here.length === 0 && <p className="ops-empty">None yet{edit ? '. Bring one in below.' : '.'}</p>}
       <ul className="tg-list">
         {here.map(p => (
