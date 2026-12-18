@@ -18,7 +18,7 @@ export default function IdeasStrip({ ideas, user }) {
           <details><summary>The evidence</summary><ul>{i.evidence.map(e => <li key={e.id}><b>{e.text}</b> {e.label}<span className="sub"> · {e.source} · {e.period}{e.low ? ' · too few to read a trend into' : ''}</span></li>)}</ul></details>
           <div className="soc-act">
             {editor ? <a className="soc-btn primary" href={`/ops/programs?idea=${encodeURIComponent(i.id)}`}>Create a program from this idea</a> : <span className="sub">Floss, Irene or Jacob can create the program from this idea.</span>}
-            <a className="soc-btn" href="/ops/campaigns?panel=works&part=insights">Back to the numbers</a>
+            <a className="soc-btn" href="/ops/campaigns?view=works&part=insights">Back to the numbers</a>
           </div>
           <p className="sub">Sent by {i.sent_by}.</p>
         </li>))}</ul>

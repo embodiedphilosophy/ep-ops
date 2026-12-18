@@ -1,5 +1,6 @@
 import { redirect, forbidden } from 'next/navigation';
 import Shell from './Shell';
+import AdsNav from './marketing/AdsNav';
 import { currentUser } from '@/lib/ops/auth';
 import { viewsFor, canSupport, canEditSite, isDirectorOrGM } from '@/lib/ops/nav';
 import { oldSettingsAddress } from '@/lib/ops/settingsgroups';
@@ -33,7 +34,8 @@ const LOADERS = {
     'compose-email': () => import('./programs/EmailComposeView'), kit: () => import('./publish/EmailsView'),
   },
   campaigns: {
-    overview: () => import('./marketing/AdsView'), live: () => import('./marketing/AdsView'),
+    overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), rules: () => import('./ads/SettingsView'),
+    how: () => import('./marketing/AdsHow'),
     build: () => import('./marketing/BuildView'), calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
@@ -58,6 +60,13 @@ const LOADERS = {
   tarka: { archive: () => import('./tarka/ArchiveView'), discover: () => import('./tarka/DiscoverView'), queue: () => import('./tarka/QueueView'), substack: () => import('./tarka/SubstackView'), republished: () => import('./tarka/RepublishedView'), setup: () => import('./tarka/SetupView') },
   business: { finance: () => import('./business/FinanceView'), forecast: () => import('./business/ForecastView'), payroll: () => import('./business/PayrollView') },
   settings: { team: group('team'), templates: group('templates'), website: group('website'), connections: group('connections') },
+};
+// What each Ad Campaigns view is for, under its title (the older ads pages carry their own words from when they were Ads tabs)
+const CAMPAIGN_DESC = {
+  live: 'What is running in your Meta account, whether it is making money, and the buttons to pause or change it.',
+  next: 'Ideas that can become drafts, and tests worth running.',
+  works: 'Read from the ads already run: patterns, not proof. Nothing here changes anything in Meta.',
+  rules: 'What changes by itself each morning, who does it, and the defaults every new campaign gets.',
 };
 const RENAME = { campaigns: { title: 'Ad Campaigns', eyebrow: 'Marketing' }, ads: { title: 'Performance', eyebrow: 'Marketing' }, emails: { title: 'Email Promotions', eyebrow: 'Marketing' } };
 const first = v => (Array.isArray(v) ? v[0] : v) || '';
@@ -94,7 +103,7 @@ const MOVED = { programs: ['launches', 'emails', 'compose-email', 'kit'], campai
   ads: ['calendar', 'campaigns', 'next', 'suggestions', 'experiments', 'live', 'overview', 'works', 'settings', 'learned', 'creative', 'library', 'insights', 'customers', 'safety', 'autonomy'] };
 // Dec 17 2026: Performance's older tabs live on Ad Campaigns. Live is a view there; What works and Settings are its side panels (Settings is
 // "Rules & automation"); each older part (?view=learned, ?view=safety…) opens its panel on that part.
-const PANEL_OF = { works: 'works', settings: 'rules', learned: 'works', creative: 'works', library: 'works', insights: 'works', customers: 'works', safety: 'rules', autonomy: 'rules' };
+const PANEL_OF = { works: 'works', settings: 'rules', learned: 'works', creative: 'works', library: 'works', insights: 'works', customers: 'works', safety: 'rules', autonomy: 'rules' };   // (Dec 18 2026: pages of their own now, no longer panels)
 // Dec 15 2026: Program Design's Library & pages became the Website group, its teacher reminders a Teacher Outreach tab, and its list's
 // layouts (?layout=calendar|sessions|list|year) the Master Schedule's tabs (the Year timeline is gone: it opens the calendar)
 const MOVED_TO = { 'course-library': { 'circle-library': ['course-library', ''] }, programs: { library: ['course-library', 'library'], 'circle-library': ['course-library', 'library'], landing: ['landing-pages', 'landing'], 'teacher-reminders': ['teachers', 'reminders'], index: ['schedule', ''], retreats: ['retreats', ''] } };
@@ -114,7 +123,7 @@ function movedTo(place, sp) {
   const q = { ...Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)])) };
   const go = (path, o) => `${path}?${new URLSearchParams(Object.entries(o).filter(([, x]) => x)).toString()}`.replace(/\?$/, '');
   if (place === 'programs' || place === 'campaigns') return go('/ops/emails', q);
-  if (PANEL_OF[v]) return go('/ops/campaigns', { ...q, view: '', panel: PANEL_OF[v], part: q.part || (ADS_OLD[v] ? ADS_OLD[v][1] : '') });
+  if (PANEL_OF[v]) return go('/ops/campaigns', { ...q, view: PANEL_OF[v], part: q.part || (ADS_OLD[v] ? ADS_OLD[v][1] : '') });
   if (v === 'live' || v === 'overview') return go('/ops/campaigns', { ...q, view: 'live' });
   if (ADS_OLD[v]) Object.assign(q, { view: ADS_OLD[v][0], part: ADS_OLD[v][1] });
   return go('/ops/campaigns', q);
@@ -161,6 +170,11 @@ export async function renderPlace(place, { searchParams, params } = {}) {
     // Dec 15 2026: the ads views still call themselves "Ads". Under Campaigns and Performance they take the place's name, and the
     // small line above it says which category they're in.
     const named = RENAME[place] && (p.title === 'Ads' || p.title === 'Launches') ? { title: RENAME[place].title, eyebrow: RENAME[place].eyebrow } : {};
+    // Ad Campaigns (Dec 18 2026): its own menu down the left of every view, the view's name as the title, and no back link (the menu is the way back)
+    if (place === 'campaigns') {
+      const own = { ...named, eyebrow: 'Ad Campaigns', title: view.key === 'overview' ? p.title : view.label, desc: CAMPAIGN_DESC[view.key] || p.desc };
+      return <Shell {...p} {...own} current={place}><div className="mk-sidewrap"><AdsNav views={views} current={view.key} /><div className="mk-sidemain">{subnav}{p.children}</div></div></Shell>;
+    }
     return <Shell {...p} {...named} current={place} tabs={tabs || undefined}>{backLink}{subnav}{p.children}</Shell>;
   }
   return el;

@@ -80,7 +80,7 @@ export default async function ResultsView() {
               </table></div>)}
           </section>
         </div>
-        <p className="mk-note">What a customer is worth over time is in <a href="/ops/campaigns?panel=works&part=customers">What works › Customer value</a>. Revenue by source is in Business.</p>
+        <p className="mk-note">What a customer is worth over time is in <a href="/ops/campaigns?view=works&part=customers">What works › Customer value</a>. Revenue by source is in Business.</p>
       </div>
     </Shell>
   );

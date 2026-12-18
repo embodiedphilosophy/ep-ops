@@ -55,7 +55,7 @@ export default function LiveBoard() {
     <div className="ads ads-livepage">
       {wrong.length > 0 && (
         <section className="ads-panel live-needs" aria-label="Needs you">
-          <div className="ph"><h2>Needs you</h2><a className="sub" href="/ops/campaigns?panel=rules&part=safety">The safety net’s details</a></div>
+          <div className="ph"><h2>Needs you</h2><a className="sub" href="/ops/campaigns?view=rules&part=safety">The safety net’s details</a></div>
           <ul className="ov-list">{wrong.map(b => <li key={b.id}><span className={`ads-pill ${b.status === 'red' ? 'bad' : 'warn'}`}>{b.status === 'red' ? 'Now' : 'Soon'}</span><span><b>{b.title}.</b> {b.headline}</span></li>)}</ul>
         </section>)}
 
@@ -67,7 +67,7 @@ export default function LiveBoard() {
             <button key={k} type="button" aria-pressed={days === k} onClick={() => { setDays(k); load({ days: k }); }}>{l}</button>))}</div>
         </div>
 
-        {rules && <p className="live-rules sub">Morning rules: pause an ad set under {rules.pause_below}× after {money(rules.min_spend_cents)} spent ({money(rules.no_sale_cents)} with no sale); raise it {rules.pct}% at {rules.raise_at}× or more with {rules.min_purchases}+ sales, up to {money(rules.ceiling_cents)} a day. {who(d)}. <a href="/ops/campaigns?panel=rules&part=rules">Change who applies them</a></p>}
+        {rules && <p className="live-rules sub">Morning rules: pause an ad set under {rules.pause_below}× after {money(rules.min_spend_cents)} spent ({money(rules.no_sale_cents)} with no sale); raise it {rules.pct}% at {rules.raise_at}× or more with {rules.min_purchases}+ sales, up to {money(rules.ceiling_cents)} a day. {who(d)}. <a href="/ops/campaigns?view=rules&part=rules">Change who applies them</a></p>}
 
         {d?.totals && camps.length > 0 && (
           <ul className="ads-kpis" aria-label="Totals for this stretch">
