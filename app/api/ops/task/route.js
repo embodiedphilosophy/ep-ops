@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
-import { listTasks, createTask, updateTask, addComment, listComments, reopenTask } from '@/lib/ops/taskstore';
+import { listTasks, createTask, updateTask, addComment, listComments, reopenTask, deleteTask } from '@/lib/ops/taskstore';
 import { isStaff } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { visibleTo, ownersOf, parseTag, loadTeam, addDays, PLACEHOLDERS } from '@/lib/ops/tasks';
 import { todayET } from '@/lib/events';
 import { sendEmail, layout, button, esc } from '@/lib/ops/email';
+import { REPEATS, withRepeat } from '@/lib/ops/repeat';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,8 +39,8 @@ export async function GET(req) {
   catch (e) { return NextResponse.json({ error: 'Couldn’t load comments. Try again.' }, { status: 502 }); }
 }
 
-// POST { action: 'create', name, due, who, event? }  → a new task (staff only)
-// POST { id, action: snooze|block|unblock|comment|assign|undo, days? | date?, who?, text? }
+// POST { action: 'create', name, due, who, event?, note?, repeat? }  → a new task (staff only); repeat: a key of REPEATS (lib/ops/repeat.js)
+// POST { id, action: snooze|block|unblock|norepeat|delete|comment|assign|undo, days? | date?, who?, text? }
 export async function POST(req) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
@@ -71,6 +72,17 @@ export async function POST(req) {
       if (person.email !== user.email) await notify([person], `${me} is waiting on you`,
         `<p><b>${esc(me)}</b> can’t finish <b>${title}</b> until you help.</p>${note ? `<p>“${esc(note)}”</p>` : ''}`, base);
       return NextResponse.json({ ok: true, blockedOn: person.name });
+    }
+    if (action === 'delete') {
+      if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can delete tasks' }, { status: 403 });
+      const r = await deleteTask(id, task.name);
+      console.log('Task deleted', id, 'by', me, r.retired ? '(retired: made from a workflow)' : '');
+      return NextResponse.json({ ok: true, retired: !!r.retired });
+    }
+    if (action === 'norepeat') {
+      await updateTask(id, { description: String(task.description || '').replace(/\s*\[repeat:[^\]]+\]/g, '') });
+      await addComment(id, `**${me}** stopped this repeating.`).catch(() => {});
+      return NextResponse.json({ ok: true });
     }
     if (action === 'unblock') {
       await updateTask(id, { description: withoutBlock(task.description) });
@@ -124,7 +136,7 @@ export async function POST(req) {
 
 // Quick add: a task for anyone on the team, optionally tied to an event (it then counts on that event's
 // readiness drawer and groups under it on Today). Owners are labels, as for every other task.
-async function create(user, { name, due, who, event, note }, base) {
+async function create(user, { name, due, who, event, note, repeat }, base) {
   if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can add tasks' }, { status: 403 });
   const title = String(name || '').trim().slice(0, 200);
   if (!title) return NextResponse.json({ error: 'Name the task first' }, { status: 400 });
@@ -141,6 +153,8 @@ async function create(user, { name, due, who, event, note }, base) {
       description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(title)}:${slug(person.name)}]`;
     }
   }
+  if (repeat && !REPEATS[repeat]) return NextResponse.json({ error: 'Pick how often it repeats' }, { status: 400 });
+  if (repeat) description = withRepeat(description, repeat, crypto.randomUUID().replace(/-/g, '').slice(0, 12));
   const me = user.name || user.email;
   try {
     const t = await createTask({ name: full, due, labels: [person.name], description, createdBy: me });

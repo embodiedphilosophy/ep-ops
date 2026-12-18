@@ -283,10 +283,18 @@
 .ops-shell .ops-filters a .n { margin-left: 6px; padding: 0 6px; background: var(--sand); font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink-soft) }
 .ops-shell .ops-filters a[aria-current=page] .n { background: var(--accent); color: #fff }
 .ops-shell .ops-head > .ops-filters { order: 5 }
-.ops-shell .ops-head > .ops-addtask { order: 10; flex: 1 1 100%; max-width: 680px; margin: 4px 0 0 }
-.ops-shell .ops-addtask .inline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
-.ops-shell .ops-addtask .inline input { flex: 0 0 auto }
-.ops-shell .ops-addtask .err { color: var(--risk) }
+/* "+ Task" pop-up (AddTask.js), on the shared pop-up frame (.pg-zoom-overlay / .pg-zoom-mail) */
+.ops-shell .ops-addtask-pop { max-width: 560px }
+.ops-shell .ops-addtask-pop select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 7px 8px; border: 1px solid var(--line); background: #fff; color: var(--ink) }
+.ops-shell .ops-addtask-pop .at-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.ops-shell .ops-addtask-pop .at-part { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.ops-shell .ops-addtask-pop button.go { background: var(--terra); border-color: var(--terra); color: #fff }
+.ops-shell .ops-addtask-pop .pg-zoom-msg.ok { color: var(--pine) }
+.ops-shell .ops-addtask-pop label.hd-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink) }
+.ops-shell .ops-addtask-pop label.hd-check input { width: auto; flex: none }
+.ops-shell .ops-addtask-pop .at-quick { margin-top: -4px }
+.ops-shell .ops-addtask-pop .at-quick button.chip { font-size: 12px; padding: 3px 10px; min-height: 0 }
+@media (max-width: 560px) { .ops-shell .ops-addtask-pop .at-two { grid-template-columns: 1fr } }
 #triage { scroll-margin-top: 20px }
 
 /* ---------- Time clock ---------- */
@@ -2860,6 +2868,10 @@
 .ops-shell .tb-due h3 { margin: 4px 0 4px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft) }
 .ops-shell .tb-due small { flex: none; font-size: 12px; color: var(--ink-soft) }
 .ops-shell .tb-due small.late { color: var(--risk); font-weight: 600 }
+.ops-shell .tb-due li { padding: 0 }
+.ops-shell .tb-due .tb-due-open { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 6px 4px; margin: 0 -4px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer }
+.ops-shell .tb-due .tb-due-open:hover, .ops-shell .tb-due .tb-due-open:focus-visible { background: var(--line-in) }
+.ops-shell .pg-pop .sc-del { color: var(--risk); border-color: currentColor }
 .ops-shell .tb-wait { margin: 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--ground); font-size: 13px }
 .ops-shell .tb-counts { display: flex; flex-wrap: wrap; gap: 6px }
 .ops-shell .tb-counts a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 12.5px; color: var(--ink); text-decoration: none }

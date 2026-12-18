@@ -42,6 +42,12 @@ export function TaskPop({ task, title, date, warn, team, cls, href, children }) 
   const [state, setState] = useState('');
   const [t, setT] = useState(task);
   const close = () => setOpen(false);
+  const remove = async () => {
+    setState('deleting');
+    const res = await fetch('/api/ops/task', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id, action: 'delete' }) }).catch(() => null);
+    setState(res?.ok ? 'deleted' : 'error');
+    if (res?.ok) { router.refresh(); setTimeout(close, 900); }
+  };
   const done = async () => {
     setState('saving');
     const res = await fetch('/api/ops/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id }) }).catch(() => null);
@@ -58,9 +64,17 @@ export function TaskPop({ task, title, date, warn, team, cls, href, children }) 
           <div className="bar sc-task-bar">
             <button type="button" className="chip primary" disabled={state === 'saving' || state === 'done'} onClick={done}>{state === 'done' ? 'Done ✓' : state === 'saving' ? 'Saving…' : 'Mark done'}</button>
             {href && <a className="chip" href={href}>Open in Tasks</a>}
+            {!['done', 'deleted', 'ask'].includes(state) && <button type="button" className="chip sc-del" onClick={() => setState('ask')}>Delete</button>}
             {state === 'error' && <span className="hint err" role="status">Couldn’t save that. Try again.</span>}
           </div>
-          {state !== 'done' && <Actions t={t} team={team} assign={team.length > 0} onChange={p => {
+          {(state === 'ask' || state === 'deleting') && (
+            <div className="bar sc-task-bar">
+              <span className="hint">Delete this task for everyone? {/\[ep:/.test(t.description || '') ? 'It came from a workflow, so it’s closed instead of being made again tomorrow.' : 'This can’t be undone.'}</span>
+              <button type="button" className="chip sc-del" disabled={state === 'deleting'} onClick={remove}>{state === 'deleting' ? 'Deleting…' : 'Yes, delete it'}</button>
+              <button type="button" className="chip" disabled={state === 'deleting'} onClick={() => setState('')}>Keep it</button>
+            </div>)}
+          {state === 'deleted' && <p className="hint" role="status">Deleted.</p>}
+          {!['done', 'deleted'].includes(state) && <Actions t={t} team={team} assign={team.length > 0} onChange={p => {
             setT(x => ({ ...x, ...p }));
             if (p.assigned || p.due) router.refresh();
             if (p.assigned) setTimeout(close, 1200);

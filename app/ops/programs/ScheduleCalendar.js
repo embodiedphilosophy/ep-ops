@@ -53,7 +53,8 @@ export function itemsOn(items, d) {
 
 // Today (17 Dec 2026) shows this calendar too: onPick sends a clicked day to its drawer (instead of opening the day view), picked
 // marks it, keep is where this page remembers its view, and Today leaves the address alone (url={false}).
-export default function ScheduleCalendar({ items, today, layers, team = [], initialMode = '', initialDate = '', onPick = null, picked = '', keep = KEEP, url = true }) {
+// todayButton: the "Today" jump (off on Today itself, 18 Dec 2026); actions: buttons at the right end of the bar, after Month/Week/Day (Today's "+ Task").
+export default function ScheduleCalendar({ items, today, layers, team = [], initialMode = '', initialDate = '', onPick = null, picked = '', keep = KEEP, url = true, todayButton = true, actions = null }) {
   const [mode, setMode] = useState(MODES.some(([k]) => k === initialMode) ? initialMode : 'month');
   const [anchor, setAnchor] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : today);
   const [on, setOn] = useState(() => Object.fromEntries(layers.map(k => [k, true])));
@@ -99,7 +100,7 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
   return (
     <div className="sc">
       <div className="sc-bar">
-        <button type="button" className="chip" onClick={() => { setAnchor(today); onPick?.(today); }}>Today</button>
+        {todayButton && <button type="button" className="chip" onClick={() => { setAnchor(today); onPick?.(today); }}>Today</button>}
         <span className="sc-step">
           <button type="button" className="sc-arrow" aria-label="Previous" onClick={() => step(-1)}>‹</button>
           <button type="button" className="sc-arrow" aria-label="Next" onClick={() => step(1)}>›</button>
@@ -109,6 +110,7 @@ export default function ScheduleCalendar({ items, today, layers, team = [], init
         <div className="sc-modes" role="group" aria-label="Calendar view">
           {MODES.map(([k, label]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</button>)}
         </div>
+        {actions}
       </div>
       {layers.length > 1 && (
         <div className="sc-layers" role="group" aria-label="What the calendar shows">

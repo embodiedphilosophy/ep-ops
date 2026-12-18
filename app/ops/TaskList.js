@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { REPEATS, REPEAT_SHORT } from '@/lib/ops/repeat';
 const fmt = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'No date';
 // Days a due date is behind today in New York (the dashboard's day, as todayET), 0 when not late
 const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -72,6 +73,13 @@ export function Actions({ t, team, assign, onChange }) {
           <button className="chip" disabled={!who || !!busy} onClick={() => run('block', { action: 'block', who, text: note }, j => onChange({ blockedOn: j.blockedOn }))}>Mark blocked</button>
         </>)}
       </div>
+      {t.repeat && (
+        <div className="row">
+          <span className="lbl">Repeats</span>
+          <span className="hint">{REPEATS[t.repeat] || 'Yes'}: ticking it off makes the next one.</span>
+          <button className="chip" disabled={!!busy} onClick={() => run('norepeat', { action: 'norepeat' }, () => onChange({ repeat: '' }))}>Stop repeating</button>
+        </div>
+      )}
       <div className="row col">
         {comments === null ? <button className="chip" onClick={loadComments}>Show comments</button>
           : comments === 'loading' ? <span className="hint">Loading comments…</span>
@@ -140,6 +148,7 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
                 {!done && st !== 'done' && daysLate(t.due) ? <span className="late">{daysLate(t.due) === 1 ? '1 day late' : `${daysLate(t.due)} days late`}</span> : fmt(t.due)}
                 {t.assigned ? ` · now with ${t.assigned}` : showWho && t.labels.length ? ` · ${who(t.labels)}` : ''}
                 {t.blockedOn && <span className="blk"> · Waiting on {t.blockedOn.split(' ')[0]}</span>}
+                {t.repeat && <span className="rep"> · {REPEAT_SHORT[t.repeat] || 'Repeats'}</span>}
                 {st === 'error' ? ' · couldn’t save, try again' : ''}
                 {done && t.auto && st !== 'undone' && <span className="auto"> · Done · auto</span>}
                 {done && st === 'undone' && ' · reopened'}
