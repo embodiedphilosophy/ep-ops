@@ -9,6 +9,7 @@ import { groupedEventOptions, staffNames } from '@/lib/ops/pickers';
 import TaskList from '../TaskList';
 import AddTask, { EventOptions } from '../AddTask';
 import { NewKind, ProgramMover } from './TaskGroups';
+import TaskFilters from './TaskFilters';
 import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { addDays } from '@/lib/ops/tasks';
 import { readAssign, programsOf, taskKind, kindList, progOf } from '@/lib/ops/taskgroups';
@@ -93,31 +94,35 @@ export async function allTasks(user, sp = {}) {
   // Open work grouped by event (like Today); finished and triage views stay one flat list
   const groups = ['open', 'late', 'blocked'].includes(view) ? groupByEvent(shown, cal) : [{ key: 'all', title: '', tasks: shown }];
   const events = groupedEventOptions(cal, { assign, names: custom });
-  const toolbar = (<div className="ops-tasks-bar">
-    {user.director && (
-      <form className="ops-view" action="/ops/tasks">
-        <input type="hidden" name="show" value={view} />
-        {kind && <input type="hidden" name="kind" value={kind} />}
-        <label>Person <select name="who" defaultValue={who}><option value="all">Everyone</option>{names.map(n => <option key={n}>{n}</option>)}</select></label>
-        <label>Event <select name="event" defaultValue={sp?.event || ''}><option value="">Any</option><EventOptions events={events} /></select></label>
-        <button className="chip">Show</button>
-      </form>
-    )}
-    <AddTask team={names} me={user.name} events={events} event={sp?.event || ''} workflows={canEditEvents(user)} />
-    <nav className="ops-filters" aria-label="Which tasks">
-      {VIEWS.filter(([k]) => k !== 'unowned' || user.director).map(([k, l]) => (
-        <a key={k} href={qs({ show: k })} aria-current={k === view ? 'page' : undefined}>{l} <span className="n">{counts[k] || ''}</span></a>
-      ))}
-    </nav>
+  // The bar over the list: which tasks (Open, Late…) as tabs with + Task beside them; under it, whose and which program as two
+  // dropdowns that apply at once (Dec 18 2026: replaced the Person / Event / Show form and the wrapping pill row)
+  const toolbar = (<div className="tq-bar">
+    <div className="tq-top">
+      <nav className="tq-status" aria-label="Which tasks">
+        {VIEWS.filter(([k]) => k !== 'unowned' || user.director).map(([k, l]) => (
+          <a key={k} href={qs({ show: k })} aria-current={k === view ? 'page' : undefined}>{l}{counts[k] && k !== 'done' ? <span className="n">{counts[k]}</span> : null}</a>
+        ))}
+      </nav>
+      <AddTask team={names} me={user.name} events={events} event={sp?.event || ''} workflows={canEditEvents(user)} />
+    </div>
+    <TaskFilters people={user.director ? names : []} who={who} events={events} event={sp?.event || ''} base={qs({})} />
   </div>);
 
-  const eyebrow = !user.director ? 'Yours, and anything waiting on you' : who === 'all' ? 'Everyone' : who;
+  // Kinds with tasks in this view (and the one picked) stay in the list; the rest fold under "Other kinds", still there to pick
+  const kindLink = k => <a key={k.key} href={qs({ kind: k.key })} aria-current={kind === k.key ? 'page' : undefined}><span className="n">{k.name}</span><span className="m">{k.n || ''}</span></a>;
+  const busy = kinds.filter(k => k.n || k.key === kind), quiet = kinds.filter(k => !k.n && k.key !== kind);
   const rail = (
     <nav className="wf-kinds" aria-label="Kinds of program">
       <span className="wf-group">By kind of program</span>
-      <a href={qs({ kind: '' })} aria-current={!kind ? 'page' : undefined}><span className="n">All tasks</span><span className="m">{inView.length}</span></a>
-      {kinds.map(k => <a key={k.key} href={qs({ kind: k.key })} aria-current={kind === k.key ? 'page' : undefined}><span className="n">{k.name}</span><span className="m">{k.n}</span></a>)}
+      <a href={qs({ kind: '' })} aria-current={!kind ? 'page' : undefined}><span className="n">All kinds</span><span className="m">{inView.length}</span></a>
+      {busy.map(kindLink)}
       {perKind.none > 0 && <a href={qs({ kind: 'none' })} aria-current={kind === 'none' ? 'page' : undefined}><span className="n">Not tied to a session</span><span className="m">{perKind.none}</span></a>}
+      {quiet.length > 0 && (
+        <details className="wf-more">
+          <summary>Other kinds <span className="m">{quiet.length}</span></summary>
+          {quiet.map(kindLink)}
+        </details>
+      )}
       {canEditEvents(user) && <NewKind base={qs({ kind: '' })} />}
     </nav>
   );
@@ -125,7 +130,6 @@ export async function allTasks(user, sp = {}) {
     {rail}
     <div className="wf-steps">
       {toolbar}
-      <p className="ops-meta">{eyebrow}{kind ? ` · ${kindName}` : ''}</p>
       {kind && kind !== 'none' && <ProgramMover kind={kind} kindName={kindName} edit={canEditEvents(user)} added={!!allKinds.find(k => k.key === kind)?.added} base={qs({ kind: '' })} kinds={allKinds.map(k => ({ key: k.key, name: k.name }))}
         here={progs.filter(p => p.kind === kind).map(progRow)} others={progs.filter(p => p.kind !== kind).map(progRow)} />}
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
