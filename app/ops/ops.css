@@ -2790,6 +2790,22 @@
 .ops-shell .wf-kinds a[aria-current] { background: var(--pine); color: #fff }
 .ops-shell .wf-kinds a[aria-current] .m { color: var(--sand) }
 .ops-shell .wf-kinds a .m { font-family: var(--mono); font-variant-numeric: tabular-nums }
+/* All tasks: adding a kind, and the programs in the kind picked (app/ops/today/TaskGroups.js) */
+.ops-shell .wf-newkind { margin: 6px 0 2px; padding: 9px 12px; border: 1px dashed var(--dashed); border-radius: 8px; background: transparent; color: var(--soft); font: inherit; font-size: 14px; text-align: left; cursor: pointer }
+.ops-shell .wf-newkind:hover { background: var(--ground); color: var(--ink) }
+.ops-shell .wf-newkind-form { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 2px; padding: 8px; border: 1px solid var(--line); border-radius: 8px }
+.ops-shell .wf-newkind-form input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink) }
+.ops-shell .wf-newkind-form .row { display: flex; gap: 8px }
+.ops-shell .tg-programs { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 10px 14px }
+.ops-shell .tg-programs summary { cursor: pointer; font-weight: 600; font-size: 14.5px }
+.ops-shell .tg-programs summary .n { margin-left: 6px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--soft) }
+.ops-shell .tg-programs .hint { margin: 8px 0; font-size: 13px; color: var(--soft) }
+.ops-shell .tg-list { list-style: none; margin: 0; padding: 0 }
+.ops-shell .tg-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; padding: 8px 0; border-top: 1px solid var(--hair); font-size: 14px }
+.ops-shell .tg-list .meta { font-size: 12.5px; color: var(--soft) }
+.ops-shell .tg-list select, .ops-shell .tg-bring select { max-width: 100%; min-width: 0; font: inherit; font-size: 13.5px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink) }
+.ops-shell .tg-bring { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair) }
+.ops-shell .tg-bring select { flex: 1 1 240px }
 .ops-shell .ops-tasks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
 .ops-shell .ops-tasks-bar .ops-view { display: flex; flex-wrap: wrap; align-items: center; flex: 1 1 100% }
 .ops-shell .ops-tasks-bar .ops-view select { width: auto; max-width: 240px; min-width: 0 }
