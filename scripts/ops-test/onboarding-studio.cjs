@@ -1,4 +1,4 @@
-// People › Onboarding in a browser: live preview, editing the words (typing shows at once, Save keeps it), the panel following the step, the course page draft, the send panel, phone width. Start from a fresh run.sh.
+// People › Onboarding in a browser: the Editor and the Preview, editing the words (typed words show in the preview, Save keeps it), choosing a step, the course page draft, the send panel, phone width. Start from a fresh run.sh.
 const { chromium } = require('./pw.cjs');
 const { execSync } = require('child_process'); const O = __dirname + '/out';
 const ck = e => execSync(`node ${__dirname}/cookie.mjs ${e}`, { env: { ...process.env, OPS_SECRET: require('fs').readFileSync(O + '/ops_secret', 'utf8').trim() } }).toString().trim();
@@ -7,22 +7,30 @@ let fails = 0; const t = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}
   const c = await b.newContext({ viewport: { width: 1440, height: 1000 } }); await c.addCookies([{ name: 'ep_ops', value: ck('jacob@embodiedphilosophy.com'), domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:3100/ops/teachers?view=onboarding', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
-  await p.selectOption('#ob-who', 'jacob@example.com'); await p.waitForSelector('.ob-frame .t-h1', { timeout: 30000 });
+  const view = async v => { await p.locator('.ob-views button', { hasText: v }).click(); await p.waitForSelector(v === 'Preview' ? '.ob-frame .t-h1' : '.ob-rail', { timeout: 30000 }); };
+  const step = async name => { await p.locator('.ob-step', { hasText: name }).click(); await p.waitForTimeout(300); };
+  await p.selectOption('#ob-who', 'jacob@example.com'); await p.waitForSelector('.ob-rail', { timeout: 30000 });
+  t('opens on the Editor, on Welcome', /Welcome/.test(await p.locator('.ob-panel h3').first().innerText()));
+  await view('Preview');
   const h = await p.locator('.ob-frame .t-h1').innerText(), back = /back/i.test(h);
   t('preview shows the welcome step', /teaching with us|good to have you back/i.test(h));
-  const ta = p.locator('.ob-edit .ob-f', { hasText: back ? 'Heading for returning teachers' : /^Heading$/ }).locator('textarea').first(); await ta.fill('Welcome to the faculty, {first}');
-  t('typing changes the preview at once', /Welcome to the faculty, Jacob/.test(await p.locator('.ob-frame .t-h1').innerText()));
-  await p.locator('.ob-edit').getByRole('button', { name: 'Save for every program' }).first().click(); await p.waitForTimeout(1500);
-  t('saved (Save button gone)', await p.locator('.ob-edit').getByRole('button', { name: 'Save for every program' }).count() === 0);
-  await p.locator('.ob-frame .t-rail button', { hasText: 'Bio & headshot' }).click(); await p.waitForTimeout(500);
-  t('edit panel follows the step', /Bio & headshot/.test(await p.locator('.ob-edit').innerText()) && await p.getByText('Open their profile').count() > 0);
-  await p.locator('.ob-frame .t-rail button', { hasText: 'Your offering' }).first().click(); await p.waitForTimeout(500);
+  await view('Editor');
+  const ta = p.locator('.ob-panel .ob-f', { hasText: back ? 'Heading for returning teachers' : /^Heading$/ }).locator('textarea').first(); await ta.fill('Welcome to the faculty, {first}');
+  await view('Preview');
+  t('typed words show in the preview', /Welcome to the faculty, Jacob/.test(await p.locator('.ob-frame .t-h1').innerText()));
+  await view('Editor');
+  await p.locator('.ob-panel').getByRole('button', { name: 'Save for every program' }).first().click(); await p.waitForTimeout(1500);
+  t('saved (Save button gone)', await p.locator('.ob-panel').getByRole('button', { name: 'Save for every program' }).count() === 0);
+  await step('Bio & headshot');
+  t('the Bio & headshot step opens its settings', /Their bio and headshot/.test(await p.locator('.ob-panel').innerText()));
+  await step('Their course page');
   t('course step offers the draft prefill', await p.getByText('Their course page draft').count() > 0);
+  await step('Check and send');
   t('send panel is there', await p.getByRole('button', { name: /Send onboarding invitation|Send it again/ }).count() > 0);
   await p.screenshot({ path: O + '/studio-desk.png' });
   t('no page errors', !errs.length); if (errs.length) console.log(errs);
   const m = await b.newContext({ viewport: { width: 390, height: 900 } }); await m.addCookies([{ name: 'ep_ops', value: ck('jacob@embodiedphilosophy.com'), domain: 'localhost', path: '/' }]);
-  const q = await m.newPage(); await q.goto('http://localhost:3100/ops/teachers?view=onboarding&email=jacob@example.com', { waitUntil: 'networkidle' }); await q.waitForSelector('.ob-frame .t-h1', { timeout: 30000 });
+  const q = await m.newPage(); await q.goto('http://localhost:3100/ops/teachers?view=onboarding&email=jacob@example.com', { waitUntil: 'networkidle' }); await q.waitForSelector('.ob-rail', { timeout: 30000 });
   t('phone: no sideways scroll', await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await q.screenshot({ path: O + '/studio-phone.png', fullPage: false });
   await b.close(); console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0); })();

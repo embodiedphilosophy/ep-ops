@@ -35,26 +35,32 @@ function Avatar({ name, photo, size = 150 }) {
 
 // ---------- the flow ----------
 // embedded: shown inside Ops (Faculty → Onboarding) as a preview: no header or demo bar, every step open, onStep says which one
-export default function Onboarding({ data, embedded = false, onStep }) {
+export default function Onboarding({ data, embedded = false, onStep, startKey = '' }) {
   const as = data.actingAs || undefined;
-  const pendingOfferings = data.offerings.filter(o => !pageSent(o));
-  const anyCircle = data.offerings.some(o => o.circle);
+  // Steps staff left out for this teacher in Ops (Dec 18 2026); All set is always there
+  const skip = new Set(data.skip || []);
+  const pendingOfferings = skip.has('course') ? [] : data.offerings.filter(o => !pageSent(o));
+  const anyCircle = !skip.has('circle') && data.offerings.some(o => o.circle);
 
   const steps = useMemo(() => {
-    const s = [{ key: 'welcome', label: 'Welcome' }];
+    const s = [];
+    if (!skip.has('welcome')) s.push({ key: 'welcome', label: 'Welcome' });
     // The agreement step shows while there's an agreement to sign (it stays in the list once they've signed it here)
-    if (data.agreement?.status === 'needed') s.push({ key: 'agreement', label: 'Agreement' });
-    s.push({ key: 'profile', label: 'Bio & headshot' });
+    if (data.agreement?.status === 'needed' && !skip.has('agreement')) s.push({ key: 'agreement', label: 'Agreement' });
+    if (!skip.has('profile')) s.push({ key: 'profile', label: 'Bio & headshot' });
     pendingOfferings.forEach((o, i) => {
       const suffix = pendingOfferings.length > 1 ? ` ${i + 1}` : '';
       s.push({ key: `course:${o.key}`, label: `Your offering${suffix}`, offering: o.key }, { key: `preview:${o.key}`, label: `Course page${suffix}`, offering: o.key });
     });
     if (anyCircle) s.push({ key: 'circle', label: 'Circle teaching space' });
-    s.push({ key: 'dashboard', label: 'Your dashboard' }, { key: 'emails', label: 'Emails to expect' }, { key: 'done', label: 'All set' });
+    if (!skip.has('dashboard')) s.push({ key: 'dashboard', label: 'Your dashboard' });
+    if (!skip.has('emails')) s.push({ key: 'emails', label: 'Emails to expect' });
+    s.push({ key: 'done', label: 'All set' });
     return s;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startAt = data.needed || embedded ? 0 : steps.length - 1;
+  // In Ops, the preview can open on a chosen step (the editor's "See it in the preview")
+  const startAt = embedded && startKey ? Math.max(0, steps.findIndex(x => x.key.split(':')[0] === startKey)) : data.needed || embedded ? 0 : steps.length - 1;
   const [step, setStep] = useState(startAt);
   const [reached, setReached] = useState(data.needed && !embedded ? 0 : steps.length - 1);
   const [toast, setToast] = useState('');
@@ -507,7 +513,7 @@ function Emails({ data, pages, next }) {
   const rows = [];
   const today = data.today;
   if (!data.onboarded) rows.push({ when: today, what: t('welcome_mail_subject', {}).replace(/^Welcome to the Embodied Philosophy faculty$/, 'Welcome to the faculty'), who: 'From us, when you finish here, with a link to your dashboard' });
-  if (data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
+  if (!(data.skip || []).includes('circle') && data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
   for (const o of data.offerings) {
     const t = pages[o.key]?.title || o.title;
     const slides = o.deliverables.some(d => d.kind === 'slides');
@@ -542,20 +548,20 @@ function Done({ data, first, profile, pages, agreement, as, steps, go }) {
   const [state, setState] = useState(data.onboarded ? 'done' : 'idle'), [err, setErr] = useState('');
   const finish = async () => { setState('busy'); try { await post('/api/teach/finish', { as }); setState('done'); } catch (e) { setErr(e.message); setState('idle'); } };
   useEffect(() => { if (state === 'idle' && profile.saved) finish(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const profileIdx = steps.findIndex(s => s.key === 'profile');
+  const profileIdx = steps.findIndex(s => s.key === 'profile'), noPage = (data.skip || []).includes('course');
   return (
     <div className="t-stack">
       <div><span className="eyebrow">All set</span><h1 className="t-h1">{t('done_title', { first })}</h1>
         <p className="t-lede">{t('done_lede')}</p></div>
       <div className="t-card"><ul className="t-checks">
-        {data.agreement?.status === 'needed' && <li className={agreement.status === 'signed' ? 'on' : ''}><span className="tick">{agreement.status === 'signed' ? '✓' : ''}</span><span><b>Teaching agreement</b> · <span className="t-muted">{agreement.status === 'signed' ? 'Signed and countersigned' : 'Not signed yet'}</span></span></li>}
-        <li className={profile.saved ? 'on' : ''}><span className="tick">{profile.saved ? '✓' : ''}</span><span><b>Bio & headshot</b> · <span className="t-muted">{profile.saved ? 'Saved' : 'Not saved yet'}</span></span></li>
-        {data.offerings.map(o => <li key={o.key} className={pages[o.key]?.submitted ? 'on' : ''}><span className="tick">{pages[o.key]?.submitted ? '✓' : ''}</span><span><b>{pages[o.key]?.title || o.title}</b> · <span className="t-muted">{o.pageUrl ? <>Its page is <a href={o.pageUrl} target="_blank" rel="noreferrer">here</a></> : pages[o.key]?.submitted ? 'Course page sent for review' : 'Course page not sent yet'}</span></span></li>)}
+        {data.agreement?.status === 'needed' && !(data.skip || []).includes('agreement') && <li className={agreement.status === 'signed' ? 'on' : ''}><span className="tick">{agreement.status === 'signed' ? '✓' : ''}</span><span><b>Teaching agreement</b> · <span className="t-muted">{agreement.status === 'signed' ? 'Signed and countersigned' : 'Not signed yet'}</span></span></li>}
+        {profileIdx >= 0 && <li className={profile.saved ? 'on' : ''}><span className="tick">{profile.saved ? '✓' : ''}</span><span><b>Bio & headshot</b> · <span className="t-muted">{profile.saved ? 'Saved' : 'Not saved yet'}</span></span></li>}
+        {data.offerings.map(o => { const ok = pages[o.key]?.submitted || noPage; return <li key={o.key} className={ok ? 'on' : ''}><span className="tick">{ok ? '✓' : ''}</span><span><b>{pages[o.key]?.title || o.title}</b> · <span className="t-muted">{o.pageUrl ? <>Its page is <a href={o.pageUrl} target="_blank" rel="noreferrer">here</a></> : pages[o.key]?.submitted ? 'Course page sent for review' : noPage ? 'The EP team looks after its page' : 'Course page not sent yet'}</span></span></li>; })}
         {data.offerings.length > 0 && <li className="on"><span className="tick">✓</span><span><b>Reminders</b> · <span className="t-muted">First one {addDays(data.offerings[0].start, -7) >= data.today ? `arrives ${fmt(addDays(data.offerings[0].start, -7), { month: 'long', day: 'numeric' })}` : 'is on its way'}</span></span></li>}
       </ul></div>
       {err && <p className="t-error">{err}</p>}
       <div className="t-row"><a className="btn btn-primary" href={data.actingAs ? '/teach' : '/ops?skip=1'}>{data.actingAs ? 'Back to the teacher list' : 'Open your dashboard'}</a>
-        <button className="btn t-link" onClick={() => go(profileIdx)}>Update my bio or photo</button></div>
+        {profileIdx >= 0 && <button className="btn t-link" onClick={() => go(profileIdx)}>Update my bio or photo</button>}</div>
     </div>
   );
 }

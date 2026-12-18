@@ -942,12 +942,42 @@
 .ops-shell .ob-pick select { min-width: 280px; max-width: 100%; min-height: 40px }
 .ops-shell .ob-other { display: flex; gap: 6px }
 .ops-shell .ob-other input { min-height: 40px; min-width: 220px }
-.ops-shell .ob-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start }
 .ops-shell .ob-preview { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--ground) }
-.ops-shell .ob-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 14px; background: var(--pine); color: #FAF5EB; font-size: 13px }
+.ops-shell .ob-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 14px; background: var(--pine); color: #FAF5EB; font-size: 13px }
 .ops-shell .ob-bar .sub { color: var(--ochre) }
-.ops-shell .ob-frame { max-height: 78vh; overflow: auto }
-.ops-shell .ob-edit { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto }
+.ops-shell .ob-frame { max-height: 76vh; overflow: auto }
+.ops-shell .ob-bar .chip { background: transparent; color: #FAF5EB; border-color: rgba(250, 245, 235, .5) }
+/* Onboarding studio, Dec 18 2026: an Editor view (the standard steps with switches, and the chosen step) and a full-width Preview */
+.ops-shell .ob-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px }
+.ops-shell .ob-head > .sub { flex: 1; font-size: 13px; color: var(--ink-soft) }
+.ops-shell .ob-views { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden }
+.ops-shell .ob-views button { border: 0; background: transparent; padding: 7px 18px; min-height: 36px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink) }
+.ops-shell .ob-views button.on { background: var(--pine); color: #FAF5EB }
+.ops-shell .ob-editor { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start }
+.ops-shell .ob-rail { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px }
+.ops-shell .ob-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px }
+.ops-shell .ob-rail li { display: flex; align-items: center; gap: 6px; border-radius: 8px; padding-right: 8px }
+.ops-shell .ob-rail li.cur { background: var(--panel); box-shadow: inset 3px 0 0 var(--accent) }
+.ops-shell .ob-rail > .sub { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .ob-step { flex: 1; min-width: 0; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: start; text-align: left; background: transparent; border: 0; padding: 8px; min-height: 44px; font: inherit; cursor: pointer; color: var(--ink) }
+.ops-shell .ob-step .n { font-family: var(--mono, monospace); font-size: 12px; color: var(--ink-soft); padding-top: 2px }
+.ops-shell .ob-step b { display: block; font-size: 14px; font-weight: 600 }
+.ops-shell .ob-step .sub { font-size: 12px; color: var(--ink-soft) }
+.ops-shell .ob-rail li.off .ob-step b { color: var(--ink-soft); text-decoration: line-through }
+.ops-shell .ob-rail li.off .ob-step .sub { color: var(--accent) }
+.ops-shell .ob-rail li.na .ob-step b { color: var(--ink-soft) }
+.ops-shell .ob-switch { position: relative; flex: none; width: 34px; height: 20px; cursor: pointer }
+.ops-shell .ob-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1 }
+.ops-shell .ob-switch i { position: absolute; inset: 0; pointer-events: none; border-radius: 999px; background: var(--line); transition: background .15s }
+.ops-shell .ob-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s }
+.ops-shell .ob-switch input:checked + i { background: var(--pine) }
+.ops-shell .ob-switch input:checked + i::after { transform: translateX(14px) }
+.ops-shell .ob-switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px }
+.ops-shell .ob-panel { min-width: 0; display: flex; flex-direction: column; gap: 12px }
+.ops-shell .ob-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.ops-shell .ob-panel-head h3 { font-size: 24px; margin: 0 }
+.ops-shell .ob-panel-head .sub { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .ob-off { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--ink-soft); font-size: 14px }
 .ops-shell .ob-card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 8px }
 .ops-shell .ob-card h3 { font-size: 18px; margin: 0 }
 .ops-shell .ob-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center }
@@ -955,14 +985,13 @@
 .ops-shell .ob-f { display: flex; flex-direction: column; gap: 4px }
 .ops-shell .ob-f textarea, .ops-shell .ob-f input, .ops-shell .ob-card > input, .ops-shell .ob-card select { width: 100%; font: inherit; font-size: 14px }
 .ops-shell .ob-acts { display: flex; flex-wrap: wrap; gap: 6px }
-.ops-shell .ob-list { margin: 4px 0 8px 18px; font-size: 13px }
 .ops-shell .ob-mail { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; background: var(--ground) }
 .ops-shell .ob-mail p { margin: 0 }
 .ops-shell .ob-btn { align-self: flex-start; background: var(--accent); color: #fff; padding: 6px 12px; border-radius: 4px; font-weight: 600 }
 /* the onboarding screens inside the preview: narrower step list, no sticky parts */
 .ops-shell .t-embedded .t-shell { grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding: 0 18px; max-width: none }
 .ops-shell .t-embedded .t-rail { position: static }
-@media (max-width: 1100px) { .ops-shell .ob-grid { grid-template-columns: minmax(0, 1fr) } .ops-shell .ob-edit { position: static; max-height: none } }
+@media (max-width: 900px) { .ops-shell .ob-editor { grid-template-columns: minmax(0, 1fr) } .ops-shell .ob-rail { position: static } }
 @media (max-width: 700px) { .ops-shell .t-embedded .t-shell { grid-template-columns: minmax(0, 1fr) } .ops-shell .ob-pick select, .ops-shell .ob-other input { min-width: 0; width: 100% } .ops-shell .ob-other { width: 100% } }
 
 /* Payroll */
@@ -3063,4 +3092,3 @@
 /* Onboarding studio › how an offering works for them (Dec 18 2026) */
 .ops-shell .ob-check { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; line-height: 1.35; cursor: pointer }
 .ops-shell .ob-check input { width: auto; flex: none }
-.ops-shell .ob-setup summary .sub { font-weight: 400 }

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Onboarding from '../../teach/Onboarding';
-import { COPY, DEFAULTS, STEPS, fillCopy, copyFor, scopeLabel } from '@/lib/teachcopy-defaults';
+import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel } from '@/lib/teachcopy-defaults';
 
 // A teacher's onboarding exactly as they will see it, step by step (tried as them: the preview saves and sends nothing), with:
 // what we already hold for them and the checks to read before sending; the words on each step, for every program or only for
@@ -14,7 +14,6 @@ const post = async body => {
   if (!res?.ok) throw new Error(j.error || 'Couldn’t save that'); return j;
 };
 const day = d => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
-const stepName = k => STEPS.find(s => s[0] === k)?.[1] || k;
 const PREFILL = [['title', 'Public title', 1], ['subtitle', 'One-line subtitle', 1], ['summary', 'Description (2–3 sentences)', 4], ['explore', 'What we’ll explore (one per line)', 4], ['audience', 'Who it’s for', 3]];
 const MARK = { ok: '✓', warn: '!', info: '•' };
 
@@ -28,6 +27,9 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
   const [saved, setSaved] = useState(null);   // { copy, by } as saved
   const [at, setAt] = useState({ key: 'welcome', offering: '', n: 1, of: 1, label: 'Welcome' });
   const [nonce, setNonce] = useState(0);
+  const [view, setView] = useState('editor'); // the editor (every step, with switches) or the preview, full width
+  const [sel, setSel] = useState('welcome');   // the step open in the editor
+  const [jump, setJump] = useState('');        // the step the preview opens on
   const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
 
   useEffect(() => { if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => setPeople([])); }, [fixed]);
@@ -41,15 +43,34 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
   }, [email, nameHint]);
   useEffect(() => { if (email) { load(email); if (!fixed) { const u = new URL(window.location.href); u.searchParams.set('email', email); window.history.replaceState(null, '', u); } } }, [email]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pick = e => { setMsg(''); setEmail(String(e).trim().toLowerCase()); };
+  const pick = e => { setMsg(''); setView('editor'); setSel('welcome'); setEmail(String(e).trim().toLowerCase()); };
   const sorted = useMemo(() => [...(people || [])].sort((a, b) => (a.next?.date || '9').localeCompare(b.next?.date || '9')), [people]);
   const offs = d?.data.offerings || [];
-  // The program the current step is about (its offering's, or their first offering's), whose own words this teacher sees
-  // The program and the offering the current step is about (its offering, or their first): each can have its own words
+  // The program and the offering a step is about (the first offering, or the first whose course page is still to write): each can have its own words
   const levelsOf = o => (o ? [{ key: o.scope, label: `all ${scopeLabel(o.scope)}` }, { key: o.oscope, label: o.title }] : []);
-  const levels = levelsOf(offs.find(o => o.key === at.offering) || offs[0]), firstLevels = levelsOf(offs[0]);
+  const firstLevels = levelsOf(offs[0]);
   const onStep = useCallback((key, offering, pos = {}) => setAt({ key, offering, ...pos }), []);
   const warns = (d?.checks || []).filter(c => c[0] === 'warn').length;
+  const reload = () => load();
+  const skip = d?.data.skip || [];
+  const name = d?.name || d?.data.nameGuess || '', first = String(name || 'they').split(' ')[0];
+
+  // Leave a step out for this teacher, or put it back: saved at once, and the preview follows
+  const [toggling, setToggling] = useState('');
+  const toggle = async key => {
+    const next = skip.includes(key) ? skip.filter(k => k !== key) : [...skip, key];
+    setToggling(key); setErr('');
+    try { const j = await post({ action: 'skip', email, name, skip: next, before: skip.join(' | ') }); setMsg(j.message); await load(); } catch (e) { setErr(e.message); }
+    setToggling('');
+  };
+  const status = d ? stepStatus(d.data, first) : () => ({});
+  const steps = RAIL.map(([key, label]) => ({ key, label, ...status(key) }));
+  // The screens they click through, as the preview counts them: each offering still waiting on a page has two (+ All set)
+  const pendingPages = offs.filter(o => !o.pageUrl && !['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase())).length;
+  const shown = steps.filter(x => STEP_OF[x.key] && x.state === 'on').reduce((n, x) => n + (x.key === 'course' ? 2 * pendingPages : 1), 0) + 1;
+  const edit = key => { setSel(RAIL_OF[key] || key); setView('editor'); };
+  const props = { d, email, reload, setMsg, setErr };
+  const words = { copy, by, saved, setCopy, setBy, setSaved, setErr };
 
   return (
     <div className="ob-studio">
@@ -67,24 +88,127 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
       {err && <p className="hint err" role="alert">{err}</p>}
       {msg && <p className="hint" role="status">{msg}</p>}
       {!email ? <p className="ops-empty">Choose a teacher to see their onboarding exactly as they will. Their sessions, deliverables and course page come from Programming; the words come from here, for every program or for one.</p>
-        : !d || !copy ? <p className="ops-empty">Opening their onboarding…</p> : (
-        <div className="ob-grid">
+        : !d || !copy ? <p className="ops-empty">Opening their onboarding…</p> : (<>
+        <div className="ob-head">
+          <div className="ob-views" role="tablist" aria-label="View">
+            <button type="button" role="tab" aria-selected={view === 'editor'} className={view === 'editor' ? 'on' : ''} onClick={() => setView('editor')}>Editor</button>
+            <button type="button" role="tab" aria-selected={view === 'preview'} className={view === 'preview' ? 'on' : ''} onClick={() => setView('preview')}>Preview</button>
+          </div>
+          <span className="sub">{first} sees {shown} step{shown === 1 ? '' : 's'}{skip.length ? `, with ${skip.length} left out` : ''} · {warns ? `${warns} thing${warns === 1 ? '' : 's'} to fix before sending` : 'ready to send'}</span>
+          <button type="button" className="chip primary" onClick={() => edit('send')}>{d.sent ? 'Check and send again' : 'Check and send'}</button>
+        </div>
+        {view === 'preview' ? (
           <section className="ob-preview" aria-label="Preview">
-            <div className="ob-bar"><span><b>As {d.name || d.data.email}</b> sees it · Step {at.n} of {at.of}: {at.label}</span><span className="sub">A preview: nothing here is saved or sent. Click any step, or use its own buttons.</span></div>
-            <div className="ob-frame"><Onboarding key={`${email}-${nonce}`} data={{ ...d.data, copy, copyBy: by }} embedded onStep={onStep} /></div>
+            <div className="ob-bar">
+              <span><b>As {d.name || d.data.email}</b> sees it · Step {at.n} of {at.of}: {at.label}<span className="sub"> · nothing here is saved or sent</span></span>
+              <button type="button" className="chip" onClick={() => edit(at.key)}>Edit this step</button>
+            </div>
+            <div className="ob-frame"><Onboarding key={`${email}-${nonce}-${jump}`} data={{ ...d.data, copy, copyBy: by }} embedded startKey={jump} onStep={onStep} /></div>
           </section>
-          <aside className="ob-edit" aria-label="Edit">
-            <Checks checks={d.checks || []} warns={warns} filed={d.data.filed || {}} name={d.name} email={email} />
-            <ProfileFill key={`${email}-${nonce}`} d={d} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
-            {offs.map(o => <OfferingSetup key={`${o.key}-${nonce}`} o={o} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />)}
-            <Send d={d} copy={copyFor(copy, by, [offs[0]?.scope, offs[0]?.oscope])} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
-              onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} />
-            <ThisTeacher d={d} stepKey={at.key} offering={at.offering} email={email} reload={() => load()} setMsg={setMsg} setErr={setErr} />
-            <Words stepKey={at.key} levels={levels} firstLevels={firstLevels} gets={mailsFor(d.data)} copy={copy} by={by} saved={saved} setCopy={setCopy} setBy={setBy} setSaved={setSaved} setErr={setErr} />
-          </aside>
-        </div>)}
+        ) : (
+          <div className="ob-editor">
+            <nav className="ob-rail" aria-label="The standard onboarding, step by step">
+              <p className="cap">The standard process</p>
+              <ol>{steps.map((x, i) => (
+                <li key={x.key} className={`${sel === x.key ? 'cur ' : ''}${x.state}`}>
+                  <button type="button" className="ob-step" onClick={() => setSel(x.key)} aria-current={sel === x.key ? 'step' : undefined}>
+                    <span className="n">{x.key === 'send' ? '→' : i + 1}</span><span><b>{x.label}</b><span className="sub">{x.note}</span></span>
+                  </button>
+                  {x.can && <label className="ob-switch" title={x.state === 'off' ? 'Put this step back' : 'Leave this step out'}>
+                    <input type="checkbox" checked={x.state !== 'off'} disabled={!!toggling} onChange={() => toggle(x.key)} aria-label={`${x.label}: ${x.state === 'off' ? 'left out' : 'included'}`} /><i aria-hidden="true" /></label>}
+                </li>))}</ol>
+              <p className="sub">Switch a step off to leave it out of {first}’s onboarding. It’s for {first} only; everyone else keeps the full process.</p>
+            </nav>
+            <StepPanel step={steps.find(x => x.key === sel) || steps[0]} first={first} toggle={toggle} toggling={toggling} warns={warns} offs={offs} firstLevels={firstLevels} levelsOf={levelsOf}
+              see={key => { setJump(key); setView('preview'); }} props={props} words={words}
+              send={<><Checks checks={d.checks || []} warns={warns} filed={d.data.filed || {}} name={d.name} email={email} />
+                <Send d={d} copy={copyFor(copy, by, [offs[0]?.scope, offs[0]?.oscope])} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
+                  onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} /></>} />
+          </div>)}
+      </>)}
     </div>
   );
+}
+
+// The standard onboarding, in order, as the editor lists it. STEP_OF: the step in the teacher's own flow (invitation, later emails and
+// sending aren't steps they click through). RAIL_OF: from a preview step to its place here.
+const RAIL = [['invite', 'Invitation email'], ['welcome', 'Welcome'], ['agreement', 'Agreement'], ['profile', 'Bio & headshot'], ['course', 'Their course page'],
+  ['circle', 'Circle teaching space'], ['dashboard', 'Dashboard tour'], ['emails', 'Emails to expect'], ['done', 'All set'], ['mails', 'Emails after onboarding'], ['send', 'Check and send']];
+const STEP_OF = { welcome: 1, agreement: 1, profile: 1, course: 1, circle: 1, dashboard: 1, emails: 1 };
+const RAIL_OF = { preview: 'course' };
+
+// Where each step stands for this teacher: on, left out (off), not needed for them (na), or always there (fixed). can: it has a switch.
+function stepStatus(data, first) {
+  const skip = data.skip || [], offs = data.offerings || [];
+  return key => {
+    if (key === 'invite') return { state: 'fixed', note: 'Goes when you press Send' };
+    if (key === 'send') return { state: 'fixed', note: 'Checks, a test to you, then send' };
+    if (key === 'done') return { state: 'fixed', note: 'Always last: it marks them onboarded' };
+    if (key === 'mails') return { state: 'fixed', note: 'Reminders and the welcome email' };
+    if (key === 'agreement' && data.agreement?.status !== 'needed') return { state: 'na', note: data.agreement?.status === 'signed' ? 'Not needed: already signed' : 'Not needed for them' };
+    if (key === 'course') {
+      if (!offs.length) return { state: 'na', note: 'Not on a session yet' };
+      if (!skip.includes('course') && offs.every(o => o.pageUrl || ['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase()))) return { state: 'na', can: true, note: 'Their page is sent, or already exists' };
+    }
+    if (key === 'circle' && !skip.includes('circle')) {
+      if (!offs.some(o => o.circleTrack)) return { state: 'na', note: 'Not used for their program' };
+      if (!offs.some(o => o.circle)) return { state: 'na', can: true, note: 'Off: they teach on Zoom' };
+    }
+    return skip.includes(key) ? { state: 'off', can: true, note: `Left out for ${first}` } : { state: 'on', can: true, note: 'Included' };
+  };
+}
+
+// The step chosen in the editor: whether it's on, what's particular to this teacher, and its words
+function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf, see, props, words, send }) {
+  const { d } = props, k = step.key;
+  const pending = offs.filter(o => !o.pageUrl && !['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase()));
+  const course = pending[0] || offs[0];
+  const keysOf = (...steps) => COPY.filter(c => steps.includes(c[1]));
+  const gets = mailsFor(d.data);
+  const left = [!gets.slides && 'the slides request (nothing asks them for slides)', !gets.agree && 'the signed-agreement email (no agreement to sign here)', !gets.welcome && 'the welcome email (they’ve already finished)'].filter(Boolean);
+  const head = (
+    <div className="ob-panel-head">
+      <div><h3>{step.label}</h3><span className="sub">{step.note}</span></div>
+      <span className="ob-acts">
+        {STEP_OF[k] && step.state === 'on' && <button type="button" className="chip" onClick={() => see(k)}>See it in the preview</button>}
+        {k === 'done' && <button type="button" className="chip" onClick={() => see(k)}>See it in the preview</button>}
+        {step.can && <button type="button" className={`chip${step.state === 'off' ? ' primary' : ''}`} disabled={!!toggling} onClick={() => toggle(k)}>{toggling === k ? 'Saving…' : step.state === 'off' ? 'Put this step back' : `Leave this out for ${first}`}</button>}
+      </span>
+    </div>);
+  if (step.state === 'off') return <section className="ob-panel">{head}<p className="ob-off">{first} won’t see this step.{OFF_NOTE[k] ? ` ${OFF_NOTE[k]}` : ''} Everyone else keeps it.</p></section>;
+  const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
+  const body = {
+    invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
+    welcome: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['program', 'owe']} {...props} />)}
+      {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
+    agreement: <><ThisTeacher stepKey="agreement" {...props} />{ws(keysOf('agreement'))}</>,
+    profile: <><ProfileFill {...props} />{ws(keysOf('profile'))}</>,
+    course: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['page']} {...props} />)}
+      {pending.length > 0 && <PrefillPick offs={pending} {...props} />}
+      {course && ws(keysOf('course', 'preview'), levelsOf(course), 'The words on these two steps')}</>,
+    circle: <>{offs.filter(o => o.circleTrack).map(o => <OfferingSetup key={o.key} o={o} parts={['circle']} {...props} />)}<ThisTeacher stepKey="circle" {...props} />{step.state === 'on' && ws(keysOf('circle'))}</>,
+    dashboard: ws(keysOf('dashboard')),
+    emails: ws(keysOf('emails')),
+    done: ws(keysOf('done')),
+    mails: <section className="ob-card"><h3>Every email they’ll get after onboarding</h3>
+      <p className="sub">Only the emails this teacher will get. The session details, links and buttons are added under your words.{left.length ? ` Not sent to them, so not shown: ${left.join('; ')}.` : ''}</p>
+      {COPY.some(c => c[1] === 'mail' && gets[MAIL_OF(c[0])]) ? <WordSet keys={COPY.filter(c => c[1] === 'mail' && gets[MAIL_OF(c[0])])} levels={firstLevels} {...words} bare /> : <p className="sub">No emails after onboarding for this teacher.</p>}</section>,
+    send,
+  }[k];
+  return <section className="ob-panel">{head}{body}</section>;
+}
+const OFF_NOTE = {
+  agreement: 'They can finish onboarding without signing the General Teaching Agreement.',
+  profile: 'They aren’t asked for a bio or headshot, and no bio task is made for them.',
+  course: 'They don’t write a course page or promo blurbs: no task asks for them.',
+  circle: 'They aren’t given access to Circle from onboarding; they join on Zoom.',
+};
+
+// Their course page draft, for one of the offerings still waiting on a page
+function PrefillPick({ offs, ...props }) {
+  const [which, setWhich] = useState(offs[0].key);
+  const o = offs.find(x => x.key === which) || offs[0];
+  return <Prefill key={o.key} o={o} offs={offs} which={o.key} setWhich={setWhich} {...props} />;
 }
 
 // What we hold for them, and everything checked before the invitation goes: ✓ works, ! fix first, • good to know
@@ -135,32 +259,14 @@ function Send({ d, copy, email, warns, onSent, setMsg, setErr }) {
   );
 }
 
-// What is particular to this teacher on the current step, and where it is changed
-function ThisTeacher({ d, stepKey, offering, email, reload, setMsg, setErr }) {
-  const offs = d.data.offerings;
-  const [which, setWhich] = useState(offering || offs[0]?.key || '');
-  useEffect(() => { if (offering) setWhich(offering); else if (!offs.some(o => o.key === which)) setWhich(offs[0]?.key || ''); }, [offs, offering]); // eslint-disable-line react-hooks/exhaustive-deps
-  const o = offs.find(x => x.key === which);
-  const f = d.data.filed || {};
-  if (stepKey === 'welcome') return (
-    <section className="ob-card"><h3>For this teacher</h3>
-      {!offs.length ? <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a> or with an <a href="/ops/teachers?view=invitations">invitation</a>.</p>
-        : offs.map(x => <div key={x.key}><b>{x.title}</b> <span className="sub">· {scopeLabel(x.scope)}</span><ul className="ob-list">{x.deliverables.map(t => <li key={t.task}>{t.task}</li>)}{!x.deliverables.length && <li>No deliverables for this track</li>}</ul></div>)}
-      <p className="sub">Sessions and dates: <a href="/ops/programs">Programming</a>. What teachers owe, by track: <a href="/ops/settings?view=templates&s=templates">Settings → Task templates</a> (rows assigned to Teacher).</p>
-    </section>);
-  if (stepKey === 'profile') return (
-    <section className="ob-card"><h3>For this teacher</h3>
-      <p className="sub">{d.data.onFile ? `We have a bio on file${f.bio === 'website' ? ' (from the website’s Teachers page)' : ''}, so they’re shown it and asked to confirm or update it.` : 'No bio on file, so they’re asked to write one.'} {f.photo ? 'Their headshot is already in place; they can keep it or upload a new one.' : 'No headshot on file, so they’re asked for one.'}</p>
-      <p><a href={`/ops/staff/${encodeURIComponent(email)}?tab=profile`}>Open their profile</a> to write or fix their bio and headshot before they start.</p>
-    </section>);
-  if ((stepKey === 'course' || stepKey === 'preview') && o) return <Prefill key={o.key} o={o} offs={offs} which={which} setWhich={setWhich} email={email} reload={reload} setMsg={setMsg} setErr={setErr} />;
+// What is particular to this teacher on the agreement and Circle steps
+function ThisTeacher({ stepKey }) {
   if (stepKey === 'agreement') return (
     <section className="ob-card"><h3>For this teacher</h3>
       <p className="sub">They haven’t signed an agreement yet, so they read and sign the General Teaching Agreement here, before their bio. It lists their current offerings; the fee reads “as agreed with EP in writing for each offering”. Jacob countersigns automatically and the signed copy is archived with their invitations.</p>
       <p className="sub">Teachers who signed an agreement with their invitation skip this step, and so do staff and contractors on the Team tab. To change the wording, add a row named “General Teaching Agreement” in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
     </section>);
-  if (stepKey === 'circle') return <section className="ob-card"><h3>For this teacher</h3><p className="sub">This step gives them access to their course in Circle. It shows only for Circle tracks (Sādhana School, SSWW, seasonal). “Before you send” says whether each of their courses has a Circle space to give them.</p></section>;
-  return null;
+  return <section className="ob-card"><h3>For this teacher</h3><p className="sub">This step gives them access to their course in Circle. It shows only for Circle tracks (Sādhana School, SSWW, seasonal). Check and send says whether each of their courses has a Circle space to give them.</p></section>;
 }
 
 // Fill in their course page draft before they start; they can change it
@@ -200,20 +306,6 @@ const mailsFor = data => {
   };
 };
 const MAIL_OF = k => k.replace(/_(subject|body)$/, '').replace(/_mail$/, '');
-
-function Words({ stepKey, levels, firstLevels, gets = {}, copy, by, saved, setCopy, setBy, setSaved, setErr }) {
-  const keys = COPY.filter(c => c[1] === stepKey);
-  const invite = COPY.filter(c => c[1] === 'invite'), mail = COPY.filter(c => c[1] === 'mail' && gets[MAIL_OF(c[0])]);
-  const left = [!gets.slides && 'the slides request (nothing asks them for slides)', !gets.agree && 'the signed-agreement email (no agreement to sign here)', !gets.welcome && 'the welcome email (they’ve already finished)'].filter(Boolean);
-  const common = { copy, by, saved, setCopy, setBy, setSaved, setErr };
-  return (<>
-    <WordSet title={`Words on “${stepName(stepKey)}”`} keys={keys} levels={levels} {...common} />
-    <details className="ob-card"><summary><b>The invitation email’s words</b></summary><WordSet keys={invite} levels={firstLevels} {...common} bare /></details>
-    <details className="ob-card ob-mails"><summary><b>Every email they’ll get after onboarding</b></summary>
-      <p className="sub">Only the emails this teacher will get. The session details, links and buttons are added under your words.{left.length ? ` Not sent to them, so not shown: ${left.join('; ')}.` : ''}</p>
-      {mail.length ? <WordSet keys={mail} levels={firstLevels} {...common} bare /> : <p className="sub">No emails after onboarding for this teacher.</p>}</details>
-  </>);
-}
 
 function WordSet({ title, keys, levels = [], copy, by, saved, setCopy, setBy, setSaved, setErr, bare = false }) {
   const ls = levels.filter(l => l.key);
@@ -327,7 +419,8 @@ function ProfileFill({ d, email, reload, setMsg, setErr }) {
 // How one offering's onboarding works for this teacher (Dec 18 2026): the program name they see, whether they write a course page or the
 // offering already has one (a link), whether there's a Circle step (off: they teach on Zoom), and what they owe: untick to take it out.
 // Saved on the offering's Course Pages row, so it holds for every teacher of the offering; what's taken out makes no task and no request.
-function OfferingSetup({ o, email, reload, setMsg, setErr }) {
+function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'circle', 'owe'] }) {
+  const show = x => parts.includes(x);
   const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: o.circle, drop: o.dropped || [] };
   const [f, setF] = useState(from), [busy, setBusy] = useState(false), [own, setOwn] = useState(!!o.pageUrl);
   const all = o.allDeliverables || [], keep = t => !f.drop.includes(t);
@@ -342,23 +435,23 @@ function OfferingSetup({ o, email, reload, setMsg, setErr }) {
     setMsg(j.message); await reload();
   };
   return (
-    <details className="ob-card ob-setup" open>
-      <summary><b>{o.title}</b><span className="sub"> · how it works for them</span></summary>
-      <label className="ob-f"><span className="cap">Program, as they see it</span>
+    <section className="ob-card ob-setup">
+      <h3>{o.title}</h3>
+      {show('program') && <label className="ob-f"><span className="cap">Program, as they see it</span>
         <input value={f.program} placeholder={scopeLabel(o.scope)} onChange={e => setF({ ...f, program: e.target.value })} />
-        <span className="sub">Blank shows “{scopeLabel(o.scope)}”, from its track.</span></label>
-      <div className="ob-f"><span className="cap">Course page</span>
+        <span className="sub">Blank shows “{scopeLabel(o.scope)}”, from its track.</span></label>}
+      {show('page') && <div className="ob-f"><span className="cap">Course page</span>
         <label className="ob-check"><input type="radio" name={`pg-${o.key}`} checked={!own} onChange={() => setOwn(false)} /> They write it in onboarding</label>
         <label className="ob-check"><input type="radio" name={`pg-${o.key}`} checked={own} onChange={() => setOwn(true)} /> It has a page already</label>
         {own && <input value={f.page_url} placeholder="https://www.embodiedphilosophy.com/lp/…" onChange={e => setF({ ...f, page_url: e.target.value })} />}
-        {own && <span className="sub">Their two course page steps are skipped, and they’re shown this link instead.</span>}</div>
-      {o.circleTrack && <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> They teach in Circle <span className="sub">(untick: no Circle step, they just join on Zoom)</span></label>}
-      <div className="ob-f"><span className="cap">What they owe us</span>
+        {own && <span className="sub">Their two course page steps are skipped, and they’re shown this link instead.</span>}</div>}
+      {show('circle') && o.circleTrack && <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> They teach in Circle <span className="sub">(untick: no Circle step, they just join on Zoom)</span></label>}
+      {show('owe') && <div className="ob-f"><span className="cap">What they owe us</span>
         {all.length ? all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={keep(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)
           : <span className="sub">Nothing, for this track.</span>}
-        <span className="sub">Untick what you don’t need: it leaves their onboarding and dashboard, and no task, reminder or slides request asks for it.{own ? ' With a page already, the title and email blurbs aren’t asked for either.' : ''}</span></div>
+        <span className="sub">Untick what you don’t need: it leaves their onboarding and dashboard, and no task, reminder or slides request asks for it.{own ? ' With a page already, the title and email blurbs aren’t asked for either.' : ''}</span></div>}
       <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || (own && !f.page_url.trim())} onClick={save}>{busy ? 'Saving…' : 'Save for this offering'}</button>
         {dirty && <button type="button" className="chip" onClick={() => { setF(from); setOwn(!!o.pageUrl); }}>Undo</button>}</span>
       <p className="sub">Saved for {o.title}, so it holds for everyone teaching it.</p>
-    </details>);
+    </section>);
 }
