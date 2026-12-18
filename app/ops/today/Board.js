@@ -7,7 +7,8 @@ const long = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekd
 // Today (17 Dec 2026, design "Ops Today — calendar-first layouts", option B): the Master Schedule calendar fills the page and a drawer
 // on the right holds the rest of Today in three tabs. Day follows the day clicked on the calendar; Needs you and Health are the lists
 // Today always had, rendered on the server and handed in. The calendar's items arrive as a promise, so the drawer never waits on them.
-export default function Board({ calendar, today, needs, needsN = 0, health = null, healthN = null, todayExtra = null, add = null }) {
+// calMode / calDay: the calendar's view and day from the address (?cal=month&d=2026-12-14), so an older Calendar link opens on the same month
+export default function Board({ calendar, today, needs, needsN = 0, health = null, healthN = null, todayExtra = null, add = null, calMode = '', calDay = '' }) {
   const [picked, setPicked] = useState(today);
   const tabs = [['day', picked === today ? 'Today' : long(picked).split(' ').slice(0, 2).join(' ')], ['needs', 'Needs you', needsN], ...(health ? [['health', 'Health', healthN]] : [])];
   const [tab, setTab] = useState('day');
@@ -31,9 +32,9 @@ export default function Board({ calendar, today, needs, needsN = 0, health = nul
   return (
     <div className="tb">
       <section className="tb-cal" aria-label="Calendar" ref={cal}>
-        <Suspense fallback={<p className="ops-meta">Loading the calendar…</p>}><Cal calendar={calendar} today={today} picked={picked} onPick={pick} add={add} /></Suspense>
+        <Suspense fallback={<p className="ops-meta">Loading the calendar…</p>}><Cal calendar={calendar} today={today} picked={picked} onPick={pick} add={add} calMode={calMode} calDay={calDay} /></Suspense>
       </section>
-      <aside className="tb-drawer" aria-label="Today" style={lift ? { marginTop: lift } : undefined}>
+      <aside className="tb-drawer" aria-label="This week" style={lift ? { marginTop: lift } : undefined}>
         <div className="tb-tabs" role="tablist">
           {tabs.map(([k, label, n]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
@@ -62,12 +63,12 @@ function Count({ n }) {
 }
 function Later({ n }) { const v = use(n); return v ? <span className="n late">{v}</span> : null; }
 
-function Cal({ calendar, today, picked, onPick, add }) {
+function Cal({ calendar, today, picked, onPick, add, calMode = '', calDay = '' }) {
   const c = use(calendar);
   return <>
     {c.meetError && <p className="ops-note">Team meetings couldn’t load: {c.meetError}</p>}
     {c.error && <p className="ops-note">Couldn’t load everything on the calendar ({c.error}).</p>}
-    <ScheduleCalendar items={c.items} layers={c.layers} team={c.team} today={today} onPick={onPick} picked={picked} keep="ops-today-cal" url={false} todayButton={false} actions={add} />
+    <ScheduleCalendar items={c.items} layers={c.layers} team={c.team} today={today} onPick={onPick} picked={picked} keep="ops-today-cal" url={false} todayButton={false} actions={add} initialMode={calMode} initialDate={calDay} />
   </>;
 }
 

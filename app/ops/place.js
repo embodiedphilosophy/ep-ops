@@ -110,6 +110,12 @@ const MOVED_TO = { 'course-library': { 'circle-library': ['course-library', ''] 
 const LAYOUT_TO = { calendar: 'calendar', year: 'calendar', sessions: 'sessions', list: 'programs' };
 function movedTo(place, sp) {
   const v = first(sp.view);
+  // Dec 18 2026: the calendar is on This Week (/ops). /ops/schedule (its calendar view) goes there, keeping the month or day it showed;
+  // its hidden Programs and All Sessions lists (?view=programs|sessions) still open here.
+  if (place === 'schedule' && (!v || v === 'calendar')) {
+    const q = new URLSearchParams(Object.entries({ cal: first(sp.cal), d: first(sp.d) }).filter(([, x]) => x)).toString();
+    return `/ops${q ? `?${q}` : ''}`;
+  }
   const qs = q => new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString();
   const all = () => Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)]));
   // Replays stopped being a Program Design tab (Dec 15 2026): one that didn't post is a notice on Today
@@ -137,7 +143,7 @@ export async function renderPlace(place, { searchParams, params } = {}) {
   const views = viewsFor(place, user);
   // Staff is for the Director and GM: anyone else gets a 403, not a redirect
   if (place === 'staff' && !isDirectorOrGM(user)) forbidden();
-  if (!views.length) { if (place === 'business') forbidden(); redirect(place === 'programs' ? '/ops/schedule' : '/ops'); } // a teacher's sessions are on the Master Schedule
+  if (!views.length) { if (place === 'business') forbidden(); redirect('/ops'); } // a teacher's sessions are on This Week's calendar
   const { view: want, sp } = wanted(place, sp0);
   const home = defaultView(place, user, views), view = views.find(v => v.key === want) || home;
   const mod = await LOADERS[place][view.key]();
