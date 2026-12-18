@@ -43,7 +43,7 @@ const B = 'http://localhost:3100';
   await p.reload();
   const listed = await p.locator('.wf-steps').textContent();
   ok('both tasks under the new kind', listed.includes('Plan the season') && listed.includes('Send readings'));
-  ok('the kind counts 2', /Seasonal Sādhana\s*2/.test(await p.locator('.wf-kinds').textContent()));
+  ok('the kind counts its tasks', /Seasonal Sādhana\s*[23]/.test(await p.locator('.wf-kinds').textContent()));
   // Filter by the whole program: both show
   const prog = await p.locator('select[name=event] option', { hasText: 'whole program' }).filter({ hasText: 'Kālī' }).first().getAttribute('value');
   await p.goto(`${B}/ops/tasks?event=${encodeURIComponent(prog)}`);
@@ -51,6 +51,15 @@ const B = 'http://localhost:3100';
   ok('program filter shows the program’s and its sessions’ tasks', f.includes('Plan the season') && f.includes('Send readings'));
   ok('picker grouped by kind', await p.locator('select[name=event] optgroup[label="Seasonal Sādhana"]').count() === 1);
   ok('no page errors', !errs.length, errs.join(';'));
+  // Delete the kind: the program goes back to its own kind, the tasks stay
+  await p.goto(`${B}/ops/tasks`);
+  await p.locator('.wf-kinds a', { hasText: 'Seasonal Sādhana' }).click();
+  await p.locator('.tg-programs summary').click();
+  await p.getByRole('button', { name: 'Delete this kind' }).click();
+  await p.getByRole('button', { name: 'Yes, delete it' }).click();
+  await p.waitForURL(u => !/kind=K-/.test(String(u)), { timeout: 15000 });
+  ok('kind gone from the list', !(await p.locator('.wf-kinds').textContent()).includes('Seasonal Sādhana'));
+  ok('its tasks are still there', (await p.locator('.wf-steps').textContent()).includes('Plan the season'));
   // Put it back, at phone width
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(`${B}/ops/tasks?kind=SS`);

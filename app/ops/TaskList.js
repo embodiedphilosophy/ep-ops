@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { REPEATS, REPEAT_SHORT } from '@/lib/ops/repeat';
+import { EventOptions } from './AddTask';
 const fmt = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'No date';
 // Days a due date is behind today in New York (the dashboard's day, as todayET), 0 when not late
 const todayNY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -18,7 +19,7 @@ async function post(body) {
 }
 
 // One task's actions: assign to someone else, snooze, blocked, comments
-function Actions({ t, team, assign, onChange }) {
+function Actions({ t, team, assign, canDelete = false, events = [], onChange }) {
   const router = useRouter();
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -95,14 +96,90 @@ function Actions({ t, team, assign, onChange }) {
           })}>Post</button>
         </div>
       </div>
+      {canDelete && events.length > 0 && !(t.createdBy === '' && /\[ep:/.test(t.description || '')) && <LinkTo t={t} events={events} />}
+      {canDelete && <Delete t={t} onGone={many => onChange({ deleted: true, many })} />}
       {busy && <span className="hint">Saving…</span>}
       {err && <span className="hint err">{err}</span>}
     </div>
   );
 }
 
+// Put the task under a program as a whole, or one of its sessions, or take it off (events: the grouped picker's options).
+// Not for a task a workflow made: that one belongs to its session.
+function LinkTo({ t, events }) {
+  const router = useRouter();
+  const now = (String(t.description || '').match(/\[prog:([^\]]+)\]/) || [])[1] ? `prog:${t.description.match(/\[prog:([^\]]+)\]/)[1]}`
+    : (String(t.description || '').match(/\[ep:([^:\]]+):/) || [])[1] || '';
+  const [to, setTo] = useState(now);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const save = async () => {
+    setBusy(true); setErr('');
+    try { await post({ id: t.id, action: 'link', event: to }); router.refresh(); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="row">
+      <span className="lbl">Program</span>
+      <select aria-label="Program or session" value={to} disabled={busy} onChange={e => setTo(e.target.value)}>
+        <option value="">Not tied to a session</option>
+        {now && !events.some(e => e.id === now) && <option value={now}>Where it is now</option>}
+        <EventOptions events={events} />
+      </select>
+      <button className="chip" disabled={busy || to === now} onClick={save}>{busy ? 'Moving…' : 'Move'}</button>
+      {err && <span className="hint err">{err}</span>}
+    </div>
+  );
+}
+
+// Delete this task, or this task and every open one like it (the rest of a repeating series, or the same task on other sessions:
+// lib/ops/tasklike.js). A task a workflow made can't come back if its step is switched off too, which is offered (ticked) when known.
+const shortDate = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+function Delete({ t, onGone }) {
+  const [ask, setAsk] = useState('');   // '' | 'one' | 'like'
+  const [like, setLike] = useState(null); // null | 'loading' | { count, by, name, first, last, step } | { error }
+  const [stepOff, setStepOff] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const findLike = async () => {
+    setAsk('like'); setErr(''); setLike('loading');
+    const res = await fetch(`/api/ops/task?like=${encodeURIComponent(t.id)}`).catch(() => null);
+    const j = await res?.json().catch(() => ({}));
+    setLike(res?.ok ? j : { error: j?.error || 'Couldn’t look for tasks like it. Try again.' });
+  };
+  const go = async action => {
+    setBusy(true); setErr('');
+    try { const j = await post({ id: t.id, action, ...(action === 'delete-like' ? { step: !!like?.step && stepOff } : {}) }); onGone(action === 'delete-like' ? j.count : 1); }
+    catch (e) { setErr(e.message); setBusy(false); }
+  };
+  return (
+    <div className="row">
+      <span className="lbl">Delete</span>
+      {!ask && <>
+        <button className="chip" onClick={() => setAsk('one')}>This task</button>
+        <button className="chip" onClick={findLike}>All like it…</button>
+      </>}
+      {ask === 'one' && <>
+        <span className="hint">Delete this task? This can’t be undone.</span>
+        <button className="chip danger" disabled={busy} onClick={() => go('delete')}>{busy ? 'Deleting…' : 'Yes, delete it'}</button>
+        <button className="chip" disabled={busy} onClick={() => setAsk('')}>Cancel</button>
+      </>}
+      {ask === 'like' && (like === 'loading' ? <span className="hint">Looking for tasks like it…</span> : like?.error ? <span className="hint err">{like.error}</span> : like && <>
+        <span className="hint">
+          {like.count === 1 ? 'It’s the only open one. ' : `${like.count} open tasks${like.by === 'series' ? ' in this repeating series' : like.by === 'step' && like.step ? ` “${like.name}” in the ${like.step.kind} workflow` : ` called “${like.name}”`}, ${shortDate(like.first)}${like.last !== like.first ? ` to ${shortDate(like.last)}` : ''}. `}
+          This can’t be undone.
+        </span>
+        {like.step && <label className="hd-check"><input type="checkbox" checked={stepOff} onChange={e => setStepOff(e.target.checked)} /> Also switch off “{like.step.task}” in the {like.step.kind} workflow, so new sessions don’t get it</label>}
+        <button className="chip danger" disabled={busy} onClick={() => go('delete-like')}>{busy ? 'Deleting…' : like.count === 1 ? 'Yes, delete it' : `Yes, delete all ${like.count}`}</button>
+        <button className="chip" disabled={busy} onClick={() => { setAsk(''); setLike(null); }}>Cancel</button>
+      </>)}
+      {err && <span className="hint err">{err}</span>}
+    </div>
+  );
+}
+
 // short: the list sits under its event's heading, so drop the " — Event (date)" part of each name
-export default function TaskList({ tasks, empty, showWho, done, team = [], roleNames = {}, assign = false, short = false }) {
+export default function TaskList({ tasks, empty, showWho, done, team = [], roleNames = {}, assign = false, short = false, canDelete = false, events = [] }) {
   const [state, setState] = useState({});
   const [open, setOpen] = useState('');
   const [patch, setPatch] = useState({});
@@ -163,9 +240,11 @@ export default function TaskList({ tasks, empty, showWho, done, team = [], roleN
                 )}
               </span>
             </div>
-            {open === t.id && <Actions t={t} team={team} assign={assign} onChange={p => {
+            {open === t.id && <Actions t={t} team={team} assign={assign} canDelete={canDelete && !done} events={events} onChange={p => {
               setPatch(s => ({ ...s, [t.id]: { ...(s[t.id] || {}), ...p } }));
               if (p.assigned) { setOpen(''); setTimeout(() => setGone(g => ({ ...g, [t.id]: true })), 4000); }
+              // Deleted: it leaves the list now; the others like it go when the page re-reads
+              if (p.deleted) { setOpen(''); setGone(g => ({ ...g, [t.id]: true })); router.refresh(); }
             }} />}
           </li>
         );

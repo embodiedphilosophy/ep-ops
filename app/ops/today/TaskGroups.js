@@ -41,11 +41,19 @@ export function NewKind({ base }) {
 
 // The programs in the kind picked on the left, each with where it sits; and the programs in other kinds, to bring one in.
 // here: [{ key, name, dates, sessions, track }]; others: the same with `kindName`; kinds: [{ key, name }]; kind: the one picked
-export function ProgramMover({ kind, kindName, here, others, kinds, edit }) {
+export function ProgramMover({ kind, kindName, here, others, kinds, edit, added = false, base = '/ops/tasks' }) {
   const router = useRouter();
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [bring, setBring] = useState('');
+  const [sure, setSure] = useState(false);
+  // Delete a kind added here: its programs go back to their own kind, their tasks stay
+  const remove = async () => {
+    setBusy('kind'); setErr('');
+    const r = await post({ action: 'delete-kind', code: kind });
+    if (!r.ok) { setBusy(''); return setErr(r.j.error || 'Couldn’t delete it. Try again.'); }
+    window.location.assign(base);
+  };
   const move = async (key, to) => {
     setBusy(key); setErr('');
     const r = await post({ action: 'assign', key, kind: to });
@@ -79,6 +87,15 @@ export function ProgramMover({ kind, kindName, here, others, kinds, edit }) {
             ))}
           </select>
           <button type="button" className="chip" disabled={!bring || !!busy} onClick={() => move(bring, kind)}>{busy && busy === bring ? 'Moving…' : 'Move here'}</button>
+        </div>
+      )}
+      {edit && added && (
+        <div className="tg-bring">
+          {!sure ? <button type="button" className="chip" disabled={!!busy} onClick={() => setSure(true)}>Delete this kind</button> : <>
+            <span className="hint">Delete {kindName}?{here.length ? ` Its ${here.length === 1 ? 'program goes' : `${here.length} programs go`} back to ${here.length === 1 ? 'its' : 'their'} usual kind.` : ''} No tasks are deleted.</span>
+            <button type="button" className="chip danger" disabled={!!busy} onClick={remove}>{busy === 'kind' ? 'Deleting…' : 'Yes, delete it'}</button>
+            <button type="button" className="chip" disabled={!!busy} onClick={() => setSure(false)}>Cancel</button>
+          </>}
         </div>
       )}
       {err && <span className="pg-zoom-msg err" role="alert">{err}</span>}
