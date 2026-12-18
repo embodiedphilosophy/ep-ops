@@ -2,6 +2,7 @@
 // node --import ./scripts/ce-test/register.mjs scripts/ops-test/kind-steps.mjs
 import { stepSource, programFirsts, designed } from '../../lib/ops/kindsteps.js';
 import { orphans } from '../../lib/ops/tasks.js';
+import { isAutomatic, doneLabel, SUGGESTED } from '../../lib/ops/workflows.js';
 let bad = 0;
 const t = (name, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want), ok = g === w; if (!ok) bad++; console.log(`${ok ? 'ok ' : 'BAD'} ${name}${ok ? '' : `: got ${g}, want ${w}`}`); };
 const tpls = [
@@ -40,4 +41,7 @@ t('built in Program Design: a plan or a program name', [designed({ plan_window: 
 const task = { id: 'x', name: 'Upload readings — Kālī wk 1 (2027-02-03)', completed: false, createdBy: '', description: '[ep:k1:upload-readings:mary]' };
 t('kept while it follows its track', orphans([task], kali, tpls, plain).length, 0);
 t('closed once its kind’s workflow has no such step', orphans([task], kali, tpls, moved).length, 1);
+t('automatic steps', [isAutomatic({ assign_to: 'Automatic' }), isAutomatic({ assign_to: 'automatic (Make)' }), isAutomatic({ assign_to: 'Floss' })], [true, true, false]);
+t('an automatic step runs by itself', doneLabel({ task: 'Recording processed and posted to Circle', assign_to: 'Automatic' }), 'Runs by itself');
+t('the replay automation is suggested, automatic', SUGGESTED.find(x => /posted to Circle/.test(x.task))?.assign_to, 'Automatic');
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

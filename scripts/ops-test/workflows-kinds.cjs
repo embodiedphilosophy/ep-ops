@@ -37,6 +37,11 @@ const B = 'http://localhost:3100/ops/tasks?view=workflows';
   await p.waitForTimeout(3000); await p.reload();
   ok('per-session step saved there', (await part('For each session').textContent()).includes('Send the week practice'));
   ok('the list counts both', /1 for the program · 1 per session/.test(await p.locator('.wf-kinds button[aria-current]').textContent()));
+  // An automated step from the suggestions: shown as automatic, counted apart
+  await p.locator('.wf-suggest li', { hasText: 'posted to Circle' }).getByRole('button', { name: 'Add' }).click();
+  await p.waitForTimeout(3000); await p.reload();
+  ok('automatic step shown as such', (await part('For each session').locator('.wf-step.auto').textContent()).includes('⚙ Automatic'));
+  ok('counted as automatic', /1 automatic/.test(await p.locator('.wf-kinds button[aria-current]').textContent()));
   await p.screenshot({ path: `${__dirname}/out/workflows-kind.png` });
   // Hide a track, then show it again
   await p.locator('.wf-kinds button', { hasText: 'Meditation Mondays' }).click();

@@ -12,7 +12,7 @@ const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8')
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const count = async name => (await p.locator('.ops-tasks li .n', { hasText: name }).count());
   const menu = async name => { await p.locator('.ops-tasks li', { hasText: name }).first().getByRole('button', { name: 'Task actions' }).click(); };
-  await p.goto('http://localhost:3100/ops/tasks');
+  await p.goto('http://localhost:3100/ops/tasks?view=all');
   ok('5 in the series to start', await count('Send the week readings') === 5);
   // One task
   await menu('Book the caterer');
@@ -39,7 +39,7 @@ const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8')
   await p.waitForTimeout(3500); await p.reload();
   ok('both gone', await count('Check the room') === 0);
   // Put a loose task under a whole program from its menu
-  await p.setViewportSize({ width: 1048, height: 900 }); await p.goto('http://localhost:3100/ops/tasks?kind=none');
+  await p.setViewportSize({ width: 1048, height: 900 }); await p.goto('http://localhost:3100/ops/tasks?view=all&kind=none');
   await menu('Tidy the inbox');
   const sel = p.getByLabel('Program or session');
   const v = await sel.locator('option', { hasText: /Kālī.*whole program/ }).first().getAttribute('value');

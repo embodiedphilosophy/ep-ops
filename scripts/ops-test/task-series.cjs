@@ -11,7 +11,7 @@ const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8')
     const p = await c.newPage();
     const errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.route('**/api/ops/task', r => r.request().method() === 'POST' ? r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"made":5}' }) : r.continue());
-    await p.goto('http://localhost:3100/ops/tasks');
+    await p.goto('http://localhost:3100/ops/tasks?view=all');
     await p.getByRole('button', { name: '+ Task' }).first().click();
     const d = p.getByRole('dialog', { name: 'New task' });
     await d.getByLabel('Task', { exact: true }).fill('Send the week’s readings');

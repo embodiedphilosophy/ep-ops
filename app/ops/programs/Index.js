@@ -304,7 +304,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       const due = String(t.due || '').slice(0, 10);
       if (t.completed || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
       const late = due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 864e5) : 0;
-      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: late ? 'Late' : 'Due', href: staff ? '/ops/tasks' : '/ops', cls: late ? 'risk' : '',
+      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: late ? 'Late' : 'Due', href: staff ? '/ops/tasks?view=all' : '/ops', cls: late ? 'risk' : '',
         warn: [late && `${late === 1 ? '1 day' : `${late} days`} late`, t.blockedOn && `Waiting on ${t.blockedOn}`].filter(Boolean),
         task: { id: t.id, due, labels: t.labels || [], blockedOn: t.blockedOn || '' } });
     }
