@@ -14,7 +14,7 @@ import '../publish/publish.css';
 // Email Promotions (email/EmailEditor.js), so every save goes through the same checks, Change Log and Kit rules. Moving the
 // email with the rest of its launch is still the Move… button (MoveItem.js). A Scaffolding issue (issue = its Sunday) opens the
 // Scaffolding editor (email/Newsletter.js) the same way, and a Sunday not started yet offers to start it. The calendar refreshes when the pop-up closes; closing with unsaved changes asks first.
-export default function EmailPop({ id = '', issue = '', title, cls, move = null, kit = '', warn = [], children }) {
+export default function EmailPop({ id = '', issue = '', title, cls, move = null, kit = '', warn = [], assign = null, children }) {
   const router = useRouter(), dlg = useRef(null);
   const [open, setOpen] = useState(false), dirty = useRef(false);
   useEffect(() => { const el = dlg.current; if (!el) return; if (open && !el.open) el.showModal(); if (!open && el.open) el.close(); }, [open]);
@@ -35,6 +35,7 @@ export default function EmailPop({ id = '', issue = '', title, cls, move = null,
             </span>
           </div>
           <Warnings warn={warn} />
+          {assign && <div className="ops-edit em-pop-assign">{assign}</div>}
           <div className={issue ? 'em-pop-issue' : 'pub-compose k-email'}>{issue ? <IssueEditor date={issue} embedded onDone={close} onDirty={v => { dirty.current = v; }} />
             : <EmailEditor id={id} embedded onDone={close} onDirty={v => { dirty.current = v; }} />}</div>
         </>)}
