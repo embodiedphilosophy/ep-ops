@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { listTasks, createTask, updateTask, addComment, listComments, reopenTask, deleteTask } from '@/lib/ops/taskstore';
-import { isStaff } from '@/lib/ops/nav';
+import { isStaff, canEditEvents } from '@/lib/ops/nav';
+import { refreshSite } from '@/lib/ops/refresh';
 import { loadCalendar } from '@/lib/calendar';
 import { visibleTo, ownersOf, parseTag, loadTeam, addDays, PLACEHOLDERS } from '@/lib/ops/tasks';
 import { todayET } from '@/lib/events';
@@ -10,6 +11,10 @@ import { REPEATS, REPEAT_SHORT, withRepeat, repeatOf, seriesTag, datesBetween, M
 import { remindTag } from '@/lib/ops/taskreminders';
 import { teachersOf } from '@/lib/ops/pickers';
 import { programsOf, progTag } from '@/lib/ops/taskgroups';
+import { likeTasks, stepOf, findStep, bareName } from '@/lib/ops/tasklike';
+import { readWorkflows, saveStep } from '@/lib/ops/workflowstab';
+import { nameOf } from '@/lib/ops/workflows';
+import { customNames } from '@/lib/ops/workflownames';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { longDate } from '@/lib/dates';
 
@@ -36,10 +41,35 @@ async function notify(people, subject, bodyHtml, base) {
   }
 }
 
-// GET ?id=…  → the task's comments
+// What "Delete all like it" would take with it: the open tasks like this one (lib/ops/tasklike.js), and the workflow step that makes
+// them, if the daily sync made them and the person may change workflows
+async function likeOf(user, task) {
+  const [all, cal] = await Promise.all([listTasks({ fresh: true }), loadCalendar().catch(() => [])]);
+  const byId = Object.fromEntries(cal.map(e => [e.id, e]));
+  const like = likeTasks(task, isStaff(user) ? all : visibleTo(user, all), byId);
+  let step = null;
+  const want = stepOf(task, byId);
+  if (want && canEditEvents(user)) {
+    const s = findStep(want, (await readWorkflows().catch(() => ({ steps: [] }))).steps);
+    if (s) step = { row: s.row, task: s.task, track: s.track, kind: nameOf(s.track, {}, await customNames()) };
+  }
+  return { ...like, step };
+}
+
+// GET ?id=…  → the task's comments;  GET ?like=…  → what "Delete all like it" would delete ({ count, by, first, last, step })
 export async function GET(req) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
+  const likeId = new URL(req.url).searchParams.get('like');
+  if (likeId) {
+    if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can delete tasks' }, { status: 403 });
+    const task = await findTask(user, likeId);
+    if (!task) return NextResponse.json({ error: 'Task not found' }, { status: 404 });
+    try {
+      const l = await likeOf(user, task);
+      return NextResponse.json({ count: l.tasks.length, by: l.by, name: bareName(task.name), first: l.tasks[0]?.due || '', last: l.tasks.at(-1)?.due || '', step: l.step });
+    } catch (e) { return NextResponse.json({ error: 'Couldn’t look for tasks like it. Try again.' }, { status: 502 }); }
+  }
   const id = new URL(req.url).searchParams.get('id');
   if (!(await findTask(user, id))) return NextResponse.json({ error: 'Task not found' }, { status: 404 });
   try { return NextResponse.json({ comments: await listComments(id) }); }
@@ -50,7 +80,9 @@ export async function GET(req) {
 // until: the last date of a repeating task (every task of the series is made now, one per date); who: someone on the team, or a
 // teacher or host named on the chosen event (they then always get email reminders); remind: email a team member reminders too;
 // cal: a Master Schedule calendar item's id, when the task is that item given to someone (tagged [cal:…], one open task per item)
-// POST { id, action: snooze|block|unblock|norepeat|delete|comment|assign|undo, days? | date?, who?, text? }
+// POST { id, action: snooze|block|unblock|norepeat|delete|delete-like|comment|assign|undo, days? | date?, who?, text?, step? }
+// delete-like: this task and every open task like it; step: true also switches off the workflow step that makes them
+// link: { id, action: 'link', event } puts the task under a session (its id) or a whole program (prog:<series>); event '' takes it out
 export async function POST(req) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
@@ -88,6 +120,41 @@ export async function POST(req) {
       const r = await deleteTask(id, task.name);
       console.log('Task deleted', id, 'by', me, r.retired ? '(retired: made from a workflow)' : '');
       return NextResponse.json({ ok: true, retired: !!r.retired });
+    }
+    if (action === 'delete-like') {
+      if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can delete tasks' }, { status: 403 });
+      const l = await likeOf(user, task);
+      let removed = 0, retired = 0;
+      for (const t of l.tasks) { const r = await deleteTask(t.id, t.name); if (r?.retired) retired++; else removed++; }
+      let stepOff = '';
+      if (body.step && l.step) {
+        await saveStep(l.step.row, { active: false }, { who: me });
+        refreshSite();
+        stepOff = l.step.task;
+      }
+      console.log('Tasks deleted like', id, 'by', me, `${removed} deleted, ${retired} retired`, stepOff ? `(step off: ${stepOff})` : '');
+      return NextResponse.json({ ok: true, count: removed + retired, stepOff, stepKind: l.step?.kind || '' });
+    }
+    if (action === 'link') {
+      if (!isStaff(user)) return NextResponse.json({ error: 'Only staff can move tasks' }, { status: 403 });
+      if (task.createdBy === '' && /\[ep:/.test(task.description || '')) return NextResponse.json({ error: 'This one comes from a workflow, so it stays with its session' }, { status: 400 });
+      const to = String(body.event || '');
+      const cal = to ? await loadCalendar().catch(() => []) : [];
+      const series = to.startsWith('prog:') ? to.slice(5) : '';
+      const prog = series ? programsOf(cal.filter(e => e.series === series && !/cancel/i.test(e.status || ''))).find(p => p.series === series) : null;
+      const ev = !series && to ? cal.find(e => e.id === to) : null;
+      if (to && !prog && !ev) return NextResponse.json({ error: 'That isn’t on the calendar any more' }, { status: 400 });
+      const name = bareName(task.name);
+      const owner = slug(task.labels[0] || 'team');
+      // The old link's lines and tags out, the new ones in
+      let description = String(task.description || '').replace(/^(Event|Program): .*$/gm, '').replace(/\s*\[ep:[^\]]+\]/g, '').replace(/\s*\[prog:[^\]]+\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+      if (prog) description = `${description ? description + '\n\n' : ''}Program: ${prog.name}, ${prog.first} to ${prog.last}\n${progTag(series)}`;
+      if (ev) description = `${description ? description + '\n\n' : ''}Event: ${ev.title}, ${ev.date}\n[ep:${ev.id}:${slug(name)}:${owner}]`;
+      const role = (task.name.match(/^\[[^\]]+\]\s*/) || [''])[0];
+      const full = prog ? `${role}${name} — ${prog.name} (${prog.first})` : ev ? `${role}${name} — ${ev.title} (${ev.date})` : `${role}${name}`;
+      await updateTask(id, { name: full, description });
+      await addComment(id, `**${me}** ${prog ? `put this under ${prog.name} (the whole program)` : ev ? `put this under ${ev.title}, ${ev.date}` : 'took this off its event'}.`).catch(() => {});
+      return NextResponse.json({ ok: true });
     }
     if (action === 'norepeat') {
       // A series with an end date already has its later tasks: stopping it takes away the open ones after this one

@@ -9,7 +9,7 @@ import { groupedEventOptions, staffNames } from '@/lib/ops/pickers';
 import TaskList from '../TaskList';
 import AddTask, { EventOptions } from '../AddTask';
 import { NewKind, ProgramMover } from './TaskGroups';
-import { canEditEvents } from '@/lib/ops/nav';
+import { canEditEvents, isStaff } from '@/lib/ops/nav';
 import { addDays } from '@/lib/ops/tasks';
 import { readAssign, programsOf, taskKind, kindList, progOf } from '@/lib/ops/taskgroups';
 import { nameOf } from '@/lib/ops/workflows';
@@ -126,14 +126,14 @@ export async function allTasks(user, sp = {}) {
     <div className="wf-steps">
       {toolbar}
       <p className="ops-meta">{eyebrow}{kind ? ` · ${kindName}` : ''}</p>
-      {kind && kind !== 'none' && <ProgramMover kind={kind} kindName={kindName} edit={canEditEvents(user)} kinds={allKinds.map(k => ({ key: k.key, name: k.name }))}
+      {kind && kind !== 'none' && <ProgramMover kind={kind} kindName={kindName} edit={canEditEvents(user)} added={!!allKinds.find(k => k.key === kind)?.added} base={qs({ kind: '' })} kinds={allKinds.map(k => ({ key: k.key, name: k.name }))}
         here={progs.filter(p => p.kind === kind).map(progRow)} others={progs.filter(p => p.kind !== kind).map(progRow)} />}
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
       {view === 'unowned' && shown.length > 0 && <p className="ops-meta">Assign each one here. “Name the teacher” tasks close themselves once a teacher is named in Programming (Edit details, or the program’s “For every session”).</p>}
       {shown.length === 0 ? <p className="ops-empty">{view === 'done' ? 'Nothing finished recently.' : view === 'open' ? 'No open tasks here.' : 'None.'}</p> : groups.map(g => (
         <div className="ops-group" key={g.key || 'other'}>
           {g.title && <h3>{g.title} <span>{g.date ? `· ${short(g.date)} ` : ''}— {g.tasks.length}</span></h3>}
-          <TaskList tasks={g.tasks} showWho={user.director} team={names} roleNames={roleNames} short={!!g.key && g.key !== 'all'}
+          <TaskList tasks={g.tasks} showWho={user.director} team={names} roleNames={roleNames} short={!!g.key && g.key !== 'all'} canDelete={isStaff(user)} events={isStaff(user) ? events : []}
             assign={view === 'unowned' ? (user.director && 'triage') : view !== 'done'} done={view === 'done'} empty="" />
         </div>
       ))}

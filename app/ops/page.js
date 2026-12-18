@@ -79,7 +79,7 @@ export default async function Home({ searchParams }) {
   const teamNames = staffNames(allTeam);
   const cutoff = addDays(todayET(), -ESCALATE_DAYS);
   const veryLate = triageOn ? all.filter(t => !t.completed && !needsOwner(t) && t.due && t.due <= cutoff) : [];
-  const listProps = { showWho: false, team: teamNames, roleNames, short: true, assign: isStaff(user) };
+  const listProps = { showWho: false, team: teamNames, roleNames, short: true, assign: isStaff(user), canDelete: isStaff(user), events: isStaff(user) ? eventOptions(cal) : [] };
 
   // The Social Engine's upcoming posts are read once and shared by the "Waiting on your yes" list and the posts line
   const socialP = isStaff(asUser) ? upcomingSocial(60).catch(() => null) : Promise.resolve(null);

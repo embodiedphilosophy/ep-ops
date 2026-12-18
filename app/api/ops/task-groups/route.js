@@ -4,13 +4,14 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { loadCalendar } from '@/lib/calendar';
 import { refreshSite } from '@/lib/ops/refresh';
 import { customNames } from '@/lib/ops/workflownames';
-import { kindList, addKind, assignProgram, programKey, eventKey } from '@/lib/ops/taskgroups';
+import { kindList, addKind, assignProgram, programKey, eventKey, deleteKind } from '@/lib/ops/taskgroups';
 
 export const dynamic = 'force-dynamic';
 
 // Tasks & Workflows › All tasks: kinds of program and the programs in them (lib/ops/taskgroups.js). A grouping for tasks only: the
 // Master Schedule's tracks never change here. Saves through lib/ops/store.js (Change Log).
 // POST { action: 'add-kind', name }  → { code }
+// POST { action: 'delete-kind', code }  → a kind added here goes; its programs go back to their own kind (their tasks stay)
 // POST { action: 'assign', key, kind }  key: series:<series> | event:<id> (a program or a lone session); kind: '' = back to its track's
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -31,6 +32,13 @@ export async function POST(req) {
       const code = await addKind(name, kinds.map(k => k.key), who);
       refreshSite();
       return NextResponse.json({ ok: true, code });
+    }
+    if (body.action === 'delete-kind') {
+      const code = String(body.code || '').toUpperCase();
+      if (!kinds.some(k => k.key === code && k.added)) return fail('Only kinds added here can be deleted; the others come from the Master Schedule');
+      const moved = await deleteKind(code, who);
+      refreshSite();
+      return NextResponse.json({ ok: true, moved });
     }
     if (body.action === 'assign') {
       const key = String(body.key || ''), kind = String(body.kind || '').toUpperCase();
