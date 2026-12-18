@@ -5,5 +5,5 @@ import { settingsHref } from '@/lib/ops/settingsgroups';
 export const dynamic = 'force-dynamic';
 export default async function Admin({ searchParams }) {
   const sp = await searchParams;
-  redirect(sp?.t ? settingsHref(String(sp.t)) : '/ops?view=tasks&show=unowned');
+  redirect(sp?.t ? settingsHref(String(sp.t)) : '/ops/tasks?show=unowned');
 }

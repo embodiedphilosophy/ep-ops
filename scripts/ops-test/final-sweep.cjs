@@ -22,7 +22,7 @@ const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.
 const KEPT_FILES = ['app/forbidden.js', 'lib/hub/meditation.js', 'lib/member/schedule.js', 'lib/mentee/partners.js', 'lib/mentee/reflectionstore.js'];
 // The page list under /ops after the reorganisation. /ops/content shows Publish › Promo emails (app/ops/place.js asks it for that) and
 // sends its older ?tab= addresses on; /ops/admin sends ?t= to the right Settings section.
-const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/campaigns', '/ops/content', '/ops/login', '/ops/marketing', '/ops/emails', '/ops/mentorship', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/consolidate', '/ops/schedule', '/ops/course-library', '/ops/landing-pages', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka', '/ops/retreats'];
+const FINAL_PAGES = ['/ops', '/ops/admin', '/ops/ads', '/ops/ads/:id', '/ops/business', '/ops/campaigns', '/ops/content', '/ops/login', '/ops/marketing', '/ops/emails', '/ops/mentorship', '/ops/staff', '/ops/staff/:id', '/ops/hours', '/ops/teachers', '/ops/programs', '/ops/programs/:id', '/ops/programs/consolidate', '/ops/schedule', '/ops/course-library', '/ops/landing-pages', '/ops/programs/library/:id', '/ops/publish', '/ops/quiz', '/ops/scaffolding', '/ops/youtube', '/ops/search', '/ops/settings', '/ops/handbook/[[...slug]]', '/ops/handbook/log', '/ops/fixes', '/ops/fixes/:id', '/ops/helpdesk', '/ops/tarka', '/ops/retreats', '/ops/tasks'];
 const NEW_PLACES = /^\/ops(\/(programs|schedule|course-library|landing-pages|campaigns|marketing|emails|teachers|tasks|staff|publish|youtube|scaffolding|ads|quiz|helpdesk|mentorship|retreats|handbook|business|settings|search|login)(\/.*)?)?$/;
 
 (async () => {
@@ -104,7 +104,7 @@ const NEW_PLACES = /^\/ops(\/(programs|schedule|course-library|landing-pages|cam
     }
     t('every old address was exercised', n >= REDIRECTS.length, `${n} of ${REDIRECTS.length}`);
     // the addresses read by a page instead of the table
-    for (const [u, want] of [['/ops/admin', '/ops?view=tasks&show=unowned'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish?view=review'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/content?tab=zzz', '/ops/publish'], ['/ops/social/sources', '/ops/publish?view=library&s=quotes']]) {
+    for (const [u, want] of [['/ops/admin', '/ops/tasks?show=unowned'], ['/ops/admin?t=links', '/ops/settings'], ['/ops/content', '/ops/publish'], ['/ops/content?tab=social&s=review', '/ops/publish?view=review'], ['/ops/content?tab=website', '/ops/settings'], ['/ops/content?tab=zzz', '/ops/publish'], ['/ops/social/sources', '/ops/publish?view=library&s=quotes']]) {
       const res = await get(u), loc = res.headers.get('location') || '';
       t(`${u} redirects once to ${want}`, res.status === 307 && (loc === want || loc.startsWith(want.split('?')[0] + (want.includes('?') ? '?' : ''))), `${res.status} ${loc}`);
     }

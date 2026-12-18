@@ -73,7 +73,6 @@ const labelOfGroup = k => (GROUPS.find(g => g[0] === k) || [])[1] || '';
 export default async function ProgramsIndex({ searchParams, mode = 'design', layout = '', dataOnly = false }) {
   const sp = (await searchParams) || {};
   // The older lists of Programming: Past, Cancelled, Recently done. One program is its own page now (an old ?event= link is sent there).
-  if (first(sp.show) === 'workflows') return (await import('./Workflows')).default({ searchParams: Promise.resolve(sp) });
   if (first(sp.show)) return (await import('./Older')).default({ searchParams: Promise.resolve(sp) });
   if (first(sp.event)) redirect(`/ops/programs/${encodeURIComponent(first(sp.event))}`);
 
@@ -300,7 +299,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
       const due = String(t.due || '').slice(0, 10);
       if (t.completed || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
       const late = due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 864e5) : 0;
-      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: late ? 'Late' : 'Due', href: staff ? '/ops?view=tasks' : '/ops', cls: late ? 'risk' : '',
+      calItems.push({ id: `t-${t.id}`, layer: 'tasks', date: due, title: t.name, sub: late ? 'Late' : 'Due', href: staff ? '/ops/tasks' : '/ops', cls: late ? 'risk' : '',
         warn: [late && `${late === 1 ? '1 day' : `${late} days`} late`, t.blockedOn && `Waiting on ${t.blockedOn}`].filter(Boolean),
         task: { id: t.id, due, labels: t.labels || [], blockedOn: t.blockedOn || '' } });
     }
@@ -391,7 +390,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         <Home rows={list} editor={editor} tracks={tracks} past={pastPrograms} templates={templates} pick={pick}
           ideas={ideas.map(i => ({ id: i.id, title: i.title, from: `from Ads${i.audience ? ` · ${i.audience}` : ''}` }))} openAll={first(sp.open) === 'all'} feedHref={list[0]?.href && !list[0].tentative ? `${list[0].href}?view=connections` : ''} />
         <nav className="pg-more" aria-label="Older sessions">
-          {editor && <a href="/ops/programs?show=workflows">Workflows</a>}
+          {editor && <a href="/ops/tasks?view=workflows">Workflows</a>}
           {editor && <a href="/ops/programs?show=past">Past events</a>}
           {editor && <a href="/ops/retreats">Retreat bookings</a>}
           {editor && <a href="/ops/programs/consolidate">Tidy up programs</a>}
@@ -441,7 +440,7 @@ export default async function ProgramsIndex({ searchParams, mode = 'design', lay
         {RANGES.map(([k, , label]) => <a key={k} href={href(sp, { range: k })} aria-current={rangeOf(sp)[0] === k ? 'page' : undefined}>{label}</a>)}</>}
         {long && !calendar && <span>The coming 12 months</span>}
         <span className="gap" aria-hidden="true" />
-        {editor && <a href="/ops/programs?show=workflows">Workflows</a>}
+        {editor && <a href="/ops/tasks?view=workflows">Workflows</a>}
         {editor && <a href="/ops/programs?show=past">Past events</a>}
         {editor && <a href="/ops/retreats">Retreat bookings</a>}
         {editor && <a href="/ops/programs?show=cancelled">Cancelled sessions</a>}

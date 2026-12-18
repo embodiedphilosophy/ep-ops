@@ -7,11 +7,11 @@ import { parse, RETIRED_PLAYBOOKS, SEED_PLAYBOOKS } from '@/lib/ops/launches';
 import Shell, { opsUser } from '../Shell';
 import WorkflowsEditor from './WorkflowsEditor';
 
-// Program Design → Workflows (?show=workflows): what happens before and after each kind of program, who does it and how it ticks
+// Programming › Tasks & Workflows › Workflows (/ops/tasks?view=workflows; was Program Design ?show=workflows): what happens before and after each kind of program, who does it and how it ticks
 // itself off. Edits the Task Templates tab through /api/ops/workflows, so nobody opens the sheet (Jake, 17 Dec 2026).
 export default async function Workflows({ searchParams }) {
   const user = await opsUser();
-  if (!canEditEvents(user)) redirect('/ops/programs');
+  if (!canEditEvents(user)) redirect('/ops/tasks');
   const sp = await searchParams;
   let kinds = [], playbooks = [], error = '';
   try {
@@ -29,7 +29,7 @@ export default async function Workflows({ searchParams }) {
   } catch (e) { error = e.message; }
   const pick = String(sp?.track || '').toUpperCase(), pickPb = String(sp?.playbook || '');
   return (
-    <Shell user={user} current="programs" title="Workflows" eyebrow="Program Design"
+    <Shell user={user} current="tasks" title="Tasks & Workflows" eyebrow="Programming"
       desc="What happens before and after each kind of program: the launch run-up counted from its key dates, then the steps around each session, who does them and how they tick themselves off.">
       {error ? <p className="ops-note">Couldn’t load the workflows right now ({error}).</p>
         : <WorkflowsEditor kinds={kinds} playbooks={playbooks} start={playbooks.some(p => p.id === pickPb) ? `pb:${pickPb}` : kinds.some(k => k.track === pick) ? pick : (kinds.find(k => k.track !== 'ALL' && k.steps.length)?.track || 'ALL')} />}
