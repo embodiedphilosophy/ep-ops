@@ -2998,3 +2998,13 @@
 /* A step a system runs (⚙ Automatic): in the workflow, makes no task */
 .ops-shell .wf-step.auto { background: var(--ground); border-style: dashed }
 .ops-shell .wf-step.auto .who { background: transparent; border: 1px solid var(--line); color: var(--soft) }
+/* Workflows (Dec 18 2026): the list on the left never squeezes its items (it scrolls); a kind's page reads as its recipe in order */
+.ops-shell .wf-kinds > * { flex-shrink: 0 }
+.ops-shell .wf-kinds button .m { line-height: 1.35 }
+.ops-shell .wf-n { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px; border-radius: 50%; background: var(--sand); font-family: var(--sans); font-size: 12.5px; font-weight: 700; color: var(--ink-soft); vertical-align: 3px }
+.ops-shell .wf-runup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.ops-shell .wf-runup select { max-width: 260px; min-width: 0; font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink) }
+.ops-shell .wf-pb-title h2 { font-size: 18px }
+.ops-shell .wf-pb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px }
+.ops-shell .wf-pb-head .hint { flex: 1 1 280px; margin: 0; font-size: 13px; color: var(--soft) }
+.ops-shell .wf-shared { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px }

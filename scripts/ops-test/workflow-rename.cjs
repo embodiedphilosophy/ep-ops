@@ -27,17 +27,17 @@ const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8')
     await p.waitForTimeout(2500); await p.reload();
     ok(`${label}: back to its usual name`, (await p.locator('.wf-steps h2').first().textContent()) === 'Meditation Mondays');
     // A launch run-up
-    const pb = p.locator('.wf-kinds button', { hasText: 'from first session' }).first();
-    await pb.click();
-    const h = p.locator('.wf-steps .wf-head').first();
+    // The Course run-up, inside “Course or special event” (Before launch)
+    await p.locator('.wf-kinds button', { hasText: 'Course or special event' }).first().click();
+    const h = p.locator('.wf-pb-title');
     await h.getByRole('button', { name: 'Rename' }).click();
     await h.getByLabel('Name').fill(`Course launch ${label}`);
     await h.getByRole('button', { name: 'Save' }).click();
     await p.waitForTimeout(2500); await p.reload();
-    ok(`${label}: run-up renamed`, (await p.locator('.wf-kinds').textContent()).includes(`Course launch ${label}`));
+    await p.locator('.wf-kinds button', { hasText: 'Course or special event' }).first().click();
+    ok(`${label}: run-up renamed`, (await p.locator('.wf-pb-title h2').textContent()) === `Course launch ${label}`);
     // An empty name is refused for a run-up
-    await p.locator('.wf-kinds button', { hasText: `Course launch ${label}` }).first().click();
-    const h2 = p.locator('.wf-steps .wf-head').first();
+    const h2 = p.locator('.wf-pb-title');
     await h2.getByRole('button', { name: 'Rename' }).click();
     await h2.getByLabel('Name').fill('');
     await h2.getByRole('button', { name: 'Save' }).click();

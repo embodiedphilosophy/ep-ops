@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
+import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Tasks & Workflows → Workflows (Dec 18 2026: centred on programs): pick a kind of program on the left; on the right its two workflows,
 // for the program as a whole (once, from its first session) and for each session (once per session; Program Design sets how many). Each step opens in place
@@ -12,37 +12,29 @@ const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'phase', 'anchor'
 
 export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, start }) {
   const router = useRouter();
-  const [track, setTrack] = useState(start);
-  const [open, setOpen] = useState(null);        // a step's row, or 'new-whole' / 'new-each'
-  const pb = track.startsWith('pb:') ? playbooks.find(p => `pb:${p.id}` === track) : null;
-  const kind = pb ? null : kinds.find(k => k.track === track) || kinds[0];
-  const usual = kind && playbooks.find(p => p.id === PLAYBOOK_FOR[kind.track]);
+  const [track, setTrack] = useState(start && !start.startsWith('pb:') ? start : (kinds.find(k => k.track !== 'ALL' && !k.hidden) || kinds[0])?.track);
+  const [open, setOpen] = useState(null);        // a step's row, or 'new-whole' / 'new-each' / 'new-all'
+  const kind = kinds.find(k => k.track === track) || kinds[0];
+  const every = kinds.find(k => k.track === 'ALL');
   const pickKind = t => {
     setTrack(t); setOpen(null);
-    const u = new URL(window.location.href); u.searchParams.delete('track'); u.searchParams.delete('playbook');
-    if (t.startsWith('pb:')) u.searchParams.set('playbook', t.slice(3)); else u.searchParams.set('track', t);
+    const u = new URL(window.location.href); u.searchParams.delete('playbook'); u.searchParams.set('track', t);
     window.history.replaceState(null, '', u);
   };
-  const shown = kinds.filter(k => k.track !== 'ALL' && !k.hidden), hidden = kinds.filter(k => k.hidden), every = kinds.find(k => k.track === 'ALL');
+  const shown = kinds.filter(k => k.track !== 'ALL' && !k.hidden), hidden = kinds.filter(k => k.hidden);
   const kindButton = k => (
     <button key={k.track} type="button" aria-current={k.track === track ? 'true' : undefined} onClick={() => pickKind(k.track)}>
       <span className="n">{k.name}</span>
       <span className="m">{countLine(k)}</span>
     </button>);
 
+  // Left: the kinds of program, nothing else. Right: the chosen kind's whole recipe, in the order it happens
   return (
     <div className="wf">
       <nav className="wf-kinds" aria-label="Kinds of program">
         <span className="wf-group">Kinds of program</span>
         {shown.map(kindButton)}
         <NewKind />
-        {every && <><span className="wf-group">For every program</span>{kindButton(every)}</>}
-        {playbooks.length > 0 && <span className="wf-group">Launch run-ups</span>}
-        {playbooks.map(p => (
-          <button key={p.id} type="button" aria-current={`pb:${p.id}` === track ? 'true' : undefined} onClick={() => pickKind(`pb:${p.id}`)}>
-            <span className="n">{p.name}</span>
-            <span className="m">{p.steps.length} step{p.steps.length === 1 ? '' : 's'} · from {(p.anchors || []).map(a => a[1].toLowerCase()).join(', ')}</span>
-          </button>))}
         {hidden.length > 0 && (
           <details className="wf-more" open={hidden.some(k => k.track === track) || undefined}>
             <summary>Hidden kinds <span className="m">{hidden.length}</span></summary>
@@ -50,8 +42,7 @@ export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, s
           </details>
         )}
       </nav>
-      {pb && <PlaybookView key={pb.id} pb={pb} onDone={() => router.refresh()} />}
-      {kind && <KindView key={kind.track} kind={kind} usual={usual} owners={owners} open={open} setOpen={setOpen} pickKind={pickKind} onDone={() => router.refresh()} />}
+      {kind && <KindView key={kind.track} kind={kind} every={every} playbooks={playbooks} owners={owners} open={open} setOpen={setOpen} onDone={() => router.refresh()} />}
     </div>
   );
 }
@@ -68,7 +59,7 @@ function countLine(k) {
 }
 
 // One kind of program: its name (rename), delete or hide it, then its two workflows: for the program as a whole, and around each session
-function KindView({ kind, usual, owners, open, setOpen, pickKind, onDone }) {
+function KindView({ kind, every, playbooks, owners, open, setOpen, onDone }) {
   const whole = kind.steps.filter(isWhole), each = kind.steps.filter(isEach), other = kind.steps.filter(s => !isWhole(s) && !isEach(s));
   const done = () => { setOpen(null); onDone(); };
   const stepList = list => {
@@ -82,43 +73,60 @@ function KindView({ kind, usual, owners, open, setOpen, pickKind, onDone }) {
           : <StepRow key={s.row} s={s} onOpen={() => setOpen(s.row)} />)}
       </div>));
   };
-  const all = kind.track === 'ALL';
+  const pb = playbooks.find(p => p.id === kind.runup);
   return (
     <section className="wf-steps" aria-label={kind.name}>
       <div className="wf-head">
         <div>
           <Title key={kind.track} name={kind.name} usual={kind.builtIn} body={name => ({ action: 'rename', track: kind.track, name })} onDone={onDone} />
-          <p className="hint">{all ? 'Teacher steps every session gets once a teacher is named, whatever its kind.'
-            : 'Every program of this kind built in Program Design gets these as tasks as soon as it’s saved: the steps for the program as a whole once, and the steps for each session once per session (Program Design sets how many sessions there are).'}</p>
+          <p className="hint">The whole recipe for this kind of program, in the order it happens. Every program of this kind built in Program Design gets these as tasks as soon as it’s saved: the steps for the program as a whole once, the steps for each session once per session (Program Design sets how many).</p>
         </div>
-        {!all && <KindActions kind={kind} onDone={onDone} />}
+        <KindActions kind={kind} onDone={onDone} />
       </div>
-
-      {!all && (
-        <div className="wf-part">
-          <div className="wf-part-head">
-            <h3>For the program as a whole</h3>
-            {open !== 'new-whole' && <button type="button" className="chip" onClick={() => setOpen('new-whole')}>+ Add a step</button>}
-          </div>
-          <p className="hint">Done once per program, counted from its first session: planning, the landing page, promotion.
-            {usual && <> Its launch also follows <button type="button" className="linkish" onClick={() => pickKind(`pb:${usual.id}`)}>the {usual.name} run-up</button> ({usual.steps.length} emails, posts and pages from {(usual.anchors || []).map(a => a[1].toLowerCase()).join(', ')}).</>}</p>
-          {open === 'new-whole' && <StepForm key={`new-whole-${kind.track}`} step={{ ...blank(kind.track), anchor: 'Whole program', offset_days: '-30' }} owners={owners} onDone={done} onClose={() => setOpen(null)} />}
-          {!whole.length && open !== 'new-whole' && <p className="ops-empty">No steps for the program as a whole yet.</p>}
-          {stepList(whole)}
-        </div>
-      )}
 
       <div className="wf-part">
         <div className="wf-part-head">
-          <h3>{all ? 'Around each session' : 'For each session'}</h3>
+          <h3><span className="wf-n">1</span> Before launch</h3>
+          <RunupPick kind={kind} playbooks={playbooks} onDone={onDone} />
+        </div>
+        {pb ? <PlaybookSteps key={pb.id} pb={pb} onDone={onDone} />
+          : <p className="hint">No launch run-up: its programs open without a run of launch emails and posts. Pick one above to give it one.</p>}
+      </div>
+
+      <div className="wf-part">
+        <div className="wf-part-head">
+          <h3><span className="wf-n">2</span> For the program as a whole</h3>
+          {open !== 'new-whole' && <button type="button" className="chip" onClick={() => setOpen('new-whole')}>+ Add a step</button>}
+        </div>
+        <p className="hint">Done once per program, counted from its first session: planning, the landing page, promotion.</p>
+        {open === 'new-whole' && <StepForm key={`new-whole-${kind.track}`} step={{ ...blank(kind.track), anchor: 'Whole program', offset_days: '-30' }} owners={owners} onDone={done} onClose={() => setOpen(null)} />}
+        {!whole.length && open !== 'new-whole' && <p className="ops-empty">No steps for the program as a whole yet.</p>}
+        {stepList(whole)}
+      </div>
+
+      <div className="wf-part">
+        <div className="wf-part-head">
+          <h3><span className="wf-n">3</span> For each session</h3>
           {open !== 'new-each' && <button type="button" className="chip" onClick={() => setOpen('new-each')}>+ Add a step</button>}
         </div>
-        {!all && <p className="hint">Repeated for every session of the program, counted from that session’s date: readings, the Zoom link, the replay. Steps marked ⚙ Automatic are done by a system (Make, Kit, Zoom, Ops) and make no task.</p>}
+        <p className="hint">Repeated for every session, counted from that session’s date: readings, the Zoom link, the replay. Steps marked ⚙ Automatic are done by a system (Make, Kit, Zoom, Ops) and make no task.</p>
         {open === 'new-each' && <StepForm key={`new-each-${kind.track}`} step={blank(kind.track)} owners={owners} onDone={done} onClose={() => setOpen(null)} />}
         {!each.length && open !== 'new-each' && <p className="ops-empty">No steps for each session yet.</p>}
         {stepList(each)}
         <Suggested kind={kind} onDone={onDone} />
       </div>
+
+      {every && (
+        <div className="wf-part wf-shared">
+          <div className="wf-part-head">
+            <h3><span className="wf-n">4</span> For every program</h3>
+            {open !== 'new-all' && <button type="button" className="chip" onClick={() => setOpen('new-all')}>+ Add a step</button>}
+          </div>
+          <p className="hint">Shared by every kind of program: what each session’s teacher is asked for once they’re named. A change here changes it for all of them.</p>
+          {open === 'new-all' && <StepForm key="new-all" step={{ ...blank('ALL'), assign_to: 'Teacher' }} owners={owners} onDone={done} onClose={() => setOpen(null)} />}
+          {stepList(every.steps.filter(isEach))}
+        </div>
+      )}
 
       {other.length > 0 && (
         <div className="wf-part">
@@ -128,6 +136,28 @@ function KindView({ kind, usual, owners, open, setOpen, pickKind, onDone }) {
         </div>
       )}
     </section>
+  );
+}
+
+// Which launch run-up this kind's programs follow (the Playbooks tab), chosen here
+function RunupPick({ kind, playbooks, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const change = async v => {
+    setBusy(true); setErr('');
+    const r = await wfPost({ action: 'runup', track: kind.track, playbook: v || 'none' });
+    setBusy(false);
+    if (!r.ok) return setErr(r.j.error || 'Couldn’t change it. Try again.');
+    onDone();
+  };
+  return (
+    <span className="wf-runup">
+      <select aria-label="Launch run-up" value={kind.runup || ''} disabled={busy} onChange={e => change(e.target.value)}>
+        <option value="">No launch run-up</option>
+        {playbooks.map(p => <option key={p.id} value={p.id}>{p.name} run-up</option>)}
+      </select>
+      {err && <span className="hint err">{err}</span>}
+    </span>
   );
 }
 
@@ -325,37 +355,34 @@ function Title({ name, usual = '', body, onDone }) {
   );
 }
 
-// A launch run-up (Playbooks tab): its steps in order, grouped by the key date they count from; each opens in place to edit
-function PlaybookView({ pb, onDone }) {
+// A launch run-up (Playbooks tab), inside a kind's page: its steps in order, grouped by the key date they count from; each opens in place
+// to edit. A run-up can be shared by several kinds, so a change here changes it for each of them.
+function PlaybookSteps({ pb, onDone }) {
   const [open, setOpen] = useState(null); // a step's index, or 'new'
   const steps = pbOrdered(pb), groups = [];
   for (const st of steps) { const label = anchorName(pb, st.anchor); if (groups[groups.length - 1]?.label !== label) groups.push({ label, steps: [] }); groups[groups.length - 1].steps.push(st); }
   const done = () => { setOpen(null); onDone(); };
-  return (
-    <section className="wf-steps" aria-label={pb.name}>
-      <div className="wf-head">
-        <div>
-          <Title key={pb.id} name={pb.name} body={name => ({ action: 'pb-rename', id: pb.id, name, before: pb.name })} onDone={onDone} />
-          <p className="hint">{pb.about} Counted from {(pb.anchors || []).map(a => a[1].toLowerCase()).join(', ')}. A launch set up from it gets these steps; launches already set up keep their own.</p>
-        </div>
-        {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
-      </div>
-      {open === 'new' && <PbForm pb={pb} st={{ type: 'email', step: '', anchor: pb.anchors?.[0]?.[0] || 'event', days: -7, time: '09:00' }} onDone={done} onClose={() => setOpen(null)} />}
-      {!steps.length && open !== 'new' && <p className="ops-empty">No steps yet. Add the first one.</p>}
-      {groups.map(g => (
-        <div key={g.label} className="wf-phase">
-          <h3>Counted from {g.label.toLowerCase()}</h3>
-          {g.steps.map(st => open === st.i
-            ? <PbForm key={st.i} pb={pb} st={st} onDone={done} onClose={() => setOpen(null)} />
-            : (
-              <button key={st.i} type="button" className="wf-step" onClick={() => setOpen(st.i)} aria-label={`Edit step: ${st.step}`}>
-                <span className="when">{pbWhen(pb, st)}</span>
-                <span className="what"><span className="t">{st.step}</span>{st.type === 'email' && <span className="d">Sends at {st.time || '09:00'} ET{st.audience === 'enrolled' ? ' · to enrolled students' : ''}</span>}</span>
-                <span className="who">{STEP_TYPES[st.type] || st.type}</span>
-              </button>))}
-        </div>))}
-    </section>
-  );
+  return (<>
+    <div className="wf-pb-title"><Title key={pb.id} name={pb.name} body={name => ({ action: 'pb-rename', id: pb.id, name, before: pb.name })} onDone={onDone} /></div>
+    <div className="wf-pb-head">
+      <p className="hint">{pb.about} Counted from {(pb.anchors || []).map(a => a[1].toLowerCase()).join(', ')}. A launch set up from it gets these emails, posts and pages; launches already set up keep their own.</p>
+      {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
+    </div>
+    {open === 'new' && <PbForm pb={pb} st={{ type: 'email', step: '', anchor: pb.anchors?.[0]?.[0] || 'event', days: -7, time: '09:00' }} onDone={done} onClose={() => setOpen(null)} />}
+    {!steps.length && open !== 'new' && <p className="ops-empty">No steps yet. Add the first one.</p>}
+    {groups.map(g => (
+      <div key={g.label} className="wf-phase">
+        <h4>Counted from {g.label.toLowerCase()}</h4>
+        {g.steps.map(st => open === st.i
+          ? <PbForm key={st.i} pb={pb} st={st} onDone={done} onClose={() => setOpen(null)} />
+          : (
+            <button key={st.i} type="button" className="wf-step" onClick={() => setOpen(st.i)} aria-label={`Edit step: ${st.step}`}>
+              <span className="when">{pbWhen(pb, st)}</span>
+              <span className="what"><span className="t">{st.step}</span>{st.type === 'email' && <span className="d">Sends at {st.time || '09:00'} ET{st.audience === 'enrolled' ? ' · to enrolled students' : ''}</span>}</span>
+              <span className="who">{STEP_TYPES[st.type] || st.type}</span>
+            </button>))}
+      </div>))}
+  </>);
 }
 
 function PbForm({ pb, st, onDone, onClose }) {

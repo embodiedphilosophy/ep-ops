@@ -12,7 +12,11 @@ const B = 'http://localhost:3100/ops/tasks?view=workflows';
   await c.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(B);
-  ok('two sections', await p.getByRole('heading', { name: 'For the program as a whole' }).count() === 1 && await p.getByRole('heading', { name: 'For each session' }).count() === 1);
+  ok('the recipe in order', JSON.stringify(await p.locator('.wf-part-head h3').allTextContents()) === JSON.stringify(['1 Before launch', '2 For the program as a whole', '3 For each session', '4 For every program']),
+    JSON.stringify(await p.locator('.wf-part-head h3').allTextContents()));
+  ok('only kinds on the left', !(await p.locator('.wf-kinds').textContent()).includes('Launch run-ups') && !(await p.locator('.wf-kinds').textContent()).includes('For every program'));
+  const rail = await p.evaluate(() => [...document.querySelectorAll('.wf-kinds button')].every(b => b.scrollHeight <= b.clientHeight + 1));
+  ok('no squeezed items in the list', rail);
   // A new kind
   await p.getByRole('button', { name: '+ New kind of program' }).click();
   await p.getByLabel('Name of the new kind').fill('Seasonal Sādhana');
@@ -36,6 +40,11 @@ const B = 'http://localhost:3100/ops/tasks?view=workflows';
   await f2.getByRole('button', { name: /Save|Add/ }).first().click();
   await p.waitForTimeout(3000); await p.reload();
   ok('per-session step saved there', (await part('For each session').textContent()).includes('Send the week practice'));
+  // Its launch run-up: none at first, then the Course run-up with its steps right here
+  ok('a new kind starts with no run-up', (await p.getByLabel('Launch run-up').inputValue()) === '');
+  await p.getByLabel('Launch run-up').selectOption({ label: 'Course run-up' });
+  await p.waitForTimeout(3000); await p.reload();
+  ok('run-up chosen and its steps shown', (await p.getByLabel('Launch run-up').inputValue()) === 'PB-course' && await part('Before launch').locator('.wf-step').count() > 0);
   ok('the list counts both', /1 for the program · 1 per session/.test(await p.locator('.wf-kinds button[aria-current]').textContent()));
   // An automated step from the suggestions: shown as automatic, counted apart
   await p.locator('.wf-suggest li', { hasText: 'posted to Circle' }).getByRole('button', { name: 'Add' }).click();
