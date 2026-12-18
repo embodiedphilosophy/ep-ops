@@ -117,6 +117,8 @@ const BASE = 'http://localhost:3100';
   // Dec 17 2026: the list's arrows sit in the view bar, so This week's card starts level with the phone
   const [phoneBox, wk] = await Promise.all([p.locator('.soc-phone').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
   t('the This week card starts level with the top of the phone', Math.abs(phoneBox.y - wk.y) <= 2, `phone ${Math.round(phoneBox.y)} · card ${Math.round(wk.y)}`);
+  const [tgl, crt, crd] = await Promise.all([p.locator('.sw-views').boundingBox(), p.locator('.sw-bar a:has-text("Create Post")').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
+  t('the toggle and Create Post end where the This week card ends', Math.abs((tgl.x + tgl.width) - (crd.x + crd.width)) <= 2 && Math.abs((crt.x + crt.width) - (crd.x + crd.width)) <= 2, `toggle ${Math.round(tgl.x + tgl.width)} · Create Post ${Math.round(crt.x + crt.width)} · card ${Math.round(crd.x + crd.width)}`);
   t('Create Post sits at the right end of the bar, level with the week arrows', await (async () => { const [n, c, bar] = await Promise.all([p.locator('.sw-nav').boundingBox(), p.locator('.sw-bar a:has-text("Create Post")').boundingBox(), p.locator('.sw-bar').boundingBox()]); return Math.abs((c.y + c.height / 2) - (n.y + n.height / 2)) <= 2 && Math.abs((c.x + c.width) - (bar.x + bar.width)) <= 2; })());
   const [navBox, cardBox] = await Promise.all([p.locator('.sw-nav').boundingBox(), p.locator('.fs-card').first().boundingBox()]);
   t('the week arrows sit at the left top of the This week card', Math.abs(navBox.x - cardBox.x) <= 2 && navBox.y < cardBox.y, `arrows ${Math.round(navBox.x)} · card ${Math.round(cardBox.x)}`);
