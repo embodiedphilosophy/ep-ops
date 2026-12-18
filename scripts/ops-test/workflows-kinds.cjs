@@ -1,0 +1,60 @@
+// Tasks & Workflows › Workflows centred on programs (after `bash run.sh`): add a kind, a step for the program as a whole and one for each
+// session, rename it, hide and show a track, delete the added kind; desktop and phone. Writes go to the mock only.
+// node scripts/ops-test/workflows-kinds.cjs
+const { chromium } = require('playwright');
+const cookie = require('fs').readFileSync(__dirname + '/out/cookie.txt', 'utf8').trim();
+const B = 'http://localhost:3100/ops/tasks?view=workflows';
+(async () => {
+  const b = await chromium.launch();
+  let bad = 0;
+  const ok = (name, cond, extra = '') => { if (!cond) bad++; console.log(`${cond ? 'ok ' : 'BAD'} ${name} ${extra}`); };
+  const c = await b.newContext({ viewport: { width: 1048, height: 900 } });
+  await c.addCookies([{ name: 'ep_ops', value: cookie, domain: 'localhost', path: '/' }]);
+  const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(B);
+  ok('two sections', await p.getByRole('heading', { name: 'For the program as a whole' }).count() === 1 && await p.getByRole('heading', { name: 'For each session' }).count() === 1);
+  // A new kind
+  await p.getByRole('button', { name: '+ New kind of program' }).click();
+  await p.getByLabel('Name of the new kind').fill('Seasonal Sādhana');
+  await p.locator('.wf-newkind-form').getByRole('button', { name: 'Add', exact: true }).click();
+  await p.waitForURL(/track=K-/, { timeout: 15000 });
+  ok('new kind open', (await p.locator('.wf-steps h2').first().textContent()) === 'Seasonal Sādhana');
+  // A step for the program as a whole
+  const part = name => p.locator('.wf-part', { has: p.getByRole('heading', { name }) });
+  await part('For the program as a whole').getByRole('button', { name: '+ Add a step' }).click();
+  const f1 = part('For the program as a whole').locator('form, .wf-form').first();
+  await f1.getByLabel('Step', { exact: true }).fill('Plan the season');
+  await f1.getByLabel('Who does it', { exact: true }).fill('Jacob').catch(async () => { await f1.getByLabel('Who does it', { exact: true }).selectOption({ index: 1 }); });
+  await f1.getByRole('button', { name: /Save|Add/ }).first().click();
+  await p.waitForTimeout(3000); await p.reload();
+  ok('whole-program step saved there', (await part('For the program as a whole').textContent()).includes('Plan the season'));
+  // One for each session
+  await part('For each session').getByRole('button', { name: '+ Add a step' }).click();
+  const f2 = part('For each session').locator('form, .wf-form').first();
+  await f2.getByLabel('Step', { exact: true }).fill('Send the week practice');
+  await f2.getByLabel('Who does it', { exact: true }).fill('Floss').catch(async () => { await f2.getByLabel('Who does it', { exact: true }).selectOption({ index: 1 }); });
+  await f2.getByRole('button', { name: /Save|Add/ }).first().click();
+  await p.waitForTimeout(3000); await p.reload();
+  ok('per-session step saved there', (await part('For each session').textContent()).includes('Send the week practice'));
+  ok('the list counts both', /1 for the program · 1 per session/.test(await p.locator('.wf-kinds button[aria-current]').textContent()));
+  await p.screenshot({ path: `${__dirname}/out/workflows-kind.png` });
+  // Hide a track, then show it again
+  await p.locator('.wf-kinds button', { hasText: 'Meditation Mondays' }).click();
+  await p.getByRole('button', { name: 'Hide this kind' }).click();
+  await p.getByRole('button', { name: 'Yes, hide it' }).click();
+  await p.waitForTimeout(3000); await p.goto(`${B}&track=MM`);
+  ok('hidden track under Hidden kinds', (await p.locator('.wf-more').textContent()).includes('Meditation Mondays'));
+  await p.getByRole('button', { name: 'Show it again' }).click();
+  await p.waitForTimeout(3000); await p.reload();
+  ok('shown again', !(await p.locator('.wf-more').count()) || !(await p.locator('.wf-more').textContent()).includes('Meditation Mondays'));
+  // Delete the added kind
+  await p.locator('.wf-kinds button', { hasText: 'Seasonal Sādhana' }).click();
+  await p.getByRole('button', { name: 'Delete this kind' }).click();
+  await p.getByRole('button', { name: 'Yes, delete it' }).click();
+  await p.waitForURL(u => !/track=K-/.test(String(u)), { timeout: 15000 });
+  ok('kind deleted', !(await p.locator('.wf-kinds').textContent()).includes('Seasonal Sādhana'));
+  ok('no page errors', !errs.length, errs.join(';'));
+  await p.setViewportSize({ width: 390, height: 844 }); await p.reload();
+  ok('phone: no overflow', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await c.close(); await b.close(); process.exit(bad ? 1 : 0);
+})();

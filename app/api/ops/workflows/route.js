@@ -7,7 +7,9 @@ import { refreshSite } from '@/lib/ops/refresh';
 import { WHO, checkStep, checkPbStep, nameOf } from '@/lib/ops/workflows';
 import { readWorkflows, saveStep, addStep, removeStep } from '@/lib/ops/workflowstab';
 import { parse } from '@/lib/ops/launches';
-import { customNames, renameKind } from '@/lib/ops/workflownames';
+import { customNames, renameKind, setHidden } from '@/lib/ops/workflownames';
+import { addKind, deleteKind } from '@/lib/ops/taskgroups';
+import { syncTasksSoon } from '@/lib/ops/tasksoon';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +21,8 @@ export const dynamic = 'force-dynamic';
 //   step: { track, task, assign_to, offset_days, details, phase?, anchor?, only_if?, active? }; row: the Workflows tab's row
 // A launch playbook's steps (the Playbooks tab's steps_json, the whole list in one cell; before = that cell as the editor saw it):
 //      { action: 'pb-add', id, step, before }  |  { action: 'pb-save', id, index, step, before }  |  { action: 'pb-remove', id, index, before }
+// Kinds: { action: 'add-kind', name } → { code } | { action: 'delete-kind', track } (an added kind: its steps and the kind go; its programs go
+//   back to their own track's) | { action: 'hide-kind', track } / { action: 'show-kind', track } (a Master Schedule track: its steps off, off the list)
 // Renaming: { action: 'rename', track, name } (a kind of program; empty name = back to its usual one) | { action: 'pb-rename', id, name, before }
 // Launches already made keep their own copy of the steps: a change here is for launches made from now on.
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
@@ -50,6 +54,37 @@ export async function POST(req) {
   const who = user.name || user.email;
   const body = await req.json().catch(() => ({}));
   try {
+    if (body.action === 'add-kind') {
+      const name = String(body.name || '').replace(/\s+/g, ' ').trim();
+      if (!name) return fail('Give the kind a name');
+      if (name.length > 60) return fail('Keep the name under 60 characters');
+      const names = await customNames({ fresh: true });
+      const taken = [...await tracksNow(), ...Object.keys(names)];
+      if (Object.values(names).some(n => n.toLowerCase() === name.toLowerCase())) return fail(`There’s already a kind called ${name}`);
+      const code = await addKind(name, taken, who);
+      refreshSite();
+      return NextResponse.json({ ok: true, code, message: `Added ${name}. Give it steps for the program as a whole and for each session.` });
+    }
+    if (body.action === 'delete-kind' || body.action === 'hide-kind' || body.action === 'show-kind') {
+      const track = String(body.track || '').toUpperCase();
+      const added = /^K-/.test(track);
+      if (!(await tracksNow()).includes(track) || track === 'ALL') return fail('Which kind?');
+      if (body.action === 'show-kind') { await setHidden(track, false, who); refreshSite(); return NextResponse.json({ ok: true, message: 'Back on the list. Its steps are still off: switch on the ones you want.' }); }
+      if (body.action === 'delete-kind' && !added) return fail('This kind comes from the Master Schedule, so it can only be hidden');
+      // Its steps go first (an added kind's are removed; a track's are switched off, so they can come back), then the kind
+      const steps = (await readWorkflows({ fresh: true })).steps.filter(st => st.track === track && (added || st.active));
+      for (const st of steps) {
+        if (added) await removeStep(st.row, { who });
+        else await saveStep(st.row, { active: false }, { who });
+      }
+      let moved = 0;
+      if (added) moved = await deleteKind(track, who); else await setHidden(track, true, who);
+      refreshSite();
+      syncTasksSoon(`Workflows: ${body.action}`); // its open tasks made from those steps are closed by the sync
+      return NextResponse.json({ ok: true, message: added
+        ? `Deleted, with its ${steps.length} step${steps.length === 1 ? '' : 's'}.${moved ? ` Its ${moved === 1 ? 'program goes' : `${moved} programs go`} back to ${moved === 1 ? 'its' : 'their'} track’s workflow.` : ''}`
+        : `Hidden, and its ${steps.length} step${steps.length === 1 ? '' : 's'} switched off. Its sessions keep only the steps for every program.` });
+    }
     if (body.action === 'rename') {
       const name = String(body.name || '').trim();
       if (!/^[A-Z0-9_-]{1,20}$/i.test(String(body.track || ''))) return fail('Which kind of program?');
