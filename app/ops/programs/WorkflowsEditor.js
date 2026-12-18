@@ -1,14 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, DONE, doneLabel, whenLabel, phaseOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
+import { WHO, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, PLAYBOOK_FOR, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Program Design → Workflows: pick a kind of program on the left; its steps, in date order, on the right. Each step opens in place
-// to edit; "Add a step" opens an empty one. Saves through /api/ops/workflows (Task Templates, Change Log, conflict check).
-const blank = track => ({ track, task: '', assign_to: '', offset_days: '-7', details: '', done_when: '' });
-const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'done_when'];
+// to edit; "Add a step" opens an empty one. Steps that are off (the tab's suggestions, or switched off) show too, dimmed, so
+// they can be switched on. Saves through /api/ops/workflows (the Workflows tab, Change Log, conflict check).
+const blank = track => ({ track, task: '', assign_to: '', offset_days: '-7', details: '', phase: '', anchor: 'Each event', only_if: '', active: true });
+const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'phase', 'anchor', 'only_if', 'active'];
 
-export default function WorkflowsEditor({ kinds, playbooks = [], start }) {
+export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, start }) {
   const router = useRouter();
   const [track, setTrack] = useState(start);
   const [open, setOpen] = useState(null);        // a step's row, or 'new'
@@ -31,7 +32,7 @@ export default function WorkflowsEditor({ kinds, playbooks = [], start }) {
         {kinds.map(k => (
           <button key={k.track} type="button" aria-current={k.track === track ? 'true' : undefined} onClick={() => pickKind(k.track)}>
             <span className="n">{k.name}</span>
-            <span className="m">{k.track} · {k.steps.length} step{k.steps.length === 1 ? '' : 's'}</span>
+            <span className="m">{k.track} · {k.steps.filter(st => st.active).length} on{k.steps.some(st => !st.active) ? ` · ${k.steps.filter(st => !st.active).length} off` : ''}</span>
           </button>))}
         {playbooks.length > 0 && <span className="wf-group">Launch run-ups</span>}
         {playbooks.map(p => (
@@ -45,23 +46,24 @@ export default function WorkflowsEditor({ kinds, playbooks = [], start }) {
         <div className="wf-head">
           <div>
             <h2>{kind?.name}</h2>
-            <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date. The daily job makes these tasks 30 days ahead.`}</p>
+            <p className="hint">{kind?.track === 'ALL' ? 'Teacher steps every session gets once a teacher is named.' : `Counted from each session’s date. The daily job makes the tasks of steps that are on, 30 days ahead. Steps that are off are dimmed: open one to switch it on.`}</p>
             {usual && <p className="hint wf-usual">Before it starts, its launch usually follows <button type="button" className="linkish" onClick={() => pickKind(`pb:${usual.id}`)}>the {usual.name} run-up</button> ({usual.steps.length} steps from {(usual.anchors || []).map(a => a[1].toLowerCase()).join(', ')}).</p>}
           </div>
           {open !== 'new' && <button type="button" className="chip" onClick={() => setOpen('new')}>+ Add a step</button>}
         </div>
-        {open === 'new' && <StepForm key={`new-${track}`} step={blank(track)} onDone={() => { setOpen(null); router.refresh(); }} onClose={() => setOpen(null)} />}
+        {open === 'new' && <StepForm key={`new-${track}`} step={blank(track)} owners={owners} onDone={() => { setOpen(null); router.refresh(); }} onClose={() => setOpen(null)} />}
         {!kind?.steps.length && open !== 'new' && <p className="ops-empty">No steps yet. Add the first one.</p>}
         {kind && <Suggested kind={kind} onDone={() => router.refresh()} />}
         {phases.map(ph => (
           <div key={ph.label} className="wf-phase">
             <h3>{ph.label}</h3>
             {ph.steps.map(s => open === s.row
-              ? <StepForm key={s.row} step={s} onDone={() => { setOpen(null); router.refresh(); }} onClose={() => setOpen(null)} />
+              ? <StepForm key={s.row} step={s} owners={owners} onDone={() => { setOpen(null); router.refresh(); }} onClose={() => setOpen(null)} />
               : (
-                <button key={s.row} type="button" className="wf-step" onClick={() => setOpen(s.row)} aria-label={`Edit step: ${s.task}`}>
-                  <span className="when">{whenLabel(s.offset_days)}</span>
-                  <span className="what"><span className="t">{s.task}</span><span className="d">Ticks off: {doneLabel(s)}</span></span>
+                <button key={s.row} type="button" className={`wf-step${s.active ? '' : ' off'}`} onClick={() => setOpen(s.row)} aria-label={`Edit step: ${s.task}${s.active ? '' : ' (off)'}`}>
+                  <span className="when">{whenLabel(s.offset_days)}{s.anchor && s.anchor !== 'Each event' ? <><br />from {s.anchor.toLowerCase()}</> : ''}</span>
+                  <span className="what"><span className="t">{s.task}</span>
+                    <span className="d">{s.active ? `Ticks off: ${doneLabel(s)}` : `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}`}{reachOf(s) === 'Calendar only' ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span></span>
                   <span className="who">{s.assign_to}</span>
                 </button>))}
           </div>))}
@@ -70,9 +72,9 @@ export default function WorkflowsEditor({ kinds, playbooks = [], start }) {
   );
 }
 
-function StepForm({ step, onDone, onClose }) {
+function StepForm({ step, owners = WHO, onDone, onClose }) {
   const isNew = !step.row;
-  const orig = Object.fromEntries(FIELDS.map(k => [k, String(step[k] ?? '')]));
+  const orig = Object.fromEntries(FIELDS.map(k => [k, k === 'active' ? !!step.active : String(step[k] ?? '')]));
   const n = Number(orig.offset_days) || 0;
   const [vals, setVals] = useState({ ...orig, days: String(Math.abs(n)), side: n > 0 ? 'after' : 'before' });
   const [errors, setErrors] = useState({});
@@ -91,7 +93,7 @@ function StepForm({ step, onDone, onClose }) {
     alert(j.message); onDone();
   };
   const save = () => send({ action: isNew ? 'add' : 'save', row: step.row, before: orig,
-    step: { track: step.track, task: vals.task, assign_to: vals.assign_to, offset_days: offset(), details: vals.details, done_when: vals.done_when } });
+    step: { track: step.track, task: vals.task, assign_to: vals.assign_to, offset_days: offset(), details: vals.details, phase: vals.phase, anchor: vals.anchor || 'Each event', only_if: vals.only_if, active: vals.active } });
   const remove = () => { if (confirm(`Remove “${step.task}”? Sessions stop getting this step, and its open tasks close the next morning.`)) send({ action: 'remove', row: step.row, before: orig }); };
   const id = k => `wf-${k}-${step.row || 'new'}`;
   const row = (k, label, input, help) => (
@@ -104,14 +106,20 @@ function StepForm({ step, onDone, onClose }) {
       {row('task', 'Step', <input id={id('task')} value={vals.task} disabled={busy} onChange={e => set('task', e.target.value)} autoFocus={isNew} />,
         isNew ? 'What needs doing, e.g. “Check the Zoom link”.' : 'Renaming closes the open tasks under the old name and makes new ones.')}
       {row('assign_to', 'Who does it', <><input id={id('assign_to')} list="wf-who" value={vals.assign_to} disabled={busy} onChange={e => set('assign_to', e.target.value)} />
-        <datalist id="wf-who">{WHO.map(w => <option key={w} value={w} />)}</datalist></>, 'A role (Teacher, Course Host, Marketing, Media, Director) or a person’s name.')}
+        <datalist id="wf-who">{owners.map(w => <option key={w} value={w} />)}</datalist></>, `One of ${owners.join(', ')}, or another name.`)}
       {row('offset_days', 'When', <span className="wf-when">
         <input id={id('offset_days')} inputMode="numeric" aria-label="Days" value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
         <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
           <option value="before">days before the session</option><option value="after">days after the session</option></select></span>, '0 = on the day.')}
-      {row('done_when', 'Ticks itself off when', <select id={id('done_when')} value={vals.done_when} disabled={busy} onChange={e => set('done_when', e.target.value)}>
-        {Object.entries(DONE).map(([k, l]) => <option key={k || 'auto'} value={k}>{l}</option>)}</select>)}
+      {row('anchor', 'Counted from', <select id={id('anchor')} value={vals.anchor || 'Each event'} disabled={busy} onChange={e => set('anchor', e.target.value)}>
+        {ANCHORS.map(a => <option key={a} value={a}>{a === 'Each event' ? 'Each session' : a === 'Term start' ? 'The start of the term (once per series)' : 'The first session each month'}</option>)}</select>,
+        vals.anchor && vals.anchor !== 'Each event' ? 'Steps counted from a term or month start show on the calendar but don’t make tasks.' : '')}
+      {row('phase', 'Phase', <select id={id('phase')} value={vals.phase} disabled={busy} onChange={e => set('phase', e.target.value)}>
+        <option value="">—</option>{PHASE_NAMES.map(p => <option key={p} value={p}>{p}</option>)}</select>)}
+      {row('only_if', 'Only for sessions whose name contains', <input id={id('only_if')} value={vals.only_if} disabled={busy} onChange={e => set('only_if', e.target.value)} />, 'Leave blank for every session.')}
+      <div className="row"><span className="lbl">Ticks itself off when</span><span className="hint">{doneLabel({ task: vals.task || ' ' })}. Worked out from the step’s wording.</span></div>
       {row('details', 'Notes on the task', <textarea id={id('details')} rows={2} value={vals.details} disabled={busy} onChange={e => set('details', e.target.value)} />, 'Shown on the task, e.g. “The day after the lecture”.')}
+      <label className="wf-on"><input type="checkbox" checked={!!vals.active} disabled={busy} onChange={e => set('active', e.target.checked)} /> On: sessions of this kind get this step</label>
       <div className="bar">
         <button type="submit" className="chip primary" disabled={busy || !vals.task.trim()}>{busy ? 'Saving…' : isNew ? 'Add step' : 'Save step'}</button>
         <button type="button" className="chip" disabled={busy} onClick={onClose}>Close</button>
@@ -140,7 +148,7 @@ function Suggested({ kind, onDone }) {
       <p className="hint">Suggested for this kind of program. Each ticks itself off where Ops can tell it’s done:</p>
       <ul>{list.map(x => (
         <li key={x.task}>
-          <span><strong>{x.task}</strong> · {x.assign_to} · {whenLabel(x.offset_days)}{x.done_when !== 'manual' ? ' · ticks itself off' : ''}</span>
+          <span><strong>{x.task}</strong> · {x.assign_to} · {whenLabel(x.offset_days)}{doneLabel(x) !== 'Someone ticks it' ? ' · ticks itself off' : ''}</span>
           <button type="button" className="chip" disabled={!!busy} onClick={() => add(x)}>{busy === x.task ? 'Adding…' : 'Add'}</button>
         </li>))}</ul>
     </div>

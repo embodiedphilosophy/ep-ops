@@ -129,6 +129,23 @@ const templates = [
   ['SS', 'Post recording and materials in Circle', 'Course Host', '1', ''],
   ['EVENT', 'Promo email #1', 'Marketing', '-35', ''],
 ];
+// The Workflows tab, where the steps really live (header row 4; Task Templates above is a FILTER over it on the real sheet).
+// Program, When and Goes to are formulas on the real sheet: here they are plain values.
+const wfRow = (on, cadence, track, phase, task, owner, days, extra = {}) => [on ? 'TRUE' : 'FALSE', cadence, track, '', phase, task, owner, String(days), '', extra.anchor || 'Each event', extra.only || '', extra.details || '', on ? 'Current' : 'Suggested',
+  !on ? 'Off' : (extra.anchor || 'Each event') === 'Each event' && !extra.only ? 'Dashboard + calendar' : 'Calendar only'];
+const workflows = [
+  ['Workflows'], ['Edit the steps for every program here.'], ['Anchor: Each event = every date on the schedule.'],
+  ['Active', 'Cadence', 'Track', 'Program', 'Phase', 'Task', 'Owner (role)', 'Days from event', 'When', 'Anchor', 'Only if event name contains', 'Details', 'Source', 'Goes to', '', 'Owner option', 'Dashboard role'],
+  [...wfRow(true, 'All', 'ALL', 'Faculty', 'Send bio and headshot (if not already on file)', 'Teacher', -28, { details: 'Done in teacher onboarding' }), '', 'Teacher', 'Teacher'],
+  [...wfRow(false, 'Monthly', 'WSML', 'Faculty', 'Invite lecturer and confirm date', 'Jacob', -120), '', 'Course Host', 'Course Host'],
+  [...wfRow(true, 'Monthly', 'WSML', 'Faculty', 'Confirm lecture title and description', 'Teacher', -21), '', 'Jacob', 'Director'],
+  [...wfRow(true, 'Monthly', 'WSML', 'Promote', 'Members email #1', 'Jacob + Rebecka', -10), '', 'Floss', 'Project Manager'],
+  [...wfRow(true, 'Weekly', 'MM', 'Follow-up', 'Upload replay to Vimeo', 'Floss', 1), '', 'Jacob + Rebecka', 'Marketing'],
+  wfRow(true, 'Quarterly', 'SS', 'Deliver', 'Send readings for the session', 'Teacher', -7),
+  wfRow(false, 'Annual', 'SS', 'Plan', 'Set the year title, semester themes and calendar', 'Jacob', -180, { anchor: 'Term start', only: 'Orientation' }),
+  wfRow(true, 'Annual', 'EVENT', 'Promote', 'Promo email #1', 'Jacob + Rebecka', -35),
+  ['FALSE'], ['FALSE'], ['FALSE'],
+];
 const note = [['note', 'updated_by', 'updated_on'], ['Navaratri is live — keep replays moving. Sādhana School orientation Oct 18: Circle space ready by Friday.', 'Jacob Kyle', '2026-10-06']];
 const resources = [['group', 'title', 'url', 'teachers'],
   ['Handbooks', 'Team handbook', 'https://example.com/handbook', 'FALSE'],
@@ -225,7 +242,7 @@ const menteeBooks = [['month', 'starts', 'theme', 'kind', 'title', 'author', 'au
 // Settings → Sahṛdaya Upāya → One-to-one mentors (lib/mentee/mentors.js): the guest mentor holds the next window and January
 const menteeMentors = [['mentor', 'email', 'from', 'to', 'booking_url', 'note', 'publish'],
   ['Mary Reilly Nichols', ex('Mary'), '2026-12-01', '2027-01-31', 'https://calendly.com/embodied-philosophy/sahrdaya-upaya-1-1-with-mary', 'Guest mentor', 'TRUE']];
-const tabs = { 'Mentee Step Status': stepStatus, 'Mentee Mentors': menteeMentors, 'Mentee Books': menteeBooks, 'Entries': kbEntries, 'Handoffs': kbHandoffs, 'catalog': [['offering_id', 'status', 'programme', 'card_label', 'kind', 'format', 'depth', 'topics', 'title', 'teachers', 'cover_url', 'price_label', 'checkout_url', 'access', 'requires', 'unlock_note', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'published_at', 'updated_at']], ...siteTabs, 'Ops Note': undefined, 'Team': team, 'Track Defaults': defaults, 'Master Schedule': schedule, 'Task Templates': templates, 'Weekly Plan': weekly, 'Image Library': imgLib,
+const tabs = { 'Mentee Step Status': stepStatus, 'Mentee Mentors': menteeMentors, 'Mentee Books': menteeBooks, 'Entries': kbEntries, 'Handoffs': kbHandoffs, 'catalog': [['offering_id', 'status', 'programme', 'card_label', 'kind', 'format', 'depth', 'topics', 'title', 'teachers', 'cover_url', 'price_label', 'checkout_url', 'access', 'requires', 'unlock_note', 'length', 'next_date', 'next_session', 'ce_hours', 'description', 'included', 'sessions', 'published_at', 'updated_at']], ...siteTabs, 'Ops Note': undefined, 'Team': team, 'Track Defaults': defaults, 'Master Schedule': schedule, 'Task Templates': templates, 'Workflows': workflows,'Weekly Plan': weekly, 'Image Library': imgLib,
   'Post History': [['ig_media_id', 'posted_at', 'media_type', 'caption', 'permalink', 'like_count', 'comments_count', 'archived_image_id', 'pillar', 'notes'], ...Array.from({ length: 70 }, (_, i) => [`M${i}`, dayNow(-i * 3 - 1) + 'T15:00:00Z', 'IMAGE', `Post number ${i}: a verse and a painting.`, 'https://instagram.com/p/x' + i, String(200 - i), String(i % 9), '', 'Content', ''])],
   'Quote Library': [['quote_id', 'quote', 'author', 'work', 'publication', 'location', 'source_link', 'themes', 'pillar_fit', 'verified', 'added_by', 'times_used', 'last_used', 'devanagari', 'translation'],
     ['Q1', 'The Self is the light by which all is seen.', 'Kṣemarāja', 'Pratyabhijñāhṛdayam', '', '', '', 'recognition', 'Content', 'TRUE', 'Jacob', '3', '2026-09-01', '', ''],
