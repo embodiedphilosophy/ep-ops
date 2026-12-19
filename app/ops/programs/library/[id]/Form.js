@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, CIRCLE_HOMES, missingByArea, pushWouldDo, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
+import { PROGRAMMES, PROGRAMME_COLOURS, ACCESS_BADGE, ACCESS, KINDS, FORMATS, DEPTHS, TOPICS, LIBRARY_SHOW, LIBRARY_LEVELS, LIBRARY_ACCESS, CIRCLE_HOMES, placesFor, placesLine, missingByArea, pushWouldDo, checklist, canPublish, filtersLine, coverOf, label, progress } from '@/lib/ops/library';
 
 async function call(body) {
   const r = await fetch('/api/ops/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -64,7 +64,7 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
   async function run(label, fn) {
     setBusy(label); setMsg(null);
     try { const r = await fn(); if (r?.offering) setO(r.offering); setMsg({ ok: true, text: r?.note || (label === 'save' ? 'Saved.' : 'Done.') }); }
-    catch (e) { setMsg({ ok: false, text: e.message }); }
+    catch (e) { if (e.offering) setO(e.offering); setMsg({ ok: false, text: e.message }); }
     setBusy('');
   }
   const payload = () => ({ ...Object.fromEntries(SAVE_KEYS.map(k => [k, o[k]])), ...(manualPrice ? { price_label: o.price_label, checkout_url: o.checkout_url, manual_price: true } : {}) });
@@ -81,7 +81,14 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
     } catch (e) { setCircleMsg({ ok: false, lines: [e.message] }); }
     setBusy('');
   };
-  const publish = update => run(update ? 'update' : 'publish', async () => { await call({ action: 'save', id: o.offering_id, changes: payload() }); return call({ action: update ? 'update' : 'publish', id: o.offering_id }); });
+  // One button for every place the entry appears (lib/ops/publishall.js); each step it took is listed under the buttons
+  const places = placesFor(o), where = placesLine(places);
+  const publish = update => run(update ? 'update' : 'publish', async () => {
+    await call({ action: 'save', id: o.offering_id, changes: payload() });
+    const r = await call({ action: update ? 'update_all' : 'publish_all', id: o.offering_id });
+    if (r.errors?.length) throw Object.assign(new Error([...(r.done || []), ...r.errors].join(' ')), { offering: r.offering });
+    return r;
+  });
   const unpublish = () => run('unpublish', () => call({ action: 'unpublish', id: o.offering_id }));
   const link = id => run('link', async () => { const r = await call({ action: 'link', id: o.offering_id, onboarding_id: id }); return r; });
   const teacherSet = (i, k, v) => set('teachers', o.teachers.map((t, j) => j === i ? { ...t, [k]: v } : t));
@@ -94,21 +101,22 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
     <div className="ops-pub-actions">
       <button className="btn ghost" onClick={save} disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save draft'}</button>
       {live ? <>
-        <button className="btn primary" onClick={() => publish(true)} disabled={!ready || !!busy}>{busy === 'update' ? 'Updating…' : 'Update listing'}</button>
+        <button className="btn primary" onClick={() => publish(true)} disabled={!ready || !!busy} title={`Updates ${where}`}>{busy === 'update' ? 'Updating…' : `Update ${where}`}</button>
         <button className="btn ghost" onClick={unpublish} disabled={!!busy}>Unpublish</button>
-      </> : <button className="btn primary" onClick={() => publish(false)} disabled={!ready || !!busy}>{busy === 'publish' ? 'Publishing…' : 'Publish to Course Library'}</button>}
+      </> : <button className="btn primary" onClick={() => publish(false)} disabled={!ready || !!busy} title={`Publishes to ${where}`}>{busy === 'publish' ? 'Publishing…' : `Publish to ${where}`}</button>}
     </div>
   );
   return (
     <>
     {actions}
-    {live && <div className="ops-live" role="status"><span><b>Live on the Course Library.</b> Edits here go live when you press Update listing.</span></div>}
+    {msg && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ops-say' : 'ops-err'}>{msg.text}</p>}
+    {live && <div className="ops-live" role="status"><span><b>Live on {placesLine(places.filter(p => p !== 'Circle'))}.</b> Edits here go live when you press Update{places.includes('Circle') ? ', and Circle is kept in step' : ''}.</span></div>}
     <div className="ops-pub">
       <div className="ops-pub-main">
         {(changed.circle.length > 0 || changed.onboarding.length > 0) && (
           <div className="ops-note" role="status">
-            {changed.circle.length > 0 && <p><b>Changed in Circle:</b> {changed.circle.join(', ')}. The site follows Circle for these. Press “Update listing” to refresh the catalog row.</p>}
-            {changed.onboarding.length > 0 && <p><b>Changed in onboarding:</b> {changed.onboarding.join(', ')}. Not live until you press “Update listing”.</p>}
+            {changed.circle.length > 0 && <p><b>Changed in Circle:</b> {changed.circle.join(', ')}. The site follows Circle for these. Press Update to refresh the website and the member Library.</p>}
+            {changed.onboarding.length > 0 && <p><b>Changed in onboarding:</b> {changed.onboarding.join(', ')}. Not live until you press Update.</p>}
           </div>
         )}
 
@@ -233,7 +241,7 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
             </div>
             <label>Small print<input value={o.library_note || ''} onChange={e => set('library_note', e.target.value)} maxLength={300} /></label>
             <datalist id="lib-topics">{topics.map(t => <option key={t} value={t} />)}</datalist>
-            <p className="ops-help">The order of the topics is set at the bottom of the Course Library.{live ? ' Changes here go to Circle when you press Update listing.' : ''}</p>
+            <p className="ops-help">The order of the topics is set at the bottom of the Course Library.{live ? ' Changes here go to the member Library when you press Update.' : ''}</p>
           </>}
         </section>
 
@@ -303,10 +311,9 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
         </section>
 
         <div className="ops-pine-bar" role="group" aria-label="Publish">
-          <span className="state">{live ? 'Published · live on the site' : ready ? 'Ready to publish' : `${list.filter(c => c.required && !c.ok).length} required field${list.filter(c => c.required && !c.ok).length === 1 ? '' : 's'} left`}</span><b className="mono">{progress(o)} of 9 fields</b>
+          <span className="state">{live ? `Published · live on ${placesLine(places.filter(p => p !== 'Circle'))}` : ready ? 'Ready to publish' : `${list.filter(c => c.required && !c.ok).length} required field${list.filter(c => c.required && !c.ok).length === 1 ? '' : 's'} left`}</span><b className="mono">{progress(o)} of 9 fields</b>
         </div>
         {!ready && !live && <p className="ops-help">Publish turns on once the starred items are done.</p>}
-        {msg && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'ops-say' : 'ops-err'}>{msg.text}</p>}
       </aside>
     </div>
     </>
