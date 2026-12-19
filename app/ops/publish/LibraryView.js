@@ -3,7 +3,7 @@ import Shell, { opsUser } from '../Shell';
 import { isStaff } from '@/lib/ops/nav';
 import SocialEngine from '../content/SocialEngine';
 import LibraryPage from '../social/LibraryPage';
-import { canEditSocial } from '@/lib/ops/nav';
+import { canEditSocial, canAds } from '@/lib/ops/nav';
 import '../social/social.css';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }) {
   const cfg = SECTIONS[section];
   if (!cfg) notFound();
   const user = await opsUser(u => isStaff(u) && (!cfg.director || u.director));
-  if (section === 'library') return <Shell user={user} current={cfg.nav}><LibraryPage canEdit={canEditSocial(user)} director={!!user.director} initialTab={sp?.s || (asked === 'sources' ? 'quotes' : 'art')} /></Shell>;
+  if (section === 'library') return <Shell user={user} current={cfg.nav}><LibraryPage canEdit={canEditSocial(user)} director={!!user.director} ads={canAds(user)} initialTab={sp?.s || (asked === 'sources' ? 'quotes' : 'art')} /></Shell>;
   return (
     <Shell user={user} current={cfg.nav}>
       <div className="soc">

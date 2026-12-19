@@ -1,5 +1,5 @@
 import Shell, { opsUser } from '../Shell';
-import { isStaff, canEditEvents, canEditSocial } from '@/lib/ops/nav';
+import { isStaff, canEditEvents, canEditSocial, canAds } from '@/lib/ops/nav';
 import PublishCalendar from './PublishCalendar';
 import '../social/social.css';
 import './publish.css';
@@ -16,7 +16,7 @@ export default async function Page({ searchParams, compose = false, thisWeek = f
   const open = compose ? { row: first(sp.row), type: first(sp.type), date: first(sp.date), kind: first(sp.kind), concept: first(sp.concept), seeded: !!sp.seed, make: first(sp.make), full: !!sp.full, created: first(sp.from) === 'create' } : thisWeek ? { thisWeek: true, date: first(sp.date) } : create ? { create: true, type: first(sp.type) } : media ? { media: true } : null;
   return (
     <Shell user={user} current="publish">
-      <PublishCalendar compose={open} canSchedule={canEditEvents(user)} canEditMedia={canEditSocial(user)} director={!!user.director} />
+      <PublishCalendar compose={open} canSchedule={canEditEvents(user)} canEditMedia={canEditSocial(user)} director={!!user.director} ads={canAds(user)} />
     </Shell>
   );
 }

@@ -27,7 +27,7 @@ const toHref = c => c.media ? '/ops/publish?view=media' : c.create ? `/ops/publi
   : `/ops/publish?${new URLSearchParams({ view: 'compose', ...(c.make && { make: c.make }), ...(c.created && { from: 'create' }), ...(c.row && { row: c.row }), ...(c.type && { type: c.type }), ...(c.date && { date: c.date }), ...(c.kind && { kind: c.kind }), ...(c.concept && { concept: c.concept }), ...(c.full && { full: '1' }) })}`;
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
-export default function PublishCalendar({ compose = null, canSchedule = false, canEditMedia = false, director = false }) {
+export default function PublishCalendar({ compose = null, canSchedule = false, canEditMedia = false, director = false, ads = false }) {
   const plan = useView('plan');
   const [open, setOpen] = useState(compose);
   const [note, setNote] = useState('');
@@ -95,7 +95,7 @@ export default function PublishCalendar({ compose = null, canSchedule = false, c
       {open?.media && (
         <div className="ops-se-modal" role="dialog" aria-modal="true" aria-label="Media" onClick={e => { if (e.target === e.currentTarget) close(); }}>
           <div className="ops-se-comp tw-pop media-pop">
-            <LibraryPage canEdit={canEditMedia} director={director} onClose={close} />
+            <LibraryPage canEdit={canEditMedia} director={director} ads={ads} onClose={close} />
           </div>
         </div>)}
       {open?.thisWeek && (

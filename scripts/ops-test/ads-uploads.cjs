@@ -24,10 +24,13 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
   await ctx.addCookies([{ name: 'ep_ops', value: DIR, domain: 'localhost', path: '/' }]);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.type() === 'prompt' ? d.accept('Meditation Pass') : d.accept());
+  // Ad creative is a tab of the Library (Dec 19 2026): the menu entry and the old address both open it
+  await p.goto(`${B}/ops/campaigns`, { waitUntil: 'networkidle' });
+  ck('the Ad Campaigns menu links Ad creative to the Library tab', (await p.locator('.mk-side a', { hasText: 'Ad creative' }).getAttribute('href')) === '/ops/publish?view=library&s=ads');
   await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' });
-  ck('the page opens with its menu entry lit', (await p.locator('.mk-side a[aria-current=page]').innerText()) === 'Ad creative');
+  ck('the old address opens the Library on Ad creative', /view=library&s=ads/.test(p.url()) && (await p.locator('.lib-tabs a[aria-current=page]').innerText()) === 'Ad creative', p.url());
   await p.waitForSelector('.mk-drop');
-  ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.mk-sidemain').innerText()));
+  ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.lib-ads').innerText()));
   const opts = await p.locator('.mk-drop select option').allInnerTexts();
   ck('the campaigns to choose from come from the plan', opts.includes('PWYC 2: Embodied Anatomy'), opts.slice(0, 4).join('|'));
   await p.locator('.mk-drop select').selectOption('PWYC 2: Embodied Anatomy');
@@ -65,7 +68,7 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   // 5. the buttons
   await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.mk-orders');
-  ck('New is empty now and says why', /Nothing new/.test(await p.locator('.mk-sidemain').innerText()));
+  ck('New is empty now and says why', /Nothing new/.test(await p.locator('.lib-ads').innerText()));
   await p.locator('.mk-orders a', { hasText: 'Used' }).click();
   ck('Used shows it with its campaign', /Used in Creative test launch|Used in /.test(await p.locator('.mk-cre li').first().innerText()));
   await p.locator('.mk-cre button', { hasText: 'Back to new' }).click(); await p.waitForTimeout(800);

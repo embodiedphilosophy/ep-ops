@@ -36,7 +36,7 @@ const LOADERS = {
   },
   campaigns: {
     overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), rules: () => import('./ads/SettingsView'),
-    how: () => import('./marketing/AdsHow'), uploads: () => import('./ads/UploadsView'),
+    how: () => import('./marketing/AdsHow'),
     build: () => import('./marketing/BuildView'), calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
@@ -123,6 +123,8 @@ function movedTo(place, sp) {
   const all = () => Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)]));
   // Replays stopped being a Program Design tab (Dec 15 2026): one that didn't post is a notice on Today
   if (place === 'programs' && v === 'recordings') return '/ops#replays';
+  // Ad creative became a tab of the Library (Dec 19 2026)
+  if (place === 'campaigns' && v === 'uploads') return '/ops/publish?view=library&s=ads';
   if (MOVED_TO[place]?.[v]) { const [to, view] = MOVED_TO[place][v]; const q = qs({ ...all(), view }); return `/ops/${to}${q ? `?${q}` : ''}`; }
   if (place === 'programs' && !v && (LAYOUT_TO[first(sp.layout)] || first(sp.by) === 'session')) {
     const q = qs({ ...all(), layout: first(sp.layout) === 'list' ? 'list' : '', by: '', view: first(sp.by) === 'session' ? 'sessions' : LAYOUT_TO[first(sp.layout)] });   // ?layout=list keeps the plain table
