@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { fillCopy, copyFor } from '@/lib/teachcopy-defaults';
+import { fillCopy, copyFor, spaceKeysOut } from '@/lib/teachcopy-defaults';
 import { upload } from '@vercel/blob/client';
 
 // ---------- small helpers ----------
@@ -537,7 +537,7 @@ function Space({ data, pages, as, next }) {
         {done && <p className="t-small">If Circle sent you an invitation, accept it to set your password, then sign in at <b>{data.circleHost}</b>.</p>}
         <h3 className="t-h3">How to teach in Circle</h3>
         <div className="t-guide">
-          {[1, 2, 3, 4].map(n => <div key={n} className="t-card"><div className="when">{t(`circle_${n}_when`)}</div><h3 className="t-h3">{t(`circle_${n}_title`)}</h3><p className="t-small t-muted">{t(`circle_${n}_body`, { host })}</p></div>)}
+          {[1, 2, 3, 4].filter(n => !spaceKeysOut(data.offerings).has(`circle_${n}_title`)).map(n => <div key={n} className="t-card"><div className="when">{t(`circle_${n}_when`)}</div><h3 className="t-h3">{t(`circle_${n}_title`)}</h3><p className="t-small t-muted">{t(`circle_${n}_body`, { host })}</p></div>)}
         </div>
       </section>}
       <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Onboarding from '../../teach/Onboarding';
-import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel } from '@/lib/teachcopy-defaults';
+import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel, spaceKeysOut } from '@/lib/teachcopy-defaults';
 
 // A teacher's onboarding exactly as they will see it, step by step (tried as them: the preview saves and sends nothing), with:
 // what we already hold for them and the checks to read before sending; the words on each step, for every program or only for
@@ -201,6 +201,13 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
       </span>
     </div>);
   if (step.state === 'off') return <section className="ob-panel">{head}<p className="ob-off">{first} won’t see this step.{OFF_NOTE[k] ? ` ${OFF_NOTE[k]}` : ''} Everyone else keeps it.</p></section>;
+  // Teaching space: only the words this teacher will see (no Circle section without a Circle space, no readings or slides card when they owe neither)
+  const spaceWords = () => {
+    const out = spaceKeysOut(offs), owe = offs.flatMap(o => o.deliverables || []).map(x => x.kind);
+    const why = [offs.some(o => o.circle) ? '' : 'the Circle section (no Circle space for them)', owe.includes('readings') || !offs.some(o => o.circle) ? '' : 'the readings card (they don’t owe readings)',
+      owe.includes('slides') || !offs.some(o => o.circle) ? '' : 'the slides card (they don’t owe slides)', offs.some(o => o.zoom !== false) ? '' : 'the Zoom words (their Zoom link is off)'].filter(Boolean);
+    return <>{ws(keysOf('space', 'circle').filter(c => !out.has(c[0])))}{why.length > 0 && <p className="sub">Not shown, because {first} won’t see it: {why.join('; ')}.</p>}</>;
+  };
   const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
   const body = {
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
@@ -211,7 +218,7 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
     course: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['page']} {...props} />)}
       {pending.length > 0 && <PrefillPick offs={pending} {...props} />}
       {course && ws(keysOf('course', 'preview'), levelsOf(course), 'The words on the course page steps')}</>,
-    space: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['space']} {...props} />)}<ThisTeacher stepKey="space" {...props} />{step.state === 'on' && ws(keysOf('space', 'circle'))}</>,
+    space: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['space']} {...props} />)}<ThisTeacher stepKey="space" {...props} />{step.state === 'on' && spaceWords()}</>,
     dashboard: ws(keysOf('dashboard')),
     emails: ws(keysOf('emails')),
     done: ws(keysOf('done')),
@@ -520,6 +527,34 @@ function Returning({ d, email, reload, setMsg, setErr, first }) {
 }
 
 // One offering's settings, saved for the offering (or, for a talk inside a larger program, for the whole program: everyone teaching in it)
+// The Zoom link for an offering's sessions, added or changed right here (Dec 19 2026, Jake: "a place to add or update the zoom link"). It saves
+// through the program page's own Zoom save (app/api/ops/zoom, action "set"): every coming session of the program that had the old link (or
+// none) gets the new one, so the teacher's onboarding, their reminder emails and the program page all carry it. Sessions with links of their
+// own (one meeting each) are changed on the program page instead.
+function ZoomField({ o, reload, setMsg, setErr }) {
+  const sessions = (o.sessions || []).filter(x => x.sched_id), links = [...new Set(sessions.map(x => x.zoom_link).filter(Boolean))];
+  const cur = links.length === 1 ? links[0] : '';
+  const [val, setVal] = useState(cur), [open, setOpen] = useState(!cur), [busy, setBusy] = useState(false);
+  if (!sessions.length) return null;
+  if (links.length > 1) return <span className="sub">Each session has its own Zoom link. Change them on the <a href="/ops/programs">program page</a> under Links.</span>;
+  const save = async () => {
+    const url = val.trim();
+    if (!/^https:\/\/\S+$/.test(url)) return setErr('Paste the full Zoom link, starting https://');
+    setBusy(true); setErr('');
+    const res = await fetch('/api/ops/zoom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set', id: sessions[0].sched_id, link: url, before: cur }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({})) || {};
+    setBusy(false);
+    if (!res?.ok) return setErr(j.error || 'Couldn’t save the Zoom link. Try again shortly.');
+    setMsg(`Zoom link: ${j.message || 'Saved.'} It goes in their onboarding and reminder emails.`); setOpen(false); await reload();
+  };
+  return open
+    ? <div className="ob-zoom"><input type="text" inputMode="url" value={val} placeholder="Paste the Zoom link" aria-label="Zoom link" onChange={e => setVal(e.target.value)} />
+        <button type="button" className="chip primary" disabled={busy || !val.trim() || val.trim() === cur} onClick={save}>{busy ? 'Saving…' : 'Save link'}</button>
+        {cur && <button type="button" className="chip" disabled={busy} onClick={() => { setVal(cur); setOpen(false); }}>Cancel</button>}
+        <span className="sub">{o.whole ? `Saved on every coming session of ${o.whole} that uses this link.` : 'Saved on its sessions.'}</span></div>
+    : <div className="ob-zoom"><a href={cur} target="_blank" rel="noreferrer">{cur}</a><button type="button" className="chip" onClick={() => setOpen(true)}>Change</button></div>;
+}
+
 function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
   const show = x => parts.includes(x);
   const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n') };
@@ -563,6 +598,7 @@ function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', '
           {own && <span className="sub">Their two course page steps are skipped, and they’re shown this link instead.</span>}</>}</div>}
       {show('space') && <div className="ob-f"><span className="cap">Teaching space</span>
         <label className="ob-check"><input type="checkbox" checked={f.zoom} onChange={e => setF({ ...f, zoom: e.target.checked })} /> Their Zoom link <span className="sub">{(o.sessions || []).some(x => x.zoom_link) ? '(shown in onboarding)' : '(no link yet: they’re told it’s coming)'}</span></label>
+        <ZoomField o={o} reload={reload} setMsg={setMsg} setErr={setErr} />
         <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> A Circle space <span className="sub">{o.circleTrack ? '(onboarding gives them access)' : '(not usual for this track: set up its Circle space first)'}</span></label>
         <span className="sub">Untick both and the Teaching space step isn’t shown. Their reminder emails carry the Zoom link either way.</span></div>}
       {show('owe') && <div className="ob-f"><span className="cap">What they owe us</span>
