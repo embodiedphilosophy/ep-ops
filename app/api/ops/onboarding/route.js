@@ -38,6 +38,9 @@ const lastSent = (all, email) => all.filter(s => lower(s.email) === lower(email)
 // A teacher's onboarding saved part-way in the editor (their Teachers row: onb_draft, JSON) → { copy, by, sel, at, who } or null
 const draftOf = prof => { try { const v = JSON.parse(String(prof?.onb_draft || '')); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 
+// The names an email from the team mailbox can go out under: Embodied Philosophy, or the signed-in person's own name
+const teamNamesFor = user => ['Embodied Philosophy', ...(user?.name && user.name !== 'Embodied Philosophy' ? [user.name] : [])];
+
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
   const email = lower(new URL(req.url).searchParams.get('email')), hint = String(new URL(req.url).searchParams.get('name') || '').trim().slice(0, 120);
@@ -52,11 +55,13 @@ export async function GET(req) {
       const found = await (await import('@/lib/ops/foundbio')).foundBios(data.onFile?.name || data.nameGuess || team?.name || hint, email).catch(() => []);
       // Their conversation in Teacher Outreach (where a reply to the invitation lands), whether they've said yes, and who it can go from
       const conv = await conversationFor(email).catch(() => null), { inviteSenders } = await import('@/lib/ops/gmail');
-      const senders = inviteSenders().map(x => ({ email: x.email, label: x.label, team: !!x.team }));
+      const senders = inviteSenders().map(x => ({ email: x.email, label: x.team ? `The team mailbox (${x.email})` : x.label, team: !!x.team }));
+      // The names a team-mailbox email can appear to be from (Dec 19 2026): Embodied Philosophy, or the person sending it
+      const teamNames = teamNamesFor(user);
       // Their onboarding saved part-way (Dec 19 2026, Jake: "in case i'm not done and want to come back to it"): see action 'draft'
       const draft = draftOf(await profileFor(email).catch(() => null));
       return NextResponse.json({ data, checks, found, draft, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint,
-        conversation: conv ? { id: conv.id, status: conv.status, from: conv.sent_from || '' } : null, confirmed: ['accepted', 'signed'].includes(conv?.status), senders });
+        conversation: conv ? { id: conv.id, status: conv.status, from: conv.sent_from || '' } : null, confirmed: ['accepted', 'signed'].includes(conv?.status), senders, teamNames });
     }
     // Everyone with an email on an upcoming session, plus the teachers on the Team tab
     const today = todayET(), people = new Map();
@@ -323,7 +328,9 @@ export async function POST(req) {
       if (!name) return fail('Their name, please (it starts the email)');
       // Who it goes from: the team mailbox or Jacob's or Floss's own Gmail (replies come back to them, and onto their conversation here)
       const { inviteSenders, gmailConfigured } = await import('@/lib/ops/gmail');
-      const senders = inviteSenders(), fromEmail = lower(b.from), from = fromEmail ? senders.find(x => x.email === fromEmail) : null;
+      const senders = inviteSenders(), fromEmail = lower(b.from), found = fromEmail ? senders.find(x => x.email === fromEmail) : null;
+      // From the team mailbox, it can appear to be from Embodied Philosophy or from the person sending it; the address stays the team's
+      const from = found?.team ? { ...found, name: teamNamesFor(user).includes(String(b.fromName || '')) ? String(b.fromName) : 'Embodied Philosophy' } : found;
       if (fromEmail && !from) return fail('That address can’t send from here. Choose another.');
       if (!from && !process.env.RESEND_API_KEY) return fail('The invitation wasn’t sent: email isn’t set up here. Nothing was changed.', 503);
       const team = (await teamRows()).find(r => r.email === email);
