@@ -46,7 +46,9 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
   const pendingOfferings = skip.has('course') ? [] : data.offerings.filter(o => !pageSent(o));
   // Teaching space (Dec 19 2026): their Zoom link and/or their Circle space, as Ops has them on for each offering
   const anyCircle = !skip.has('space') && data.offerings.some(o => o.circle);
-  const anySpace = !skip.has('space') && data.offerings.some(o => o.circle || o.zoom !== false || (o.promo || []).length);
+  const anySpace = !skip.has('space') && data.offerings.some(o => o.circle || o.zoom !== false);
+  // Promotion (Dec 19 2026): pictures and wording to share with their own audience, unless Ops left it out for them or offers none
+  const anyPromote = !skip.has('promote') && data.offerings.some(o => o.promoOn !== false && ((o.promo || []).length || (o.promoWords || []).length));
 
   const steps = useMemo(() => {
     const s = [];
@@ -61,6 +63,7 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
       else s.push({ key: `course:${o.key}`, label: `Your offering${suffix}`, offering: o.key }, { key: `preview:${o.key}`, label: `Course page${suffix}`, offering: o.key });
     });
     if (anySpace) s.push({ key: 'space', label: 'Teaching space' });
+    if (anyPromote) s.push({ key: 'promote', label: 'Promotion' });
     if (!skip.has('dashboard')) s.push({ key: 'dashboard', label: 'Your dashboard' });
     if (!skip.has('emails')) s.push({ key: 'emails', label: 'Emails to expect' });
     s.push({ key: 'done', label: 'All set' });
@@ -115,6 +118,7 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
     session: () => <Session o={offering} as={as} say={say} name={name} done={pages[offering.key]?.submitted}
       onSent={() => { setPages(p => ({ ...p, [offering.key]: { ...p[offering.key], submitted: true } })); next(); }} />,
     space: () => <Space data={data} pages={pages} as={as} next={next} />,
+    promote: () => <Promote data={data} next={next} />,
     dashboard: () => <Dashboard data={data} first={first} pages={pages} next={next} />,
     emails: () => <Emails data={data} pages={pages} next={next} />,
     done: () => <Done data={data} first={first} profile={profile} pages={pages} agreement={agreement} as={as} steps={steps} go={go} />,
@@ -493,7 +497,6 @@ function Space({ data, pages, as, next }) {
   const t = useT();
   const offerings = data.offerings.filter(o => o.circle);
   const zooms = data.offerings.filter(o => o.zoom !== false);
-  const shares = [...new Map(data.offerings.flatMap(o => o.promo || []).map(x => [x.url, x])).values()];
   const [state, setState] = useState({});
   const run = async o => {
     setState(s => ({ ...s, [o.key]: { busy: true } }));
@@ -550,12 +553,45 @@ function Space({ data, pages, as, next }) {
         </div>
       </section>}
       {/* Promo images to share with their own audience (Dec 19 2026): from the Media library and Ad creative, found by the program's name */}
-      {shares.length > 0 && <section className="t-stack" aria-label={t('share_title')}>
+      <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>
+    </div>
+  );
+}
+
+// Promotion (Dec 19 2026): optional, for teachers who'd like to tell their own audience. The pictures in the groups Ops arranged (each with its
+// heading and description), and versions of wording to copy. The same group or wording from two offerings shows once.
+function Promote({ data, next }) {
+  const t = useT();
+  const groups = [...new Map(data.offerings.flatMap(o => o.promoGroups || []).map(g => [g.title + '|' + g.items.map(x => x.id).join(','), g])).values()];
+  const words = [...new Map(data.offerings.filter(o => o.promoOn !== false).flatMap(o => o.promoWords || []).map(w => [w.text, w])).values()];
+  const [copied, setCopied] = useState(-1);
+  const copy = (i, text) => navigator.clipboard?.writeText(text).then(() => { setCopied(i); setTimeout(() => setCopied(c => (c === i ? -1 : c)), 2500); }, () => setCopied(-2));
+  return (
+    <div className="t-stack">
+      <h1 className="t-h1">{t('promote_title')}</h1>
+      <p className="t-lede">{t('promote_lede')}</p>
+      {groups.length > 0 && <section className="t-stack" aria-label={t('share_title')}>
         <h2 className="t-h2">{t('share_title')}</h2>
         <p className="t-small">{t('share_lede')}</p>
-        <ul className="t-promo">{shares.map(x => (
-          <li key={x.id}><a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.name} loading="lazy" /></a>
-            <a className="t-small" href={x.download} target="_blank" rel="noreferrer" download>Download</a></li>))}</ul>
+        {groups.map((g, i) => (
+          <div key={i} className="t-stack">
+            {g.title && <h3 className="t-h3">{g.title}</h3>}
+            {g.text && <p className="t-small t-muted">{g.text}</p>}
+            <ul className="t-promo">{g.items.map(x => (
+              <li key={x.id}><a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.name} loading="lazy" /></a>
+                <a className="t-small" href={x.download} target="_blank" rel="noreferrer" download>Download</a></li>))}</ul>
+          </div>))}
+      </section>}
+      {words.length > 0 && <section className="t-stack" aria-label={t('words_title')}>
+        <h2 className="t-h2">{t('words_title')}</h2>
+        <p className="t-small">{t('words_lede')}</p>
+        <ul className="t-words">{words.map((w, i) => (
+          <li key={i} className="t-card">
+            {w.label && <b className="t-small">{w.label}</b>}
+            <p className="t-wordtext">{w.text}</p>
+            <button type="button" className="btn btn-ghost" onClick={() => copy(i, w.text)}>{copied === i ? 'Copied' : 'Copy'}</button>
+          </li>))}</ul>
+        {copied === -2 && <p className="t-small t-muted">Your browser didn’t let us copy. Select the words and copy them yourself.</p>}
       </section>}
       <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>
     </div>
