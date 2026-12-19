@@ -32,18 +32,18 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   await p.waitForSelector('.mk-drop');
   ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.lib-ads').innerText()));
   // Nothing uploads until a category and a course are chosen (Dec 19 2026)
-  ck('Choose files waits for a category and a course', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isDisabled() && /Choose what they’re for first/.test(await p.locator('.mk-drop').innerText()));
+  ck('Upload Ad Images waits for a category and a course', await p.locator('.mk-drop button', { hasText: 'Upload Ad Images' }).isDisabled() && /Choose what they’re for first/.test(await p.locator('.mk-drop').innerText()));
   ck('the course list waits for a category', await p.locator('.mk-drop select').nth(1).isDisabled());
   const cats = await p.locator('.mk-drop select').first().locator('option').allInnerTexts();
   ck('the four categories, and a way to add one', ['Pay What You Can', 'Lead Campaign', 'Membership Drive', 'Flagship Launch', '+ New category…'].every(c => cats.includes(c)), cats.join('|'));
   await p.locator('.mk-drop select').first().selectOption('Pay What You Can');
   const courses = await p.locator('.mk-drop select').nth(1).locator('option').allInnerTexts();
   ck('its courses to choose from, and a way to add one', courses.includes('Embodied Anatomy') && courses.includes('+ Add a new one…'), courses.join('|'));
-  ck('still waiting for the course', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isDisabled());
+  ck('still waiting for the course', await p.locator('.mk-drop button', { hasText: 'Upload Ad Images' }).isDisabled());
   const png0 = fs.readFileSync(path.join(here, 'out/upload-test.png')).toString('base64');
   ck('the API refuses an upload with neither', /Choose a category/.test((await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', kind: 'image', type: 'image/png', data: png0 })).j.error || ''));
   await p.locator('.mk-drop select').nth(1).selectOption('Embodied Anatomy');
-  ck('then files can be chosen', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isEnabled() && /For Embodied Anatomy/.test(await p.locator('.mk-drop').innerText()));
+  ck('then files can be chosen', await p.locator('.mk-drop button', { hasText: 'Upload Ad Images' }).isEnabled() && /For Embodied Anatomy/.test(await p.locator('.mk-drop').innerText()));
   await p.locator('.mk-drop textarea').fill('For the cold audiences');
   await p.locator('.mk-drop input[type=file]').setInputFiles(path.join(here, 'out/upload-test.png'));
   await p.waitForSelector('.mk-style', { timeout: 20000 });
@@ -62,7 +62,7 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   await p.locator('.mk-drop select').nth(1).selectOption({ label: '+ Add a new one…' });
   await p.locator('.mk-add input').fill('Way of the Waves'); await p.locator('.mk-add button', { hasText: 'Add' }).click();
   await p.waitForFunction(() => document.querySelectorAll('.mk-drop select')[1]?.value === 'Way of the Waves');
-  ck('a new category and course can be added and are chosen', (await p.locator('.mk-camps').innerText()).includes('Retreats') && await p.locator('.mk-drop button', { hasText: 'Choose files' }).isEnabled());
+  ck('a new category and course can be added and are chosen', (await p.locator('.mk-camps').innerText()).includes('Retreats') && await p.locator('.mk-drop button', { hasText: 'Upload Ad Images' }).isEnabled());
   ck('the picture itself is shown', await p.locator('.mk-style .slot img').first().evaluate(i => i.complete && i.naturalWidth > 0));
 
   // 3. the check page asks for it

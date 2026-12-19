@@ -132,8 +132,9 @@ export default function Uploads() {
     <div className="mk" style={{ gap: 18 }}>
       <section className={`mk-drop${over && ready ? ' over' : ''}${ready ? '' : ' locked'}`} aria-label="Upload ad creative"
         onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); send(e.dataTransfer.files); }}>
+        <header className="top"><b>Upload ad creative</b><span>Pictures and videos for whoever builds the ads. Say what they’re for, then add them.</span></header>
         <div className="with">
-          <label>1. Category
+          <label><span className="lbl"><span className="step">1</span>Category</span>
             <select value={adding === 'cat' ? NEW : cat} onChange={e => { const v = e.target.value; if (v === NEW) { setAdding('cat'); setNewName(''); } else { setAdding(''); setCat(v); setCourse(''); } }}>
               <option value="">Choose a category…</option>
               {sorting.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
@@ -141,7 +142,7 @@ export default function Uploads() {
             </select>
           </label>
           {adding === 'cat' && <span className="mk-add"><input autoFocus value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => e.key === 'Enter' && addName()} placeholder="e.g. Retreats" aria-label="New category name" /><button type="button" className="btn btn-ghost" onClick={addName}>Add</button><button type="button" className="mk-link" onClick={() => setAdding('')}>Cancel</button></span>}
-          <label>2. Course or program
+          <label><span className="lbl"><span className="step">2</span>Course or program</span>
             <select value={adding === 'course' ? NEW : course} disabled={!cat || adding === 'cat'} onChange={e => { const v = e.target.value; if (v === NEW) { setAdding('course'); setNewName(''); } else { setAdding(''); setCourse(v); } }}>
               <option value="">{cat ? 'Choose the course or program…' : 'Choose a category first'}</option>
               {(catOf(cat)?.courses || []).map(k => <option key={k} value={k}>{k}</option>)}
@@ -151,11 +152,11 @@ export default function Uploads() {
           {adding === 'course' && <span className="mk-add"><input autoFocus value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => e.key === 'Enter' && addName()} placeholder={`A course or program in ${cat}`} aria-label="New course or program" /><button type="button" className="btn btn-ghost" onClick={addName}>Add</button><button type="button" className="mk-link" onClick={() => setAdding('')}>Cancel</button></span>}
           <label>A note for whoever builds the ads<textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Use this for the cold audiences; the headline should be about the 28 Dec start." /></label>
         </div>
-        <div className="say">
+        <div className={`say${ready ? ' ready' : ''}`}>
           <b>{ready ? 'Drop pictures or videos here' : 'Choose what they’re for first'}</b>
           {ready ? <span>For <strong>{course}</strong> ({cat}). Pictures up to {d.max_mb.image} MB (JPEG, PNG, WebP); Ops cuts each one to Meta’s four shapes when it’s used. Videos up to {d.max_mb.video} MB (MP4, MOV, WebM), ideally already 9:16 or 4:5.</span>
-            : <span>Pick a category and then the course or program on the left. Once both are chosen you can drop files here or choose them. The note and these choices go with everything you upload next; you can move each one afterwards.</span>}
-          <button type="button" className="btn btn-primary" onClick={() => pick.current?.click()} disabled={d.storage === 'none' || !ready}>Choose files</button>
+            : <span>Pick a category and then the course or program first. Once both are chosen you can drop files here or press Upload Ad Images. The note and these choices go with everything you upload next; you can move each one afterwards.</span>}
+          <button type="button" className="btn btn-primary" onClick={() => pick.current?.click()} disabled={d.storage === 'none' || !ready}>Upload Ad Images</button>
           <input ref={pick} type="file" multiple accept={[...IMAGE, ...VIDEO].join(',')} hidden onChange={e => { send(e.target.files); e.target.value = ''; }} />
           {d.storage === 'none' && <span className="mk-alert">File storage isn’t connected here, so nothing can be uploaded.</span>}
         </div>

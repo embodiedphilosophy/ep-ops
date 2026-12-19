@@ -237,8 +237,20 @@
 .ops-shell .mk-menu .list button[aria-current=true] { font-weight: 600 }
 .ops-shell .mk-menu .list small { color: var(--mute) }
 .ops-shell .mk-menu .list .none { padding: 8px 10px; font-size: 12.5px; color: var(--mute) }
-.ops-shell .mk-drop.locked { border-style: dotted; background: var(--ground) }
-.ops-shell .mk-drop.locked .say b { color: var(--mute) }
+/* The upload card stands out from the list under it (Dec 19 2026, Jake: "make it pop") */
+.ops-shell .lib-ads .mk-drop { background: #FFFEFA; border: 1.5px solid var(--pine); box-shadow: 0 10px 30px rgba(32, 48, 42, .12); padding: 0 0 24px; overflow: hidden }
+.ops-shell .mk-drop .top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 16px 24px; background: var(--pine); color: #fff }
+.ops-shell .mk-drop .top b { font: 600 22px var(--serif) }
+.ops-shell .mk-drop .top span { font-size: 13px; opacity: .85 }
+.ops-shell .mk-drop > .with { padding-left: 24px }
+.ops-shell .mk-drop > .say { margin-right: 24px; padding: 20px; border: 2px dashed var(--edge); border-radius: var(--r-panel); background: var(--ground); justify-content: center }
+.ops-shell .mk-drop > .say.ready { border-color: var(--terra); background: #FBEFE8 }
+.ops-shell .mk-drop.over > .say { border-color: var(--pine); background: #EEF3F0 }
+.ops-shell .mk-drop .step { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 11px; font-weight: 700 }
+.ops-shell .mk-drop .lbl { display: inline-flex; align-items: center; font-size: 13.5px; color: var(--ink) }
+.ops-shell .mk-drop .say .btn-primary { min-height: 44px; padding: 0 22px; font-size: 14.5px; font-weight: 600 }
+.ops-shell .mk-drop.locked > .say b { color: var(--mute) }
+@media (max-width: 800px) { .ops-shell .mk-drop > .with { padding: 0 18px } .ops-shell .mk-drop > .say { margin: 0 18px } .ops-shell .mk-drop .top { padding: 14px 18px } }
 .ops-shell .mk-add { display: flex; gap: 8px; align-items: center; width: 100% }
 .ops-shell .mk-add input { flex: 1; min-height: 36px; font: inherit; font-size: 13.5px }
 .ops-shell .mk-cg .mk-h3 .kicker { display: block; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-bottom: 2px }
