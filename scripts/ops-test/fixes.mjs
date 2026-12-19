@@ -17,6 +17,8 @@ const app = () => fs.readFileSync(new URL('./out/next.log', import.meta.url), 'u
 // the rules
 t('while Jake is away, reports go to whoever covers; otherwise to the first director', fixerFor({ on: true, covering: 'Matt Bramble' }, []) === 'Matt Bramble'
   && fixerFor({ on: false, covering: 'Matt Bramble' }, [{ name: 'Floss Harry' }, { name: 'Jacob Kyle', director: true }]) === 'Jacob Kyle');
+t('whoever holds the Tech Issues role gets every report, away or not', fixerFor({ on: false }, [{ name: 'Jacob Kyle', director: true, roles: ['Director'] }, { name: 'Matt Bramble', director: true, roles: ['Interim GM', ' tech issues '] }]) === 'Matt Bramble'
+  && fixerFor({ on: true, covering: 'Floss Harry' }, [{ name: 'Matt Bramble', roles: ['Tech Issues'] }]) === 'Matt Bramble');
 t('due: today when students are blocked or it’s for today, 3 days for this week, a week for later', dueFor('blocked', '2027-01-05') === '2027-01-05' && dueFor('week', '2027-01-30') === '2027-02-02' && dueFor('later', '2027-01-05') === '2027-01-12');
 const web = toFix({ id: 'FX-1', title: 'Events page is blank', description: 'Since this morning the /events page shows nothing.', needed: 'Events back', system: 'website', page_url: 'https://embodiedphilosophy.com/events', reported_by: 'Floss Harry', reported_at: '2027-01-05T15:00:00Z' });
 const pw = promptFor(web);
