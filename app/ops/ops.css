@@ -3174,3 +3174,13 @@
 .ob-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px 24px; }
 .ob-zoom input { flex: 1 1 260px; min-width: 0; }
 .ob-zoom a { overflow-wrap: anywhere; }
+
+/* Onboarding editor: the rail scrolls on its own when it's taller than the window, so its last button is never cut off; "Use these steps for
+   everyone in …" wraps inside the rail instead of running past it (Dec 19 2026) */
+.ops-shell .ob-rail { max-height: calc(100vh - 140px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px }
+.ops-shell .ob-rail .chip.ob-forall { height: auto; min-height: 30px; width: 100%; max-width: 100%; box-sizing: border-box; white-space: normal; line-height: 1.35;
+  padding: 7px 12px; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; flex-shrink: 0 }
+.ops-shell .ob-rail .chip.ob-forall b { font-weight: 600; overflow-wrap: anywhere }
+.ops-shell .ob-head-acts { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-left: auto }
+.ops-shell .ob-draft { flex-basis: 100%; text-align: right; font-size: 12px; color: var(--ink-soft) }
+@media (max-width: 900px) { .ops-shell .ob-rail { max-height: none; overflow: visible } .ops-shell .ob-draft { text-align: left } }

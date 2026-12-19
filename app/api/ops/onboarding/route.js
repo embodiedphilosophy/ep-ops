@@ -35,6 +35,9 @@ const sends = async () => (await readPlain(SENDS).catch(() => ({ rows: [] }))).r
 const lastSent = (all, email) => all.filter(s => lower(s.email) === lower(email)).map(s => s.sent_at).sort().at(-1) || '';
 
 // GET → the people to onboard   GET ?email= → that teacher's onboarding, as they will see it
+// A teacher's onboarding saved part-way in the editor (their Teachers row: onb_draft, JSON) → { copy, by, sel, at, who } or null
+const draftOf = prof => { try { const v = JSON.parse(String(prof?.onb_draft || '')); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
   const email = lower(new URL(req.url).searchParams.get('email')), hint = String(new URL(req.url).searchParams.get('name') || '').trim().slice(0, 120);
@@ -50,7 +53,9 @@ export async function GET(req) {
       // Their conversation in Teacher Outreach (where a reply to the invitation lands), whether they've said yes, and who it can go from
       const conv = await conversationFor(email).catch(() => null), { inviteSenders } = await import('@/lib/ops/gmail');
       const senders = inviteSenders().map(x => ({ email: x.email, label: x.label, team: !!x.team }));
-      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint,
+      // Their onboarding saved part-way (Dec 19 2026, Jake: "in case i'm not done and want to come back to it"): see action 'draft'
+      const draft = draftOf(await profileFor(email).catch(() => null));
+      return NextResponse.json({ data, checks, found, draft, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint,
         conversation: conv ? { id: conv.id, status: conv.status, from: conv.sent_from || '' } : null, confirmed: ['accepted', 'signed'].includes(conv?.status), senders });
     }
     // Everyone with an email on an upcoming session, plus the teachers on the Team tab
@@ -69,7 +74,8 @@ export async function GET(req) {
       const owed = [crs && `${crs} course page${crs === 1 ? '' : 's'}`, ses && `${ses} session${ses === 1 ? '' : 's'} to describe`].filter(Boolean).join(', ');
       const base = !st ? '' : !st.needed ? 'Done' : st.profile ? (owed ? `${owed}${crs && !ses ? ' to go' : ''}` : 'Nearly done') : 'Not started';
       const status = toSign(p.email) ? (base === 'Done' || !base ? 'Agreement to sign' : `${base} · agreement to sign`) : base;
-      return { ...p, name: prof?.name || p.name || '', status, sent: lastSent(sent, p.email) };
+      const dr = draftOf(prof);
+      return { ...p, name: prof?.name || p.name || '', status: dr && !lastSent(sent, p.email) ? `${status ? `${status} · ` : ''}onboarding saved, not sent` : status, sent: lastSent(sent, p.email), draft: dr?.at || '' };
     }));
     return NextResponse.json({ people: list });
   } catch (e) { console.error('Onboarding read failed', e.message); return fail('Couldn’t read onboarding just now', 502); }
@@ -164,6 +170,27 @@ export async function POST(req) {
 
     // program: a series key, to set the same steps for everyone teaching in it (Dec 19 2026: "apply to all invitations for Meditation Resolution
     // 2027"): each of them gets exactly this list, the rest of their onboarding unchanged
+    // Save onboarding (Dec 19 2026): the editor as it stands for this teacher, to come back to: wording changes not yet put live (the general
+    // words and each program's own, only where they differ from what's saved) and the step that was open. Kept on their Teachers row
+    // (onb_draft, JSON; a row is made if they have none). Nothing goes live and nothing is sent. draft: null clears it (after sending).
+    if (b.action === 'draft') {
+      const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const dr = b.draft && typeof b.draft === 'object' ? b.draft : null;
+      const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+      const strs = o => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => typeof v === 'string' && k.length < 80).map(([k, v]) => [k, v.slice(0, 5000)]));
+      const text = dr ? JSON.stringify({ copy: strs(dr.copy), by: Object.fromEntries(Object.entries(obj(dr.by)).slice(0, 20).map(([sc, o]) => [String(sc).slice(0, 80), strs(o)])),
+        sel: String(dr.sel || '').slice(0, 20), at: new Date().toISOString(), who }) : '';
+      if (text.length > 45000) return fail('That’s too much unsaved wording to keep. Save some of the words live first.');
+      await ensureColumns('Teachers', ['onb_draft']);
+      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email);
+      if (row) { if (String(row.values.onb_draft || '') !== text) await updatePlain('Teachers', row.row, { onb_draft: text, ...(row.values.name || !name ? {} : { name }) }, { before: { onb_draft: String(row.values.onb_draft || '') }, who }); }
+      else if (text) { if (!name) return fail('Their name, please'); await addPlain('Teachers', { email, name, onb_draft: text, updated_on: todayET() }, { who }); }
+      refreshSite();
+      const first = (name || 'their').split(' ')[0];
+      return NextResponse.json({ ok: true, at: dr ? JSON.parse(text).at : '', message: dr ? `Saved ${first === 'their' ? 'their' : `${first}’s`} onboarding as it is. Nothing went live and nothing was sent; open it again any time to pick up where you left off.` : 'Cleared.' });
+    }
+
     if (b.action === 'skip') {
       const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
