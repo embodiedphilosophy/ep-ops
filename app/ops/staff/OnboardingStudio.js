@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Onboarding from '../../teach/Onboarding';
 import { upload } from '@vercel/blob/client';
 import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel, spaceKeysOut } from '@/lib/teachcopy-defaults';
@@ -250,7 +250,7 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
   const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
   const body = {
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
-    welcome: <><Returning {...props} first={first} />{offs.map(o => <Fragment key={o.key}><Assignment o={o} {...props} /><OfferingSetup o={o} parts={['program', 'owe']} {...props} /></Fragment>)}
+    welcome: <><Returning {...props} first={first} /><SignedUp {...props} first={first} />{offs.map(o => <ItemForm key={o.key} o={o} {...props} first={first} />)}
       {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
     agreement: d.data.agreement?.kind === 'talk'
       ? <>{(d.data.agreement.talks || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
@@ -794,13 +794,40 @@ function OfferingSetup({ o, email, d, reload, setMsg, setErr, parts = ['program'
     </section>);
 }
 
-// Their teaching assignment (Dec 19 2026): a summary and a description to remind them what they're teaching, and documents to read, just for
-// this teacher in this offering. They see it on the Welcome step of their onboarding. Documents upload to our Blob store (assignments/…).
-function Assignment({ o, email, d, reload, setMsg, setErr }) {
-  const a = o.assignment || {}, start = () => ({ summary: a.summary || '', description: a.description || '', docs: (a.docs || []).map(x => ({ ...x })) });
+// What they're signed up for (Dec 19 2026, Jake: "itemize what Mary is signed up for as a tickable set of choices"): tick what this onboarding
+// is about. Unticked ones are left out of their onboarding only; they still teach them and get their reminders.
+function SignedUp({ email, d, first, reload, setMsg, setErr }) {
+  const list = d.data.allOfferings || [];
+  const [busy, setBusy] = useState(''), [want, setWant] = useState({});   // want: ticks shown at once, while saving
+  if (!list.length) return null;
+  const isOn = x => want[x.key] ?? x.on;
+  const tick = async (key, on) => {
+    setBusy(key); setErr(''); setWant(w => ({ ...w, [key]: on }));
+    const keys = list.filter(x => x.key === key ? on : isOn(x)).map(x => x.key);
+    try { const j = await post({ action: 'pick', email, name: d.data.onFile?.name || d.data.nameGuess || '', on: keys, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+    setWant({}); setBusy('');
+  };
+  const day = v => new Date(`${v}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const when = x => x.end && x.end !== x.start ? `${day(x.start)} to ${day(x.end)}` : day(x.start);
+  return (
+    <section className="ob-card"><h3>What {first} is signed up for</h3>
+      <p className="sub">Tick what this onboarding is about. Each one ticked opens below, filled in from what we have, for you to change. {first} still gets reminders for everything, ticked or not.</p>
+      {list.map(x => <label key={x.key} className="ob-check"><input type="checkbox" checked={isOn(x)} disabled={!!busy} onChange={e => tick(x.key, e.target.checked)} />
+        <span><b>{x.title}</b><span className="sub">{x.whole ? ` · ${x.whole}` : ''} · {when(x)}{x.sessions > 1 ? ` · ${x.sessions} sessions` : ''}{busy === x.key ? ' · saving…' : ''}</span></span></label>)}
+    </section>);
+}
+
+// One thing they're signed up for, as one request (Dec 19 2026): the title and description they read (their teaching assignment, filled in from
+// the course page, the session as it stands or the schedule), the program as they see it, what they owe and documents to read. Just for them.
+function ItemForm({ o, email, d, first, reload, setMsg, setErr }) {
+  const a = o.assignment || {};
+  const start = () => ({
+    title: a.summary || o.page?.title || o.sessionNow?.title || o.talk || o.title,
+    description: a.description || o.page?.summary || o.sessionNow?.text || o.summary || '',
+    program: o.programName || '', drop: [...(o.dropped || [])], docs: (a.docs || []).map(x => ({ ...x })),
+  });
   const [f, setF] = useState(start), [busy, setBusy] = useState(''), fileRef = useRef(null);
-  const dirty = JSON.stringify(f) !== JSON.stringify(start());
-  const name = d?.data.onFile?.name || d?.data.nameGuess || '', first = name.split(' ')[0] || 'them';
+  const dirty = JSON.stringify(f) !== JSON.stringify(start()), all = o.allDeliverables || [];
   const add = async e => {
     const files = [...(e.target.files || [])]; e.target.value = '';
     if (!files.length) return;
@@ -817,17 +844,18 @@ function Assignment({ o, email, d, reload, setMsg, setErr }) {
   };
   const save = async () => {
     setBusy('save'); setErr('');
-    try { const j = await post({ action: 'assignment', email, name, offering: o.key, ...f, offerRaw: d?.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (err) { setErr(err.message); }
+    try { const j = await post({ action: 'item', email, name: d.data.onFile?.name || d.data.nameGuess || '', offering: o.key, ...f, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (err) { setErr(err.message); }
     setBusy('');
   };
   return (
-    <section className="ob-card">
-      <h3>Teaching assignment<span className="sub"> · {o.whole ? o.talk || o.title : o.title}, just for {first}</span></h3>
-      <p className="sub">What {first === 'them' ? 'they’re' : `${first} is`} teaching and anything to read first. {first === 'them' ? 'They see' : `${first} sees`} it at the start of onboarding.</p>
-      <label className="ob-f"><span className="cap">Summary</span>
-        <input value={f.summary} maxLength={300} placeholder="One line, e.g. Lead the Saturday Open Session on 9 January: a 90-minute teaching with practice" onChange={e => setF({ ...f, summary: e.target.value })} /></label>
+    <section className="ob-card ob-setup">
+      <h3>{o.talk || o.title}<span className="sub"> · {o.whole || o.scopeName || scopeLabel(o.scope)}</span></h3>
+      <label className="ob-f"><span className="cap">Program, as {first} sees it</span>
+        <input value={f.program} placeholder={o.whole || o.scopeName || scopeLabel(o.scope)} onChange={e => setF({ ...f, program: e.target.value })} /></label>
+      <label className="ob-f"><span className="cap">Title</span>
+        <input value={f.title} maxLength={300} onChange={e => setF({ ...f, title: e.target.value })} /></label>
       <label className="ob-f"><span className="cap">Description</span>
-        <textarea rows={5} value={f.description} maxLength={4000} placeholder="What the session is for, who will be there, how it fits the series, what to prepare…" onChange={e => setF({ ...f, description: e.target.value })} /></label>
+        <textarea rows={5} value={f.description} maxLength={4000} placeholder="What it is, who will be there, what to prepare…" onChange={e => setF({ ...f, description: e.target.value })} /></label>
       <div className="ob-f"><span className="cap">Documents to read</span>
         {f.docs.map((x, i) => (
           <div key={x.url} className="ob-zoom">
@@ -836,9 +864,11 @@ function Assignment({ o, email, d, reload, setMsg, setErr }) {
             <button type="button" className="chip" onClick={() => setF({ ...f, docs: f.docs.filter((_, j) => j !== i) })}>Remove</button>
           </div>))}
         <input ref={fileRef} type="file" multiple hidden accept=".pdf,.doc,.docx,.pptx,.txt,.jpg,.jpeg,.png,.mp3,.m4a" onChange={add} />
-        <span className="ob-acts"><button type="button" className="chip" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? 'Uploading…' : 'Upload documents'}</button></span>
-        <span className="sub">PDF, Word, PowerPoint, text, images or audio. Give each one the name {first === 'them' ? 'they' : first} should see.</span></div>
-      <span className="ob-acts"><button type="button" className="chip primary" disabled={!!busy || !dirty} onClick={save}>{busy === 'save' ? 'Saving…' : `Save for ${first}`}</button>
+        <span className="ob-acts"><button type="button" className="chip" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? 'Uploading…' : 'Upload documents'}</button></span></div>
+      {all.length > 0 && <div className="ob-f"><span className="cap">What {first} owes us</span>
+        {all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={!f.drop.includes(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)}</div>}
+      <span className="ob-acts"><button type="button" className="chip primary" disabled={!!busy || !dirty} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
         {dirty && <button type="button" className="chip" onClick={() => setF(start())}>Undo</button>}</span>
+      <p className="sub">Just for {first}: everyone else teaching in {o.whole || o.title} is unchanged.</p>
     </section>);
 }
