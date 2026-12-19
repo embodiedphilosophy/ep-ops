@@ -3207,3 +3207,12 @@
 .ops-shell .tb-launch-one em { font-style: normal; font-size: 11px; color: var(--ink-soft); white-space: nowrap }
 .ops-shell .tb-launch-one em.up { color: var(--pine); font-weight: 600 }
 .ops-shell .tb-launch:hover .tb-launch-one { border-left-color: var(--pine) }
+
+/* Onboarding editor: a talk's terms (Dec 19 2026) */
+.ops-shell .ob-terms { display: flex; flex-direction: column; gap: 10px }
+.ops-shell .ob-terms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px }
+.ops-shell .ob-terms-grid label, .ops-shell .ob-terms-note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0 }
+.ops-shell .ob-terms-qa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px }
+.ops-shell .ob-terms-qa > span:first-child { font-size: 13px; font-weight: 600 }
+.ops-shell .ob-terms-qa label { display: inline-flex; align-items: center; gap: 6px }
+.ops-shell .ob-terms-min { width: 70px }

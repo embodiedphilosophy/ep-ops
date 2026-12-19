@@ -193,6 +193,10 @@ function stepStatus(data, first) {
     if (key === 'send') return { state: 'fixed', note: 'Checks, a test to you, then send' };
     if (key === 'done') return { state: 'fixed', note: 'Always last: it marks them onboarded' };
     if (key === 'mails') return { state: 'fixed', note: 'Reminders and the welcome email' };
+    if (key === 'agreement' && data.agreement?.kind === 'talk') {
+      if (data.agreement.status === 'signed') return { state: 'na', note: 'Not needed: they’ve confirmed their talk’s terms' };
+      if (!skip.includes('agreement')) return { state: 'on', can: true, note: data.agreement.ready ? 'Their talk’s terms, to confirm' : 'Their talk’s terms: not complete yet' };
+    }
     if (key === 'agreement' && data.agreement?.status !== 'needed') return { state: 'na', note: data.agreement?.status === 'signed' ? 'Not needed: already signed' : 'Not needed for them' };
     if (key === 'course') {
       if (!offs.length) return { state: 'na', note: 'Not on a session yet' };
@@ -247,7 +251,10 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
     welcome: <><Returning {...props} first={first} />{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['program', 'owe']} {...props} />)}
       {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
-    agreement: <><ThisTeacher stepKey="agreement" {...props} />{ws(keysOf('agreement'))}</>,
+    agreement: d.data.agreement?.kind === 'talk'
+      ? <>{(d.data.agreement.talks || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
+        {ws(keysOf('agreement').filter(c => c[0].startsWith('talk_')))}</>
+      : <><ThisTeacher stepKey="agreement" {...props} />{ws(keysOf('agreement').filter(c => !c[0].startsWith('talk_')))}</>,
     profile: <><ProfileFill {...props} />{ws(keysOf('profile'))}</>,
     course: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['page']} {...props} />)}
       {pending.length > 0 && <PrefillPick offs={pending} {...props} />}
@@ -564,6 +571,44 @@ function Returning({ d, email, reload, setMsg, setErr, first }) {
         <button type="button" role="radio" aria-checked={!!data.returning} className={data.returning ? 'on' : ''} disabled={!!busy} onClick={() => set('returning')}>{busy === 'returning' ? 'Saving…' : 'Returning teacher'}</button>
       </div>
       <p className="sub">{data.returningSet ? <>Set by the team. <button type="button" className="ob-linkbtn" disabled={!!busy} onClick={() => set('')}>Work it out from what we hold instead</button> (that would say {guess}).</> : `Worked out from what we hold: ${guess}. Choose if that’s wrong.`} A returning teacher is welcomed back; a new one gets the first-time welcome. Their bio step works from whatever we hold either way.</p>
+    </section>);
+}
+
+// Terms for a talk (Dec 19 2026): the fee, how long it is and whether there's a Q&A. A teacher giving a talk inside a program confirms these in
+// onboarding instead of the full agreement; confirming files them on Faculty Invitations with the fee, for Payroll.
+function TalkTerms({ t, raw, email, d, reload, setMsg, setErr }) {
+  const start = () => ({ ...t.terms, qa: !!t.terms.qa });
+  const [f, setF] = useState(start), [busy, setBusy] = useState('');
+  const set = patch => setF(x => ({ ...x, ...patch }));
+  const dirty = JSON.stringify(f) !== JSON.stringify(start());
+  const name = d.data.onFile?.name || d.data.nameGuess || '', first = name.split(' ')[0] || 'They';
+  const save = async all => {
+    if (all && !confirm(`Use these terms for everyone teaching in ${t.whole}?\n\nEach of them gets the same fee, length and Q&A. You can still change anyone’s afterwards.`)) return;
+    setBusy(all ? 'all' : 'one'); setErr('');
+    try { const j = await post({ action: 'terms', email, name, offering: t.key, terms: f, all, before: raw }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+    setBusy('');
+  };
+  return (
+    <section className="ob-card ob-terms">
+      <h3>Terms for {first}’s talk<span className="sub"> · {t.title}{t.whole ? `, ${t.whole}` : ''}</span></h3>
+      <p className="sub">Instead of the full teaching agreement, they confirm these by typing their name. {t.from === 'invitation' ? 'The fee comes from their invitation; ' : ''}Confirming files them on Faculty Invitations with the fee, so Payroll pays it.</p>
+      <div className="ob-terms-grid">
+        <label>Fee ($)<input inputMode="decimal" value={f.fee} onChange={e => set({ fee: e.target.value })} placeholder="e.g. 300" /></label>
+        <label>Paid<select value={f.unit} onChange={e => set({ unit: e.target.value })}><option value="flat">for the talk</option><option value="session">per session</option></select></label>
+        <label>Length (minutes)<input inputMode="numeric" value={f.minutes} onChange={e => set({ minutes: e.target.value })} placeholder="e.g. 60" /></label>
+      </div>
+      <div className="ob-terms-qa" role="radiogroup" aria-label="Q&A">
+        <span>Q&amp;A</span>
+        <label><input type="radio" name={`qa-${t.key}`} checked={!f.qa} onChange={() => set({ qa: false, qa_minutes: '' })} /> No Q&amp;A</label>
+        <label><input type="radio" name={`qa-${t.key}`} checked={f.qa} onChange={() => set({ qa: true })} /> Yes, about</label>
+        <input aria-label="Q&A minutes" className="ob-terms-min" inputMode="numeric" disabled={!f.qa} value={f.qa_minutes} onChange={e => set({ qa_minutes: e.target.value })} placeholder="15" /> <span className="sub">minutes, within the length</span>
+      </div>
+      <label className="ob-terms-note">Anything else they should know (optional)<textarea rows={2} value={f.note} onChange={e => set({ note: e.target.value })} placeholder="e.g. Please send your slides two days before" /></label>
+      <span className="ob-acts">
+        <button type="button" className="chip primary" disabled={!!busy || !dirty} onClick={() => save(false)}>{busy === 'one' ? 'Saving…' : 'Save'}</button>
+        {t.whole && <button type="button" className="chip" disabled={!!busy} onClick={() => save(true)}>{busy === 'all' ? 'Saving…' : `Use for everyone in ${t.whole}`}</button>}
+        {dirty && <button type="button" className="chip" onClick={() => setF(start())}>Undo</button>}
+      </span>
     </section>);
 }
 

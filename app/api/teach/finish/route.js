@@ -20,7 +20,8 @@ export async function POST(req) {
   if (!p?.name) return NextResponse.json({ error: 'Please finish your profile first.' }, { status: 400 });
   // The agreement step comes first: no finishing onboarding with the General Teaching Agreement unsigned, unless staff left that step out for them
   const ag = await agreementFor(ctx.email, await offeringsFor(ctx.email), { name: p.name }).catch(() => ({ status: 'none' }));
-  if (ag.status === 'needed' && !skipsOf(p).includes('agreement')) return NextResponse.json({ error: 'Please read and sign your teaching agreement first (the Agreement step).' }, { status: 400 });
+  // A talk whose terms Ops hasn't finished setting doesn't hold them up: they confirm once we email them (Dec 19 2026)
+  if (ag.status === 'needed' && !(ag.kind === 'talk' && !ag.ready) && !skipsOf(p).includes('agreement')) return NextResponse.json({ error: ag.kind === 'talk' ? 'Please confirm the details of your talk first (the step after Welcome).' : 'Please read and sign your teaching agreement first (the Agreement step).' }, { status: 400 });
   await saveProfile(ctx.email, { onboarded_on: p.onboarded_on || todayET() });
   const team = await addToTeam({ name: p.name, email: ctx.email }).catch(e => `Team tab: ${e.message}`);
   if (!p.onboarded_on) {
