@@ -31,22 +31,44 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   ck('it stays on Ad Campaigns with Ad creative lit in its menu', /\/ops\/campaigns\?view=uploads/.test(p.url()) && (await p.locator('.mk-side a[aria-current=page]').innerText()) === 'Ad creative', p.url());
   await p.waitForSelector('.mk-drop');
   ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.lib-ads').innerText()));
-  const opts = await p.locator('.mk-drop select option').allInnerTexts();
-  ck('the campaigns to choose from come from the plan', opts.includes('PWYC 2: Embodied Anatomy'), opts.slice(0, 4).join('|'));
-  await p.locator('.mk-drop select').selectOption('PWYC 2: Embodied Anatomy');
+  // Nothing uploads until a category and a course are chosen (Dec 19 2026)
+  ck('Choose files waits for a category and a course', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isDisabled() && /Choose what they’re for first/.test(await p.locator('.mk-drop').innerText()));
+  ck('the course list waits for a category', await p.locator('.mk-drop select').nth(1).isDisabled());
+  const cats = await p.locator('.mk-drop select').first().locator('option').allInnerTexts();
+  ck('the four categories, and a way to add one', ['Pay What You Can', 'Lead Campaign', 'Membership Drive', 'Flagship Launch', '+ New category…'].every(c => cats.includes(c)), cats.join('|'));
+  await p.locator('.mk-drop select').first().selectOption('Pay What You Can');
+  const courses = await p.locator('.mk-drop select').nth(1).locator('option').allInnerTexts();
+  ck('its courses to choose from, and a way to add one', courses.includes('Embodied Anatomy') && courses.includes('+ Add a new one…'), courses.join('|'));
+  ck('still waiting for the course', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isDisabled());
+  const png0 = fs.readFileSync(path.join(here, 'out/upload-test.png')).toString('base64');
+  ck('the API refuses an upload with neither', /Choose a category/.test((await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', kind: 'image', type: 'image/png', data: png0 })).j.error || ''));
+  await p.locator('.mk-drop select').nth(1).selectOption('Embodied Anatomy');
+  ck('then files can be chosen', await p.locator('.mk-drop button', { hasText: 'Choose files' }).isEnabled() && /For Embodied Anatomy/.test(await p.locator('.mk-drop').innerText()));
   await p.locator('.mk-drop textarea').fill('For the cold audiences');
   await p.locator('.mk-drop input[type=file]').setInputFiles(path.join(here, 'out/upload-test.png'));
   await p.waitForSelector('.mk-style', { timeout: 20000 });
   await p.locator('.mk-style .slot').first().click();   // its details open under the row
   const card = await p.locator('.mk-style').first().innerText();
   ck('the picture shows as New, from Jacob, with its size', /New/.test(card) && /Picture · \d+×\d+/.test(card) && /Jacob/.test(card), card.replace(/\n/g, ' | '));
-  ck('its campaign and note came with it', (await p.locator('.mk-style .head select').first().inputValue()) === 'PWYC 2: Embodied Anatomy' && (await p.locator('.mk-style .one textarea').first().inputValue()) === 'For the cold audiences');
+  const G = (await call('GET', '/api/ops/ads-uploads', DIR)).j, got = G.uploads[0];
+  // the plan's campaign name when the plan has one for the course, else the course itself
+  const EA = G.campaigns.includes('PWYC 2: Embodied Anatomy') ? 'PWYC 2: Embodied Anatomy' : 'Embodied Anatomy';
+  ck('its category, course, plan campaign and note came with it', got.category === 'Pay What You Can' && got.course === 'Embodied Anatomy' && got.for_campaign === EA && (await p.locator('.mk-style .one textarea').first().inputValue()) === 'For the cold audiences', JSON.stringify(got).slice(0, 300));
+  ck('the menu now shows that course', /Pay What You Can: Embodied Anatomy/.test(await p.locator('.mk-camps').innerText()));
+  // a new category, then a course in it
+  await p.locator('.mk-drop select').first().selectOption({ label: '+ New category…' });
+  await p.locator('.mk-add input').fill('Retreats'); await p.locator('.mk-add button', { hasText: 'Add' }).click();
+  await p.waitForFunction(() => document.querySelector('.mk-drop select')?.value === 'Retreats');
+  await p.locator('.mk-drop select').nth(1).selectOption({ label: '+ Add a new one…' });
+  await p.locator('.mk-add input').fill('Way of the Waves'); await p.locator('.mk-add button', { hasText: 'Add' }).click();
+  await p.waitForFunction(() => document.querySelectorAll('.mk-drop select')[1]?.value === 'Way of the Waves');
+  ck('a new category and course can be added and are chosen', (await p.locator('.mk-camps').innerText()).includes('Retreats') && await p.locator('.mk-drop button', { hasText: 'Choose files' }).isEnabled());
   ck('the picture itself is shown', await p.locator('.mk-style .slot img').first().evaluate(i => i.complete && i.naturalWidth > 0));
 
   // 3. the check page asks for it
   await p.goto(`${B}/ops/campaigns`, { waitUntil: 'networkidle' });
   const todo = await p.locator('.mk-todo').innerText().catch(() => '');
-  ck('Check on the ads has the to-do', /New ad creative: 1 picture from Jacob/.test(todo) && /For PWYC 2: Embodied Anatomy/.test(todo), todo.slice(0, 200));
+  ck('Check on the ads has the to-do', /New ad creative: 1 picture from Jacob/.test(todo) && todo.includes(`For ${EA}`), todo.slice(0, 200));
 
   // 4. a campaign draft offers it, and choosing it cuts it and marks it used
   const L = await call('POST', '/api/ops/email/launches', DIR, { action: 'create', confirm: true, name: 'Creative test launch', kind: 'Enrollment', event_id: 'E034', playbook_id: 'PB-enrol',
@@ -57,7 +79,7 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   ck('a draft to try it in', !!cid, JSON.stringify(D.j).slice(0, 200));
   const t = (await call('GET', `/api/ops/ads?id=${cid}&art=1`, DIR)).j;
   const up = (t.uploads || [])[0];
-  ck('the picture step offers the upload, marked new and with its campaign', up && up.status === 'new' && up.for_campaign === 'PWYC 2: Embodied Anatomy', JSON.stringify(t.uploads));
+  ck('the picture step offers the upload, marked new and with its campaign', up && up.status === 'new' && up.for_campaign === EA, JSON.stringify(t.uploads));
   const ch = await call('POST', '/api/ops/ads', DIR, { action: 'chooseArt', id: cid, creative_id: t.creatives[0].id, image_id: up.id });
   ck('choosing it works', ch.status === 200, JSON.stringify(ch.j));
   const t2 = (await call('GET', `/api/ops/ads?id=${cid}`, DIR)).j, cr = t2.creatives.find(x => x.id === t.creatives[0].id);
@@ -83,23 +105,28 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   // 5b. by campaign, one row per design (Dec 19 2026): three placements of one design sit on one row, with a gap for the missing one
   const png = fs.readFileSync(path.join(here, 'out/upload-test.png')).toString('base64');
   for (const [n, w, h] of [['T1_Ad01_Test-design_Story-9x16', 1080, 1920], ['T1_Ad01_Test-design_Feed-4x5', 1080, 1350], ['T1_Ad01_Test-design_Link-1.91x1', 1200, 628]]) {
-    const r = await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', name: n, kind: 'image', type: 'image/png', data: png, width: w, height: h, size_bytes: 1000, for_campaign: 'Meditation Pass' });
+    const r = await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', name: n, kind: 'image', type: 'image/png', data: png, width: w, height: h, size_bytes: 1000, category: 'Membership Drive', course: 'Meditation Pass' });
     ck(`added ${n}`, r.status === 200, JSON.stringify(r.j).slice(0, 120)); }
   await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-cg');
-  const chips = await p.locator('.mk-camps a').allInnerTexts();
-  ck('the campaigns are chips, with how many designs each', chips[0] === 'All campaigns' && chips.some(x => x === 'Meditation Pass (1)'), chips.join('|'));
-  await p.locator('.mk-camps a', { hasText: 'Meditation Pass' }).click();
+  const chips = (await p.locator('.mk-camps > a, .mk-camps .mk-menu > a').allInnerTexts()).map(x => x.replace(/\s*▾$/, ''));
+  ck('the menu: All creative, then a drop-down per category', chips.slice(0, 5).join('|') === 'All creative|Pay What You Can|Lead Campaigns|Membership Programs|Flagship Launch', chips.join('|'));
+  await p.locator('.mk-camps .mk-menu > a', { hasText: 'Lead Campaigns' }).click();
+  ck('Lead Campaigns lists All and Practice Report', (await p.locator('.mk-menu .list').innerText()).includes('Practice Report'));
+  await p.locator('.mk-camps .mk-menu > a', { hasText: 'Membership Programs' }).click();
+  const items = await p.locator('.mk-menu .list button').allInnerTexts();
+  ck('Membership Programs lists All and its course with how many designs', items[0].startsWith('All') && items.some(x => /^Meditation Pass\s*1$/.test(x.trim())), items.join('|'));
+  await p.locator('.mk-menu .list button', { hasText: 'Meditation Pass' }).click();
   const sects = await p.locator('.mk-cg').count(), row = p.locator('.mk-style').first();
-  ck('picking one shows only that campaign', sects === 1 && /Meditation Pass/.test(await p.locator('.mk-cg h3').innerText()));
+  ck('picking one shows only that course', sects === 1 && /Meditation Pass/.test(await p.locator('.mk-cg h3').innerText()));
   ck('the three placements are one row, named for the design', (await p.locator('.mk-style').count()) === 1 && /Ad 1 · Test design/.test(await row.locator('.head b').innerText()), await row.innerText());
   const labels = await row.locator('.slot > span').allInnerTexts();
   ck('in Meta’s order, with the missing 1:1 shown as a gap', labels.join('|') === 'Story · 9:16|Feed · 4:5|1:1|Link · 1.91:1' && (await row.locator('.slot.gap').count()) === 1, labels.join('|'));
   const hgt = await row.locator('.slot img').first().evaluate(i => i.getBoundingClientRect().height);
   ck('the pictures are small', hgt > 60 && hgt <= 110, String(hgt));
-  await row.locator('.head select').selectOption('PWYC 2: Embodied Anatomy');
+  await row.locator('.head select').selectOption('Pay What You Can\u0001Embodied Anatomy');
   await p.locator('.lib-ads [role=status]', { hasText: 'Moved to' }).waitFor({ timeout: 15000 }).catch(() => {});   // three saves, one after another
   list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
-  ck('moving the row moves every placement', list.uploads.filter(u => /^T1_/.test(u.name)).every(u => u.for_campaign === 'PWYC 2: Embodied Anatomy'),
+  ck('moving the row moves every placement', list.uploads.filter(u => /^T1_/.test(u.name)).every(u => u.course === 'Embodied Anatomy' && u.category === 'Pay What You Can' && u.for_campaign === EA),
     JSON.stringify(list.uploads.map(u => [u.name, u.for_campaign])) + ' | ' + (await p.locator('.lib-ads [role=status]').allInnerTexts()).join(' '));
   for (const u of list.uploads.filter(x => /^T1_/.test(x.name))) await call('POST', '/api/ops/ads-uploads', DIR, { action: 'remove', id: u.id });
 
