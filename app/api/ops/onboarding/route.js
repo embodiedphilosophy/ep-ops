@@ -196,26 +196,48 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: `Saved for ${o.whole || o.title}${others > 0 ? `, so it holds for all ${others + 1} teachers on it` : ''}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
     }
 
-    // Their teaching assignment (Dec 19 2026, Jake: "add a summary and description to remind her and upload documents that she can read and
-    // help her understand what the teaching assignment is"): just for this teacher in this offering, on their Teachers row (onb_offer).
-    // docs: [{ name, url }], uploaded to our Blob store from the editor. offerRaw: the onb_offer text the editor showed, for the conflict check.
-    if (b.action === 'assignment') {
+    // What this onboarding is about (Dec 19 2026, Jake: "itemize what Mary is signed up for as a tickable set of choices"): on: the offering keys
+    // ticked; the rest are left out of her onboarding (hide on her Teachers row). She still teaches them and gets their reminders.
+    if (b.action === 'pick') {
+      const email = lower(b.email);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const offs = await offeringsFor(email, { fresh: true }), on = new Set(Array.isArray(b.on) ? b.on : []);
+      if (!offs.some(o => on.has(o.key)) && offs.length) return fail('Tick at least one thing for their onboarding');
+      await ensureColumns('Teachers', ['onb_offer']);
+      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email), name = String(b.name || '').trim().slice(0, 120);
+      const cur = parseOffers(row?.values.onb_offer), out = { ...cur };
+      for (const o of offs) {
+        const next = cleanOffer({ ...(cur[o.key] || {}), hide: !on.has(o.key) });
+        if (!on.has(o.key)) next.hide = true; else delete next.hide;
+        if (Object.keys(next).length) out[o.key] = next; else delete out[o.key];
+      }
+      const text = Object.keys(out).length ? JSON.stringify(out) : '';
+      if (row) await updatePlain('Teachers', row.row, { onb_offer: text, ...(row.values.name || !name ? {} : { name }) }, { before: { onb_offer: String(b.offerRaw ?? '') }, who });
+      else if (text) { if (!name) return fail('Their name, please'); await addPlain('Teachers', { email, name, onb_offer: text, updated_on: todayET() }, { who }); }
+      refreshSite();
+      const n = offs.filter(o => on.has(o.key)).length;
+      return NextResponse.json({ ok: true, message: `Their onboarding is now about ${n} of the ${offs.length} thing${offs.length === 1 ? '' : 's'} they’re on. They still get reminders for all of them.` });
+    }
+
+    // One offering as a single request (Dec 19 2026): its title and description for them (their teaching assignment, filled in from what's there
+    // already), the program name they see, what they owe and the documents to read, all just for this teacher
+    if (b.action === 'item') {
       const email = lower(b.email);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
       const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
-      if (!o) return fail('That offering isn’t on this teacher’s schedule');
+      if (!o) return fail('That isn’t on this teacher’s schedule');
       const docs = Array.isArray(b.docs) ? b.docs : [];
       if (docs.some(d => !/^https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\//i.test(String(d?.url || '')))) return fail('Upload documents here rather than pasting links');
-      const a = cleanOffer({ summary: b.summary, description: b.description, docs });
       const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), o.key, mine => {
-        const rest = Object.fromEntries(Object.entries(mine).filter(([k]) => !['summary', 'description', 'docs'].includes(k)));
-        return { ...rest, ...a };
+        const keep = Object.fromEntries(Object.entries(mine).filter(([k]) => !['summary', 'description', 'docs', 'program', 'drop'].includes(k)));
+        return { ...keep, summary: b.title, description: b.description, docs, program: String(b.program || ''), ...(Array.isArray(b.drop) ? { drop: b.drop } : {}) };
       }, b.offerRaw, who);
       if (r) return r;
       refreshSite();
-      const first = (String(b.name || '').trim() || 'them').split(' ')[0], n = (a.docs || []).length;
-      return NextResponse.json({ ok: true, message: `Saved ${first === 'them' ? 'their' : `${first}’s`} teaching assignment for ${o.whole ? o.talk || o.title : o.title}${n ? `, with ${n} document${n === 1 ? '' : 's'} to read` : ''}. They see it at the start of their onboarding.` });
+      const first = (String(b.name || '').trim() || 'them').split(' ')[0], n = docs.length;
+      return NextResponse.json({ ok: true, message: `Saved for ${first}: ${String(b.title || '').trim() || o.talk || o.title}${n ? `, with ${n} document${n === 1 ? '' : 's'} to read` : ''}. Only ${first} sees this; everyone else teaching in it is unchanged.` });
     }
+
 
     // Promotion (Dec 19 2026): the picture groups (heading, description, pictures), the wording versions, and whether any of it is offered.
     // Saved for the offering, so they hold for everyone teaching in its program. sets: [{ title, text, ids }]; words: [{ label, text }]
