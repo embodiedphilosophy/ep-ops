@@ -24,6 +24,7 @@ const LOADERS = {
   tasks: { all: () => import('./today/TasksView'), workflows: () => import('./programs/Workflows') },
   // Support › Retreat Bookings (Dec 17 2026, was a Program Design tab)
   retreats: { bookings: () => import('./programs/RetreatsView') },
+  enrollments: { now: () => import('./enrollments/EnrollmentsView') },
   'landing-pages': { landing: () => import('./programs/Landing') },
   // Marketing (Dec 17 2026): the calendar, Email Promotions (with the launch and promo-email tools that were under Campaigns), Ad Campaigns
   // (with Live, the plan's table, building by hand and ideas; Rules & automation and What works open as its side panels) and Performance

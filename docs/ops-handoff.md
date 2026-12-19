@@ -1959,3 +1959,12 @@ reads switch off vs on; `COPY_FIRST=1 run.sh` runs any test with it on, copy in 
   (before, only the first session got it, and the rest fell back to Circle, since `inCircle` wins over a series link). A later change still
   moves only the sessions that used the old link. Made for Meditation Resolution 2027 (one meeting, made by hand, in its Kit welcome email).
 - Test: `scripts/ops-test/zoom-one-link.cjs` (fresh `run.sh`).
+
+## Enrollments (Dec 19 2026, branch `claude/enrollments-dashboard`)
+Programming › Enrollments (`/ops/enrollments`, the first Programming link; every staff member). The programs launching now (Meditation
+Resolution 2027, Wisdom School, Sādhana School Winter: The Many Faces of Kālī) and every membership level, with new enrollments per day
+for 30 days and a "Just enrolled" list (first name only). Source: Kit tags, where every checkout lands (Circle paywalls via
+`circlehooks.js`/`ssaccess.js`, the website's Stripe checkout for Meditation Resolution, the older SamCart/Uscreen maps in
+`lib/membership.js`). `lib/ops/enrollments.js` holds the tag ids, the levels and the programs in launch (add a launch there); it reads
+each tag with `?status=all` (an unsubscribed member is still enrolled), counts each person once, keeps a one-minute memory, and the page
+asks again every minute. Read only. Test: `scripts/ops-test/enrollments.mjs` (rules) and the mock's `?status=all` tag lists.

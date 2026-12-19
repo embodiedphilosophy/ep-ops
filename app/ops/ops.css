@@ -3092,3 +3092,49 @@
 /* Onboarding studio › how an offering works for them (Dec 18 2026) */
 .ops-shell .ob-check { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; line-height: 1.35; cursor: pointer }
 .ops-shell .ob-check input { width: auto; flex: none }
+
+/* Programming › Enrollments (Dec 19 2026; app/ops/enrollments) */
+.ops-shell .en-live { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; margin: 0 0 18px }
+.ops-shell .en-live .chip { margin-left: auto }
+.ops-shell .en-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pine); box-shadow: 0 0 0 3px #E2EAE3 }
+.ops-shell .en-sec h2 { font-family: var(--serif); font-weight: 600; font-size: 24px; margin: 0 0 12px }
+.ops-shell .en-programs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px }
+.ops-shell .en-prog { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 18px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.ops-shell .en-prog.lead { border-top: 3px solid var(--accent) }
+.ops-shell .en-prog h3 { font-family: var(--serif); font-weight: 600; font-size: 21px; line-height: 1.15; margin: 2px 0 4px }
+.ops-shell .en-when { font-size: 12px; font-weight: 600; color: var(--accent); margin: 0; text-transform: uppercase; letter-spacing: .04em }
+.ops-shell .en-sub { display: block; font-size: 12.5px; color: var(--mute); margin: 0; font-weight: 400 }
+.ops-shell .en-big { display: flex; align-items: baseline; gap: 8px }
+.ops-shell .en-big .v { font-family: var(--serif); font-weight: 600; font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums }
+.ops-shell .en-big .l { color: var(--ink-soft); font-size: 14px }
+.ops-shell .en-gain { font-size: 13px; color: var(--ink-soft) }
+.ops-shell .en-gain b, .ops-shell .en-table b { color: var(--pine); font-weight: 600 }
+.ops-shell .en-spark rect.on { fill: var(--accent) }
+.ops-shell .en-spark rect.off { fill: var(--line) }
+.ops-shell .en-parts { list-style: none; margin: 4px 0 0; padding: 10px 0 0; border-top: 1px solid var(--hair); display: grid; gap: 6px; font-size: 13.5px }
+.ops-shell .en-parts li { display: flex; justify-content: space-between; gap: 10px }
+.ops-shell .en-parts small { color: var(--pine); font-weight: 600; margin-left: 6px }
+.ops-shell .en .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap }
+.ops-shell .en-link { margin-top: auto; font-size: 13px; color: var(--accent); text-decoration: none }
+.ops-shell .en-link:hover { text-decoration: underline }
+.ops-shell .en-lower { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start }
+.ops-shell .en-table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .en-table { width: 100%; border-collapse: collapse; font-size: 14px }
+.ops-shell .en-table th, .ops-shell .en-table td { padding: 12px 14px; border-bottom: 1px solid var(--hair); vertical-align: middle; text-align: left }
+.ops-shell .en-table thead th { font-size: 12px; font-weight: 600; color: var(--mute); background: var(--ground) }
+.ops-shell .en-table thead th.num { text-align: right }
+.ops-shell .en-table tbody tr:last-child > * { border-bottom: 0 }
+.ops-shell .en-table tbody th { font-weight: 400 }
+.ops-shell .en-table .nm { display: block; font-weight: 600 }
+.ops-shell .en-table td.big { font-family: var(--serif); font-weight: 600; font-size: 24px }
+.ops-shell .en-table td.soft { color: var(--mute) }
+.ops-shell .en-table tr.quiet { opacity: .7 }
+.ops-shell .en-foot { font-size: 12.5px; color: var(--mute); margin: 10px 2px 0 }
+.ops-shell .en-recent ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .en-recent li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'who at' 'what what'; gap: 2px 8px; padding: 10px 14px; border-bottom: 1px solid var(--hair); font-size: 13.5px }
+.ops-shell .en-recent li:last-child { border-bottom: 0 }
+.ops-shell .en-recent .who { font-weight: 600; grid-area: who }
+.ops-shell .en-recent .at { color: var(--mute); font-size: 12px; text-align: right; grid-area: at }
+.ops-shell .en-recent .what { grid-area: what; color: var(--ink-soft); font-size: 12.5px }
+@media (max-width: 1100px) { .ops-shell .en-programs { grid-template-columns: 1fr } .ops-shell .en-lower { grid-template-columns: 1fr } }
+@media (max-width: 640px) { .ops-shell .en-big .v { font-size: 44px } .ops-shell .en-table th, .ops-shell .en-table td { padding: 10px } .ops-shell .en-table .wide, .ops-shell .en-table .en-sub { display: none } }
