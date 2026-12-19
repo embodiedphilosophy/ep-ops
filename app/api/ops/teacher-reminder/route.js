@@ -54,7 +54,7 @@ export async function POST(req) {
     let tasks = []; try { tasks = await listTasks({ fresh: true }); } catch {}
     const base = process.env.OPS_URL || new URL(req.url).origin, sent = [], failed = [];
     for (const [email, person] of p.people) {
-      const msg = edited ? customEmail({ subject, message, p: person, base, title: p.ev.title }) : reminderEmail({ ev: p.ev, when: p.when, p: person, link: p.link, tasks, base, linkOnly: true });
+      const msg = edited ? customEmail({ subject, message, p: person, base, title: p.ev.title, ev: p.ev, link: p.link }) : reminderEmail({ ev: p.ev, when: p.when, p: person, link: p.link, tasks, base, linkOnly: true });
       const rec = { event_id: p.ev.id || p.ev.sched_id, session_date: p.ev.date, stage: 'link', send_day: todayET(), email, sent_by: user.name || user.email };
       try { await sendEmail({ to: email, ...msg }); sent.push(email); await logReminder(rec); }
       catch (e) { console.error('Teacher link email failed', email, e.message); failed.push(email); await logReminder({ ...rec, ok: false, error: e.message }); }
