@@ -154,12 +154,15 @@ const NEW_PLACES = /^\/ops(\/(programs|schedule|course-library|landing-pages|cam
       console.log(`   ${name}: ${pages.size} pages read, ${results.length} links checked`);
     }
     console.log(`   ${total} links in all`);
-    // the Sources page (Quotes & captions) is reachable by everyone who sees Publish; the Library's director tables are not an error for anyone else
+    // Quotes, captions, texts and (directors) categories and folders are tabs of the Library (Dec 19 2026): each old address opens its tab;
+    // the director tables are not an error for anyone else, just the Library on Art
+    const onTab = (h, label) => new RegExp(`aria-current="page"[^>]*>${label}`).test(h);
     for (const [who, ck] of [['director', DIRECTOR], ['Floss', cookie('floss@example.com')], ['Carolyn', cookie('carolyn@example.com')]]) {
-      const q = await get('/ops/publish?view=library&s=quotes', ck), qh = q.status === 200 ? await q.text() : '';
-      t(`${who}: Library › Quotes & captions opens the quotes (not the archive folders)`, q.status === 200 && /<h1>Sources/.test(qh) && /Quotes/.test(qh) && !/Archive folders/.test(qh), String(q.status));
-      const c = await get('/ops/publish?view=library&s=captions', ck); t(`${who}: ...and the captions`, c.status === 200 && /<h1>Sources/.test(await c.text()), String(c.status));
-      for (const s of ['sources', 'categories']) { const r = await get(`/ops/publish?view=library&s=${s}`, ck), h = r.status === 200 ? await r.text() : ''; t(`${who}: ?s=${s} is ${who === 'director' ? 'the director table' : 'the Library (no error)'}`, r.status === 200 && (who === 'director' ? /Archive folders|Image categories/.test(h) : /ops-soc-tabs|Upload images|Art/.test(h) && !/Archive folders/.test(h)), String(r.status)); }
+      for (const [s, label] of [['quotes', 'Quotes'], ['captions', 'Captions'], ['texts', 'Texts &amp; translations']]) {
+        const r = await get(`/ops/publish?view=library&s=${s}`, ck), h = r.status === 200 ? await r.text() : '';
+        t(`${who}: ?s=${s} opens the Library on ${label}`, r.status === 200 && /<h1>Library/.test(h) && onTab(h, label), String(r.status));
+      }
+      for (const [s, label] of [['sources', 'Folders'], ['categories', 'Categories']]) { const r = await get(`/ops/publish?view=library&s=${s}`, ck), h = r.status === 200 ? await r.text() : ''; t(`${who}: ?s=${s} is ${who === 'director' ? `the ${label} tab` : 'the Library on Art (no error)'}`, r.status === 200 && (who === 'director' ? onTab(h, label) : onTab(h, 'Art') && !/>Folders</.test(h)), String(r.status)); }
     }
     if (bounces.length) console.log('   note (not a failure): a link that sends the person back to Today because their role may not open it:', [...new Set(bounces)].slice(0, 12).join(' | '));
   }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSocial, canPublishSocial, canDeleteSocial, canApproveSocial } from '@/lib/ops/nav';
 import { readPlain, updatePlain, updatePlainMany, addPlain, ensureColumns, createTab, ConflictError } from '@/lib/ops/store';
-import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, inAds, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold, setFacets, setOf, inSetOrder } from '@/lib/ops/socialengine';
+import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, inAds, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold, setFacets, setOf, inSetOrder, deitiesOf } from '@/lib/ops/socialengine';
 import { loadCalendar, loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -122,20 +122,25 @@ export async function GET(req) {
       if (sp.get('set')) rows = rows.filter(r => setOf(r.values) === sp.get('set'));
     }
     if (v.images && !sp.get('pick')) {
-      const distinct = c => Object.entries(rows.reduce((m, r) => { const x = String(r.values[c] || '').trim(); if (x) m[x] = (m[x] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
-      facets = { category: distinct('category'), deity: distinct('deity'), program: distinct('program'), styles: styleFacets(rows.map(r => r.values)), sets: setFacets(rows.map(r => r.values)) };
-      rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
-      if (sp.get('set')) rows = rows.filter(r => setOf(r.values) === sp.get('set'));
+      // The Use checkboxes first, so every count the search suggests is what choosing it would show
       const f = new Set(String(sp.get('f') || '').split(',').filter(Boolean)), t = todayET();
       const daysAgo = d => Math.round((Date.parse(t + 'T12:00:00Z') - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5);
-      for (const c of ['category', 'deity', 'program']) if (sp.get(c)) rows = rows.filter(r => String(r.values[c] || '').trim() === sp.get(c));
       if (f.has('reuse')) rows = rows.filter(r => String(r.values.reuse_ok).toUpperCase() === 'TRUE' && String(r.values.hidden).toUpperCase() !== 'TRUE');
       if (f.has('nowords')) rows = rows.filter(r => !hasText(r.values));
       if (f.has('gap')) rows = rows.filter(r => !r.used || !/^\d{4}-\d{2}-\d{2}/.test(r.used) || daysAgo(r.used) > 90);
       if (f.has('licence')) rows = rows.filter(r => String(r.values.license || r.values.licence || '').trim());
+      const tally = list => Object.entries(list.reduce((m, x) => { if (x) m[x] = (m[x] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
+      const distinct = c => tally(rows.map(r => String(r.values[c] || '').trim()));
+      facets = { category: distinct('category'), deity: tally(rows.flatMap(r => deitiesOf(r.values))), program: distinct('program'), styles: styleFacets(rows.map(r => r.values)), sets: setFacets(rows.map(r => r.values)) };
+      rows = rows.filter(r => matchesStyle(r.values, sp.get('family'), sp.get('style')));
+      if (sp.get('set')) rows = rows.filter(r => setOf(r.values) === sp.get('set'));
+      for (const c of ['category', 'program']) if (sp.get(c)) rows = rows.filter(r => String(r.values[c] || '').trim() === sp.get(c));
+      if (sp.get('deity')) rows = rows.filter(r => deitiesOf(r.values).includes(sp.get('deity')));
     }
     // Pictures: a deity or place is found however its name is spelt (Śiva / Shiva / Siva), see fold()
-    if (q && v.search) { const fq = v.images ? fold(q) : q; rows = rows.filter(r => v.search.some(c => (v.images ? fold(r.values[c]) : String(r.values[c] || '').toLowerCase()).includes(fq))); }
+    // Several words narrow it: "kali red" finds pictures that carry both words, in any of the searched columns
+    if (q && v.search && v.images) { const words = fold(q).split(/\s+/).filter(Boolean); rows = rows.filter(r => { const hay = v.search.map(c => fold(r.values[c])).join(' | '); return words.every(w => hay.includes(w)); }); }
+    else if (q && v.search) rows = rows.filter(r => v.search.some(c => String(r.values[c] || '').toLowerCase().includes(q)));
     // A set (&set=) shows in the order it was added, the ones not posted yet first (a remix still shuffles it if asked)
     if (v.images && sp.get('set') && !sp.get('seed')) rows = inSetOrder(rows);
     // Remix (&seed=): shuffled by the seed, so the next page of the same remix carries on; pictures used in the last 60 days go last

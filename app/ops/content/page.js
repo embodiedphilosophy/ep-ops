@@ -21,7 +21,7 @@ export default async function Content({ searchParams }) {
   if (sp?.tab === 'social') {
     const s = String(sp.s || '');
     const to = { review: 'review', health: 'review', history: 'published', quotes: 'library', captions: 'library', rules: 'rules', art: 'library', images: 'library', promo: 'library', videos: 'library', categories: 'library', sources: 'library' }[s];
-    const keep = ['art', 'promo', 'videos', 'categories', 'sources', 'quotes', 'captions'].includes(s) ? `&s=${s}` : '';
+    const keep = ['art', 'promo', 'videos', 'designs', 'categories', 'sources', 'quotes', 'captions', 'texts'].includes(s) ? `&s=${s}` : '';
     redirect(to === 'rules' ? '/ops/publish?view=settings&part=rules' : to ? `/ops/publish?view=${to}${keep}` : '/ops/publish');
   }
   if (sp?.tab === 'website') redirect(sp?.t ? settingsHref(String(sp.t)) : '/ops/settings');
