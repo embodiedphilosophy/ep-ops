@@ -656,6 +656,7 @@ function Emails({ data, pages, next }) {
   const [copied, setCopied] = useState('');
   const rows = [];
   const today = data.today;
+  let behind = false;
   if (!data.onboarded) rows.push({ when: today, what: t('welcome_mail_subject', {}).replace(/^Welcome to the Embodied Philosophy faculty$/, 'Welcome to the faculty'), who: 'From us, when you finish here, with a link to your dashboard' });
   if (!(data.skip || []).includes('space') && data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
   for (const o of data.offerings) {
@@ -670,12 +671,15 @@ function Emails({ data, pages, next }) {
       // Steps we ask for ahead (Workflows › Email the teacher): the ask, then the due day, each only while it isn't in
       for (const d of o.deliverables.filter(x => x.ask > 0)) {
         const askOn = addDays(s.date, -d.ask), dueOn = addDays(s.date, d.offset);
-        if (askOn >= today) rows.push({ when: askOn, what: `${d.task}: ${label}`, who: `Please send it as soon as you can. It’s due ${fmt(dueOn)}. Not sent if you’ve already sent it.` });
-        if (dueOn >= today) rows.push({ when: dueOn, what: `Due today: ${d.task} (${label})`, who: 'Only if we don’t have it yet' });
+        if (askOn >= today) rows.push({ when: askOn, what: `${d.task}: ${label}`, who: `A first reminder. It’s due ${fmt(dueOn)}. Not sent if you’ve already sent it.` });
+        if (dueOn >= today) rows.push({ when: dueOn, what: `Deadline: ${d.task} (${label})`, who: 'Only if we don’t have it yet' });
+        if (askOn < today) behind = true;
       }
     }
     if (o.sessions.length > 2) rows.push({ when: o.sessions[2].date, what: `…and the same for each of the other ${o.sessions.length - 2} sessions`, who: '' });
   }
+  // Already past a first reminder's day: whatever is waiting comes in one email, not several
+  if (behind) rows.push({ when: today, what: 'One email with what we need from you', who: 'Anything already due for your sessions, listed together the next morning (unless you’ve sent it)' });
   rows.sort((a, b) => a.when.localeCompare(b.when));
   const addr = 'team@embodiedphilosophy.com';
   const copy = () => { navigator.clipboard?.writeText(addr).then(() => setCopied('Copied'), () => setCopied('Select it and copy')); };

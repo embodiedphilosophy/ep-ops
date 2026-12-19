@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, askLabel, whenLabel, phaseOf, reachOf, suggestionsFor, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
+import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, askLabel, startOf, whenLabel, phaseOf, reachOf, suggestionsFor, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Tasks & Workflows → Workflows (Dec 18 2026: centred on programs): pick a kind of program on the left; on the right its two workflows,
 // for the program as a whole (once, from its first session) and for each session (once per session; Program Design sets how many). Each step opens in place
@@ -64,7 +64,7 @@ function KindView({ kind, every, playbooks, owners, open, setOpen, onDone }) {
   const done = () => { setOpen(null); onDone(); };
   const stepList = list => {
     const phases = [];
-    for (const s of list) { const p = phaseOf(s.offset_days); if (phases[phases.length - 1]?.label !== p) phases.push({ label: p, steps: [] }); phases[phases.length - 1].steps.push(s); }
+    for (const s of list) { const p = phaseOf(startOf(s)); if (phases[phases.length - 1]?.label !== p) phases.push({ label: p, steps: [] }); phases[phases.length - 1].steps.push(s); }
     return phases.map(ph => (
       <div key={ph.label} className="wf-phase">
         <h4>{ph.label}</h4>
@@ -164,7 +164,7 @@ function RunupPick({ kind, playbooks, onDone }) {
 function StepRow({ s, onOpen }) {
   return (
     <button type="button" className={`wf-step${s.active ? '' : ' off'}${isAutomatic(s) ? ' auto' : ''}`} onClick={onOpen} aria-label={`Edit step: ${s.task}${s.active ? '' : ' (off)'}`}>
-      <span className="when">{whenLabel(s.offset_days)}{isWhole(s) ? <><br />the first session</> : ''}</span>
+      <span className="when">{askLabel(s) ? <>{whenLabel(-Number(s.ask_days))}<br />→ {whenLabel(s.offset_days)}</> : whenLabel(s.offset_days)}{isWhole(s) ? <><br />the first session</> : ''}</span>
       <span className="what"><span className="t">{s.task}</span>
         <span className="d">{!s.active ? `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}` : isAutomatic(s) ? (s.details || 'Runs by itself, no task') : `Ticks off: ${doneLabel(s)}`}{reachOf(s) === 'Calendar only' && isEach(s) ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span>
         {s.active && askLabel(s) && <span className="d">✉ {askLabel(s)}</span>}</span>
@@ -273,15 +273,18 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
         <datalist id="wf-who">{[...new Set([...owners, AUTOMATIC])].map(w => <option key={w} value={w} />)}</datalist></>,
         isAutomatic(vals) ? 'Nobody: a system runs it (Make, Kit, Zoom, Ops). It’s shown in the workflow and makes no task. Say what runs it in Details.'
           : `One of ${owners.join(', ')}, or another name. “${AUTOMATIC}” for something a system does by itself.`)}
-      {row('offset_days', 'When', <span className="wf-when">
-        <input id={id('offset_days')} inputMode="numeric" aria-label="Days" value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
-        <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
-          <option value="before">days before the session</option><option value="after">days after the session</option></select></span>, teacherStep ? 'When it’s due. 0 = on the day.' : '0 = on the day.')}
-      {teacherStep && row('ask_days', 'Email the teacher', <span className="wf-when">
-        <input id={id('ask_days')} inputMode="numeric" aria-label="Days before the session to ask" placeholder="—" value={vals.ask_days} disabled={busy} onChange={e => set('ask_days', e.target.value.replace(/[^\d]/g, ''))} />
+      {/* A teacher's step: the first email reminder, then the deadline email (the step's due day), in the order the teacher gets them */}
+      {teacherStep && row('ask_days', 'First email reminder', <span className="wf-when">
+        <input id={id('ask_days')} inputMode="numeric" aria-label="First email reminder, days before the session" placeholder="—" value={vals.ask_days} disabled={busy} onChange={e => set('ask_days', e.target.value.replace(/[^\d]/g, ''))} />
         <span className="hint">days before the session</span></span>,
-        String(vals.ask_days).trim() ? `On that day the session’s teacher is emailed asking for this as soon as they can, with the due date above. On the due day they’re emailed again. Neither email goes once it’s done, and only the teacher named on that session gets them.`
-          : 'Leave blank for no emails. Fill in a day earlier than the due date to ask ahead: the teacher is emailed then, and again on the due day, unless it’s done.')}
+        String(vals.ask_days).trim() ? 'The session’s teacher is emailed asking for this as soon as they can, with the deadline below.'
+          : 'Leave blank for no emails to the teacher about this step.')}
+      {row('offset_days', teacherStep ? 'Deadline email' : 'When', <span className="wf-when">
+        <input id={id('offset_days')} inputMode="numeric" aria-label={teacherStep ? 'Deadline, days' : 'Days'} value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
+        <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
+          <option value="before">days before the session</option><option value="after">days after the session</option></select></span>,
+        teacherStep && String(vals.ask_days).trim() ? 'The deadline: the task is due this day, and the teacher is emailed again if it isn’t in yet. Once it’s in, neither email goes. Only the teacher named on that session gets them; a teacher added late, or behind on several, gets one round-up email instead.'
+          : teacherStep ? 'The deadline: the task is due this day. 0 = on the day.' : '0 = on the day.')}
       {row('anchor', 'Counted from', <select id={id('anchor')} value={vals.anchor || 'Each event'} disabled={busy} onChange={e => set('anchor', e.target.value)}>
         {ANCHORS.map(a => <option key={a} value={a}>{a === 'Each event' ? 'Each session' : a === 'Whole program' ? 'The whole program (once, from its first session)' : a === 'Term start' ? 'The start of the term (once per series)' : 'The first session each month'}</option>)}</select>,
         vals.anchor === 'Whole program' ? 'One task for the program as a whole, counted from its first session.'

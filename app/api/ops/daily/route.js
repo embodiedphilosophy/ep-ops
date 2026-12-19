@@ -17,9 +17,9 @@ import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
 import { recipientsFor, whenFor, reminderEmail, slidesEmail, mailWords } from '@/lib/ops/teacherreminder';
 import { loadPages, droppedOf, offeringKey } from '@/lib/teach';
-import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
+import { logReminder, STAGE_OF, remindersBetween } from '@/lib/ops/reminderlog';
 import { taskRemindersFor, taskReminderEmail } from '@/lib/ops/taskreminders';
-import { teacherAsksFor, teacherAskEmail } from '@/lib/ops/teacherasks';
+import { teacherAsksFor, teacherAskMails } from '@/lib/ops/teacherasks';
 import { teacherStepSource } from '@/lib/ops/tasks';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
@@ -30,7 +30,7 @@ import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
 
 // Daily (vercel.json cron): fill Motion from the calendar and send teaching reminders.
-// Emails it sends: one nudge to a task's owners when it is 3 days overdue, task reminders ([remind:email], the day before and on the day), teacher asks (a Workflows step with Email the teacher: on its ask day and its due day, to that session's teacher, only while not done), reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
+// Emails it sends: one nudge to a task's owners when it is 3 days overdue, task reminders ([remind:email], the day before and on the day), teacher emails from Workflows steps (first email reminder and deadline email, to that session's teacher, only while not done; several at once go in one round-up), reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
 // to that session’s teachers the day after, and a one-time
 // "your course page is live" note to a course page’s teachers when its status becomes published.
 // Run by hand: /api/ops/daily?key=CRON_SECRET  (add &only=sync to just fill Motion)
@@ -43,6 +43,24 @@ let askSrcP = null;
 const askSrc = () => (askSrcP ||= teacherStepSource());
 let askCalP = null;
 const askCal = () => (askCalP ||= loadCalendar());
+// Which teacher asks already went (the reminder log), so each is sent once and a teacher named late is caught up. null without the log.
+async function askSent(find) {
+  const today = todayET();
+  const rows = await remindersBetween(addDays(today, -400), addDays(today, 400)).catch(() => null);
+  if (!rows) return null;
+  const done = new Set(rows.filter(r => r.ok && /^(ask|due):/.test(r.stage)).map(r => `${r.event_id}|${r.stage}|${String(r.email).toLowerCase()}`));
+  return (eventId, stage, who) => done.has(`${eventId}|${stage}|${String(find(who) || '').toLowerCase()}`);
+}
+// The morning's teacher asks, one email per teacher → [{ email, who, ev, mail, items }] (who without an address: email '')
+async function askMailsFor({ tasks, day, find, byEmail, words, sent }) {
+  const items = teacherAsksFor({ tasks, cal: await askCal(), src: await askSrc(), day, sent });
+  const by = new Map();
+  for (const a of items) { const e = String(find(a.who) || '').toLowerCase(), k = e || `?${a.who}`; if (!by.has(k)) by.set(k, []); by.get(k).push(a); }
+  return [...by].map(([k, list]) => {
+    const email = k.startsWith('?') ? '' : k;
+    return { email, who: list[0].who, items: list, mail: teacherAskMails(list, { name: byEmail[email]?.name || list[0].who, words: words(list[0].ev), base: words.base })[0] };
+  });
+}
 
 // The day after a session: ask its teachers for their slides as a PDF (only for tracks whose Task Templates
 // have a Teacher "slides" row). EP staff on the Team tab (anyone whose type isn't teacher) are left out.
@@ -112,7 +130,10 @@ export async function GET(req) {
       const slides = slidesDue(cal, await loadTemplates(), byEmail, day, await loadPages({ fresh: false }).catch(() => [])).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
       const taskMail = taskRemindersFor(openTasks, day).map(r => ({ task: r.task.name, due: r.task.due, to: r.email, when: r.when }));
       // Teacher asks from Workflows (on the tasks as they are today: one done by then won't be emailed)
-      const asks = teacherAsksFor({ tasks: dedupe(openTasks), cal: await askCal(), src: await askSrc(), day }).map(a => ({ task: a.task.name, due: a.due, to: find(a.who) || `NO EMAIL FOR ${a.who}`, kind: a.kind }));
+      // On days after today the log can't know what will have gone by then, so the preview only looks at what is due that day
+      const askWords = Object.assign(() => ({}), { base });
+      const asks = (await askMailsFor({ tasks: dedupe(openTasks), day, find, byEmail, words: askWords, sent: i ? null : await askSent(find) }))
+        .map(m => ({ to: m.email || `NO EMAIL FOR ${m.who}`, subject: m.mail.subject, items: m.items.map(a => `${a.kind}: ${a.task.name}`) }));
       if (items.length || slides.length || taskMail.length || asks.length) days.push({ send_on: day, reminders: items, slide_requests: slides, task_reminders: taskMail, teacher_asks: asks });
     }
     return NextResponse.json({ mode: 'preview: nothing was sent', days });
@@ -216,18 +237,22 @@ export async function GET(req) {
     } catch (e) { out.errors.push(`Task reminder ${r.email}: ${e.message}`); }
   }
 
-  // 4c) Teacher asks from Workflows (lib/ops/teacherasks.js): on the ask day and the due day, to the session's own teacher, only while it's not done
+  // 4c) Teacher asks from Workflows (lib/ops/teacherasks.js): the first email and the deadline email, to the session's own teacher, only while
+  // it's not in; a teacher with several waiting (one named late, behind on a few) gets them in one round-up email. Logged, so each goes once.
   try {
-    for (const a of teacherAsksFor({ tasks: dedupe(tasks), cal: await askCal(), src: await askSrc(), day: today })) {
-      const email = find(a.who);
-      if (!email) { out.errors.push(`Teacher ask: no email for ${a.who} (${a.ev.title})`); continue; }
+    const askWords = Object.assign(ev => words(cal.find(e => e.id === ev.id) || ev), { base });
+    for (const m of await askMailsFor({ tasks: dedupe(tasks), day: today, find, byEmail, words: askWords, sent: await askSent(find) })) {
+      if (!m.email) { out.errors.push(`Teacher emails: no email address for ${m.who}`); continue; }
       try {
-        await sendEmail({ to: email, ...teacherAskEmail({ ...a, name: byEmail[email]?.name || a.who, words: words(cal.find(e => e.id === a.ev.id) || a.ev), base }) });
-        out.reminders.push(`${email}: ${a.kind === 'due' ? 'due today' : 'asked'}: ${a.task.name}`);
-        await logReminder({ event_id: a.ev.id, session_date: a.ev.date, stage: `ask-${a.kind}`, send_day: today, email, sent_by: 'daily job' });
-      } catch (e) { out.errors.push(`Teacher ask ${email}: ${e.message}`); }
+        await sendEmail({ to: m.email, subject: m.mail.subject, html: m.mail.html });
+        out.reminders.push(`${m.email}: ${m.mail.subject}`);
+        for (const a of m.items) for (const stage of a.stages) await logReminder({ event_id: a.ev.id, session_date: a.ev.date, stage, send_day: today, email: m.email, sent_by: 'daily job' });
+      } catch (e) {
+        out.errors.push(`Teacher emails ${m.email}: ${e.message}`);
+        for (const a of m.items) await logReminder({ event_id: a.ev.id, session_date: a.ev.date, stage: a.stages[0], send_day: today, email: m.email, ok: false, error: e.message, sent_by: 'daily job' });
+      }
     }
-  } catch (e) { out.errors.push('Teacher asks: ' + e.message); }
+  } catch (e) { out.errors.push('Teacher emails: ' + e.message); }
 
   // 5) Course pages that have just gone live: tell their teachers (once)
   try {
