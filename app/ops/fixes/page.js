@@ -1,7 +1,8 @@
 import Shell, { opsUser } from '../Shell';
 import { isStaff, isDirectorOrGM } from '@/lib/ops/nav';
 import { loadFixes } from '@/lib/ops/fixes';
-import { SYSTEMS, URGENCIES, systemOf, urgencyOf, isOpenFix, pill, sheetUrl } from '@/lib/ops/fixmath';
+import { SYSTEMS, URGENCIES, systemOf, urgencyOf, isOpenFix, pill, sheetUrl, holdsFixerRole } from '@/lib/ops/fixmath';
+import { loadTeam } from '@/lib/calendar';
 import { FEEDBACK } from '@/lib/ops/store';
 import { getAway } from '@/lib/ops/away';
 import { todayET } from '@/lib/events';
@@ -19,8 +20,10 @@ const SHOW = { open: ['Open', f => isOpenFix(f)], jake: ['Needs Jake', f => f.st
 export default async function FixesPage({ searchParams }) {
   const user = await opsUser(isStaff);
   const sp = await searchParams, show = SHOW[one(sp.show)] ? one(sp.show) : 'open', mine = one(sp.mine) === '1', lead = isDirectorOrGM(user);
-  const [all, away] = await Promise.all([loadFixes(), getAway(todayET())]);
-  const fixer = away.on && away.covering ? away.covering.split(' ')[0] : 'the team';
+  const [all, away, team] = await Promise.all([loadFixes(), getAway(todayET()), loadTeam().catch(() => [])]);
+  // Names the person new reports go to: the Tech Issues role holder, else whoever covers while Jake is away (fixmath.js fixerFor)
+  const holder = team.find(holdsFixerRole)?.name || (away.on && away.covering) || '';
+  const fixer = holder ? holder.split(' ')[0] : 'the team';
   const shown = all.filter(SHOW[show][1]).filter(f => !mine || f.reported_by === user.name)
     .sort((a, b) => (show === 'open' ? (a.urgency === 'blocked') === (b.urgency === 'blocked') ? 0 : a.urgency === 'blocked' ? -1 : 1 : 0));
   const q = o => { const p = new URLSearchParams(); const v = { show, mine: mine ? '1' : '', ...o }; for (const [k, x] of Object.entries(v)) if (x && !(k === 'show' && x === 'open')) p.set(k, x); const s = p.toString(); return `/ops/fixes${s ? `?${s}` : ''}`; };
