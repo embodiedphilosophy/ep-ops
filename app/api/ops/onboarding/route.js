@@ -187,8 +187,6 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: value ? `Saved: ${first} is ${value === 'new' ? 'new to teaching with us' : 'a returning teacher'}. Their welcome says so.` : `Saved: worked out from what we hold for ${first}.` });
     }
 
-    // program: a series key, to set the same steps for everyone teaching in it (Dec 19 2026: "apply to all invitations for Meditation Resolution
-    // 2027"): each of them gets exactly this list, the rest of their onboarding unchanged
     // Save onboarding (Dec 19 2026): the editor as it stands for this teacher, to come back to: wording changes not yet put live (the general
     // words and each program's own, only where they differ from what's saved) and the step that was open. Kept on their Teachers row
     // (onb_draft, JSON; a row is made if they have none). Nothing goes live and nothing is sent. draft: null clears it (after sending).
@@ -210,6 +208,47 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, at: dr ? JSON.parse(text).at : '', message: dr ? `Saved ${first === 'their' ? 'their' : `${first}’s`} onboarding as it is. Nothing went live and nothing was sent; open it again any time to pick up where you left off.` : 'Cleared.' });
     }
 
+    // Terms for a talk (Dec 19 2026): the fee, the length and whether there's a Q&A, which a teacher giving a talk inside a program confirms
+    // instead of the full agreement. Kept on their Teachers row (onb_terms, JSON keyed by the talk's offering). all: the same terms for
+    // everyone teaching in the program (each on their own row); before: the onb_terms text the editor showed, for the conflict check.
+    if (b.action === 'terms') {
+      const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
+      if (!o) return fail('That talk isn’t on this teacher’s schedule');
+      const { cleanTerms, parseTerms, termsReady } = await import('@/lib/ops/talkterms');
+      const terms = cleanTerms(b.terms || {});
+      if (b.terms?.fee && !terms.fee) return fail('The fee should be a number, like 300');
+      await ensureColumns('Teachers', ['onb_terms']);
+      const t = await readPlain('Teachers');
+      const put = async (em, nm, before) => {
+        const row = t.rows.find(r => lower(r.values.email) === em), cur = parseTerms(row?.values.onb_terms);
+        const text = JSON.stringify({ ...cur, [o.key]: terms });
+        if (row) { await updatePlain('Teachers', row.row, { onb_terms: text, ...(row.values.name || !nm ? {} : { name: nm }) }, { before: { onb_terms: String(before ?? row.values.onb_terms ?? '') }, who }); return true; }
+        if (!nm) return false;
+        await addPlain('Teachers', { email: em, name: nm, onb_terms: text, updated_on: todayET() }, { who }); return true;
+      };
+      const say = `${terms.fee ? `$${terms.fee} ${terms.unit === 'session' ? 'per session' : 'for the talk'}` : 'no fee yet'}, ${terms.minutes ? `${terms.minutes} minutes` : 'no length yet'}, ${terms.qa ? `with ${terms.qa_minutes || '?'} minutes of Q&A` : 'no Q&A'}`;
+      const ready = termsReady(terms) ? '' : ' They can’t confirm until the fee and the length are set (and how long the Q&A is, if there is one).';
+      if (b.all && o.series) {
+        const cal = await loadCalendar({ fresh: true }), people = new Map();
+        for (const e of cal.filter(e => e.series === o.series && (e.end_date || e.date) >= todayET())) {
+          const ems = emailsOf(e).map(lower), ns = String(e.teachers || '').split(/,|&|\band\b/).map(x => x.trim()).filter(Boolean);
+          for (const em of ems) if (!people.has(em) || (!people.get(em) && ems.length === 1 && ns.length === 1)) people.set(em, ems.length === 1 && ns.length === 1 ? ns[0] : '');
+        }
+        if (!people.has(email)) people.set(email, name);
+        let done = 0; const missed = [];
+        for (const [em, nm] of people) (await put(em, em === email ? (name || nm) : nm, em === email ? b.before : undefined)) ? done++ : missed.push(em);
+        refreshSite();
+        return NextResponse.json({ ok: true, message: `Saved for ${done} teacher${done === 1 ? '' : 's'} in ${o.whole || o.title}: ${say}.${ready}${missed.length ? ` Not set for ${missed.join(', ')} (no name to file them under yet: open their onboarding once).` : ''}` });
+      }
+      if (!(await put(email, name, b.before))) return fail('Their name, please');
+      refreshSite();
+      return NextResponse.json({ ok: true, message: `Saved ${(name || 'their').split(' ')[0]}’s terms: ${say}.${ready}` });
+    }
+
+    // program: a series key, to set the same steps for everyone teaching in it (Dec 19 2026: "apply to all invitations for Meditation Resolution
+    // 2027"): each of them gets exactly this list, the rest of their onboarding unchanged
     if (b.action === 'skip') {
       const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
@@ -333,7 +372,10 @@ async function readyChecks(data, team) {
   out.push(offs.length ? ['ok', `On ${offs.length} upcoming offering${offs.length === 1 ? '' : 's'}: ${offs.map(o => o.title).join(' · ')}.`]
     : ['warn', 'Not on any upcoming session, so they’d see only Welcome, Bio and the tour. Add them in Program Design first.', '/ops/programs']);
   const ag = data.agreement?.status;
-  out.push(ag === 'needed' ? ['info', 'They haven’t signed an agreement, so they’ll sign the General Teaching Agreement in onboarding (Jacob countersigns automatically).']
+  if (data.agreement?.kind === 'talk') out.push(ag === 'signed' ? ['ok', 'They’ve confirmed the terms for their talk, so that step is skipped.']
+    : data.agreement.ready ? ['ok', 'They’ll confirm the terms for their talk (fee, length, Q&A) instead of the full agreement.']
+    : ['warn', 'The terms for their talk aren’t complete: set the fee and the length (and the Q&A’s length, if there is one) in the Agreement step. Until then they can finish onboarding but not confirm.']);
+  else out.push(ag === 'needed' ? ['info', 'They haven’t signed an agreement, so they’ll sign the General Teaching Agreement in onboarding (Jacob countersigns automatically).']
     : ag === 'signed' ? ['ok', 'Agreement already signed, so that step is skipped.']
     : data.agreement?.why === 'error' ? ['warn', 'Couldn’t check whether they’ve signed an agreement. Reopen before you send.']
     : ['info', 'No agreement step: they’re staff, or there’s no General Teaching Agreement switched on.']);

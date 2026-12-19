@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fillCopy, copyFor, spaceKeysOut } from '@/lib/teachcopy-defaults';
 import { upload } from '@vercel/blob/client';
+import { termLines } from '@/lib/ops/talkterms';
 
 // ---------- small helpers ----------
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -54,7 +55,7 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
     const s = [];
     if (!skip.has('welcome')) s.push({ key: 'welcome', label: 'Welcome' });
     // The agreement step shows while there's an agreement to sign (it stays in the list once they've signed it here)
-    if (data.agreement?.status === 'needed' && !skip.has('agreement')) s.push({ key: 'agreement', label: 'Agreement' });
+    if (data.agreement?.status === 'needed' && !skip.has('agreement')) s.push({ key: 'agreement', label: data.agreement.kind === 'talk' ? 'Talk details' : 'Agreement' });
     if (!skip.has('profile')) s.push({ key: 'profile', label: 'Bio & headshot' });
     pendingOfferings.forEach((o, i) => {
       const suffix = pendingOfferings.length > 1 ? ` ${i + 1}` : '';
@@ -159,9 +160,10 @@ function Agreement({ data, agreement, setAgreement, name, first, as, next, say }
   const t = useT();
   const [signer, setSigner] = useState(''), [agree, setAgree] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const when = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  const talk = agreement.kind === 'talk';
   if (agreement.status === 'signed') return (
     <div className="t-stack">
-      <div><span className="eyebrow">Agreement</span><h1 className="t-h1">{t('agreement_signed_title', { first })}</h1>
+      <div><span className="eyebrow">{talk ? 'Your talk' : 'Agreement'}</span><h1 className="t-h1">{t(talk ? 'talk_terms_done_title' : 'agreement_signed_title', { first })}</h1>
         <p className="t-lede">Signed by {agreement.signer} on {when(agreement.signed_at)} and countersigned by {agreement.countersigned_by} for Embodied Philosophy.{data.actingAs ? ' (Trying it out: nothing was saved.)' : ' A copy is on its way to your inbox.'}</p></div>
       <div className="t-actions">
         <button className="btn btn-primary" onClick={next}>Continue to your bio</button>
@@ -176,6 +178,23 @@ function Agreement({ data, agreement, setAgreement, name, first, as, next, say }
     try { const j = await post('/api/teach/agreement', { as, name: signer, agree }); setAgreement(j.agreement); say('Agreement signed'); }
     catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
+  // A talk inside a larger program: its terms (fee, length, Q&A) to confirm, not the full agreement
+  if (talk) return (
+    <div className="t-stack">
+      <div><span className="eyebrow">Your talk</span><h1 className="t-h1">{t('talk_terms_title', { first })}</h1>
+        <p className="t-lede">{agreement.ready ? t('talk_terms_lede', { first }) : t('talk_terms_pending', { first })}</p></div>
+      {(agreement.talks || []).map(k => (
+        <dl key={k.key} className="t-card t-terms">{termLines(k).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>))}
+      <p className="t-small t-muted">{t('talk_terms_note', { first })}</p>
+      {agreement.ready ? <form className="t-stack" style={{ gap: 14 }} onSubmit={sign}>
+        <div className="t-field"><label htmlFor="t-sig">Type your full name to confirm</label>
+          <input id="t-sig" type="text" value={signer} onChange={e => setSigner(e.target.value)} placeholder={name} autoComplete="name" /></div>
+        <label className="t-consent"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /> <span>These are the details we agreed. Typing my name counts as my confirmation.</span></label>
+        {err && <p className="t-error">{err}</p>}
+        <div className="t-actions"><button className="btn btn-primary" type="submit" disabled={busy || !ok}>{busy ? 'Confirming…' : 'Confirm'}</button></div>
+      </form> : <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>}
+    </div>
+  );
   return (
     <div className="t-stack">
       <div><span className="eyebrow">Agreement</span><h1 className="t-h1">{t('agreement_title', { first })}</h1>
