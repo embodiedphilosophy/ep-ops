@@ -1196,7 +1196,10 @@ button.signin[aria-expanded="true"] .signin-caret{transform:rotate(180deg)}
   .t-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
   .t-promo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
   .t-promo li{display:flex;flex-direction:column;gap:6px}
-  .t-promo img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid rgba(0,0,0,.08);border-radius:6px;background:#fff}
+  .t-promo img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;border:1px solid rgba(0,0,0,.08);border-radius:6px;background:#F3EDE2}
+  .t-words{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .t-words .t-card{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:18px 20px}
+  .t-wordtext{margin:0;white-space:pre-wrap;line-height:1.55}
   .t-guide .when{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ochre);font-weight:700}
   .t-tour{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:var(--pine);color:var(--cream);padding:18px 20px}
   .t-tour .num{font-family:var(--font-serif),serif;font-size:34px;line-height:1;color:var(--ochre)}

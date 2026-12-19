@@ -43,7 +43,7 @@ const until = async (f, n = 20) => { let v; for (let i = 0; i < n; i++) { v = aw
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', x => x.accept());
   await p.goto(`${B}/ops/teachers?view=onboarding&email=${T}`, { waitUntil: 'networkidle' });
   await p.waitForSelector('.ob-rail', { timeout: 60000 });
-  t('opens on the Editor, with the standard steps listed', (await p.locator('.ob-head .ob-views button.on').innerText()) === 'Editor' && await p.locator('.ob-rail li').count() === 11);
+  t('opens on the Editor, with the standard steps listed', (await p.locator('.ob-head .ob-views button.on').innerText()) === 'Editor' && await p.locator('.ob-rail li').count() === 12);
   t('the preview isn’t squeezed beside it', await p.locator('.ob-frame').count() === 0);
   const rail = await p.locator('.ob-rail').innerText();
   t('each step says where it stands', /Welcome\s+Included/.test(rail) && /All set\s+Always last/.test(rail) && /Check and send/.test(rail), rail);

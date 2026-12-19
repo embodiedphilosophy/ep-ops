@@ -179,8 +179,8 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
 // The standard onboarding, in order, as the editor lists it. STEP_OF: the step in the teacher's own flow (invitation, later emails and
 // sending aren't steps they click through). RAIL_OF: from a preview step to its place here.
 const RAIL = [['invite', 'Invitation email'], ['welcome', 'Welcome'], ['agreement', 'Agreement'], ['profile', 'Bio & headshot'], ['course', 'Their course page'],
-  ['space', 'Teaching space'], ['dashboard', 'Dashboard tour'], ['emails', 'Emails to expect'], ['done', 'All set'], ['mails', 'Emails after onboarding'], ['send', 'Check and send']];
-const STEP_OF = { welcome: 1, agreement: 1, profile: 1, course: 1, space: 1, dashboard: 1, emails: 1 };
+  ['space', 'Teaching space'], ['promote', 'Promotion'], ['dashboard', 'Dashboard tour'], ['emails', 'Emails to expect'], ['done', 'All set'], ['mails', 'Emails after onboarding'], ['send', 'Check and send']];
+const STEP_OF = { welcome: 1, agreement: 1, profile: 1, course: 1, space: 1, promote: 1, dashboard: 1, emails: 1 };
 const RAIL_OF = { preview: 'course', session: 'course', circle: 'space' };
 // An offering still waiting on them: its session's title and description, or its course page
 const waiting = o => o.mode === 'session' ? !o.sessionSent : !o.pageUrl && !['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase());
@@ -205,6 +205,12 @@ function stepStatus(data, first) {
       const z = offs.some(o => o.zoom !== false), c = offs.some(o => o.circle);
       if (!z && !c) return { state: 'na', can: true, note: 'Off: no Zoom link or Circle space' };
       return { state: 'on', can: true, note: z && c ? 'Zoom link and Circle space' : z ? 'Zoom link' : 'Circle space' };
+    }
+    if (key === 'promote' && !skip.includes('promote')) {
+      if (!offs.length) return { state: 'na', note: 'Not on a session yet' };
+      if (!offs.some(o => o.promoOn)) return { state: 'na', can: true, note: 'Nothing offered for their program' };
+      const n = offs.reduce((k, o) => k + (o.promo || []).length, 0), w = offs.filter(o => o.promoOn).reduce((k, o) => k + (o.promoWords || []).length, 0);
+      return { state: 'on', can: true, note: `${n} picture${n === 1 ? '' : 's'}, ${w} version${w === 1 ? '' : 's'} of wording` };
     }
     if (key === 'welcome' && !skip.includes(key)) return { state: 'on', can: true, note: data.returning ? 'Included · returning teacher' : 'Included · new teacher' };
     return skip.includes(key) ? { state: 'off', can: true, note: `Left out for ${first}` } : { state: 'on', can: true, note: 'Included' };
@@ -247,6 +253,8 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
       {pending.length > 0 && <PrefillPick offs={pending} {...props} />}
       {course && ws(keysOf('course', 'preview'), levelsOf(course), 'The words on the course page steps')}</>,
     space: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['space']} {...props} />)}<ThisTeacher stepKey="space" {...props} />{step.state === 'on' && spaceWords()}</>,
+    promote: <>{offs.map(o => <PromoSets key={o.key} o={o} {...props} />)}<ThisTeacher stepKey="promote" {...props} />
+      {!offs.length && <p className="sub">Not on any upcoming session yet.</p>}{step.state === 'on' && ws(keysOf('promote'))}</>,
     dashboard: ws(keysOf('dashboard')),
     emails: ws(keysOf('emails')),
     done: ws(keysOf('done')),
@@ -263,6 +271,7 @@ const OFF_NOTE = {
   profile: 'They aren’t asked for a bio or headshot, and no bio task is made for them.',
   course: 'They don’t write a course page or promo blurbs: no task asks for them.',
   space: 'They aren’t shown their Zoom link or given Circle access in onboarding. Their reminder emails still carry the Zoom link.',
+  promote: 'They aren’t offered pictures or wording to promote with. Nothing changes for anyone else teaching in the program.',
 };
 
 // Their course page draft, for one of the offerings still waiting on a page
@@ -380,6 +389,10 @@ function ThisTeacher({ stepKey }) {
     <section className="ob-card"><h3>For this teacher</h3>
       <p className="sub">They haven’t signed an agreement yet, so they read and sign the General Teaching Agreement here, before their bio. It lists their current offerings; the fee reads “as agreed with EP in writing for each offering”. Jacob countersigns automatically and the signed copy is archived with their invitations.</p>
       <p className="sub">Teachers who signed an agreement with their invitation skip this step, and so do staff and contractors on the Team tab. To change the wording, add a row named “General Teaching Agreement” in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
+    </section>);
+  if (stepKey === 'promote') return (
+    <section className="ob-card"><h3>For this teacher</h3>
+      <p className="sub">Promotion is optional for them: the pictures and the wording above, to share with their own audience if they like. Not every teacher promotes, so leave this step out for anyone it doesn’t suit. The pictures and wording are saved for the whole program; leaving the step out is just for this teacher.</p>
     </section>);
   return <section className="ob-card"><h3>For this teacher</h3><p className="sub">Teaching space shows where they teach: their Zoom link (or that it’s on its way), and, where it’s on, their Circle space, which onboarding gives them access to. Circle is on by default for its tracks (Sādhana School, SSWW, seasonal) and can be switched on for any offering whose Circle space is set up. Check and send says whether each one has a Circle space to give them.</p></section>;
 }
@@ -554,6 +567,72 @@ function Returning({ d, email, reload, setMsg, setErr, first }) {
     </section>);
 }
 
+// Promo images for teachers to share (Dec 19 2026): groups, each with a heading, a description and its pictures, chosen from what's found for the
+// program (Social Media › Media › Promo, and Ad creative marked for its campaign). Saved for the offering, so they hold for its whole program.
+function PromoSets({ o, email, reload, setMsg, setErr }) {
+  const found = o.promoFound || [], by = new Map(found.map(x => [x.id, x]));
+  const start = () => (o.promoSets || (found.some(x => x.source === 'Media library') ? [{ title: '', text: '', ids: found.filter(x => x.source === 'Media library').map(x => x.id) }] : [])).map(g => ({ ...g, ids: [...g.ids] }));
+  const startWords = () => (o.promoWords || []).map(w => ({ ...w }));
+  const [sets, setSets] = useState(start), [on, setOn] = useState(o.promoOn !== false), [adding, setAdding] = useState(-1), [busy, setBusy] = useState(false);
+  const [words, setWords] = useState(startWords);
+  const dirty = JSON.stringify(sets) !== JSON.stringify(start()) || on !== (o.promoOn !== false) || JSON.stringify(words) !== JSON.stringify(startWords());
+  const putW = (i, patch) => setWords(x => x.map((w, k) => k === i ? { ...w, ...patch } : w));
+  const put = (i, patch) => setSets(x => x.map((g, k) => k === i ? { ...g, ...patch } : g));
+  const move = (i, d) => setSets(x => { const y = [...x], j = i + d; if (j < 0 || j >= y.length) return x; [y[i], y[j]] = [y[j], y[i]]; return y; });
+  const save = async () => {
+    setBusy(true); setErr('');
+    try { const j = await post({ action: 'promo', email, offering: o.key, sets, words, on, before: o.page?.onb_promo_sets || '' }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const name = o.whole || o.programName || o.title, sources = [...new Set(found.map(x => x.source))];
+  return (
+    <section className="ob-card ob-promoset">
+      <h3>Pictures and wording to promote with{o.whole ? <span className="sub"> · {o.whole}</span> : null}</h3>
+      <label className="ob-check"><input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} /> Offer these to everyone teaching in {name}</label>
+      {on && <h4 className="ob-sub">Pictures</h4>}
+      {!found.length ? on && <p className="sub">Nothing found for {name} yet. Put pictures in <a href="/ops/publish?view=library" target="_blank" rel="noreferrer">Social Media › Media › Promo</a> with the program “{name}”, or mark Ad creative pictures for its campaign, and they’re here to choose.</p> : on && <>
+        <p className="sub">{found.length} pictures to choose from ({sources.join(' and ')}). Arrange them in groups, each with a heading and a description: what they’re for, where they fit. Teachers see the groups in this order.</p>
+        {sets.map((g, i) => (
+          <div key={i} className="ob-pgroup">
+            <div className="ob-pgroup-head">
+              <input aria-label={`Group ${i + 1}: heading`} placeholder="Heading, e.g. Countdown posts for Instagram" value={g.title} onChange={e => put(i, { title: e.target.value })} />
+              <span className="ob-acts">
+                <button type="button" className="chip" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move this group up">↑</button>
+                <button type="button" className="chip" disabled={i === sets.length - 1} onClick={() => move(i, 1)} aria-label="Move this group down">↓</button>
+                <button type="button" className="chip" onClick={() => setSets(x => x.filter((_, k) => k !== i))}>Remove group</button>
+              </span>
+            </div>
+            <textarea rows={2} aria-label={`Group ${i + 1}: description`} placeholder="A sentence on what these are for, e.g. one a day from five days before" value={g.text} onChange={e => put(i, { text: e.target.value })} />
+            <ul className="ob-pthumbs">{g.ids.map(id => by.get(id)).filter(Boolean).map(x => (
+              <li key={x.id}><img src={x.url} alt={x.name} title={x.name} loading="lazy" /><button type="button" aria-label={`Remove ${x.name}`} onClick={() => put(i, { ids: g.ids.filter(y => y !== x.id) })}>×</button></li>))}</ul>
+            {!g.ids.some(id => by.has(id)) && <p className="sub">No pictures in this group yet.</p>}
+            <button type="button" className="chip" onClick={() => setAdding(adding === i ? -1 : i)}>{adding === i ? 'Done adding' : 'Add pictures'}</button>
+            {adding === i && sources.map(src => (
+              <div key={src} className="ob-pfrom"><span className="cap">{src === 'Media library' ? 'Promo (Social Media › Media)' : 'Ad creative'}</span>
+                <ul className="ob-pthumbs">{found.filter(x => x.source === src && !g.ids.includes(x.id)).map(x => (
+                  <li key={x.id}><button type="button" className="ob-padd" onClick={() => put(i, { ids: [...g.ids, x.id] })} title={`Add ${x.name}`}><img src={x.url} alt={x.name} loading="lazy" /><span>+ Add</span></button></li>))}</ul>
+              </div>))}
+          </div>))}
+        <p><button type="button" className="chip" onClick={() => { setSets(x => [...x, { title: '', text: '', ids: [] }]); setAdding(sets.length); }}>+ Add a group</button></p>
+      </>}
+      {on && <>
+        <h4 className="ob-sub">Wording</h4>
+        <p className="sub">{o.promoWordsSaved ? 'Versions they can copy as they are, or make their own.' : `Proposed from ${name}’s name, dates and page. Change them, add your own or remove any, then save.`}</p>
+        {words.map((w, i) => (
+          <div key={i} className="ob-pgroup">
+            <div className="ob-pgroup-head">
+              <input aria-label={`Version ${i + 1}: what it’s for`} placeholder="What it’s for, e.g. Instagram caption" value={w.label} onChange={e => putW(i, { label: e.target.value })} />
+              <span className="ob-acts"><button type="button" className="chip" onClick={() => setWords(x => x.filter((_, k) => k !== i))}>Remove</button></span>
+            </div>
+            <textarea rows={4} aria-label={`Version ${i + 1}: the words`} value={w.text} onChange={e => putW(i, { text: e.target.value })} />
+          </div>))}
+        <p><button type="button" className="chip" onClick={() => setWords(x => [...x, { label: '', text: '' }])}>+ Add a version</button></p>
+      </>}
+      <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : `Save for all of ${name}`}</button>
+        {dirty && <button type="button" className="chip" onClick={() => { setSets(start()); setWords(startWords()); setOn(o.promoOn !== false); setAdding(-1); }}>Undo</button>}</span>
+    </section>);
+}
+
 // One offering's settings, saved for the offering (or, for a talk inside a larger program, for the whole program: everyone teaching in it)
 // The Zoom link for an offering's sessions, added or changed right here (Dec 19 2026, Jake: "a place to add or update the zoom link"). It saves
 // through the program page's own Zoom save (app/api/ops/zoom, action "set"): every coming session of the program that had the old link (or
@@ -585,7 +664,7 @@ function ZoomField({ o, reload, setMsg, setErr }) {
 
 function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
   const show = x => parts.includes(x);
-  const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n'), promo: o.promoOn !== false };
+  const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n') };
   const [f, setF] = useState(from), [busy, setBusy] = useState(false), [own, setOwn] = useState(!!o.pageUrl);
   const all = o.allDeliverables || [], keep = t => !f.drop.includes(t);
   const dirty = JSON.stringify({ ...f, page_url: own ? f.page_url : '' }) !== JSON.stringify(from);
@@ -629,10 +708,7 @@ function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', '
         <ZoomField o={o} reload={reload} setMsg={setMsg} setErr={setErr} />
         <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> A Circle space <span className="sub">{o.circleTrack ? '(onboarding gives them access)' : '(not usual for this track: set up its Circle space first)'}</span></label>
         <span className="sub">Untick both and the Teaching space step isn’t shown. Their reminder emails carry the Zoom link either way.</span>
-        {/* Promo images (Dec 19 2026): found in Social Media › Media and Ad creative by the program's name, for them to share with their own audience */}
-        <label className="ob-check"><input type="checkbox" checked={f.promo} disabled={!(o.promoFound || []).length} onChange={e => setF({ ...f, promo: e.target.checked })} /> Promo images to share with their own audience <span className="sub">({(o.promoFound || []).length ? `${o.promoFound.length} found` : 'none found yet'})</span></label>
-        {(o.promoFound || []).length > 0 ? <ul className="ob-promo">{o.promoFound.slice(0, 12).map(x => <li key={x.id}><img src={x.url} alt={x.name} title={`${x.name} · ${x.source}`} loading="lazy" /></li>)}</ul> : null}
-        <span className="sub">They come from <a href="/ops/publish?view=media" target="_blank" rel="noreferrer">Social Media › Media</a> (pictures whose program or tags say “{o.whole || o.programName || o.title}”) and from Ad creative pictures marked for its campaign. Add one there and it shows here.</span></div>}
+</div>}
       {show('owe') && <div className="ob-f"><span className="cap">What they owe us</span>
         {all.length ? all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={keep(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)
           : <span className="sub">Nothing, for this track.</span>}

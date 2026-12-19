@@ -994,8 +994,17 @@
 .ops-shell .ob-pv { margin-bottom: 10px }
 .ops-shell .ob-mode { margin: 4px 0 6px }
 .ops-shell .ob-linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer }
-.ops-shell .ob-promo { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px }
-.ops-shell .ob-promo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--line); border-radius: 4px }
+.ops-shell .ob-promoset { display: flex; flex-direction: column; gap: 10px }
+.ops-shell .ob-pgroup { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #fff }
+.ops-shell .ob-pgroup-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center } .ops-shell .ob-pgroup-head input { flex: 1 1 240px; min-width: 0 }
+.ops-shell .ob-pgroup textarea { width: 100%; box-sizing: border-box }
+.ops-shell .ob-pthumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px }
+.ops-shell .ob-pthumbs li { position: relative }
+.ops-shell .ob-pthumbs img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+.ops-shell .ob-pthumbs li > button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(30, 26, 20, .75); color: #fff; font-size: 16px; line-height: 1; cursor: pointer }
+.ops-shell .ob-pthumbs .ob-padd { position: static; width: 100%; height: auto; border-radius: 4px; background: none; color: var(--ink); padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; cursor: pointer }
+.ops-shell .ob-pfrom { display: flex; flex-direction: column; gap: 6px }
+.ops-shell .ob-promoset h4.ob-sub { margin: 8px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft) }
 .ops-shell .ob-now { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px }
 .ops-shell .ob-now p { margin: 0 }
 .ops-shell .ob-confirm .ob-chk { margin-top: 4px }

@@ -153,6 +153,25 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: `Saved for ${o.whole || o.title}${others > 0 ? `, so it holds for all ${others + 1} teachers on it` : ''}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
     }
 
+    // Promotion (Dec 19 2026): the picture groups (heading, description, pictures), the wording versions, and whether any of it is offered.
+    // Saved for the offering, so they hold for everyone teaching in its program. sets: [{ title, text, ids }]; words: [{ label, text }]
+    if (b.action === 'promo') {
+      const email = lower(b.email);
+      const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
+      if (!o) return fail('That offering isn’t on this teacher’s schedule');
+      const { parseSets, parseWords } = await import('@/lib/ops/promoimages');
+      const sets = parseSets(JSON.stringify(Array.isArray(b.sets) ? b.sets : [])) || [];
+      const words = parseWords(JSON.stringify(Array.isArray(b.words) ? b.words : [])) || [];
+      const fields = { onb_promo_sets: JSON.stringify(sets.filter(g => g.ids.length || g.title || g.text)), onb_promo_words: words.length ? JSON.stringify(words) : '', onb_promo: b.on === false ? 'off' : '' };
+      await ensureColumns(PAGES, ['onb_promo', 'onb_promo_sets', 'onb_promo_words']);
+      const t = await readPlain(PAGES), row = t.rows.find(r => r.values.offering === o.key);
+      if (row) await updatePlain(PAGES, row.row, fields, { before: { onb_promo_sets: String(b.before ?? row.values.onb_promo_sets ?? '') }, who });
+      else await addPlain(PAGES, { offering: o.key, track: o.track, teacher_emails: email, status: 'draft', ...fields }, { who });
+      refreshSite();
+      const n = sets.reduce((k, g) => k + g.ids.length, 0), pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+      return NextResponse.json({ ok: true, message: b.on === false ? `Saved: nothing to promote with is offered for ${o.whole || o.title}.` : `Saved for ${o.whole || o.title}: ${pl(n, 'picture')} in ${pl(sets.length, 'group')} and ${pl(words.length, 'version')} of wording, for everyone teaching in it.` });
+    }
+
     // The steps of the standard onboarding left out for this teacher (Dec 18 2026, the editor view): saved on their Teachers row
     // (made if they have none, with their name), so their own onboarding, the finish check and the daily task job all leave them out
     // New or returning (Dec 19 2026): staff say which, when what we hold doesn't tell. value: 'new', 'returning', or '' to work it out again
@@ -327,7 +346,7 @@ async function readyChecks(data, team) {
     if (o.pageUrl) out.push(['ok', `${o.title}: its page is ${o.pageUrl}, so the course page steps are skipped.`]);
     if (o.dropped?.length) out.push(['info', `${o.title}: taken out for them: ${o.dropped.join(', ')}.`]);
     // Promo images for them to share with their own audience
-    if (o.promo?.length) out.push(['ok', `${o.title}: ${o.promo.length} promo image${o.promo.length === 1 ? '' : 's'} to share with their own audience, from Social Media › Media.`]);
+    if (!(data.skip || []).includes('promote') && o.promoOn) out.push(['ok', `${o.title}: Promotion offers ${o.promo.length} picture${o.promo.length === 1 ? '' : 's'} and ${o.promoWords.length} version${o.promoWords.length === 1 ? '' : 's'} of wording${o.promoWordsSaved ? '' : ' (proposed; edit them in the Promotion step)'}.`]);
     // Teaching space: the Zoom link for each session, and their Circle space
     if (o.zoom) {
       const none = (o.sessions || []).filter(x => !x.zoom_link);
