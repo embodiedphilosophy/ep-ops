@@ -212,6 +212,18 @@ function Agreement({ data, agreement, setAgreement, name, first, as, next, say }
   );
 }
 
+// One request in several parts (Dec 19 2026: Two Tongues, one workshop as an Open Session and a Practicum) is one card: every part's sessions,
+// and what's owed listed once, at its first due date. Offerings share a group when Ops treats them as one (lib/teach groupOfferings).
+function asRequests(offs) {
+  const groups = [...new Set(offs.map(o => o.group || o.key))].map(g => offs.filter(o => (o.group || o.key) === g));
+  return groups.map(os => {
+    if (os.length === 1) return os[0];
+    const o = os[0], ds = [...new Map(os.flatMap(x => x.deliverables || []).sort((a, b) => a.due.localeCompare(b.due)).map(d => [d.task, d])).values()];
+    return { ...o, parts: os, deliverables: ds, sessions: os.flatMap(x => x.sessions || []), start: os.map(x => x.start).sort()[0], end: os.map(x => x.end).sort().at(-1),
+      whole: o.programName ? o.whole : os.map(x => x.whole || x.title).join(' + ') };
+  });
+}
+
 function Welcome({ data, first, next }) {
   const t = useT();
   // New or returning, as staff set it in Ops (else: we hold a bio for them)
@@ -228,12 +240,12 @@ function Welcome({ data, first, next }) {
       <div><span className="eyebrow">{back ? 'Welcome back' : 'Welcome'}</span>
         <h1 className="t-h1">{t(back ? 'welcome_title_back' : 'welcome_title', { first })}</h1>
         <p className="t-lede">{t('welcome_lede', { first })}</p></div>
-      {data.offerings.map(o => (
+      {asRequests(data.offerings).map(o => (
         <div key={o.key} className="t-card">
           <dl className="t-offer">
             <div><dt>Offering</dt><dd>{o.assignment?.summary || o.page?.title || titleOf(o)}</dd></div>
             <div><dt>Program</dt><dd>{programOf(o)}</dd></div>
-            <div><dt>When</dt><dd>{dateRange(o)}{o.time ? ` · ${o.time}` : ''}{o.sessions.length > 1 ? ` · ${o.sessions.length} sessions` : ''}</dd></div>
+            <div><dt>When</dt><dd>{o.parts ? o.parts.map(x => `${dateRange(x)}${x.time ? ` · ${x.time}` : ''} · ${x.whole || x.title}`).join('; ') : <>{dateRange(o)}{o.time ? ` · ${o.time}` : ''}{o.sessions.length > 1 ? ` · ${o.sessions.length} sessions` : ''}</>}</dd></div>
             <div><dt>Course host</dt><dd>{o.course_host || 'EP team'}</dd></div>
           </dl>
           {o.assignment?.description && <p style={{ whiteSpace: 'pre-line', margin: '0 0 14px' }}>{o.assignment.description}</p>}

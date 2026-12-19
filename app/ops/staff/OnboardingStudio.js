@@ -250,7 +250,7 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
   const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
   const body = {
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
-    welcome: <><Returning {...props} first={first} /><SignedUp {...props} first={first} />{offs.map(o => <ItemForm key={o.key} o={o} {...props} first={first} />)}
+    welcome: <><Returning {...props} first={first} /><SignedUp {...props} first={first} />{[...new Set(offs.map(o => o.group || o.key))].map(g => offs.filter(o => (o.group || o.key) === g)).map(os => <ItemForm key={os[0].key} os={os} {...props} first={first} />)}
       {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
     agreement: d.data.agreement?.kind === 'talk'
       ? <>{(d.data.agreement.talks || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
@@ -800,34 +800,57 @@ function SignedUp({ email, d, first, reload, setMsg, setErr }) {
   const list = d.data.allOfferings || [];
   const [busy, setBusy] = useState(''), [want, setWant] = useState({});   // want: ticks shown at once, while saving
   if (!list.length) return null;
+  // One item per request: offerings sharing a group (one workshop in two sessions) are ticked, filled in and saved together
+  const items = [...new Set(list.map(x => x.group || x.key))].map(g => list.filter(x => (x.group || x.key) === g));
   const isOn = x => want[x.key] ?? x.on;
-  const tick = async (key, on) => {
-    setBusy(key); setErr(''); setWant(w => ({ ...w, [key]: on }));
-    const keys = list.filter(x => x.key === key ? on : isOn(x)).map(x => x.key);
-    try { const j = await post({ action: 'pick', email, name: d.data.onFile?.name || d.data.nameGuess || '', on: keys, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+  const name = d.data.onFile?.name || d.data.nameGuess || '';
+  const tick = async (keys, on) => {
+    setBusy(keys[0]); setErr(''); setWant(w => ({ ...w, ...Object.fromEntries(keys.map(k => [k, on])) }));
+    const ons = list.filter(x => keys.includes(x.key) ? on : isOn(x)).map(x => x.key);
+    try { const j = await post({ action: 'pick', email, name, on: ons, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
     setWant({}); setBusy('');
+  };
+  const regroup = async (keys, mode) => {
+    setBusy(keys[0]); setErr('');
+    try { const j = await post({ action: 'group', email, name, keys, mode, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+    setBusy('');
   };
   const day = v => new Date(`${v}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const when = x => x.end && x.end !== x.start ? `${day(x.start)} to ${day(x.end)}` : day(x.start);
+  const singles = items.filter(it => it.length === 1).map(it => it[0]);
   return (
     <section className="ob-card"><h3>What {first} is signed up for</h3>
       <p className="sub">Tick what this onboarding is about. Each one ticked opens below, filled in from what we have, for you to change. {first} still gets reminders for everything, ticked or not.</p>
-      {list.map(x => <label key={x.key} className="ob-check"><input type="checkbox" checked={isOn(x)} disabled={!!busy} onChange={e => tick(x.key, e.target.checked)} />
-        <span><b>{x.title}</b><span className="sub">{x.whole ? ` · ${x.whole}` : ''} · {when(x)}{x.sessions > 1 ? ` · ${x.sessions} sessions` : ''}{busy === x.key ? ' · saving…' : ''}</span></span></label>)}
+      {items.map(it => {
+        const x = it[0], keys = it.map(y => y.key), on = it.some(isOn), saving = busy === keys[0];
+        return (
+          <div key={keys.join()} className="ob-f">
+            <label className="ob-check"><input type="checkbox" checked={on} disabled={!!busy} onChange={e => tick(keys, e.target.checked)} />
+              <span><b>{x.title}</b><span className="sub">{it.length > 1 ? ` · one request in ${it.length} parts` : `${x.whole ? ` · ${x.whole}` : ''} · ${when(x)}${x.sessions > 1 ? ` · ${x.sessions} sessions` : ''}`}{saving ? ' · saving…' : ''}</span></span></label>
+            {it.length > 1 && <span className="sub">{it.map(y => `${y.whole || y.title} · ${when(y)}`).join('; ')}. <button type="button" className="ob-linkbtn" disabled={!!busy} onClick={() => regroup(keys, 'apart')}>Treat these separately</button></span>}
+            {it.length === 1 && singles.length > 1 && <span className="sub">
+              <select aria-label={`Put ${x.title} together with`} value="" disabled={!!busy} onChange={e => e.target.value && regroup([x.key, e.target.value], 'join')}>
+                <option value="">Part of the same request as…</option>
+                {singles.filter(y => y.key !== x.key).map(y => <option key={y.key} value={y.key}>{y.title}{y.whole ? ` (${y.whole})` : ''} · {when(y)}</option>)}
+              </select></span>}
+          </div>);
+      })}
     </section>);
 }
 
 // One thing they're signed up for, as one request (Dec 19 2026): the title and description they read (their teaching assignment, filled in from
 // the course page, the session as it stands or the schedule), the program as they see it, what they owe and documents to read. Just for them.
-function ItemForm({ o, email, d, first, reload, setMsg, setErr }) {
-  const a = o.assignment || {};
+// os: the offerings of one request (one workshop in two sessions), filled in from the first and saved alike on each
+function ItemForm({ os, email, d, first, reload, setMsg, setErr }) {
+  const o = os[0], a = o.assignment || {}, many = os.length > 1;
   const start = () => ({
     title: a.summary || o.page?.title || o.sessionNow?.title || o.talk || o.title,
     description: a.description || o.page?.summary || o.sessionNow?.text || o.summary || '',
     program: o.programName || '', drop: [...(o.dropped || [])], docs: (a.docs || []).map(x => ({ ...x })),
   });
   const [f, setF] = useState(start), [busy, setBusy] = useState(''), fileRef = useRef(null);
-  const dirty = JSON.stringify(f) !== JSON.stringify(start()), all = o.allDeliverables || [];
+  const dirty = JSON.stringify(f) !== JSON.stringify(start());
+  const all = [...new Map(os.flatMap(x => x.allDeliverables || []).map(t => [t.task, t])).values()];
   const add = async e => {
     const files = [...(e.target.files || [])]; e.target.value = '';
     if (!files.length) return;
@@ -844,14 +867,15 @@ function ItemForm({ o, email, d, first, reload, setMsg, setErr }) {
   };
   const save = async () => {
     setBusy('save'); setErr('');
-    try { const j = await post({ action: 'item', email, name: d.data.onFile?.name || d.data.nameGuess || '', offering: o.key, ...f, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (err) { setErr(err.message); }
+    try { const j = await post({ action: 'item', email, name: d.data.onFile?.name || d.data.nameGuess || '', offering: o.key, offerings: os.map(x => x.key), ...f, offerRaw: d.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (err) { setErr(err.message); }
     setBusy('');
   };
   return (
     <section className="ob-card ob-setup">
-      <h3>{o.talk || o.title}<span className="sub"> · {o.whole || o.scopeName || scopeLabel(o.scope)}</span></h3>
+      <h3>{o.talk || o.title}<span className="sub"> · {many ? os.map(x => x.whole || x.title).join(' + ') : o.whole || o.scopeName || scopeLabel(o.scope)}</span></h3>
+      {many && <p className="sub">One request in {os.length} parts: {os.map(x => `${x.whole || x.title} (${(x.sessions || []).map(y => y.date).join(', ')})`).join('; ')}. {first} sees it as one item with every session.</p>}
       <label className="ob-f"><span className="cap">Program, as {first} sees it</span>
-        <input value={f.program} placeholder={o.whole || o.scopeName || scopeLabel(o.scope)} onChange={e => setF({ ...f, program: e.target.value })} /></label>
+        <input value={f.program} placeholder={many ? os.map(x => x.whole || x.title).join(' + ') : o.whole || o.scopeName || scopeLabel(o.scope)} onChange={e => setF({ ...f, program: e.target.value })} /></label>
       <label className="ob-f"><span className="cap">Title</span>
         <input value={f.title} maxLength={300} onChange={e => setF({ ...f, title: e.target.value })} /></label>
       <label className="ob-f"><span className="cap">Description</span>
@@ -869,6 +893,6 @@ function ItemForm({ o, email, d, first, reload, setMsg, setErr }) {
         {all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={!f.drop.includes(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)}</div>}
       <span className="ob-acts"><button type="button" className="chip primary" disabled={!!busy || !dirty} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
         {dirty && <button type="button" className="chip" onClick={() => setF(start())}>Undo</button>}</span>
-      <p className="sub">Just for {first}: everyone else teaching in {o.whole || o.title} is unchanged.</p>
+      <p className="sub">Just for {first}: everyone else teaching in {os.map(x => x.whole || x.title).join(' or ')} is unchanged.</p>
     </section>);
 }
