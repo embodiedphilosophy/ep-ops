@@ -58,6 +58,9 @@ const wait = ms => new Promise(z => setTimeout(z, ms));
   // Put it back as it was
   await p2.locator('.ob-panel textarea').first().fill(before);
   await p2.locator('.ob-head button', { hasText: 'Save onboarding' }).click(); await wait(1500);
+  // and clear the saved draft, as sending does, so later tests open on the first step
+  const clr = await fetch(B + '/api/ops/onboarding', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `ep_ops=${ck(J)}` }, body: JSON.stringify({ action: 'draft', email: T, draft: null }) }).then(r => r.json());
+  t('the saved draft can be cleared', clr.ok && !(await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`)).draft, clr);
 
   // Phone width
   await p2.setViewportSize({ width: 390, height: 844 }); await wait(500);
