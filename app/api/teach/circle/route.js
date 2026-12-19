@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { teacherContext } from '@/lib/ops/auth';
-import { offeringsFor, loadPages, savePage, profileFor, usesCircle, circleGroupsFor } from '@/lib/teach';
+import { offeringsFor, loadPages, savePage, profileFor, circleOn, circleGroupsFor } from '@/lib/teach';
 import { giveTeacherAccess, circleConfigured } from '@/lib/circle';
 
 export const dynamic = 'force-dynamic';
@@ -12,12 +12,13 @@ export async function POST(req) {
   if (!ctx) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 });
   const offering = (await offeringsFor(ctx.email)).find(o => o.key === b.offering);
   if (!offering) return NextResponse.json({ error: 'Offering not found' }, { status: 404 });
-  if (!usesCircle(offering.track)) return NextResponse.json({ ok: true, skipped: true });
+  // A Circle space only where Ops has one on for this offering (its track's default, or switched on or off in the Teaching space step)
+  const page = (await loadPages()).find(p => p.offering === offering.key);
+  if (!circleOn(offering.track, page?.onb_circle)) return NextResponse.json({ ok: true, skipped: true });
   if (ctx.actingAs) return NextResponse.json({ ok: true, preview: true, steps: [
     { step: 'account', ok: true, note: 'Trying it out: Circle wasn’t changed' }] });
   if (!circleConfigured()) return NextResponse.json({ error: 'Circle isn’t connected yet. The EP team will add you.' }, { status: 503 });
 
-  const page = (await loadPages()).find(p => p.offering === offering.key);
   const name = (await profileFor(ctx.email))?.name || '';
   try {
     const groupIds = await circleGroupsFor(offering.key);

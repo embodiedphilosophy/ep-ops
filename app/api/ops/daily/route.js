@@ -119,7 +119,7 @@ export async function GET(req) {
     const p = real.get(testTo) || { name: byEmail[testTo]?.name || '', role: 'teaching' };
     const link = await joinUrl(ev, seriesLinks);
     let tasks = []; try { tasks = await listTasks({ fresh: true }); } catch {}
-    const msg = reminderEmail({ ev, when, p, link, tasks, base, words: (await mailWords())(ev) });
+    const msg = reminderEmail({ ev, when, p, link, tasks, base, words: (await mailWords(cal))(ev) });
     await sendEmail({ to: testTo, subject: `[TEST] ${msg.subject}`, html: msg.html });
     return NextResponse.json({ mode: 'test: one email sent', sent_to: testTo, subject: `[TEST] ${msg.subject}`, zoom_link: link || 'NONE', real_recipients_for_this_event: [...real.keys()], note: 'Only the test address was emailed.' });
   }
@@ -157,7 +157,7 @@ export async function GET(req) {
   const today = todayET();
 
   // 2) Reminders (in the words edited in Ops, per program and offering)
-  const words = await mailWords();
+  const words = await mailWords(cal);
   let tasks = [];
   try { tasks = await listTasks({ fresh: true }); } catch {}
   for (const ev of cal) {

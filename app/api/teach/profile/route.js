@@ -40,8 +40,19 @@ export async function POST(req) {
         html: layout(`${esc(name)} sent a bio and headshot`, `<p><img src="${esc(b.photo_url)}" width="120" height="120" style="border-radius:60px;object-fit:cover" alt=""></p><p>${esc(b.bio)}</p><p>To use it on the website, set <b>status</b> to <b>approved</b> on the Teachers tab.</p>`) }).catch(() => {});
     }
   }
+  // A teacher of a session inside a larger program (Meditation Resolution 2027): their new bio and headshot go onto the program's landing page too
+  const offs = await offeringsFor(ctx.email);
+  if (!dry && !b.keep) {
+    const { loadPages, pageMode } = await import('@/lib/teach'), pages = await loadPages().catch(() => []);
+    const { writeToPage } = await import('@/lib/ops/sessionpage');
+    for (const o of offs.filter(x => pageMode(x, pages.find(p => p.offering === x.key)) === 'session')) {
+      const page = pages.find(p => p.offering === o.key);
+      await writeToPage({ ...o, pageUrl: page?.onb_page_url || '' }, { teacher: { name, role: saved?.role, bio: saved?.bio, photo: saved?.photo_url } }, { name: `${name} (onboarding)` })
+        .catch(e => console.error('Bio onto the program page failed', o.key, e.message));
+    }
+  }
   // Close "Send bio and headshot" in Motion for every upcoming offering
-  const sessionIds = (await offeringsFor(ctx.email)).flatMap(o => o.sessions.map(s => s.id));
+  const sessionIds = offs.flatMap(o => o.sessions.map(s => s.id));
   const motion = ctx.actingAs ? { completed: 0, note: 'not changed while trying it out' } : await completeTasks({ name, sessionIds, kinds: ['bio'] });
   return NextResponse.json({ ok: true, profile: saved, motion });
 }

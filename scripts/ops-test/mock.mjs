@@ -97,6 +97,9 @@ const schedule = [H,
   ev(soon(90), 'EVENT', 'Test Symposium  (Mar 01–Mar 02)', { Series: 'test-symposium', Website: 'TRUE', 'Public Title': 'Test Symposium' }),
   ev(soon(90), 'EVENT', 'Test Symposium — lecture', { Series: 'test-symposium', Time: '2pm ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960968' }),
   ev(soon(90), 'EVENT', 'Test Symposium — meditation', { Series: 'test-symposium', Time: '9am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960969' }),
+  // A talk inside a larger program, with its own teacher (onboarding's "Your session" step and the program's word levels: onboarding-session.cjs)
+  ev(soon(95), 'EVENT', 'Test Retreat  (Apr 01–Apr 03)', { Series: 'test-retreat', Website: 'TRUE', 'Public Title': 'Test Retreat 2027' }),
+  ev(soon(95), 'EVENT', 'Test Retreat 2027: Lecture: The map of attention', { ...T('Sam Speaker'), Series: 'test-retreat', Time: '2pm ET', ID: 'E951', Summary: 'An hour on attention in the Yoga Sūtra, and what it asks of someone who practises today.', 'Zoom Link': 'https://us02web.zoom.us/j/82204960970' }),
   // A session today (New York), so Faculty can invite to it and Finance › To pay counts it as taught (faculty.cjs)
   ev(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), 'LRL', 'Living Room Lecture: Taught Today', { ...T('Abha Rajbhandari'), Time: '12am ET', 'Zoom Link': 'https://us02web.zoom.us/j/82204960967' }),
   // A date the sheet holds as a bare day number (Google's serial, as the real sheet had on 9 Dec 2026): it must still show
