@@ -11,12 +11,13 @@ import { TaskPop, InfoPop, Assign } from './CalendarInfo';
 // (each Sunday's newsletter and the Friday it must be finished by, lib/ops/scaffoldcal.js).
 // Every item opens a pop-up (17 Dec 2026): sessions the session editor (CalendarEvent.js), promo emails the email editor
 // (EmailPop.js, with Move… inside), launch steps the move pop-up (MoveItem.js), tasks and everything else CalendarInfo.js. An item that needs something carries a ! (its warn list).
+// Tick-box order and labels (19 Dec 2026): My Tasks, Meetings, Courses, Promotions, Newsletter (The Scaffolding).
 const LAYERS = [
-  ['sessions', 'Sessions'],
+  ['tasks', 'My Tasks'],
   ['meetings', 'Meetings'],
-  ['tasks', 'My tasks'],
+  ['sessions', 'Courses'],
   ['launches', 'Promotions'],
-  ['scaffolding', 'The Scaffolding'],
+  ['scaffolding', 'Newsletter (The Scaffolding)'],
 ];
 const MODES = [['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
 const KEEP = 'ops-schedule-cal';
