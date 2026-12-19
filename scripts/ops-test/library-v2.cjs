@@ -12,7 +12,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   let p = await mk('jacob@embodiedphilosophy.com');
   await p.goto('http://localhost:3100/ops/social/library', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
   const tabs = await p.locator('.ops-soc-tabs').innerText();
-  t('tabs: Art · Promo graphics · Video · Designs · Canva archive, with counts', /Art\s+\d+/.test(tabs) && /Promo graphics\s+\d+/.test(tabs) && /Video/.test(tabs) && /Designs/.test(tabs) && /Canva archive/.test(tabs), tabs.replace(/\n/g, ' '));
+  t('tabs: Art · Promo · Video · Designs · Canva archive, with counts', /Art\s+\d+/.test(tabs) && /Promo\s+\d+/.test(tabs) && /Video/.test(tabs) && /Designs/.test(tabs) && /Canva archive/.test(tabs), tabs.replace(/\n/g, ' '));
   t('three panes: filters, pictures, details', await p.locator('.lib-filters').count() === 1 && await p.locator('.lib-grid').count() === 1 && await p.locator('.lib-side').count() === 1);
   const total = async () => Number((await p.locator('.lib-bar .sub').innerText()).match(/(\d+)/)[1]);
   const base = await total(); t('Art lists only pictures with no words, reuse OK', base > 0 && base < 150, String(base));
@@ -48,7 +48,7 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   // other tabs
   await p.locator('.ops-soc-tabs a:text-matches("Video")').click(); await p.waitForTimeout(1200); t('Video tab loads', await p.locator('.lib-bar').count() === 1);
   await p.locator('.ops-soc-tabs a:text-matches("Canva archive")').click(); await p.waitForTimeout(500); t('Canva archive says it is not imported yet', /isn’t imported yet/.test(await p.locator('.lib-main').innerText()));
-  await p.locator('.ops-soc-tabs a:text-matches("Promo graphics")').click(); await p.waitForTimeout(1200); t('Promo graphics are the pictures with words', await p.locator('.lib-grid li').count() > 0);
+  await p.locator('.ops-soc-tabs a:text-matches("^Promo")').click(); await p.waitForTimeout(1200); t('Promo graphics are the pictures with words', await p.locator('.lib-grid li').count() > 0);
   // a viewer can look but not change
   const v = await mk('vera@example.com'); await v.goto('http://localhost:3100/ops/social/library', { waitUntil: 'networkidle' }); await v.waitForTimeout(1200);
   await v.locator('.lib-grid li button').first().click(); t('a viewer sees the picture but no Use in a post, Select or upload', await v.locator('button:text-is("Use in a post")').count() === 0 && await v.locator('button:text-is("Select")').count() === 0 && await v.locator('.dropz').count() === 0);

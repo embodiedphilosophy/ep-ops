@@ -20,7 +20,8 @@ t('names lose years and codes', nameKey('Meditation Resolution (MR27)') === 'med
 const got = promoFor(edwin, lib, ads).map(x => x.id).sort();
 t('Edwin gets the program’s promo pictures, its design and its ad creative', JSON.stringify(got) === JSON.stringify(['IMG-1', 'IMG-2', 'IMG-6', 'ad:a1']), got);
 const one = promoFor(edwin, lib, ads).find(x => x.id === 'IMG-1');
-t('a library picture is shown and downloaded by its shared Drive link', one.url === `https://lh3.googleusercontent.com/d/${id(1)}` && one.download.includes(`id=${id(1)}`), one);
+t('a library picture is shown and downloaded through Ops’ promo route', one.url === `/api/teach/promo?id=${id(1)}` && one.download === `/api/teach/promo?id=${id(1)}&download=1`, one);
+t('a picture sent on to Ad creative isn’t offered twice', !promoFor(edwin, [{ ...lib[0], category: 'Ad creative' }], []).length);
 t('another program’s, sharing only the word “meditation”, gets nothing of these', promoFor({ title: 'Meditation Mondays' }, lib, ads).length === 0, promoFor({ title: 'Meditation Mondays' }, lib, ads));
 t('an offering with no promo gets none', promoFor({ title: 'Living Room Lecture: Recognition' }, lib, ads).length === 0);
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

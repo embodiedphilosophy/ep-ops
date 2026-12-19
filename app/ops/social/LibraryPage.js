@@ -59,6 +59,18 @@ export default function LibraryPage({ canEdit, director = false, onClose = null 
     if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', has_text: '', style: '' }); setOffset(0); reload(); }
   };
   const pickedN = Object.values(picked).filter(Boolean).length;
+  // Send to Ad creative (Dec 19 2026): for directors and the Ads role, who see Ad creative's campaigns; anyone else doesn't get the option
+  const [ads, setAds] = useState(null), [adsFor, setAdsFor] = useState(''), [sending, setSending] = useState(false);
+  useEffect(() => { if (picking && ads === null) fetch('/api/ops/ads-uploads').then(r => r.ok ? r.json() : null).then(j => setAds(j ? j.campaigns || [] : false)).catch(() => setAds(false)); }, [picking, ads]);
+  const sendToAds = async () => {
+    const list = rows.filter(r => picked[r.row]).map(r => ({ row: r.row }));
+    if (!window.confirm(`Send ${list.length} picture${list.length === 1 ? '' : 's'} to Ad creative${adsFor ? ` for ${adsFor}` : ''}?\n\nEach is copied into Ad Campaigns › Ad creative, and filed here under the category “Ad creative”, so it leaves Art and Promo.`)) return;
+    setSending(true);
+    const j = await api({ view, sendToAds: { rows: list, campaign: adsFor } });
+    setSending(false);
+    setMsg(j.ok ? `Sent to Ad creative: ${j.added} new${j.already ? `, ${j.already} already there` : ''}.${j.failed?.length ? ` ${j.failed.length} couldn’t be copied: ${j.failed.map(f => f.name).join(', ')}.` : ''}` : j.error);
+    if (j.ok) { setPicked({}); setOffset(0); reload(); }
+  };
 
   return (
     <div className="soc lib">
@@ -111,6 +123,8 @@ export default function LibraryPage({ canEdit, director = false, onClose = null 
                 <select aria-label="Move to" value={bulk.has_text} onChange={e => setBulk({ ...bulk, has_text: e.target.value })}><option value="">Move: no change</option><option value="TRUE">Move to Promo (words on it)</option><option value="FALSE">Move to Art (no words)</option></select>
                 <select aria-label="Planner" value={bulk.hidden} onChange={e => setBulk({ ...bulk, hidden: e.target.value })}><option value="">Planner: no change</option><option value="TRUE">Hide from the planner</option><option value="FALSE">Show to the planner</option></select>
                 <button className="soc-btn small" onClick={applyBulk} disabled={!Object.values(bulk).some(Boolean)}>Apply to {pickedN}</button>
+                {Array.isArray(ads) && <span className="lib-toads"><select aria-label="Ad creative for which campaign" value={adsFor} onChange={e => setAdsFor(e.target.value)}><option value="">Any campaign</option>{ads.map(c => <option key={c}>{c}</option>)}</select>
+                  <button className="soc-btn small" onClick={sendToAds} disabled={sending}>{sending ? 'Sending…' : `Send ${pickedN} to Ad creative`}</button></span>}
               </div>)}
             {msg && <p className="hint" role="status">{msg}</p>}
             {tab === 'promo' && (facets.program || []).length > 0 && (
