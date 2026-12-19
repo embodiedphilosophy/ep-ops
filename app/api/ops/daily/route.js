@@ -19,6 +19,8 @@ import { recipientsFor, whenFor, reminderEmail, slidesEmail, mailWords } from '@
 import { loadPages, droppedOf, offeringKey } from '@/lib/teach';
 import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
 import { taskRemindersFor, taskReminderEmail } from '@/lib/ops/taskreminders';
+import { teacherAsksFor, teacherAskEmail } from '@/lib/ops/teacherasks';
+import { teacherStepSource } from '@/lib/ops/tasks';
 import { emailBook } from '@/lib/ops/teacheremails';
 import { todayET, reminderRows, emailsOf } from '@/lib/events';
 import { longDate } from '@/lib/dates';
@@ -28,7 +30,7 @@ import { runNudges, mondayLines } from '@/lib/mentee/yearjobs';
 import { runPairChats } from '@/lib/mentee/pairchats';
 
 // Daily (vercel.json cron): fill Motion from the calendar and send teaching reminders.
-// Emails it sends: one nudge to a task's owners when it is 3 days overdue, task reminders ([remind:email], the day before and on the day), reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
+// Emails it sends: one nudge to a task's owners when it is 3 days overdue, task reminders ([remind:email], the day before and on the day), teacher asks (a Workflows step with Email the teacher: on its ask day and its due day, to that session's teacher, only while not done), reminders to every teacher and course host named on each session (plus any address in its Teacher/Host Emails column), a slides request
 // to that session’s teachers the day after, and a one-time
 // "your course page is live" note to a course page’s teachers when its status becomes published.
 // Run by hand: /api/ops/daily?key=CRON_SECRET  (add &only=sync to just fill Motion)
@@ -36,6 +38,11 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const joinUrl = (ev, seriesLinks, day) => joinUrlFor(ev, seriesLinks, undefined, day);
+// The workflow steps and calendar, read once per run (for the teacher asks)
+let askSrcP = null;
+const askSrc = () => (askSrcP ||= teacherStepSource());
+let askCalP = null;
+const askCal = () => (askCalP ||= loadCalendar());
 
 // The day after a session: ask its teachers for their slides as a PDF (only for tracks whose Task Templates
 // have a Teacher "slides" row). EP staff on the Team tab (anyone whose type isn't teacher) are left out.
@@ -65,6 +72,7 @@ function slidesDue(cal, tpls, byEmail, day, pages = []) {
 //   &test_to=EMAIL&event=ID      sends ONE reminder for that event to EMAIL only (subject starts [TEST]); nobody else
 //                                is emailed, no Motion changes. EMAIL must be a director on the Team tab. Optional &when=today|tomorrow|in one week
 export async function GET(req) {
+  askSrcP = null; askCalP = null; // fresh each run
   const url = new URL(req.url);
   const secret = process.env.CRON_SECRET;
   if (!secret || (req.headers.get('authorization') !== `Bearer ${secret}` && url.searchParams.get('key') !== secret)) {
@@ -103,7 +111,9 @@ export async function GET(req) {
       }
       const slides = slidesDue(cal, await loadTemplates(), byEmail, day, await loadPages({ fresh: false }).catch(() => [])).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
       const taskMail = taskRemindersFor(openTasks, day).map(r => ({ task: r.task.name, due: r.task.due, to: r.email, when: r.when }));
-      if (items.length || slides.length || taskMail.length) days.push({ send_on: day, reminders: items, slide_requests: slides, task_reminders: taskMail });
+      // Teacher asks from Workflows (on the tasks as they are today: one done by then won't be emailed)
+      const asks = teacherAsksFor({ tasks: dedupe(openTasks), cal: await askCal(), src: await askSrc(), day }).map(a => ({ task: a.task.name, due: a.due, to: find(a.who) || `NO EMAIL FOR ${a.who}`, kind: a.kind }));
+      if (items.length || slides.length || taskMail.length || asks.length) days.push({ send_on: day, reminders: items, slide_requests: slides, task_reminders: taskMail, teacher_asks: asks });
     }
     return NextResponse.json({ mode: 'preview: nothing was sent', days });
   }
@@ -205,6 +215,19 @@ export async function GET(req) {
       out.reminders.push(`${r.email}: task due ${r.when}: ${r.task.name}`);
     } catch (e) { out.errors.push(`Task reminder ${r.email}: ${e.message}`); }
   }
+
+  // 4c) Teacher asks from Workflows (lib/ops/teacherasks.js): on the ask day and the due day, to the session's own teacher, only while it's not done
+  try {
+    for (const a of teacherAsksFor({ tasks: dedupe(tasks), cal: await askCal(), src: await askSrc(), day: today })) {
+      const email = find(a.who);
+      if (!email) { out.errors.push(`Teacher ask: no email for ${a.who} (${a.ev.title})`); continue; }
+      try {
+        await sendEmail({ to: email, ...teacherAskEmail({ ...a, name: byEmail[email]?.name || a.who, words: words(cal.find(e => e.id === a.ev.id) || a.ev), base }) });
+        out.reminders.push(`${email}: ${a.kind === 'due' ? 'due today' : 'asked'}: ${a.task.name}`);
+        await logReminder({ event_id: a.ev.id, session_date: a.ev.date, stage: `ask-${a.kind}`, send_day: today, email, sent_by: 'daily job' });
+      } catch (e) { out.errors.push(`Teacher ask ${email}: ${e.message}`); }
+    }
+  } catch (e) { out.errors.push('Teacher asks: ' + e.message); }
 
   // 5) Course pages that have just gone live: tell their teachers (once)
   try {

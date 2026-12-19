@@ -240,7 +240,8 @@ function Welcome({ data, first, next }) {
           <ul className="t-tasks">
             {o.deliverables.map(d => (
               <li key={d.task}>
-                <div><div className="t">{d.task}</div><div className="d">{d.perSession ? (d.offset < 0 ? `${-d.offset} day${d.offset === -1 ? '' : 's'} before each session · first due ${fmt(d.due)}` : `The day after each session · first due ${fmt(d.due)}`) : `Due ${fmt(d.due)}`}</div></div>
+                <div><div className="t">{d.task}</div><div className="d">{d.perSession ? (d.offset < 0 ? `${-d.offset} day${d.offset === -1 ? '' : 's'} before each session · first due ${fmt(d.due)}` : `The day after each session · first due ${fmt(d.due)}`) : `Due ${fmt(d.due)}`}</div>
+                  {d.ask > 0 && <div className="d">{o.sessions.length > 1 ? `We’ll email you ${d.ask} days before each session to ask for it, and again on the day it’s due, unless you’ve already sent it.` : `We’ll email you on ${fmt(d.askOn)} to ask for it, and again on ${fmt(d.due)} when it’s due, unless you’ve already sent it.`}</div>}</div>
                 {['bio', 'confirm', 'promo'].includes(d.kind) || (d.kind === 'readings') ? <span className="t-pill terra">{d.kind === 'readings' ? 'Can be done here' : 'Done here'}</span> : <span className="t-pill">Later, from your dashboard</span>}
               </li>
             ))}
@@ -666,6 +667,12 @@ function Emails({ data, pages, next }) {
       if (addDays(s.date, -1) >= today) rows.push({ when: addDays(s.date, -1), what: `Tomorrow: ${label}`, who: 'With your Zoom link' });
       rows.push({ when: s.date, what: `Today: ${label}`, who: 'The morning of, with your Zoom link', event: true });
       if (slides) rows.push({ when: addDays(s.end_date || s.date, 1), what: `Slides request: ${label}`, who: 'The day after: reply with your slides as a PDF, if you used any' });
+      // Steps we ask for ahead (Workflows › Email the teacher): the ask, then the due day, each only while it isn't in
+      for (const d of o.deliverables.filter(x => x.ask > 0)) {
+        const askOn = addDays(s.date, -d.ask), dueOn = addDays(s.date, d.offset);
+        if (askOn >= today) rows.push({ when: askOn, what: `${d.task}: ${label}`, who: `Please send it as soon as you can. It’s due ${fmt(dueOn)}. Not sent if you’ve already sent it.` });
+        if (dueOn >= today) rows.push({ when: dueOn, what: `Due today: ${d.task} (${label})`, who: 'Only if we don’t have it yet' });
+      }
     }
     if (o.sessions.length > 2) rows.push({ when: o.sessions[2].date, what: `…and the same for each of the other ${o.sessions.length - 2} sessions`, who: '' });
   }
