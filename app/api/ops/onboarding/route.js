@@ -135,8 +135,8 @@ export async function POST(req) {
       // Course or session (a talk inside a larger program gives only its title and description), and the title options for one with none yet
       const mode = ['course', 'session'].includes(b.mode) ? (b.mode === (o.whole ? 'session' : 'course') ? '' : b.mode) : '';
       const titles = String(b.titles || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 40).join('\n');
-      const fields = { onb_program: String(b.program || '').trim().slice(0, 80), onb_page_url: url.slice(0, 300), onb_circle: circle, onb_zoom: b.zoom === false ? 'off' : '', onb_drop: drop.join(' | '), onb_mode: mode, onb_titles: titles };
-      await ensureColumns(PAGES, ['onb_drop', 'onb_program', 'onb_page_url', 'onb_circle', 'onb_zoom', 'onb_mode', 'onb_titles']);
+      const fields = { onb_program: String(b.program || '').trim().slice(0, 80), onb_page_url: url.slice(0, 300), onb_circle: circle, onb_zoom: b.zoom === false ? 'off' : '', onb_drop: drop.join(' | '), onb_mode: mode, onb_titles: titles, ...(b.promo === undefined ? {} : { onb_promo: b.promo === false ? 'off' : '' }) };
+      await ensureColumns(PAGES, ['onb_drop', 'onb_program', 'onb_page_url', 'onb_circle', 'onb_zoom', 'onb_mode', 'onb_titles', 'onb_promo']);
       const t = await readPlain(PAGES), row = t.rows.find(r => r.values.offering === o.key);
       const before = Object.fromEntries(Object.keys(fields).filter(k => b.before && k in b.before).map(k => [k, String(b.before[k] ?? '')]));
       if (row) await updatePlain(PAGES, row.row, fields, { before, who });
@@ -299,6 +299,8 @@ async function readyChecks(data, team) {
   for (const o of offs) {
     if (o.pageUrl) out.push(['ok', `${o.title}: its page is ${o.pageUrl}, so the course page steps are skipped.`]);
     if (o.dropped?.length) out.push(['info', `${o.title}: taken out for them: ${o.dropped.join(', ')}.`]);
+    // Promo images for them to share with their own audience
+    if (o.promo?.length) out.push(['ok', `${o.title}: ${o.promo.length} promo image${o.promo.length === 1 ? '' : 's'} to share with their own audience, from Social Media › Media.`]);
     // Teaching space: the Zoom link for each session, and their Circle space
     if (o.zoom) {
       const none = (o.sessions || []).filter(x => !x.zoom_link);

@@ -46,7 +46,7 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
   const pendingOfferings = skip.has('course') ? [] : data.offerings.filter(o => !pageSent(o));
   // Teaching space (Dec 19 2026): their Zoom link and/or their Circle space, as Ops has them on for each offering
   const anyCircle = !skip.has('space') && data.offerings.some(o => o.circle);
-  const anySpace = !skip.has('space') && data.offerings.some(o => o.circle || o.zoom !== false);
+  const anySpace = !skip.has('space') && data.offerings.some(o => o.circle || o.zoom !== false || (o.promo || []).length);
 
   const steps = useMemo(() => {
     const s = [];
@@ -493,6 +493,7 @@ function Space({ data, pages, as, next }) {
   const t = useT();
   const offerings = data.offerings.filter(o => o.circle);
   const zooms = data.offerings.filter(o => o.zoom !== false);
+  const shares = [...new Map(data.offerings.flatMap(o => o.promo || []).map(x => [x.url, x])).values()];
   const [state, setState] = useState({});
   const run = async o => {
     setState(s => ({ ...s, [o.key]: { busy: true } }));
@@ -547,6 +548,14 @@ function Space({ data, pages, as, next }) {
         <div className="t-guide">
           {[1, 2, 3, 4].filter(n => !spaceKeysOut(data.offerings).has(`circle_${n}_title`)).map(n => <div key={n} className="t-card"><div className="when">{t(`circle_${n}_when`)}</div><h3 className="t-h3">{t(`circle_${n}_title`)}</h3><p className="t-small t-muted">{t(`circle_${n}_body`, { host })}</p></div>)}
         </div>
+      </section>}
+      {/* Promo images to share with their own audience (Dec 19 2026): from the Media library and Ad creative, found by the program's name */}
+      {shares.length > 0 && <section className="t-stack" aria-label={t('share_title')}>
+        <h2 className="t-h2">{t('share_title')}</h2>
+        <p className="t-small">{t('share_lede')}</p>
+        <ul className="t-promo">{shares.map(x => (
+          <li key={x.id}><a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.name} loading="lazy" /></a>
+            <a className="t-small" href={x.download} target="_blank" rel="noreferrer" download>Download</a></li>))}</ul>
       </section>}
       <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>
     </div>

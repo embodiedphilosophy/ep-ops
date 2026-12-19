@@ -392,7 +392,7 @@ const mailsFor = data => {
     agree: data.agreement?.status === 'needed',
   };
 };
-const MAIL_OF = k => k.replace(/_(subject|body)$/, '').replace(/_mail$/, '');
+const MAIL_OF = k => /^remind_/.test(k) ? 'remind' : k.replace(/_(subject|body)$/, '').replace(/_mail$/, '');
 
 function WordSet({ title, keys, levels = [], copy, by, saved, setCopy, setBy, setSaved, setErr, bare = false }) {
   const ls = levels.filter(l => l.key);
@@ -557,7 +557,7 @@ function ZoomField({ o, reload, setMsg, setErr }) {
 
 function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
   const show = x => parts.includes(x);
-  const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n') };
+  const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n'), promo: o.promoOn !== false };
   const [f, setF] = useState(from), [busy, setBusy] = useState(false), [own, setOwn] = useState(!!o.pageUrl);
   const all = o.allDeliverables || [], keep = t => !f.drop.includes(t);
   const dirty = JSON.stringify({ ...f, page_url: own ? f.page_url : '' }) !== JSON.stringify(from);
@@ -600,7 +600,11 @@ function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', '
         <label className="ob-check"><input type="checkbox" checked={f.zoom} onChange={e => setF({ ...f, zoom: e.target.checked })} /> Their Zoom link <span className="sub">{(o.sessions || []).some(x => x.zoom_link) ? '(shown in onboarding)' : '(no link yet: they’re told it’s coming)'}</span></label>
         <ZoomField o={o} reload={reload} setMsg={setMsg} setErr={setErr} />
         <label className="ob-check"><input type="checkbox" checked={f.circle} onChange={e => setF({ ...f, circle: e.target.checked })} /> A Circle space <span className="sub">{o.circleTrack ? '(onboarding gives them access)' : '(not usual for this track: set up its Circle space first)'}</span></label>
-        <span className="sub">Untick both and the Teaching space step isn’t shown. Their reminder emails carry the Zoom link either way.</span></div>}
+        <span className="sub">Untick both and the Teaching space step isn’t shown. Their reminder emails carry the Zoom link either way.</span>
+        {/* Promo images (Dec 19 2026): found in Social Media › Media and Ad creative by the program's name, for them to share with their own audience */}
+        <label className="ob-check"><input type="checkbox" checked={f.promo} disabled={!(o.promoFound || []).length} onChange={e => setF({ ...f, promo: e.target.checked })} /> Promo images to share with their own audience <span className="sub">({(o.promoFound || []).length ? `${o.promoFound.length} found` : 'none found yet'})</span></label>
+        {(o.promoFound || []).length > 0 ? <ul className="ob-promo">{o.promoFound.slice(0, 12).map(x => <li key={x.id}><img src={x.url} alt={x.name} title={`${x.name} · ${x.source}`} loading="lazy" /></li>)}</ul> : null}
+        <span className="sub">They come from <a href="/ops/publish?view=media" target="_blank" rel="noreferrer">Social Media › Media</a> (pictures whose program or tags say “{o.whole || o.programName || o.title}”) and from Ad creative pictures marked for its campaign. Add one there and it shows here.</span></div>}
       {show('owe') && <div className="ob-f"><span className="cap">What they owe us</span>
         {all.length ? all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={keep(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)
           : <span className="sub">Nothing, for this track.</span>}
