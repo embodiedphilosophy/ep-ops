@@ -4,14 +4,14 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain, addPlain, updatePlain, createTab, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, emailsOf } from '@/lib/events';
-import { onboardingState, profileFor, offeringsFor, circleGroupsFor, SKIPPABLE } from '@/lib/teach';
+import { onboardingState, profileFor, offeringsFor, circleGroupsFor, usesCircle, pageMode, SKIPPABLE } from '@/lib/teach';
 import { circleConfigured } from '@/lib/circle';
 import { scopeOf, scopesOf, scopeLabel } from '@/lib/teachcopy-defaults';
 import { onboardingData } from '@/lib/teachdata';
 import { saveCopy } from '@/lib/teachcopy';
 import { teamRows, addPerson, sendOnboardingLink } from '@/lib/ops/people';
 import { refreshSite } from '@/lib/ops/refresh';
-import { signedEmails, generalTemplate } from '@/lib/ops/faculty';
+import { signedEmails, generalTemplate, conversationFor, confirmTeacher, INVITES } from '@/lib/ops/faculty';
 
 // Ops → Faculty → Onboarding: see a teacher's onboarding exactly as they will, edit its words (for every teacher) and
 // this teacher's course page draft, then send the onboarding invitation. Previews are tried-as: nothing is saved or
@@ -47,7 +47,11 @@ export async function GET(req) {
       const checks = await readyChecks(data, team).catch(e => { console.error('Onboarding checks failed', e.message); return [['warn', 'Couldn’t run the checks just now. Try again before you send.']]; });
       // What we already hold about them elsewhere (a bio or headshot written for a landing page, say), to put on their profile before they start
       const found = await (await import('@/lib/ops/foundbio')).foundBios(data.onFile?.name || data.nameGuess || team?.name || hint, email).catch(() => []);
-      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint });
+      // Their conversation in Teacher Outreach (where a reply to the invitation lands), whether they've said yes, and who it can go from
+      const conv = await conversationFor(email).catch(() => null), { inviteSenders } = await import('@/lib/ops/gmail');
+      const senders = inviteSenders().map(x => ({ email: x.email, label: x.label, team: !!x.team }));
+      return NextResponse.json({ data, checks, found, sent: lastSent(sent, email), onTeam: !!team?.active, teamType: team?.type || '', name: data.onFile?.name || data.nameGuess || team?.name || hint,
+        conversation: conv ? { id: conv.id, status: conv.status, from: conv.sent_from || '' } : null, confirmed: ['accepted', 'signed'].includes(conv?.status), senders });
     }
     // Everyone with an email on an upcoming session, plus the teachers on the Team tab
     const today = todayET(), people = new Map();
@@ -60,7 +64,10 @@ export async function GET(req) {
     const toSign = em => !!general && !signed.has(em) && !team.some(r => r.active && r.email === em && lower(r.type) !== 'teacher');
     const list = await Promise.all([...people.values()].map(async p => {
       const st = await onboardingState(p.email).catch(() => null), prof = st?.profile || await profileFor(p.email).catch(() => null);
-      const base = !st ? '' : !st.needed ? 'Done' : st.profile ? `${st.pending.length} course page${st.pending.length === 1 ? '' : 's'} to go` : 'Not started';
+      // what's still to come from them: a course page to write, or (a talk inside a larger program) their session's title and description
+      const ses = st ? st.pending.filter(o => pageMode(o, st.pages[o.key]) === 'session').length : 0, crs = st ? st.pending.length - ses : 0;
+      const owed = [crs && `${crs} course page${crs === 1 ? '' : 's'}`, ses && `${ses} session${ses === 1 ? '' : 's'} to describe`].filter(Boolean).join(', ');
+      const base = !st ? '' : !st.needed ? 'Done' : st.profile ? (owed ? `${owed}${crs && !ses ? ' to go' : ''}` : 'Nearly done') : 'Not started';
       const status = toSign(p.email) ? (base === 'Done' || !base ? 'Agreement to sign' : `${base} · agreement to sign`) : base;
       return { ...p, name: prof?.name || p.name || '', status, sent: lastSent(sent, p.email) };
     }));
@@ -123,28 +130,53 @@ export async function POST(req) {
       const url = String(b.page_url || '').trim();
       if (url && !/^https?:\/\/\S+$/.test(url)) return fail('The page link needs to be a web address (https://…)');
       const drop = (Array.isArray(b.drop) ? b.drop : []).map(x => String(x).replace(/\|/g, '/').trim()).filter(Boolean).slice(0, 30);
-      const fields = { onb_program: String(b.program || '').trim().slice(0, 80), onb_page_url: url.slice(0, 300), onb_circle: b.circle === false ? 'off' : '', onb_drop: drop.join(' | ') };
-      await ensureColumns(PAGES, ['onb_drop', 'onb_program', 'onb_page_url', 'onb_circle']);
+      // Teaching space (Dec 19 2026): the Zoom link (off: not shown to them), and a Circle space ('on' for a track that doesn't use Circle by default)
+      const circle = b.circle === false ? 'off' : b.circle === true && !usesCircle(o.track) ? 'on' : '';
+      // Course or session (a talk inside a larger program gives only its title and description), and the title options for one with none yet
+      const mode = ['course', 'session'].includes(b.mode) ? (b.mode === (o.whole ? 'session' : 'course') ? '' : b.mode) : '';
+      const titles = String(b.titles || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 40).join('\n');
+      const fields = { onb_program: String(b.program || '').trim().slice(0, 80), onb_page_url: url.slice(0, 300), onb_circle: circle, onb_zoom: b.zoom === false ? 'off' : '', onb_drop: drop.join(' | '), onb_mode: mode, onb_titles: titles };
+      await ensureColumns(PAGES, ['onb_drop', 'onb_program', 'onb_page_url', 'onb_circle', 'onb_zoom', 'onb_mode', 'onb_titles']);
       const t = await readPlain(PAGES), row = t.rows.find(r => r.values.offering === o.key);
       const before = Object.fromEntries(Object.keys(fields).filter(k => b.before && k in b.before).map(k => [k, String(b.before[k] ?? '')]));
       if (row) await updatePlain(PAGES, row.row, fields, { before, who });
       else await addPlain(PAGES, { offering: o.key, track: o.track, teacher_emails: email, status: 'draft', ...fields }, { who });
       refreshSite();
-      return NextResponse.json({ ok: true, message: `Saved for ${o.title}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
+      const many = (await loadCalendar().catch(() => [])).filter(e => (e.series || e.id) === o.key).flatMap(e => emailsOf(e));
+      const others = new Set(many.map(lower)).size - 1;
+      return NextResponse.json({ ok: true, message: `Saved for ${o.whole || o.title}${others > 0 ? `, so it holds for all ${others + 1} teachers on it` : ''}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
     }
 
     // The steps of the standard onboarding left out for this teacher (Dec 18 2026, the editor view): saved on their Teachers row
     // (made if they have none, with their name), so their own onboarding, the finish check and the daily task job all leave them out
+    // program: a series key, to set the same steps for everyone teaching in it (Dec 19 2026: "apply to all invitations for Meditation Resolution
+    // 2027"): each of them gets exactly this list, the rest of their onboarding unchanged
     if (b.action === 'skip') {
       const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
-      const skip = [...new Set((Array.isArray(b.skip) ? b.skip : []).map(lower))].filter(k => SKIPPABLE.includes(k));
+      const skip = [...new Set((Array.isArray(b.skip) ? b.skip : []).map(lower))].filter(k => SKIPPABLE.includes(k)), text = skip.join(' | ');
       await ensureColumns('Teachers', ['onb_skip']);
-      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email), text = skip.join(' | ');
-      if (row) await updatePlain('Teachers', row.row, { onb_skip: text, ...(row.values.name ? {} : { name }) }, { before: { onb_skip: String(b.before ?? row.values.onb_skip ?? '') }, who });
-      else { if (!name) return fail('Their name, please'); await addPlain('Teachers', { email, name, onb_skip: text, updated_on: todayET() }, { who }); }
+      const t = await readPlain('Teachers');
+      const put = async (em, nm, before) => {
+        const row = t.rows.find(r => lower(r.values.email) === em);
+        if (row) { if (lower(row.values.onb_skip) !== lower(text)) await updatePlain('Teachers', row.row, { onb_skip: text, ...(row.values.name || !nm ? {} : { name: nm }) }, { before: { onb_skip: String(before ?? row.values.onb_skip ?? '') }, who }); return true; }
+        if (!nm) return false;
+        await addPlain('Teachers', { email: em, name: nm, onb_skip: text, updated_on: todayET() }, { who }); return true;
+      };
+      if (b.program) {
+        const key = String(b.program), cal = await loadCalendar({ fresh: true });
+        const evs = cal.filter(e => (e.series || e.id) === key || e.series === key), people = new Map();
+        // each teacher's name from the session they alone are on, else their Teachers row (needed only for someone with no row yet)
+        for (const e of evs) { const ems = emailsOf(e).map(lower), ns = String(e.teachers || '').split(/,|&|\band\b/).map(x => x.trim()).filter(Boolean); for (const em of ems) if (!people.has(em) || (!people.get(em) && ems.length === 1 && ns.length === 1)) people.set(em, ems.length === 1 && ns.length === 1 ? ns[0] : ''); }
+        if (!people.has(email)) people.set(email, name);
+        let done = 0, missed = [];
+        for (const [em, nm] of people) (await put(em, em === email ? (name || nm) : nm, em === email ? b.before : undefined)) ? done++ : missed.push(em);
+        refreshSite();
+        return NextResponse.json({ ok: true, message: `Saved for ${done} teacher${done === 1 ? '' : 's'} in ${String(b.programName || key)}: ${skip.length ? `${skip.length} step${skip.length === 1 ? '' : 's'} left out` : 'every step'}.${missed.length ? ` Not set for ${missed.join(', ')} (no name to file them under yet: open their onboarding once).` : ''}` });
+      }
+      if (!(await put(email, name, b.before))) return fail('Their name, please');
       refreshSite();
-      const first = (name || row?.values.name || 'They').split(' ')[0];
+      const first = (name || 'They').split(' ')[0];
       return NextResponse.json({ ok: true, message: skip.length ? `Saved. ${first}’s onboarding leaves out ${skip.length} step${skip.length === 1 ? '' : 's'}.` : `Saved. ${first} gets every step.` });
     }
 
@@ -165,21 +197,60 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: 'Saved. The teacher will find it filled in, and can change it.' });
     }
 
+    // The emails they'll get, as they'll get them (Preview › Emails), in the words being edited (copy/by, saved or not)
+    if (b.action === 'mails') {
+      const email = lower(b.email); if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const data = await onboardingData(email, { actingAs: email });
+      if (b.copy && typeof b.copy === 'object') data.copy = b.copy;
+      if (b.by && typeof b.by === 'object') data.copyBy = b.by;
+      const { onboardingMails } = await import('@/lib/ops/onboardmails');
+      return NextResponse.json({ mails: onboardingMails(data, { base: process.env.OPS_URL || new URL(req.url).origin, name: String(b.name || '') }) });
+    }
+
+    // "They've already confirmed" (Dec 19 2026): their yes recorded in Teacher Outreach, whether or not they finish onboarding
+    if (b.action === 'confirm') {
+      const email = lower(b.email), name = String(b.name || '').trim();
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      if (!name) return fail('Their name, please');
+      const offs = await offeringsFor(email, { fresh: true }).catch(() => []);
+      const r = await confirmTeacher(email, { name, offs, who });
+      refreshSite();
+      const first = name.split(' ')[0];
+      return NextResponse.json({ ok: true, message: `${r.already ? `${first} was already marked as confirmed.` : `Recorded: ${first} has confirmed.`} Their reminders go a week before, the day before and the day of each session, whether or not they finish onboarding.` });
+    }
+
     if (b.action === 'send') {
       const email = lower(b.email), name = String(b.name || '').trim();
       if (!EMAIL.test(email)) return fail('A valid email address, please');
       if (!name) return fail('Their name, please (it starts the email)');
-      if (!process.env.RESEND_API_KEY) return fail('The invitation wasn’t sent: email isn’t set up here. Nothing was changed.', 503);
+      // Who it goes from: the team mailbox or Jacob's or Floss's own Gmail (replies come back to them, and onto their conversation here)
+      const { inviteSenders, gmailConfigured } = await import('@/lib/ops/gmail');
+      const senders = inviteSenders(), fromEmail = lower(b.from), from = fromEmail ? senders.find(x => x.email === fromEmail) : null;
+      if (fromEmail && !from) return fail('That address can’t send from here. Choose another.');
+      if (!from && !process.env.RESEND_API_KEY) return fail('The invitation wasn’t sent: email isn’t set up here. Nothing was changed.', 503);
       const team = (await teamRows()).find(r => r.email === email);
       if (!team?.active) await addPerson({ name, email, type: 'teacher' }, user);
       const base = process.env.OPS_URL || new URL(req.url).origin;
       const offs = await offeringsFor(email).catch(() => []);
-      const mail = await sendOnboardingLink({ name, email, scope: scopesOf(offs[0]) }, base);
+      // Their conversation in Teacher Outreach (made as a yes recorded by the team if they have none), so their reply lands on it
+      const conv = offs.length ? await conversationFor(email, { confirm: true, name, offs, who }).catch(e => { console.error('The conversation for onboarding failed', e.message); return null; }) : await conversationFor(email).catch(() => null);
+      const { loadMessages, addMessage } = await import('@/lib/ops/inbox');
+      const box = from ? (from.team ? 'team' : from.email) : '';
+      const last = conv && from ? [...(await loadMessages({ light: false })).filter(m => m.thread === `inv:${conv.id}` && (m.ref || m.gthread) && (m.from_box || 'team') === box)].sort((x, y) => String(x.at).localeCompare(y.at)).at(-1) : null;
+      const mail = await sendOnboardingLink({ name, email, scope: scopesOf(offs[0]) }, base, { from: from && gmailConfigured() ? from : null, prior: { threadId: last?.gthread || '', inReplyTo: last?.ref || '' } });
       if (!mail.sent) return fail(`The invitation wasn’t sent: ${mail.why}`, 502);
       let t = await readPlain(SENDS).catch(() => null);
       if (!t) await createTab(SENDS, ['email', 'name', 'sent_at', 'sent_by'], [], { who });
       await addPlain(SENDS, { email, name, sent_at: new Date().toISOString(), sent_by: who }, { who }).catch(e => console.error('Recording the send failed', e.message));
-      return NextResponse.json({ ok: true, message: `Onboarding invitation sent to ${name} (${email}).${team?.active ? '' : ' They were added to the Team tab as a teacher so they can sign in.'}` });
+      // On their conversation: the invitation as it went, and (sent from Jacob's or Floss's Gmail) that conversation now carries on from there
+      if (conv) {
+        const g = mail.gmail, via = g ? `onboarding invitation, sent from ${g.box === 'team' ? 'team@' : g.box}` : 'onboarding invitation, sent from EP Admin (replies go to team@)';
+        await addMessage({ thread: `inv:${conv.id}`, dir: 'out', author: who, to: email, body: `${mail.mail.subject}\n\n${mail.mail.text}`, via, ...(g ? { ext_id: g.id, ref: g.ref, gthread: g.threadId, from_box: g.box } : {}) }, who)
+          .catch(e => console.error('Adding the invitation to the conversation failed', e.message));
+        if (g && g.box !== 'team' && lower(conv.sent_from) !== g.box && conv.row) await updatePlain(INVITES, conv.row, { sent_from: g.box }, { before: { sent_from: String(conv.sent_from || '') }, who }).catch(e => console.error('Setting the conversation’s sender failed', e.message));
+      }
+      const where = mail.gmail ? (mail.gmail.box === 'team' ? 'team@' : `${mail.gmail.box}’s inbox`) : 'team@';
+      return NextResponse.json({ ok: true, message: `Onboarding invitation sent to ${name} (${email}). A reply goes to ${where} and onto their conversation in Teacher Outreach.${team?.active ? '' : ' They were added to the Team tab as a teacher so they can sign in.'}` });
     }
     return fail('Unknown action');
   } catch (e) {
@@ -193,7 +264,9 @@ export async function POST(req) {
 // state: ok (works) · warn (something will go wrong or be missing; fix it first) · info (good to know, nothing to fix)
 async function readyChecks(data, team) {
   const out = [], first = String(data.onFile?.name || data.nameGuess || '').split(' ')[0] || 'They';
-  out.push(process.env.RESEND_API_KEY ? ['ok', 'Email is set up: the invitation goes from EP Admin, with a sign-in link good for 7 days.']
+  const { gmailConfigured } = await import('@/lib/ops/gmail');
+  out.push(gmailConfigured() ? ['ok', 'Email is set up: choose who the invitation goes from under Send (the team, Jacob or Floss). Their reply comes back to that inbox and onto their conversation in Teacher Outreach. The sign-in link is good for 7 days.']
+    : process.env.RESEND_API_KEY ? ['ok', 'Email is set up: the invitation goes from EP Admin, with a sign-in link good for 7 days. A reply goes to team@.']
     : ['warn', 'Email isn’t set up here, so Send will refuse and nothing will go out.']);
   out.push(team?.active ? ['ok', `${first} is on the Team tab, so the link signs them straight in.`]
     : ['info', 'Sending adds them to the Team tab as a teacher, so the link can sign them in.']);
@@ -213,7 +286,14 @@ async function readyChecks(data, team) {
   for (const o of offs) {
     if (o.pageUrl) out.push(['ok', `${o.title}: its page is ${o.pageUrl}, so the course page steps are skipped.`]);
     if (o.dropped?.length) out.push(['info', `${o.title}: taken out for them: ${o.dropped.join(', ')}.`]);
-    if (o.circleTrack && !o.circle) out.push(['ok', `${o.title}: no Circle step; they teach on Zoom.`]);
+    // Teaching space: the Zoom link for each session, and their Circle space
+    if (o.zoom) {
+      const none = (o.sessions || []).filter(x => !x.zoom_link);
+      out.push(!none.length ? ['ok', `${o.title}: Teaching space shows their Zoom link.`]
+        : ['info', `${o.title}: no Zoom link yet for ${none.length === (o.sessions || []).length ? 'its sessions' : `${none.length} of its sessions`}. They’re told it will be on their dashboard and in their reminders once it’s made.`]);
+    }
+    if (!o.zoom && !o.circle) out.push(['info', `${o.title}: no Zoom link or Circle space is shown to them in onboarding.`]);
+    else if (o.circleTrack && !o.circle) out.push(['ok', `${o.title}: no Circle space; they teach on Zoom.`]);
     const sent = ['submitted', 'published'].includes(lower(o.page?.status));
     if (sent) { out.push(['ok', `${o.title}: course page already sent, so its two steps are skipped.`]); continue; }
     if (o.pageUrl && !o.deliverables?.length) { out.push(['ok', `${o.title}: nothing for them to send ahead; they just join on Zoom.`]); continue; }
@@ -228,8 +308,9 @@ async function readyChecks(data, team) {
   }
   // Program Design › Step 3 also tracks these for a whole program; they aren't asked for on the onboarding screens
   if (offs.some(o => o.sessions?.length > 1)) out.push(['info', 'Program Design › Step 3 also tracks Gusto payment details, module titles, mood-board images and readings for a whole program. Those aren’t on these screens: module titles go in their dashboard, the rest is asked for by email.']);
-  const scopes = [...new Set(offs.map(scopeOf).filter(Boolean))];
-  out.push(scopes.some(s => data.copyBy?.[s]) ? ['info', `Some words are particular to ${scopes.filter(s => data.copyBy?.[s]).map(scopeLabel).join(' and ')}; they’re marked in the editor.`]
+  const named = Object.fromEntries(offs.flatMap(o => [[o.scope, o.scopeName], [o.oscope, o.oscopeName]]));
+  const scopes = [...new Set(offs.flatMap(o => [o.scope, o.oscope]).filter(Boolean))];
+  out.push(scopes.some(s => data.copyBy?.[s]) ? ['info', `Some words are particular to ${scopes.filter(s => data.copyBy?.[s]).map(s => named[s] || scopeLabel(s)).join(' and ')}; they’re marked in the editor.`]
     : ['info', 'Every step uses the general wording (nothing particular to their program yet).']);
   return out;
 }

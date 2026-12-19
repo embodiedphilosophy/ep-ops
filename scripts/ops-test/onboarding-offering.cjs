@@ -33,7 +33,7 @@ const until = async (f, n = 20) => { let v; for (let i = 0; i < n; i++) { v = aw
   const d1 = await until(async () => { const d = await get(`/api/ops/onboarding?email=${T}`); return d.data.offerings[0].pageUrl ? d : null; });
   const o1 = d1?.data.offerings[0] || {};
   t('it reads back: program, page, Circle off, taken out', o1.programName === 'Special Events' && o1.pageUrl === URL && o1.circle === false && o1.dropped.includes(task) && !o1.deliverables.some(x => x.task === task), o1);
-  t('the checks say so', d1.checks.some(c => /no Circle step/.test(c[1])) && d1.checks.some(c => /course page steps are skipped/.test(c[1])));
+  t('the checks say so', d1.checks.some(c => /no Circle space; they teach on Zoom/.test(c[1])) && d1.checks.some(c => /course page steps are skipped/.test(c[1])));
 
   // In the browser
   const b = await chromium.launch(), errs = [];
@@ -47,8 +47,9 @@ const until = async (f, n = 20) => { let v; for (let i = 0; i < n; i++) { v = aw
   t('the preview shows the program name, nothing to send, and the page link', /Special Events/.test(first) && /Nothing to send us ahead of time/.test(first) && /lp\/meditation-resolution/.test(first), first);
   await view('Editor'); await step('Welcome');
   t('the Welcome step shows the offering’s program and what they owe', await p.locator('.ob-panel .ob-setup').count() >= 1 && (await p.locator('.ob-panel .ob-setup').first().locator('input[type=checkbox]').count()) >= 1);
-  await step('Circle teaching space');
-  t('the Circle step shows the offering switched off (they teach on Zoom)', !(await p.locator('.ob-panel .ob-setup', { hasText: o.title }).locator('input[type=checkbox]').first().isChecked()));
+  await step('Teaching space');
+  t('Teaching space shows the offering’s Circle space switched off, its Zoom link on', !(await p.locator('.ob-panel .ob-setup', { hasText: o.title }).locator('label', { hasText: 'A Circle space' }).locator('input').isChecked())
+    && await p.locator('.ob-panel .ob-setup', { hasText: o.title }).locator('label', { hasText: 'Their Zoom link' }).locator('input').isChecked());
   await step('Their course page');
   t('the course page step shows the page link setting', /It has a page already/.test(await p.locator('.ob-panel').innerText()));
   // Words for this offering only

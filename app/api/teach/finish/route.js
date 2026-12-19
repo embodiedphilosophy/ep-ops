@@ -2,12 +2,11 @@ import { NextResponse } from 'next/server';
 import { teacherContext } from '@/lib/ops/auth';
 import { profileFor, saveProfile, addToTeam, offeringsFor, skipsOf } from '@/lib/teach';
 import { todayET } from '@/lib/events';
-import { longDate } from '@/lib/dates';
-import { sendEmail, layout, esc, button } from '@/lib/ops/email';
+import { sendEmail } from '@/lib/ops/email';
 import { agreementFor } from '@/lib/ops/faculty';
 import { loadCopy } from '@/lib/teachcopy';
-import { fillCopy, scopesOf } from '@/lib/teachcopy-defaults';
-import { paras } from '@/lib/ops/teacherreminder';
+import { scopesOf } from '@/lib/teachcopy-defaults';
+import { welcomeEmail } from '@/lib/ops/onboardmails';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +26,9 @@ export async function POST(req) {
   if (!p.onboarded_on) {
     const base = process.env.OPS_URL || new URL(req.url).origin;
     const offs = await offeringsFor(ctx.email), first = p.name.split(' ')[0];
-    const list = offs.map(o => `<li><b>${esc(o.title)}</b>, ${esc(longDate(o.start))}${o.time ? ' · ' + esc(o.time) : ''}</li>`).join('');
-    // The words are edited in Ops (onboarding editor › emails), for every program, their program or their offering
+    // The words are edited in Ops (onboarding editor › emails), for every program, their program or their offering; the email is the one Ops previews
     const words = await loadCopy({ scope: scopesOf(offs[0]) }).catch(() => ({}));
-    await sendEmail({ to: ctx.email, subject: fillCopy(words, 'welcome_mail_subject', { first }),
-      html: layout(`Welcome, ${esc(first)}`, `${paras(fillCopy(words, 'welcome_mail_body', { first }))}${list ? `<p>You’re on the schedule for:</p><ul>${list}</ul>` : ''}
-        ${button(`${base}/ops`, 'Open your dashboard')}`) }).catch(() => {});
+    await sendEmail({ to: ctx.email, ...welcomeEmail({ first, offs, words, base }) }).catch(() => {});
   }
   return NextResponse.json({ ok: true, team });
 }

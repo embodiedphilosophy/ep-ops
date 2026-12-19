@@ -11,10 +11,14 @@ const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
 const initials = n => { const a = String(n || '?').trim().split(/\s+/); return (a[0]?.[0] || '?') + (a.length > 1 ? a[a.length - 1][0] : ''); };
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const PROGRAM = { wisdom: 'Wisdom School', sadhana: 'Sādhana School', seasonal: 'Seasonal Sādhana', lrl: 'Living Room Lectures', chitheads: 'CHITHEADS Live' };
-// The program name: as set for this offering in Ops, else its track's program
-const programOf = o => o.programName || PROGRAM[o.program] || o.host || 'Embodied Philosophy';
+// The program name: as set for this offering in Ops, else the larger program it's part of (Meditation Resolution 2027), else its track's
+// program (the EVENT track is Special Events, whatever Track Defaults says)
+const programOf = o => o.programName || o.whole || (String(o.track).toUpperCase() === 'EVENT' ? 'Special Events' : PROGRAM[o.program]) || o.host || 'Embodied Philosophy';
+// The offering's own name: the talk, for one session inside a larger program
+const titleOf = o => o.talk || o.title;
 // The course page is done: sent, published, or the offering already has its own page (set in Ops)
-const pageSent = o => !!o.pageUrl || ['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase());
+// A session inside a larger program (mode 'session'): done once they've sent its title and description
+const pageSent = o => o.mode === 'session' ? !!o.sessionSent : !!o.pageUrl || ['submitted', 'published'].includes(String(o.page?.status || '').toLowerCase());
 const has = (o, kind) => o.deliverables.some(d => d.kind === kind);
 const hasClip = o => o.deliverables.some(d => /clip|video/i.test(d.task));
 const dateRange = o => o.end && o.end !== o.start ? `${fmt(o.start)} – ${fmt(o.end)}` : fmt(o.start);
@@ -40,7 +44,9 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
   // Steps staff left out for this teacher in Ops (Dec 18 2026); All set is always there
   const skip = new Set(data.skip || []);
   const pendingOfferings = skip.has('course') ? [] : data.offerings.filter(o => !pageSent(o));
-  const anyCircle = !skip.has('circle') && data.offerings.some(o => o.circle);
+  // Teaching space (Dec 19 2026): their Zoom link and/or their Circle space, as Ops has them on for each offering
+  const anyCircle = !skip.has('space') && data.offerings.some(o => o.circle);
+  const anySpace = !skip.has('space') && data.offerings.some(o => o.circle || o.zoom !== false);
 
   const steps = useMemo(() => {
     const s = [];
@@ -50,9 +56,11 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
     if (!skip.has('profile')) s.push({ key: 'profile', label: 'Bio & headshot' });
     pendingOfferings.forEach((o, i) => {
       const suffix = pendingOfferings.length > 1 ? ` ${i + 1}` : '';
-      s.push({ key: `course:${o.key}`, label: `Your offering${suffix}`, offering: o.key }, { key: `preview:${o.key}`, label: `Course page${suffix}`, offering: o.key });
+      // A session inside a larger program: just its title and description (Dec 19 2026), not a whole course page
+      if (o.mode === 'session') s.push({ key: `session:${o.key}`, label: `Your session${suffix}`, offering: o.key });
+      else s.push({ key: `course:${o.key}`, label: `Your offering${suffix}`, offering: o.key }, { key: `preview:${o.key}`, label: `Course page${suffix}`, offering: o.key });
     });
-    if (anyCircle) s.push({ key: 'circle', label: 'Circle teaching space' });
+    if (anySpace) s.push({ key: 'space', label: 'Teaching space' });
     if (!skip.has('dashboard')) s.push({ key: 'dashboard', label: 'Your dashboard' });
     if (!skip.has('emails')) s.push({ key: 'emails', label: 'Emails to expect' });
     s.push({ key: 'done', label: 'All set' });
@@ -60,7 +68,7 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // In Ops, the preview can open on a chosen step (the editor's "See it in the preview")
-  const startAt = embedded && startKey ? Math.max(0, steps.findIndex(x => x.key.split(':')[0] === startKey)) : data.needed || embedded ? 0 : steps.length - 1;
+  const startAt = embedded && startKey ? Math.max(0, steps.findIndex(x => x.key.split(':')[0] === startKey || (startKey === 'course' && x.key.startsWith('session:')))) : data.needed || embedded ? 0 : steps.length - 1;
   const [step, setStep] = useState(startAt);
   const [reached, setReached] = useState(data.needed && !embedded ? 0 : steps.length - 1);
   const [toast, setToast] = useState('');
@@ -104,7 +112,9 @@ export default function Onboarding({ data, embedded = false, onStep, startKey = 
     preview: () => <Preview o={offering} page={pages[offering.key]} profile={profile} as={as} say={say}
       onApproved={() => { setPages(p => ({ ...p, [offering.key]: { ...p[offering.key], submitted: true } })); next(); }}
       onEdit={() => go(step - 1)} />,
-    circle: () => <Circle data={data} pages={pages} as={as} next={next} />,
+    session: () => <Session o={offering} as={as} say={say} name={name} done={pages[offering.key]?.submitted}
+      onSent={() => { setPages(p => ({ ...p, [offering.key]: { ...p[offering.key], submitted: true } })); next(); }} />,
+    space: () => <Space data={data} pages={pages} as={as} next={next} />,
     dashboard: () => <Dashboard data={data} first={first} pages={pages} next={next} />,
     emails: () => <Emails data={data} pages={pages} next={next} />,
     done: () => <Done data={data} first={first} profile={profile} pages={pages} agreement={agreement} as={as} steps={steps} go={go} />,
@@ -196,7 +206,7 @@ function Welcome({ data, first, next }) {
       {data.offerings.map(o => (
         <div key={o.key} className="t-card">
           <dl className="t-offer">
-            <div><dt>Offering</dt><dd>{o.page?.title || o.title}</dd></div>
+            <div><dt>Offering</dt><dd>{o.page?.title || titleOf(o)}</dd></div>
             <div><dt>Program</dt><dd>{programOf(o)}</dd></div>
             <div><dt>When</dt><dd>{dateRange(o)}{o.time ? ` · ${o.time}` : ''}{o.sessions.length > 1 ? ` · ${o.sessions.length} sessions` : ''}</dd></div>
             <div><dt>Course host</dt><dd>{o.course_host || 'EP team'}</dd></div>
@@ -438,9 +448,49 @@ function Preview({ o, page, profile, as, say, onApproved, onEdit }) {
   );
 }
 
-function Circle({ data, pages, as, next }) {
+// Their one session inside a larger program (Meditation Resolution 2027): its title (chosen from the program's options when it has none yet) and
+// its description. Sending puts both on the schedule and the program's landing page.
+const placeholder = t => !String(t || '').trim() || /^(tbd|tba|to be (confirmed|announced|decided)|title to come|untitled)\b/i.test(String(t).trim());
+function Session({ o, as, say, name, done, onSent }) {
+  const now = o.sessionNow || { kind: '', title: '', text: '' }, opts = o.titleOptions || [];
+  const choose = placeholder(now.title) && opts.length > 0;
+  const [pick, setPick] = useState(''), [own, setOwn] = useState(choose ? '' : now.title), [text, setText] = useState(now.text || '');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const title = choose && pick !== '__own' ? pick : own, w = words(text);
+  const send = async () => {
+    setBusy(true); setErr('');
+    try { await post('/api/teach/session', { as, offering: o.key, title, text, name }); say(as ? 'Looks good (nothing was saved: you’re trying it out)' : 'Sent. Thank you!'); onSent(); }
+    catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="t-stack">
+      <div><span className="eyebrow">Your session</span><h1 className="t-h1">{now.kind ? `Your ${now.kind.toLowerCase()}` : 'Your session'} for {programOf(o)}</h1>
+        <p className="t-lede">Give your session its title and a short description. They appear on the {programOf(o)} page{o.sessionNow?.page ? <> (<a href={`https://www.embodiedphilosophy.com/lp/${o.sessionNow.page}`} target="_blank" rel="noreferrer">see it</a>)</> : null} and in the schedule.</p></div>
+      <div className="t-card">
+        <div className="t-small t-muted">{long(o.start)}{o.time ? ` · ${o.time}` : ''}</div>
+        {choose ? <fieldset className="t-fieldset">
+          <legend className="t-h3">Choose a title</legend>
+          <div className="t-radios">
+            {opts.map(x => <label key={x}><input type="radio" name={`t-${o.key}`} checked={pick === x} onChange={() => setPick(x)} /> {x}</label>)}
+            <label><input type="radio" name={`t-${o.key}`} checked={pick === '__own'} onChange={() => setPick('__own')} /> Propose my own</label>
+          </div>
+          {pick === '__own' && <Field id={`s-own-${o.key}`} label="Your title"><input id={`s-own-${o.key}`} type="text" value={own} onChange={e => setOwn(e.target.value)} /></Field>}
+        </fieldset>
+          : <Field id={`s-title-${o.key}`} label="Title"><input id={`s-title-${o.key}`} type="text" value={own} onChange={e => setOwn(e.target.value)} /></Field>}
+        <Field id={`s-text-${o.key}`} label="Description" hint={`${w} words · two to four sentences on what you’ll explore`}><textarea id={`s-text-${o.key}`} rows={5} value={text} onChange={e => setText(e.target.value)} /></Field>
+        {err && <p className="t-error">{err}</p>}
+      </div>
+      <div className="t-actions"><button className="btn btn-primary" disabled={busy || !String(title).trim()} onClick={send}>{busy ? 'Sending…' : done ? 'Send changes' : 'Send'}</button></div>
+    </div>
+  );
+}
+
+// Where they teach: the Zoom link for their sessions, and their Circle space, each only where Ops has it on for the offering
+function Space({ data, pages, as, next }) {
   const t = useT();
   const offerings = data.offerings.filter(o => o.circle);
+  const zooms = data.offerings.filter(o => o.zoom !== false);
   const [state, setState] = useState({});
   const run = async o => {
     setState(s => ({ ...s, [o.key]: { busy: true } }));
@@ -452,23 +502,42 @@ function Circle({ data, pages, as, next }) {
   const host = offerings[0]?.course_host || 'your course host';
   return (
     <div className="t-stack">
-      <div><span className="eyebrow">Circle teaching space</span><h1 className="t-h1">{t('circle_title')}</h1>
-        <p className="t-lede">{t('circle_lede')}</p></div>
-      {offerings.map(o => {
-        const st = state[o.key] || { busy: true };
-        return (
-          <div key={o.key} className="t-card"><h3 className="t-h3">{pages[o.key]?.title || o.title}</h3>
-            {st.busy && <p className="t-muted t-small">Setting up your access…</p>}
-            {st.error && <p className="t-error">{st.error}</p>}
-            {st.steps && <ul className="t-checks">{st.steps.map(s => <li key={s.step} className={s.ok ? 'on' : ''}><span className="tick">{s.ok ? '✓' : '·'}</span><span>{s.note}</span></li>)}</ul>}
-          </div>
-        );
-      })}
-      {done && <p className="t-small">If Circle sent you an invitation, accept it to set your password, then sign in at <b>{data.circleHost}</b>.</p>}
-      <h2 className="t-h2">How to teach in Circle</h2>
-      <div className="t-guide">
-        {[1, 2, 3, 4].map(n => <div key={n} className="t-card"><div className="when">{t(`circle_${n}_when`)}</div><h3 className="t-h3">{t(`circle_${n}_title`)}</h3><p className="t-small t-muted">{t(`circle_${n}_body`, { host })}</p></div>)}
-      </div>
+      <div><span className="eyebrow">Teaching space</span><h1 className="t-h1">{t('space_title')}</h1>
+        <p className="t-lede">{t('space_lede')}</p></div>
+      {zooms.length > 0 && <section className="t-stack">
+        <h2 className="t-h2">{t('zoom_title')}</h2>
+        <p className="t-small">{t('zoom_lede')}</p>
+        {zooms.map(o => {
+          // one link for the whole program (Meditation Resolution), or one per session
+          const links = [...new Set(o.sessions.map(x => x.zoom_link).filter(Boolean))];
+          return (
+            <div key={o.key} className="t-card"><h3 className="t-h3">{pages[o.key]?.title || titleOf(o)}</h3>
+              {!links.length ? <p className="t-small t-muted">{t('zoom_pending')}</p>
+                : links.length === 1 ? <p className="t-small"><a href={links[0]} target="_blank" rel="noreferrer">{links[0]}</a>{o.sessions.length > 1 ? <span className="t-muted"> · the same link for every session</span> : null}</p>
+                : <ul className="t-checks">{o.sessions.map(x => <li key={x.id}><span className="tick">·</span><span>{fmt(x.date)}{x.time ? ` · ${x.time}` : ''}: {x.zoom_link ? <a href={x.zoom_link} target="_blank" rel="noreferrer">{x.zoom_link}</a> : <span className="t-muted">link to come</span>}</span></li>)}</ul>}
+            </div>
+          );
+        })}
+      </section>}
+      {offerings.length > 0 && <section className="t-stack">
+        <h2 className="t-h2">{t('circle_title')}</h2>
+        <p className="t-small">{t('circle_lede')}</p>
+        {offerings.map(o => {
+          const st = state[o.key] || { busy: true };
+          return (
+            <div key={o.key} className="t-card"><h3 className="t-h3">{pages[o.key]?.title || titleOf(o)}</h3>
+              {st.busy && <p className="t-muted t-small">Setting up your access…</p>}
+              {st.error && <p className="t-error">{st.error}</p>}
+              {st.steps && <ul className="t-checks">{st.steps.map(s => <li key={s.step} className={s.ok ? 'on' : ''}><span className="tick">{s.ok ? '✓' : '·'}</span><span>{s.note}</span></li>)}</ul>}
+            </div>
+          );
+        })}
+        {done && <p className="t-small">If Circle sent you an invitation, accept it to set your password, then sign in at <b>{data.circleHost}</b>.</p>}
+        <h3 className="t-h3">How to teach in Circle</h3>
+        <div className="t-guide">
+          {[1, 2, 3, 4].map(n => <div key={n} className="t-card"><div className="when">{t(`circle_${n}_when`)}</div><h3 className="t-h3">{t(`circle_${n}_title`)}</h3><p className="t-small t-muted">{t(`circle_${n}_body`, { host })}</p></div>)}
+        </div>
+      </section>}
       <div className="t-actions"><button className="btn btn-primary" onClick={next}>Continue</button></div>
     </div>
   );
@@ -498,7 +567,7 @@ function Dashboard({ data, first, pages, next }) {
             <div className={`t-zone ${lit('done')}`}><h5>Recently done</h5><List items={t.done} done /></div>
           </div>
           <div className={`t-zone ${lit('meet')}`}><h5>Teaching & meetings</h5>
-            {o ? <div className="t-mmeet"><div className="t-small t-muted">{long(o.start)}{o.time ? ` · ${o.time}` : ''}</div><div className="t">{pages[o.key]?.title || o.title}</div><div className="t-small t-muted">Zoom link shows here</div></div> : <p className="t-small t-muted">No sessions yet.</p>}
+            {o ? <div className="t-mmeet"><div className="t-small t-muted">{long(o.start)}{o.time ? ` · ${o.time}` : ''}</div><div className="t">{pages[o.key]?.title || titleOf(o)}</div><div className="t-small t-muted">Zoom link shows here</div></div> : <p className="t-small t-muted">No sessions yet.</p>}
             <p className="t-small t-muted" style={{ marginTop: 8 }}>Sessions appear here three weeks ahead.</p></div>
         </div>
       </div>
@@ -513,9 +582,9 @@ function Emails({ data, pages, next }) {
   const rows = [];
   const today = data.today;
   if (!data.onboarded) rows.push({ when: today, what: t('welcome_mail_subject', {}).replace(/^Welcome to the Embodied Philosophy faculty$/, 'Welcome to the faculty'), who: 'From us, when you finish here, with a link to your dashboard' });
-  if (!(data.skip || []).includes('circle') && data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
+  if (!(data.skip || []).includes('space') && data.offerings.some(o => o.circle)) rows.push({ when: today, what: 'Invitation to join Circle', who: 'From Circle, if you’re not a member yet' });
   for (const o of data.offerings) {
-    const t = pages[o.key]?.title || o.title;
+    const t = pages[o.key]?.title || titleOf(o);
     const slides = o.deliverables.some(d => d.kind === 'slides');
     for (const s of o.sessions.slice(0, 2)) {
       const label = o.sessions.length > 1 ? `${t} (${fmt(s.date)})` : t;
@@ -556,7 +625,7 @@ function Done({ data, first, profile, pages, agreement, as, steps, go }) {
       <div className="t-card"><ul className="t-checks">
         {data.agreement?.status === 'needed' && !(data.skip || []).includes('agreement') && <li className={agreement.status === 'signed' ? 'on' : ''}><span className="tick">{agreement.status === 'signed' ? '✓' : ''}</span><span><b>Teaching agreement</b> · <span className="t-muted">{agreement.status === 'signed' ? 'Signed and countersigned' : 'Not signed yet'}</span></span></li>}
         {profileIdx >= 0 && <li className={profile.saved ? 'on' : ''}><span className="tick">{profile.saved ? '✓' : ''}</span><span><b>Bio & headshot</b> · <span className="t-muted">{profile.saved ? 'Saved' : 'Not saved yet'}</span></span></li>}
-        {data.offerings.map(o => { const ok = pages[o.key]?.submitted || noPage; return <li key={o.key} className={ok ? 'on' : ''}><span className="tick">{ok ? '✓' : ''}</span><span><b>{pages[o.key]?.title || o.title}</b> · <span className="t-muted">{o.pageUrl ? <>Its page is <a href={o.pageUrl} target="_blank" rel="noreferrer">here</a></> : pages[o.key]?.submitted ? 'Course page sent for review' : noPage ? 'The EP team looks after its page' : 'Course page not sent yet'}</span></span></li>; })}
+        {data.offerings.map(o => { const ok = pages[o.key]?.submitted || noPage; return <li key={o.key} className={ok ? 'on' : ''}><span className="tick">{ok ? '✓' : ''}</span><span><b>{pages[o.key]?.title || titleOf(o)}</b> · <span className="t-muted">{o.pageUrl ? <>Its page is <a href={o.pageUrl} target="_blank" rel="noreferrer">here</a></> : pages[o.key]?.submitted ? 'Course page sent for review' : noPage ? 'The EP team looks after its page' : 'Course page not sent yet'}</span></span></li>; })}
         {data.offerings.length > 0 && <li className="on"><span className="tick">✓</span><span><b>Reminders</b> · <span className="t-muted">First one {addDays(data.offerings[0].start, -7) >= data.today ? `arrives ${fmt(addDays(data.offerings[0].start, -7), { month: 'long', day: 'numeric' })}` : 'is on its way'}</span></span></li>}
       </ul></div>
       {err && <p className="t-error">{err}</p>}
