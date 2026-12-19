@@ -219,20 +219,47 @@ export async function POST(req) {
       return NextResponse.json({ ok: true, message: `Their onboarding is now about ${n} of the ${offs.length} thing${offs.length === 1 ? '' : 's'} they’re on. They still get reminders for all of them.` });
     }
 
+    // One item or several (Dec 19 2026): join: these offerings are one request (a workshop in two sessions); apart: each its own item
+    if (b.action === 'group') {
+      const email = lower(b.email);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const mine = await offeringsFor(email, { fresh: true }), keys = (Array.isArray(b.keys) ? b.keys : []).filter(k => mine.some(x => x.key === k));
+      if (!keys.length || (b.mode === 'join' && keys.length < 2)) return fail(b.mode === 'join' ? 'Choose two or more to put together' : 'Nothing to separate');
+      let raw = b.offerRaw;
+      for (const k of keys) {
+        const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), k, cur => {
+          const { join, apart, ...rest } = cur;
+          return b.mode === 'join' ? { ...rest, join: keys[0] } : { ...rest, apart: true };
+        }, raw, who);
+        if (r) return r;
+        raw = undefined;
+      }
+      refreshSite();
+      const names = keys.map(k => { const x = mine.find(y => y.key === k); return x.whole ? `${x.talk || x.title} (${x.whole})` : x.title; });
+      return NextResponse.json({ ok: true, message: b.mode === 'join' ? `Put together as one: ${names.join(' and ')}. One form now covers them.` : `Separated: ${names.join(', ')} each have their own form now.` });
+    }
+
     // One offering as a single request (Dec 19 2026): its title and description for them (their teaching assignment, filled in from what's there
     // already), the program name they see, what they owe and the documents to read, all just for this teacher
+    // offerings: every key of the item (one workshop in two sessions is one item), saved alike
     if (b.action === 'item') {
       const email = lower(b.email);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
-      const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
-      if (!o) return fail('That isn’t on this teacher’s schedule');
+      const mine = await offeringsFor(email, { fresh: true }), keys = Array.isArray(b.offerings) && b.offerings.length ? b.offerings : [b.offering];
+      const offs = keys.map(k => mine.find(x => x.key === k));
+      if (offs.some(x => !x)) return fail('That isn’t on this teacher’s schedule');
+      const o = offs[0];
       const docs = Array.isArray(b.docs) ? b.docs : [];
       if (docs.some(d => !/^https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\//i.test(String(d?.url || '')))) return fail('Upload documents here rather than pasting links');
-      const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), o.key, mine => {
-        const keep = Object.fromEntries(Object.entries(mine).filter(([k]) => !['summary', 'description', 'docs', 'program', 'drop'].includes(k)));
-        return { ...keep, summary: b.title, description: b.description, docs, program: String(b.program || ''), ...(Array.isArray(b.drop) ? { drop: b.drop } : {}) };
-      }, b.offerRaw, who);
-      if (r) return r;
+      let raw = b.offerRaw;
+      for (const x of offs) {
+        const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), x.key, cur => {
+          const keep = Object.fromEntries(Object.entries(cur).filter(([k]) => !['summary', 'description', 'docs', 'program', 'drop'].includes(k)));
+          return { ...keep, summary: b.title, description: b.description, docs, program: String(b.program || ''), ...(Array.isArray(b.drop) ? { drop: b.drop } : {}) };
+        }, raw, who);
+        if (r) return r;
+        raw = undefined;   // checked once, on the first; the rest follow in the same save
+      }
       refreshSite();
       const first = (String(b.name || '').trim() || 'them').split(' ')[0], n = docs.length;
       return NextResponse.json({ ok: true, message: `Saved for ${first}: ${String(b.title || '').trim() || o.talk || o.title}${n ? `, with ${n} document${n === 1 ? '' : 's'} to read` : ''}. Only ${first} sees this; everyone else teaching in it is unchanged.` });

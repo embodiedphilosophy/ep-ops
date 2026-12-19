@@ -61,5 +61,35 @@ const pagesWrites = () => (fs.readFileSync(O + '/mock.log', 'utf8').match(/WROTE
   t('no sideways scroll at phone width', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   t('no page errors', !errs.length, errs);
   await br.close();
+  // One request in two parts (Dec 19 2026, Two Tongues): put her two offerings together, one form saves both, she sees one card; then separate them
+  const dj = await get(q);
+  const j1 = await post(API, { action: 'group', email: T, name, keys: dj.data.allOfferings.map(x => x.key), mode: 'join', offerRaw: dj.data.offerRaw });
+  t('put together as one request', j1.ok && /Put together as one/.test(j1.message), j1);
+  const dg = await until(async () => { const d = await get(q); return new Set(d.data.offerings.map(x => x.group)).size === 1 && d.data.offerings.length === 2 ? d : null; });
+  t('both now share one group', !!dg, dg?.data.offerings.map(x => x.group));
+  const s3 = await post(API, { action: 'item', email: T, name, offering: dg.data.offerings[0].key, offerings: dg.data.offerings.map(x => x.key), title: 'Two Tongues workshop', description: 'One workshop in two sessions.', program: 'Workshop', docs: [], offerRaw: dg.data.offerRaw });
+  t('one save covers both', s3.ok, s3);
+  const dh = await until(async () => { const d = await get(q); return d.data.offerings.every(x => x.assignment.summary === 'Two Tongues workshop') ? d : null; });
+  t('both carry the same title, description and program name', !!dh && dh.data.offerings.every(x => x.programName === 'Workshop' && /two sessions/.test(x.assignment.description)), dh?.data.offerings.map(x => x.assignment));
+  {
+    const br2 = await chromium.launch(), errs2 = [];
+    const c2 = await br2.newContext({ viewport: { width: 1280, height: 1000 } }); await c2.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);
+    const p2 = await c2.newPage(); p2.on('pageerror', e => errs2.push(e.message));
+    await p2.goto(`${B}/ops/teachers?view=onboarding&email=${encodeURIComponent(T)}`, { waitUntil: 'networkidle' }); await p2.waitForSelector('.ob-rail', { timeout: 60000 });
+    await p2.locator('.ob-step', { has: p2.locator('b', { hasText: /^Welcome$/ }) }).click(); await wait(800);
+    const pt = await p2.locator('.ob-panel').innerText();
+    t('the editor shows one item in two parts, one form and a way to separate them', await p2.locator('.ob-panel .ob-setup').count() === 1 && /one request in 2 parts/.test(pt) && /Treat these separately/.test(pt), pt.slice(0, 1200));
+    await p2.locator('.ob-panel').screenshot({ path: O + '/own-settings-joined.png' });
+    await p2.locator('.ob-panel-head').getByRole('button', { name: 'See it in the preview' }).click(); await wait(1500);
+    const tt = await p2.locator('.t-wrap').innerText();
+    t('she sees one card with both sessions', (tt.match(/Two Tongues workshop/g) || []).length === 1 && /Workshop/.test(tt), tt.slice(0, 900));
+    await p2.locator('.t-wrap').screenshot({ path: O + '/own-settings-joined-teacher.png' });
+    t('no page errors (joined)', !errs2.length, errs2);
+    await br2.close();
+  }
+  const a1 = await post(API, { action: 'group', email: T, name, keys: dh.data.offerings.map(x => x.key), mode: 'apart', offerRaw: dh.data.offerRaw });
+  t('separated again', a1.ok && /Separated/.test(a1.message), a1);
+  const da = await until(async () => { const d = await get(q); return new Set(d.data.offerings.map(x => x.group)).size === 2 ? d : null; });
+  t('each has its own form again, keeping what was saved', !!da && da.data.offerings.every(x => x.assignment.summary === 'Two Tongues workshop'), da?.data.offerings.map(x => x.group));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
