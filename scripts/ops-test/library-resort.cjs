@@ -25,7 +25,7 @@ const api = (body) => fetch(BASE + '/api/ops/library', { method: 'POST', headers
     const fold = p.locator('details', { hasText: 'Re-sort into the categories' });
     if (w > 400) {
       ok(await fold.evaluate(d => d.open), 'the fold is open while courses have no kind');
-      ok(/Meditation Pass · Wisdom School · Sādhana School · Learning Pathways · Specialization · Special Events · On Demand Courses/.test(await fold.innerText()), 'it names the seven categories');
+      ok(/Meditation Pass · Wisdom School · Sādhana School · Seasonal Sādhanas · Learning Pathways · Specialization · Special Events · On Demand Courses/.test(await fold.innerText()), 'it names the eight categories');
       await fold.getByRole('button', { name: 'Suggest for every course' }).click();
       const cert = fold.locator('.ops-resort-list li', { hasText: 'Awakened Body Certificate' });
       await cert.waitFor();
