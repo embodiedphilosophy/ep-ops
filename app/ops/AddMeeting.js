@@ -5,13 +5,21 @@ import { useRouter } from 'next/navigation';
 const plusDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
 const addHour = t => { const [h, m] = t.split(':').map(Number); return `${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(h >= 23 ? 59 : m).padStart(2, '0')}`; };
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+// How a repeating meeting reads, from its first day (the same rule lib/ops/teamcal.js sends Google)
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const NTH = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' };
+const dayOf = date => WEEKDAY[new Date(`${date}T12:00:00Z`).getUTCDay()];
+const nthOf = date => { const d = Number(String(date).slice(8, 10)); return d > 28 ? -1 : Math.ceil(d / 7); };
+const repeatLabel = (r, date) => !date ? '' : r === 'weekly' ? `Every week on ${dayOf(date)}` : r === 'fortnightly' ? `Every 2 weeks on ${dayOf(date)}`
+  : r === 'monthly' ? `Every month on the ${NTH[nthOf(date)]} ${dayOf(date)}` : r === 'weekdays' ? 'Every weekday (Monday to Friday)' : 'Doesn’t repeat';
+const niceDay = date => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 // "+ Meeting" (This Week, beside "+ Task"): a meeting on the team Google Calendar. Pick teammates or type any email addresses;
 // Google sends each guest its own invitation, and the meeting then shows in Ops for everyone invited (lib/ops/teamcal.js).
 // team: [{ name, email }] of the staff; me: the signer-in's email.
 export default function AddMeeting({ team = [], me = '' }) {
   const router = useRouter();
-  const blank = () => ({ title: '', date: plusDays(1), start: '10:00', end: '11:00', guests: [], meet: true, note: '' });
+  const blank = () => ({ title: '', date: plusDays(1), start: '10:00', end: '11:00', guests: [], meet: true, note: '', repeat: '', until: '' });
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(blank);
   const [typed, setTyped] = useState('');
@@ -49,6 +57,7 @@ export default function AddMeeting({ team = [], me = '' }) {
     if (bad) return setErr(`“${bad}” doesn’t look like an email address.`);
     const guests = [...new Set([...f.guests, ...extra])];
     if (f.end <= f.start) return setErr('The meeting has to end after it starts.');
+    if (f.repeat && f.until && f.until < f.date) return setErr('The last meeting can’t be before the first.');
     setBusy(true); setErr('');
     const res = await fetch('/api/ops/meeting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, guests }) }).catch(() => null);
     const j = (await res?.json().catch(() => ({}))) || {};
@@ -64,7 +73,7 @@ export default function AddMeeting({ team = [], me = '' }) {
         <h2>New meeting</h2>
         {done ? <>
           <span className="pg-zoom-msg ok" role="status">
-            Added to the team calendar.{f.guests.length ? ` Google is emailing an invitation to ${f.guests.length === 1 ? f.guests[0] : `${f.guests.length} guests`}.` : ''}
+            Added to the team calendar{f.repeat ? `, ${repeatLabel(f.repeat, f.date).replace(/^E/, 'e')}${f.until ? ` until ${niceDay(f.until)}` : ''}` : ''}.{f.guests.length ? ` Google is emailing an invitation to ${f.guests.length === 1 ? f.guests[0] : `${f.guests.length} guests`}.` : ''}
           </span>
           {done.meet && <span className="pg-zoom-msg">Google Meet: <a href={done.meet} target="_blank" rel="noreferrer">{done.meet.replace(/^https:\/\//, '')}</a></span>}
           <div className="pg-zoom-row pg-zoom-end">
@@ -77,6 +86,12 @@ export default function AddMeeting({ team = [], me = '' }) {
           <div className="at-two">
             <label>Starts (ET)<input type="time" value={f.start} onChange={e => { const v = e.target.value; setF(s => ({ ...s, start: v, end: s.end <= v ? addHour(v) : s.end })); }} required /></label>
             <label>Ends (ET)<input type="time" value={f.end} onChange={set('end')} required /></label>
+          </div>
+          <div className="at-two">
+            <label>Repeats<select value={f.repeat} onChange={set('repeat')}>
+              {['', 'weekly', 'fortnightly', 'monthly', 'weekdays'].map(r => <option key={r} value={r}>{repeatLabel(r, f.date)}</option>)}
+            </select></label>
+            {f.repeat && <label>Until <small>(leave empty to keep going)</small><input type="date" value={f.until} min={f.date} onChange={set('until')} /></label>}
           </div>
           <fieldset className="at-part">
             <legend>Invite</legend>

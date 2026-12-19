@@ -5,7 +5,7 @@ import { checkMeeting, createTeamMeeting } from '@/lib/ops/teamcal';
 
 export const dynamic = 'force-dynamic';
 
-// POST { title, date, start, end, guests: [email], meet, note } → a meeting on the team Google Calendar, guests invited by Google
+// POST { title, date, start, end, guests: [email], meet, note, repeat, until } → a meeting on the team Google Calendar, guests invited by Google
 // ("+ Meeting" on This Week, app/ops/AddMeeting.js; lib/ops/teamcal.js)
 export async function POST(req) {
   const user = await currentUser();
