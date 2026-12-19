@@ -142,7 +142,7 @@ function Creative({ d, c, locked, act, upd }) {
                 <optgroup label="Image library">{(d.art || []).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup></select></label>
               <label>Or upload one<input type="file" accept="image/jpeg,image/png" aria-label="Upload a picture" onChange={e => upload(e.target.files?.[0])} /></label></> :
               <>{['9:16', '4:5'].map(k => <label key={k}>Video file link, {k}<input defaultValue={cr.images?.[k] || ''} placeholder="https://…" onBlur={e => e.target.value !== (cr.images?.[k] || '') && act({ action: 'editCreative', id: c.id, creative_id: cr.id, images: { ...cr.images, [k]: e.target.value } })} /></label>)}
-                {d.videos?.length > 0 && <span className="sub">Uploaded videos (copy a link into the box for its shape): {d.videos.map((v, i) => <span key={v.id}>{i ? ' · ' : ''}<a href={v.url} target="_blank" rel="noopener">{v.name}</a></span>)}. <a href="/ops/publish?view=library&s=ads">All ad creative</a></span>}</>}
+                {d.videos?.length > 0 && <span className="sub">Uploaded videos (copy a link into the box for its shape): {d.videos.map((v, i) => <span key={v.id}>{i ? ' · ' : ''}<a href={v.url} target="_blank" rel="noopener">{v.name}</a></span>)}. <a href="/ops/campaigns?view=uploads">All ad creative</a></span>}</>}
             {up && <span className="sub" role="status">{up}</span>}
           </div>}
           <p className="sub">Pulled from the launch’s art and the EP image library in Drive. Video comes from Drive or an upload.</p>

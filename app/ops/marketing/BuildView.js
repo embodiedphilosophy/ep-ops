@@ -6,7 +6,7 @@ import './marketing.css';
 
 export const dynamic = 'force-dynamic';
 
-// Ad Campaigns › Build dashboard: every element a campaign needs, in EP's standard structure, filled from a real campaign in Meta
+// Ad Campaigns › Build a campaign › Template (was its own "Build dashboard" menu entry until Dec 19 2026): every element a campaign needs, in EP's standard structure, filled from a real campaign in Meta
 // (Meditation Resolution unless another is picked; ?c=template shows the empty template). Read only: building happens in "Build by hand".
 const money = c => (c == null ? '—' : `$${(c / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`);
 const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');

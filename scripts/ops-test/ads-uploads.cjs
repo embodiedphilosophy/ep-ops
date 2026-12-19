@@ -24,11 +24,11 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
   await ctx.addCookies([{ name: 'ep_ops', value: DIR, domain: 'localhost', path: '/' }]);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.type() === 'prompt' ? d.accept('Meditation Pass') : d.accept());
-  // Ad creative is a tab of the Library (Dec 19 2026): the menu entry and the old address both open it
+  // Ad creative opens inside Ad Campaigns (Dec 19 2026), with the menu still there; it is also a tab of the Library
   await p.goto(`${B}/ops/campaigns`, { waitUntil: 'networkidle' });
-  ck('the Ad Campaigns menu links Ad creative to the Library tab', (await p.locator('.mk-side a', { hasText: 'Ad creative' }).getAttribute('href')) === '/ops/publish?view=library&s=ads');
+  ck('the Ad Campaigns menu links Ad creative inside Ad Campaigns', (await p.locator('.mk-side a', { hasText: 'Ad creative' }).getAttribute('href')) === '/ops/campaigns?view=uploads');
   await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' });
-  ck('the old address opens the Library on Ad creative', /view=library&s=ads/.test(p.url()) && (await p.locator('.lib-tabs a[aria-current=page]').innerText()) === 'Ad creative', p.url());
+  ck('it stays on Ad Campaigns with Ad creative lit in its menu', /\/ops\/campaigns\?view=uploads/.test(p.url()) && (await p.locator('.mk-side a[aria-current=page]').innerText()) === 'Ad creative', p.url());
   await p.waitForSelector('.mk-drop');
   ck('nothing uploaded yet says so', /Nothing uploaded yet/.test(await p.locator('.lib-ads').innerText()));
   const opts = await p.locator('.mk-drop select option').allInnerTexts();
