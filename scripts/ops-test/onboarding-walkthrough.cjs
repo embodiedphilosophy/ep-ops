@@ -1,4 +1,4 @@
-// The onboarding walkthrough (Dec 18 2026): Teacher Outreach's "See their onboarding, step by step" pop-up, the simple tracker for a single
+// The onboarding walkthrough (Dec 18 2026): Teacher Outreach's "Review onboarding" pop-up, the simple tracker for a single
 // talk, "Before you send" (bio and headshot on file, the checks), words for one program only, and Send me a test.
 // Fresh run.sh (add MOCK_RESEND=1 to see the test email reach the mock's recorder), then `source scripts/ops-test/env.sh`.
 const { chromium } = require('./pw.cjs');
@@ -46,14 +46,14 @@ const wait = ms => new Promise(z => setTimeout(z, ms));
   const tu = `/ops/teachers?view=invitations&t=inv:${ask.id}`;
   let h = ''; for (let i = 0; i < 14; i++) { h = await get(tu).then(r => r.text()); if (h.includes('Five Tattvas') && h.includes('Finished onboarding')) break; await wait(5000); }
   t('a single talk shows the onboarding tracker on the right', h.includes('Finished onboarding') && h.includes('Bio &amp; headshot') && h.includes('Course page sent'));
-  t('the conversation has the button', h.includes('See their onboarding, step by step'));
+  t('the conversation has the button', h.includes('Review onboarding'));
 
   // 5. In the browser: the pop-up, stepping through, Before you send, Only this program
   const b = await chromium.launch(), errs = [];
   const c = await b.newContext({ viewport: { width: 1440, height: 1000 } }); await c.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(B + tu, { waitUntil: 'networkidle' });
-  await p.getByRole('link', { name: 'See their onboarding, step by step' }).click();
+  await p.getByRole('link', { name: 'Review onboarding' }).click();
   await p.waitForSelector('dialog[open] .ob-rail', { timeout: 40000 });
   t('the pop-up opens on the Editor, on their Welcome step', /Welcome/.test(await p.locator('dialog .ob-panel h3').first().innerText()));
   t('no teacher picker in the pop-up (fixed to this teacher)', await p.locator('dialog #ob-who').count() === 0);

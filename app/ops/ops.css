@@ -993,6 +993,7 @@
 .ops-shell .t-embedded .t-rail { position: static }
 .ops-shell .ob-pv { margin-bottom: 10px }
 .ops-shell .ob-mode { margin: 4px 0 6px }
+.ops-shell .ob-linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer }
 .ops-shell .ob-now { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px }
 .ops-shell .ob-now p { margin: 0 }
 .ops-shell .ob-confirm .ob-chk { margin-top: 4px }
@@ -1787,8 +1788,9 @@
 .ops-shell .gp .sf-only i.on::after { left: 14px }
 @media (max-width: 600px) { .ops-shell .ib-pop { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0 } .ops-shell .ib-pop-in { padding: 20px 18px 28px } }
 .ops-shell .ib-list { border-right: 1px solid var(--line) }
-.ops-shell .ib-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
-.ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft) }
+.ops-shell .ib-list h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; margin: 0; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line-in); font-size: 15px }
+.ops-shell .ib-list h2 small { font: 400 11.5px var(--sans); color: var(--ink-soft); white-space: nowrap }
+.ops-shell .ib-list h2 > :first-child { flex: 1 1 150px; min-width: 0 }
 .ops-shell .ib-list ul { list-style: none; margin: 0; padding: 0 }
 .ops-shell .ib-list li { border-bottom: 1px solid var(--line-in) }
 .ops-shell .ib-list li[aria-current=true] { background: #F0E6D3; box-shadow: inset 3px 0 0 var(--accent) }
@@ -1827,8 +1829,19 @@
 .ops-shell .ib-big { display: block; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--pine); border-radius: var(--r-pill); background: #fff; font: 600 13px var(--sans); cursor: pointer } .ops-shell .ib-big.primary { background: var(--accent); border-color: var(--accent); color: #fff } .ops-shell .ib-big:disabled { opacity: .5 }
 /* the inbox sizes itself by the room it has (the sidebar takes ~235px), not the window: three columns only once the conversation gets 360px+ */
 .ops-shell .ib { container-type: inline-size }
-@container (max-width: 1100px) { .ops-shell .ib-grid { grid-template-columns: 280px minmax(0, 1fr) } .ops-shell .ib-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line) } }
-@container (max-width: 760px) { .ops-shell .ib-grid { grid-template-columns: 1fr } .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none } }
+/* Narrower (Dec 19 2026, Jake: the side panel mustn't drop to the bottom): it sits at the top of the right-hand side, above the conversation,
+   laid out in two columns so it stays short; on a phone it comes straight after the list, before the conversation */
+@container (max-width: 1100px) {
+  .ops-shell .ib-grid { grid-template-columns: 260px minmax(0, 1fr); grid-template-areas: 'list rail' 'list thread'; grid-template-rows: auto 1fr }
+  .ops-shell .ib-list { grid-area: list } .ops-shell .ib-thread { grid-area: thread } .ops-shell .ib-rail { grid-area: rail }
+  .ops-shell .ib-rail { border-left: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; align-items: start }
+  .ops-shell .ib-rail > * { min-width: 0 }
+}
+@container (max-width: 760px) {
+  .ops-shell .ib-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'list' 'rail' 'thread'; grid-template-rows: none }
+  .ops-shell .ib-list { border-right: 0; max-height: none } .ops-shell .ib-thread { max-height: none }
+  .ops-shell .ib-rail { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line) }
+}
 .ops-shell .ib-sync { display: inline-flex; align-items: center; gap: 8px } .ops-shell .ib-sync small { font-size: 12px; color: var(--ink-soft) }
 
 /* ---- Handbook ---- */
@@ -3077,7 +3090,8 @@
 .ops-shell .ob-scope button { border: 0; background: transparent; padding: 6px 12px; min-height: 32px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink) }
 .ops-shell .ob-scope button.on { background: var(--pine); color: #FAF5EB }
 .ops-shell .ob-own { font-style: normal; color: var(--accent); font-size: 12px }
-.ops-shell .ib-seeob { display: block; text-align: center; margin: 4px 0 10px }
+.ops-shell .ib-rail-a > .ib-lab:first-child, .ops-shell .ib-rail-b > :first-child { margin-top: 0 }
+.ops-shell .ib-seeob { display: flex; width: 100%; box-sizing: border-box; height: auto; min-height: 40px; line-height: 1.2; padding: 8px 14px; margin: 12px 0 14px; white-space: normal; text-align: center }
 .ops-shell .ib-pop .ob-studio { margin-top: 14px }
 /* Program Design › Curriculum: a module's date and time (Dec 18 2026) */
 .ops-shell .ps-btn.ps-when { display: flex; flex-direction: column; gap: 1px; height: auto; min-height: 38px; padding-top: 5px; padding-bottom: 5px }

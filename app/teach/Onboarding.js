@@ -191,6 +191,8 @@ function Agreement({ data, agreement, setAgreement, name, first, as, next, say }
 
 function Welcome({ data, first, next }) {
   const t = useT();
+  // New or returning, as staff set it in Ops (else: we hold a bio for them)
+  const back = data.returning ?? !!data.onFile;
   if (!data.offerings.length) return (
     <div className="t-stack">
       <div><span className="eyebrow">Welcome</span><h1 className="t-h1">Hello, {first}</h1>
@@ -200,8 +202,8 @@ function Welcome({ data, first, next }) {
   );
   return (
     <div className="t-stack">
-      <div><span className="eyebrow">{data.onFile ? 'Welcome back' : 'Welcome'}</span>
-        <h1 className="t-h1">{t(data.onFile ? 'welcome_title_back' : 'welcome_title', { first })}</h1>
+      <div><span className="eyebrow">{back ? 'Welcome back' : 'Welcome'}</span>
+        <h1 className="t-h1">{t(back ? 'welcome_title_back' : 'welcome_title', { first })}</h1>
         <p className="t-lede">{t('welcome_lede', { first })}</p></div>
       {data.offerings.map(o => (
         <div key={o.key} className="t-card">
