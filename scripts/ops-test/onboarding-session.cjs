@@ -125,6 +125,30 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
   t('sent from Jacob, with the reply coming back to his inbox', sd.ok && /jacob@embodiedphilosophy\.com’s inbox/.test(sd.message) && /Teacher Outreach/.test(sd.message), sd);
   const d5 = await until(async () => { const d = await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`); return d.conversation?.from === jake?.email ? d : null; });
   t('the conversation now carries on from Jacob’s Gmail', !!d5, (await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`)).conversation);
+  // From the team mailbox under a chosen name (Dec 19 2026): Embodied Philosophy or the sender's own name; the address stays the team's
+  const names = d5?.teamNames || [];
+  t('the team mailbox can go out as Embodied Philosophy or as Jacob', names[0] === 'Embodied Philosophy' && names.includes('Jacob Kyle'), names);
+  const teamBox = (d5?.senders || []).find(x => x.team);
+  t('the team mailbox is labelled plainly', /^The team mailbox \(/.test(teamBox?.label || ''), teamBox);
+  const asJake = await post('/api/ops/onboarding', { action: 'send', email: T, name: 'Sam Speaker', from: teamBox?.email, fromName: 'Jacob Kyle' });
+  t('sent from the team mailbox under Jacob’s name', asJake.ok, asJake);
+  const odd = await post('/api/ops/onboarding', { action: 'send', email: T, name: 'Sam Speaker', from: teamBox?.email, fromName: 'Someone Else' });
+  t('a name that isn’t offered falls back to Embodied Philosophy (still sends)', odd.ok, odd);
+  {
+    const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1280, height: 1000 } });
+    await c.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);
+    const p = await c.newPage(); await p.goto(`${B}/ops/teachers?view=onboarding&email=${encodeURIComponent(T)}`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('.ob-rail', { timeout: 60000 });
+    await p.locator('.ob-head button', { hasText: /Check and send/ }).click(); await p.waitForSelector('#ob-from', { timeout: 30000 });
+    await p.selectOption('#ob-from', teamBox.email); await p.waitForTimeout(300);
+    t('choosing the team mailbox offers the name they see', await p.locator('#ob-fromname option').count() === 2);
+    await p.selectOption('#ob-fromname', 'Jacob Kyle'); await p.waitForTimeout(200);
+    t('and says how it will look', /shows “Jacob Kyle”, from/.test(await p.locator('.ob-panel').innerText()));
+    await p.selectOption('#ob-from', jake.email); await p.waitForTimeout(200);
+    t('not for Jacob’s own Gmail', await p.locator('#ob-fromname').count() === 0);
+    await p.screenshot({ path: O + '/sender-name.png' });
+    await b.close();
+  }
   const bogus = await post('/api/ops/onboarding', { action: 'send', email: T, name: 'Sam Speaker', from: 'someone@else.org' });
   t('an address that can’t send is refused', bogus.status === 400, bogus);
 

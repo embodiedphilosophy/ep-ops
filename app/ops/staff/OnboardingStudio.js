@@ -309,14 +309,17 @@ function Send({ d, copy, email, warns, onSent, setMsg, setErr }) {
   // Who it goes from (Dec 19 2026): EP Admin, or the team mailbox or Jacob's or Floss's own Gmail, so the teacher's reply comes back to that inbox
   // and onto their conversation in Teacher Outreach. Starts on whoever the conversation is already with.
   const senders = d.senders || [], [from, setFrom] = useState(d.conversation?.from || (senders.find(x => x.team)?.email ?? ''));
-  const fromLabel = from ? (senders.find(x => x.email === from)?.label || from) : 'EP Admin';
+  // From the team mailbox: the name it appears to be from (Embodied Philosophy, or the person sending it); the address stays the team's
+  const names = d.teamNames || ['Embodied Philosophy'], [fromName, setFromName] = useState(names[0]);
+  const isTeam = !!senders.find(x => x.email === from)?.team;
+  const fromLabel = from ? (isTeam ? `${fromName} <${from}>` : senders.find(x => x.email === from)?.label || from) : 'EP Admin';
   useEffect(() => setName(d.name || ''), [d.name]);
   const first = name.split(' ')[0] || 'there';
   const offerings = d.data.offerings;
   const send = async () => {
     if (!confirm(`Send the onboarding invitation to ${name} (${email}), from ${fromLabel}?\n\nThey get an email with a link that opens this onboarding, good for 7 days.${d.onTeam ? '' : ' They are added to the Team tab as a teacher so they can sign in.'}${warns ? `\n\n${warns} check${warns === 1 ? ' is' : 's are'} marked to fix first.` : ''}`)) return;
     setBusy('send'); setErr('');
-    try { const j = await post({ action: 'send', email, name, from }); await onSent(j.message); } catch (e) { setErr(e.message); }
+    try { const j = await post({ action: 'send', email, name, from, fromName: isTeam ? fromName : '' }); await onSent(j.message); } catch (e) { setErr(e.message); }
     setBusy('');
   };
   const test = async () => {
@@ -332,6 +335,9 @@ function Send({ d, copy, email, warns, onSent, setMsg, setErr }) {
       <input id="ob-name" value={name} onChange={e => setName(e.target.value)} />
       {senders.length > 0 && <><label className="cap" htmlFor="ob-from">Send from</label>
         <select id="ob-from" value={from} onChange={e => setFrom(e.target.value)}>{senders.map(x => <option key={x.email} value={x.email}>{x.label}</option>)}</select>
+        {isTeam && names.length > 1 && <><label className="cap" htmlFor="ob-fromname">Name they see</label>
+          <select id="ob-fromname" value={fromName} onChange={e => setFromName(e.target.value)}>{names.map(n => <option key={n} value={n}>{n}</option>)}</select>
+          <p className="sub">Their inbox shows “{fromName}”, from {from}. Replies still come to the team mailbox.</p></>}
         <p className="sub">{from && !senders.find(x => x.email === from)?.team ? `It goes from ${fromLabel.replace(/\s*\(.*$/, '')}’s own Gmail, so it’s in their Sent folder.` : 'It goes from the team mailbox.'} When {name.split(' ')[0] || 'they'} replies, the reply comes back there and Ops puts it on their conversation in Teacher Outreach.</p></>}
       {!senders.length && <p className="sub">It goes from EP Admin. A reply goes to team@{d.conversation ? ', and onto their conversation in Teacher Outreach' : ''}.</p>}
       <div className="ob-mail"><b>{fillCopy(copy, 'invite_subject', { first })}</b><p>Welcome, {first}</p>{fillCopy(copy, 'invite_body', { first }).split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}<span className="ob-btn">Start onboarding</span><p className="sub">The link works for 7 days.</p></div>
