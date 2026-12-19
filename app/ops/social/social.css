@@ -155,7 +155,7 @@
 
 /* The Library (design: "Media library") */
 .ops-shell .lib-cols { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; gap: 20px; align-items: start }
-.ops-shell .lib-filters { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 12px }
+.ops-shell .lib-filters { display: flex; flex-direction: column; gap: 6px }
 .ops-shell .lib-filters .cap { font-size: 11px; text-transform: none; color: var(--ink-soft); margin-top: 8px }
 .ops-shell .lib-filters input:not([type=checkbox]), .ops-shell .lib-filters select { width: 100%; box-sizing: border-box; min-height: 40px }
 .ops-shell .lib-filters .chk { display: flex; align-items: center; gap: 8px; font-size: 13px } .ops-shell .lib-filters .chk input { width: auto; min-height: 0 }
@@ -164,6 +164,15 @@
 /* the words and the tables, set a little apart from the media tabs */
 .ops-shell .lib-tabs { flex-wrap: wrap }
 .ops-shell .lib-tabs .lib-tab-sep { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line2) }
+/* the styles as a list in the left panel (Dec 19 2026) */
+.ops-shell .lib-styles ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px }
+.ops-shell .lib-styles ul ul { margin: 2px 0 4px 12px; padding-left: 8px; border-left: 1px solid var(--line2) }
+.ops-shell .lib-styles button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; border: 0; background: none; font: inherit; font-size: 13px; padding: 6px 8px; min-height: 32px; border-radius: 6px; cursor: pointer; color: var(--ink) }
+.ops-shell .lib-styles ul ul button { font-size: 12.5px; min-height: 28px; padding: 4px 8px }
+.ops-shell .lib-styles button:hover { background: var(--sand2) }
+.ops-shell .lib-styles button[aria-pressed=true] { background: var(--pine); color: #FAF5EB }
+.ops-shell .lib-styles button[aria-expanded=true]:not([aria-pressed=true]) { font-weight: 600 }
+.ops-shell .lib-styles .n { font-size: 11px; opacity: .7 }
 /* One search for the Library (Dec 19 2026): suggestions under the box, one "Showing" line, the order beside the count */
 .ops-shell .lib-search { position: relative }
 .ops-shell .lib-sugg { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: max(100%, 320px); max-width: calc(100vw - 32px); margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line2); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 40, 30, .12) }
@@ -204,7 +213,7 @@
 .ops-shell .lib-side .acts { display: flex; flex-direction: column; gap: 8px } .ops-shell .lib-side .acts .link { border: 0; background: none; color: var(--terra-d); cursor: pointer; font: inherit; padding: 6px }
 .ops-shell .soc-btn.upl { position: relative; overflow: hidden } .ops-shell .soc-btn.upl input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 0; cursor: pointer; min-height: 0 }
 @media (max-width: 1100px) { .ops-shell .lib-cols { grid-template-columns: 220px minmax(0, 1fr) } .ops-shell .lib-side { grid-column: 1 / -1; position: static } }
-@media (max-width: 760px) { .ops-shell .lib-cols { grid-template-columns: minmax(0, 1fr) } .ops-shell .lib-filters { position: static } }
+@media (max-width: 760px) { .ops-shell .lib-cols { grid-template-columns: minmax(0, 1fr) } }
 
 /* Coming up & campaigns: rows stack on a phone so the title keeps its width */
 .soc .camp li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; }

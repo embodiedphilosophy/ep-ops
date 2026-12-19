@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useView, api, day, Row, StyleChips, newSeed } from '../content/SocialEngine';
+import { useView, api, day, Row, newSeed } from '../content/SocialEngine';
 import { fold, UNSORTED } from '@/lib/ops/socialengine';
 import BulkAdd from './BulkAdd';
 import SocialEngine from '../content/SocialEngine';
@@ -125,6 +125,7 @@ export default function LibraryPage({ canEdit, director = false, onClose = null,
           <label className="cap" htmlFor="lib-q">Search</label>
           <LibrarySearch q={q} onQ={setQ} facets={tab === 'videos' || tab === 'canva' ? null : facets} onChoose={choose} />
           {tab !== 'videos' && tab !== 'canva' && <>
+            <StyleList facets={styleFacets} family={family} style={style} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} />
             <span className="cap">Only show</span>
             {[['reuse', 'Reuse OK only'], ['nowords', 'No words on image'], ['gap', 'Clear of 90-day reuse gap'], ['licence', 'Has a licence on file']].map(([k, l]) => (
               <label key={k} className="chk"><input type="checkbox" checked={use[k]} disabled={k === 'nowords' && tab !== 'art'} onChange={e => setUse(u => ({ ...u, [k]: e.target.checked }))} /> {l}</label>))}
@@ -134,7 +135,6 @@ export default function LibraryPage({ canEdit, director = false, onClose = null,
         </aside>
         <section className="lib-main">
           {tab === 'canva' ? <p className="ops-empty">The Canva archive (about 220 finished pages) isn’t imported yet. Once it is, each page will appear here as a Designed asset you can reuse.</p> : (<>
-            {tab !== 'videos' && <StyleChips label="Browse by style" facets={styleFacets} family={family} style={style} onFamily={f => { setFamily(f); setStyle(''); }} onStyle={setStyle} />}
             {showing.length > 0 && <div className="lib-showing" role="group" aria-label="What the pictures are narrowed to">
               <span className="cap">Showing</span>
               {showing.map(x => <button key={x.key} type="button" className="chip on" onClick={x.clear} aria-label={`Remove ${x.text}`}>{x.text} <span aria-hidden="true">×</span></button>)}
@@ -250,5 +250,25 @@ function LibrarySearch({ q, onQ, facets, onChoose }) {
         </li>)}
       </ul>}
     </div>
+  );
+}
+
+// The styles as a list in the left panel (Dec 19 2026), not a second row of tabs over the pictures: a family opens to its own styles
+function StyleList({ facets, family, style, onFamily, onStyle }) {
+  const fams = facets?.styles || [];
+  if (!fams.length) return null;
+  return (
+    <nav className="lib-styles" aria-label="Styles">
+      <span className="cap">Style</span>
+      <ul>
+        <li><button type="button" aria-pressed={!family} onClick={() => onFamily('')}>All styles</button></li>
+        {fams.map(f => <li key={f.name}>
+          <button type="button" aria-pressed={family === f.name && !style} aria-expanded={f.styles.length > 1 ? family === f.name : undefined} onClick={() => { if (family === f.name && !style) onFamily(''); else onFamily(f.name); }}>
+            <span>{f.name}</span><span className="mono n">{f.n}</span></button>
+          {family === f.name && f.styles.length > 1 && <ul>{f.styles.map(x => <li key={x.name}>
+            <button type="button" aria-pressed={style === x.name} onClick={() => onStyle(style === x.name ? '' : x.name)}><span>{x.name}</span><span className="mono n">{x.n}</span></button></li>)}</ul>}
+        </li>)}
+      </ul>
+    </nav>
   );
 }
