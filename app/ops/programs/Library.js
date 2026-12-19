@@ -1,11 +1,10 @@
 import { canEditSite } from '@/lib/ops/nav';
 import { listOfferings, listAccessMap } from '@/lib/ops/offerings';
 import { readTopicOrder } from '@/lib/ops/catalog';
-import { bucketOf, circleChanges, onboardingChanges, missingCount, label, PROGRAMMES, FIELD_NAMES } from '@/lib/ops/library';
-import { SITE_PROGRAMME } from '@/lib/ops/librarymove';
+import { bucketOf, circleChanges, onboardingChanges, missingCount, label, PROGRAMMES, TOPICS, FIELD_NAMES, programmeKey, inNewNames } from '@/lib/ops/library';
 import Shell, { opsUser } from '../Shell';
 import CourseList, { AddByLink, AccessMap } from './Desk';
-import { TopicOrder, AddLibraryItem, MoveOldLibrary } from './LibraryAdmin';
+import { TopicOrder, AddLibraryItem, MoveOldLibrary, Resort } from './LibraryAdmin';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Course Library — Embodied Philosophy', robots: { index: false, follow: false } };
@@ -20,12 +19,13 @@ export default async function Library({ searchParams }) {
   const sp = await searchParams;
   const show = SHOW.some(s => s[0] === sp?.show) ? sp.show : (sp?.tab && SHOW.some(s => s[0] === sp.tab) ? sp.tab : 'all');
   const [all, map, order] = await Promise.all([listOfferings().catch(() => []), listAccessMap().catch(() => []), readTopicOrder().catch(() => [])]);
-  const topicOf = o => o.library === 'hide' ? '' : o.library_topic || SITE_PROGRAMME[o.programme] || 'Courses';
+  const topicOf = o => o.library === 'hide' ? '' : o.library_topic || label(PROGRAMMES, programmeKey(o.programme)) || 'Courses';
   const rows = all.map(o => {
     const bucket = bucketOf(o), live = o.status === 'published';
     return {
+      cat: programmeKey(o.programme), topics: inNewNames(o).topics,
       id: o.offering_id, title: o.title || 'Untitled', cover: o.cover_override || o.cover_url, bucket, missing: missingCount(o), next: o.next_date || '',
-      programme: label(PROGRAMMES, o.programme),
+      programme: label(PROGRAMMES, programmeKey(o.programme)),
       website: o.library === 'only' ? { word: 'Not on the website', cls: 'none' } : live ? { word: 'Live', cls: 'ok' } : bucket === 'skipped' ? { word: 'Off', cls: 'none' } : { word: 'Not yet', cls: 'soon' },
       library: !live || o.library === 'hide' ? { word: o.library === 'hide' ? 'Not shown' : 'Not yet', cls: o.library === 'hide' ? 'none' : 'soon' } : { word: topicOf(o), cls: 'ok' },
       circle: !o.circle_home && !(o.circle_course_id || o.circle_space_id) ? { word: 'Course or space?', cls: 'soon' }
@@ -33,13 +33,19 @@ export default async function Library({ searchParams }) {
       changed: [...circleChanges(o), ...onboardingChanges(o)].map(f => FIELD_NAMES[f] || f),
     };
   });
+  // Browse by category and topic (Dec 19 2026), on top of the status filter
+  const cat = PROGRAMMES.some(p => p[0] === sp?.cat) ? sp.cat : '', topic = TOPICS.includes(sp?.topic) ? sp.topic : '';
+  const href = (over = {}) => { const q = new URLSearchParams(Object.entries({ show: show === 'all' ? '' : show, cat, topic, ...over }).filter(([, v]) => v)); return `/ops/course-library${q.size ? '?' + q : ''}`; };
   const count = k => k === 'all' ? rows.filter(r => r.bucket !== 'skipped').length : rows.filter(r => r.bucket === k).length;
   // Being built first (soonest first), then everything live A to Z
   const rank = r => ({ new: 0, changed: 1, published: 2, skipped: 3 }[r.bucket] ?? 4);
-  const shown = rows.filter(r => show === 'all' ? r.bucket !== 'skipped' : r.bucket === show)
+  const inStatus = rows.filter(r => show === 'all' ? r.bucket !== 'skipped' : r.bucket === show);
+  const shown = inStatus.filter(r => (!cat || r.cat === cat) && (!topic || r.topics.includes(topic)))
     .sort((a, b) => rank(a) - rank(b) || (a.bucket === 'new' ? String(a.next || '9').localeCompare(String(b.next || '9')) : 0) || a.title.localeCompare(b.title));
   const used = [...new Set(all.filter(o => o.status === 'published').map(topicOf).filter(Boolean))];
   const topics = [...order.filter(t => used.includes(t)), ...used.filter(t => !order.includes(t))];
+  // anything still under the names used before Dec 19 2026 (or never sorted) opens the re-sort fold
+  const unsorted = all.filter(o => !o.skipped && o.library !== 'only' && (inNewNames(o).legacy || !o.programme || !o.kind)).length;
   const moved = all.some(o => o.library_topic || o.library === 'only' || o.library === 'hide');
   const paywalls = [...new Map(all.filter(o => o.circle_paywall_id).map(o => [o.circle_paywall_id, { id: o.circle_paywall_id, title: o.title }])).values()]
     .map(p => ({ ...p, ...(map.find(m => m.circle_id === p.id) || {}) }));
@@ -49,8 +55,21 @@ export default async function Library({ searchParams }) {
       head={<div className="ops-actions"><AddByLink /></div>}>
       {!moved && <MoveOldLibrary />}
       <nav className="ops-filters" aria-label="Show">
-        {SHOW.map(([k, name]) => <a key={k} href={k === 'all' ? '/ops/course-library' : `/ops/course-library?show=${k}`} aria-current={k === show ? 'page' : undefined}>{name} <span className="chipn mono">{count(k)}</span></a>)}
+        {SHOW.map(([k, name]) => <a key={k} href={href({ show: k === 'all' ? '' : k })} aria-current={k === show ? 'page' : undefined}>{name} <span className="chipn mono">{count(k)}</span></a>)}
       </nav>
+      <nav className="ops-filters ops-lib-cats" aria-label="Category">
+        <a href={href({ cat: '' })} aria-current={!cat ? 'page' : undefined}>Every category</a>
+        {PROGRAMMES.map(([k, name]) => <a key={k} href={href({ cat: k })} aria-current={k === cat ? 'page' : undefined}>{name} <span className="chipn mono">{inStatus.filter(r => r.cat === k).length}</span></a>)}
+      </nav>
+      <nav className="ops-filters ops-lib-cats" aria-label="Topic">
+        <a href={href({ topic: '' })} aria-current={!topic ? 'page' : undefined}>Every topic</a>
+        {TOPICS.map(t => <a key={t} href={href({ topic: t })} aria-current={t === topic ? 'page' : undefined}>{t} <span className="chipn mono">{inStatus.filter(r => r.topics.includes(t)).length}</span></a>)}
+      </nav>
+      <details className="ops-done ops-lib-more" open={unsorted > 0}>
+        <summary>Re-sort into the categories, kinds and topics{unsorted > 0 && <> <span className="chipn mono">{unsorted}</span></>}</summary>
+        <p className="ops-more">Categories: {PROGRAMMES.map(p => p[1]).join(' · ')}. Ops suggests a category, kind and topics for every course from its old ones, its title and its description. Check each one, change what’s wrong, then save the ones you’ve ticked. Live courses update on the website straight away.</p>
+        <Resort />
+      </details>
       <CourseList rows={shown} show={show} />
       <details className="ops-done ops-lib-more">
         <summary>Topics in the member Library, in order</summary>

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { canEditSite } from '@/lib/ops/nav';
 import { getOffering, listOfferings } from '@/lib/ops/offerings';
 import { readTopicOrder } from '@/lib/ops/catalog';
-import { circleChanges, onboardingChanges, FIELD_NAMES } from '@/lib/ops/library';
+import { circleChanges, onboardingChanges, FIELD_NAMES, inNewNames } from '@/lib/ops/library';
 import { linkChoices } from '@/lib/ops/libraryprefill';
 import Shell, { opsUser } from '../../../Shell';
 import Form from './Form';
@@ -20,7 +20,7 @@ export default async function Prepare({ params }) {
   return (
     <Shell user={user} current="library" eyebrow={o.library === 'only' ? 'Member Library item' : 'Prepare listing'} title={o.title || 'Untitled'}
       head={<nav className="ops-crumb" aria-label="Breadcrumb"><a href="/ops/course-library">Course Library</a><span aria-hidden="true">/</span><span>{o.status === 'published' ? 'Published' : 'New from Circle'}</span></nav>}>
-      <Form initial={o} choices={choices} topics={topics}
+      <Form initial={(({ legacy, ...x }) => x)(inNewNames(o))} choices={choices} topics={topics}
         changed={{ circle: circleChanges(o).map(f => FIELD_NAMES[f] || f), onboarding: onboardingChanges(o).map(f => FIELD_NAMES[f] || f) }}
         kalighat={process.env.KALIGHAT_COVER_URL || ''} />
     </Shell>
