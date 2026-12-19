@@ -15,7 +15,7 @@ const until = async (f, n = 15) => { let v; for (let i = 0; i < n; i++) { v = aw
 
 (async () => {
   const people = (await get('/api/ops/onboarding')).people || [];
-  const me = people.find(p => /map of attention/.test(p.next?.title || ''));
+  const me = people.find(p => /map of attention|Attention as a practice/.test(p.next?.title || ''));
   t('the retreat’s lecturer is on the onboarding list', !!me, people.map(p => p.next?.title));
   const T = me.email, q = `/api/ops/onboarding?email=${encodeURIComponent(T)}`;
   // Three Promo pictures filed under the retreat
