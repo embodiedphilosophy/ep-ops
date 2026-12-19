@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Onboarding from '../../teach/Onboarding';
 import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel, spaceKeysOut } from '@/lib/teachcopy-defaults';
 
@@ -33,6 +33,7 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
   const [pv, setPv] = useState('flow');        // the preview: their onboarding, or the emails they'll get
   const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
 
+  const opened = useRef(''); // the teacher whose saved draft has been brought back into the editor
   useEffect(() => { if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => setPeople([])); }, [fixed]);
   const load = useCallback(async (e = email) => {
     if (!e) return; setErr(''); setD(null);
@@ -41,6 +42,15 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
     if (!j.name && nameHint) j.name = nameHint;
     if (!j.data.nameGuess && nameHint) j.data.nameGuess = nameHint; // as the Team tab will have it once Send adds them
     setD(j); setSaved({ copy: j.data.copy, by: j.data.copyBy || {} }); setCopy(c => c || j.data.copy); setBy(b => b || j.data.copyBy || {}); setNonce(n => n + 1);
+    // Their onboarding saved part-way: its wording changes come back (still not live) and it opens on the step that was open
+    const dr = j.draft;
+    if (dr && opened.current !== e) {
+      opened.current = e;
+      setCopy(c => ({ ...(c || j.data.copy), ...(dr.copy || {}) }));
+      setBy(b => { const out = { ...(b || j.data.copyBy || {}) }; for (const [sc, o] of Object.entries(dr.by || {})) out[sc] = { ...(out[sc] || {}), ...o }; return out; });
+      if (dr.sel) setSel(dr.sel);
+    }
+    opened.current = e;
   }, [email, nameHint]);
   useEffect(() => { if (email) { load(email); if (!fixed) { const u = new URL(window.location.href); u.searchParams.set('email', email); window.history.replaceState(null, '', u); } } }, [email]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -72,6 +82,19 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
     setToggling('all'); setErr('');
     try { const j = await post({ action: 'skip', email, name, skip, program: o.series || o.key, programName: o.whole, before: skip.join(' | ') }); setMsg(j.message); await load(); } catch (e) { setErr(e.message); }
     setToggling('');
+  };
+  // Save onboarding (Dec 19 2026): keep this teacher's onboarding as it stands, to come back to. The step switches and each card's Save are
+  // kept the moment they're made; this keeps the rest: wording typed but not put live (only what differs from the saved words) and the open step
+  const diff = (a = {}, b = {}) => Object.fromEntries(Object.entries(a || {}).filter(([k, v]) => v !== (b || {})[k]));
+  const unsaved = copy && saved ? { copy: diff(copy, saved.copy), by: Object.fromEntries(Object.entries(by || {}).map(([sc, o]) => [sc, diff(o, saved.by?.[sc])]).filter(([, o]) => Object.keys(o).length)) } : { copy: {}, by: {} };
+  const changes = Object.keys(unsaved.copy).length + Object.values(unsaved.by).reduce((n, o) => n + Object.keys(o).length, 0);
+  const [keeping, setKeeping] = useState(false);
+  const keep = async () => {
+    setKeeping(true); setErr('');
+    try { const j = await post({ action: 'draft', email, name, draft: { ...unsaved, sel } }); setD(x => ({ ...x, draft: { ...unsaved, sel, at: j.at } }));
+      setMsg(`${j.message}${changes ? ` ${changes} wording change${changes === 1 ? '' : 's'} kept, still not live.` : ''}`); }
+    catch (e) { setErr(e.message); }
+    setKeeping(false);
   };
   const status = d ? stepStatus(d.data, first) : () => ({});
   const sessions = offs.length > 0 && offs.every(o => o.mode === 'session');
@@ -106,7 +129,11 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
             <button type="button" role="tab" aria-selected={view === 'preview'} className={view === 'preview' ? 'on' : ''} onClick={() => setView('preview')}>Preview</button>
           </div>
           <span className="sub">{first} sees {shown} step{shown === 1 ? '' : 's'}{skip.length ? `, with ${skip.length} left out` : ''} · {warns ? `${warns} thing${warns === 1 ? '' : 's'} to fix before sending` : 'ready to send'}</span>
-          <button type="button" className="chip primary" onClick={() => edit('send')}>{d.sent ? 'Check and send again' : 'Check and send'}</button>
+          <span className="ob-head-acts">
+            <button type="button" className="chip" disabled={keeping} onClick={keep} title="Keep this teacher’s onboarding as it is and come back to it later. Nothing goes live or is sent.">{keeping ? 'Saving…' : 'Save onboarding'}</button>
+            <button type="button" className="chip primary" onClick={() => edit('send')}>{d.sent ? 'Check and send again' : 'Check and send'}</button>
+          </span>
+          {(d.draft?.at || changes > 0) && <span className="sub ob-draft">{d.draft?.at ? `Saved ${new Date(d.draft.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not saved yet'}{changes ? ` · ${changes} wording change${changes === 1 ? '' : 's'} not live` : ''}</span>}
         </div>
         {view === 'preview' ? (
           <section className="ob-preview" aria-label="Preview">
@@ -134,14 +161,15 @@ export default function OnboardingStudio({ initial = '', fixed = false, nameHint
                     <input type="checkbox" checked={x.state !== 'off'} disabled={!!toggling} onChange={() => toggle(x.key)} aria-label={`${x.label}: ${x.state === 'off' ? 'left out' : 'included'}`} /><i aria-hidden="true" /></label>}
                 </li>))}</ol>
               <p className="sub">Switch a step off to leave it out of {first}’s onboarding. It’s for {first} only; everyone else keeps the full process.</p>
-              {offs[0]?.whole && <button type="button" className="chip" disabled={!!toggling} onClick={applyAll}>{toggling === 'all' ? 'Saving…' : `Use these steps for everyone in ${offs[0].whole}`}</button>}
+              {offs[0]?.whole && <button type="button" className="chip ob-forall" disabled={!!toggling} onClick={applyAll} aria-label={`Use these steps for everyone in ${offs[0].whole}`}>
+                {toggling === 'all' ? 'Saving…' : <><span>Use these steps for everyone in</span><b>{offs[0].whole}</b></>}</button>}
             </nav>
             <StepPanel step={steps.find(x => x.key === sel) || steps[0]} first={first} toggle={toggle} toggling={toggling} warns={warns} offs={offs} firstLevels={firstLevels} levelsOf={levelsOf}
               see={key => { if (key === 'mails') setPv('mails'); else { setPv('flow'); setJump(key); } setView('preview'); }} props={props} words={words}
               send={<><Checks checks={d.checks || []} warns={warns} filed={d.data.filed || {}} name={d.name} email={email} />
                 <Confirm d={d} email={email} first={first} name={name} onDone={async m => { setMsg(m); await load(); }} setErr={setErr} />
                 <Send d={d} copy={copyFor(copy, by, [offs[0]?.scope, offs[0]?.oscope])} email={email} warns={warns} setMsg={setMsg} setErr={setErr}
-                  onSent={async m => { setMsg(m); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} /></>} />
+                  onSent={async m => { setMsg(m); post({ action: 'draft', email, name, draft: null }).catch(() => {}); await load(); if (!fixed) fetch(API).then(r => r.json()).then(j => setPeople(j.people || [])).catch(() => {}); }} /></>} />
           </div>)}
       </>)}
     </div>
