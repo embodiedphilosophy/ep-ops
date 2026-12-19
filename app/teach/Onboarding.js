@@ -506,6 +506,14 @@ function Space({ data, pages, as, next }) {
     <div className="t-stack">
       <div><span className="eyebrow">Teaching space</span><h1 className="t-h1">{t('space_title')}</h1>
         <p className="t-lede">{t('space_lede')}</p></div>
+      {zooms.length > 0 && <section className="t-stack" aria-label={t('zoom_tips_title')}>
+        {/* Best practices for their Zoom space, above the link (Dec 19 2026); the words are edited in Ops */}
+        <h2 className="t-h2">{t('zoom_tips_title')}</h2>
+        <p className="t-small">{t('zoom_tips_lede')}</p>
+        <div className="t-guide">
+          {[1, 2, 3, 4].map(n => <div key={n} className="t-card"><h3 className="t-h3">{t(`zoom_tip_${n}_title`)}</h3><p className="t-small t-muted">{t(`zoom_tip_${n}_body`)}</p></div>)}
+        </div>
+      </section>}
       {zooms.length > 0 && <section className="t-stack">
         <h2 className="t-h2">{t('zoom_title')}</h2>
         <p className="t-small">{t('zoom_lede')}</p>

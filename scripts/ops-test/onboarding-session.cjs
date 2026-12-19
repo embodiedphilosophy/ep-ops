@@ -157,6 +157,18 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
   t('the teacher sees Teaching space (their session is already sent)', /Teaching space/.test(rail) && !/Course page/.test(rail), rail);
   await p.locator('.ob-frame .t-rail button', { hasText: 'Teaching space' }).click(); await wait(400);
   t('Teaching space shows the Zoom link', /82204960970/.test(await p.locator('.ob-frame').innerText()));
+  // Best practices for their Zoom space, above the link, editable in the editor
+  const fr = await p.locator('.ob-frame').innerText();
+  t('the Zoom best practices come above the link: lighting, background, audio, disturbances', /Best practices for setting up your Zoom space/.test(fr) && ['Lighting', 'Background and framing', 'Audio', 'Avoiding disturbances'].every(x => fr.includes(x))
+    && fr.indexOf('Best practices for setting up your Zoom space') < fr.indexOf('82204960970'), fr.slice(0, 600));
+  await p.locator('.ob-head .ob-views button', { hasText: 'Editor' }).click(); await p.waitForSelector('.ob-rail');
+  await p.locator('.ob-step', { has: p.locator('b', { hasText: /^Teaching space$/ }) }).click(); await wait(400);
+  const tip = p.locator('.ob-panel .ob-f', { hasText: 'Tip 1: heading' }).locator('textarea').first();
+  t('the tips are editable in the editor', await tip.count() === 1);
+  await tip.fill('Light your face');
+  await p.locator('.ob-head .ob-views button', { hasText: 'Preview' }).click(); await p.waitForSelector('.ob-frame .t-rail');
+  await p.locator('.ob-frame .t-rail button', { hasText: 'Teaching space' }).click(); await wait(400);
+  t('an edited tip shows in the preview', /Light your face/.test(await p.locator('.ob-frame').innerText()));
   await p.screenshot({ path: O + '/onboarding-space.png' });
   await p.setViewportSize({ width: 390, height: 844 }); await wait(500);
   t('no sideways scroll on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
