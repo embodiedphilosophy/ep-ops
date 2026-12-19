@@ -1,14 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, whenLabel, phaseOf, reachOf, suggestionsFor, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
+import { WHO, AUTOMATIC, isAutomatic, PHASE_NAMES, ANCHORS, doneLabel, askLabel, whenLabel, phaseOf, reachOf, suggestionsFor, STEP_TYPES, anchorName, pbWhen, pbOrdered } from '@/lib/ops/workflows';
 
 // Tasks & Workflows → Workflows (Dec 18 2026: centred on programs): pick a kind of program on the left; on the right its two workflows,
 // for the program as a whole (once, from its first session) and for each session (once per session; Program Design sets how many). Each step opens in place
 // to edit; "Add a step" opens an empty one. Steps that are off (the tab's suggestions, or switched off) show too, dimmed, so
 // they can be switched on. Saves through /api/ops/workflows (the Workflows tab, Change Log, conflict check).
-const blank = track => ({ track, task: '', assign_to: '', offset_days: '-7', details: '', phase: '', anchor: 'Each event', only_if: '', active: true });
-const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'phase', 'anchor', 'only_if', 'active'];
+const blank = track => ({ track, task: '', assign_to: '', offset_days: '-7', details: '', phase: '', anchor: 'Each event', only_if: '', active: true, ask_days: '' });
+const FIELDS = ['task', 'assign_to', 'offset_days', 'details', 'phase', 'anchor', 'only_if', 'active', 'ask_days'];
 
 export default function WorkflowsEditor({ kinds, playbooks = [], owners = WHO, start }) {
   const router = useRouter();
@@ -166,7 +166,8 @@ function StepRow({ s, onOpen }) {
     <button type="button" className={`wf-step${s.active ? '' : ' off'}${isAutomatic(s) ? ' auto' : ''}`} onClick={onOpen} aria-label={`Edit step: ${s.task}${s.active ? '' : ' (off)'}`}>
       <span className="when">{whenLabel(s.offset_days)}{isWhole(s) ? <><br />the first session</> : ''}</span>
       <span className="what"><span className="t">{s.task}</span>
-        <span className="d">{!s.active ? `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}` : isAutomatic(s) ? (s.details || 'Runs by itself, no task') : `Ticks off: ${doneLabel(s)}`}{reachOf(s) === 'Calendar only' && isEach(s) ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span></span>
+        <span className="d">{!s.active ? `Off${s.source === 'Suggested' ? ' · a suggested step' : ''}` : isAutomatic(s) ? (s.details || 'Runs by itself, no task') : `Ticks off: ${doneLabel(s)}`}{reachOf(s) === 'Calendar only' && isEach(s) ? ' · on the calendar only, no task' : ''}{s.only_if ? ` · only for “${s.only_if}”` : ''}</span>
+        {s.active && askLabel(s) && <span className="d">✉ {askLabel(s)}</span>}</span>
       <span className="who">{isAutomatic(s) ? '⚙ Automatic' : s.assign_to}</span>
     </button>);
 }
@@ -243,6 +244,8 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setVals(s => ({ ...s, [k]: v }));
   const offset = () => { const d = String(vals.days).trim(); return /^\d+$/.test(d) ? String(vals.side === 'after' ? Number(d) : -Number(d)) : d; };
+  // A step the session's teacher does can email them ahead of the due date (lib/ops/teacherasks.js)
+  const teacherStep = /^teacher$/i.test(String(vals.assign_to).trim()) && (vals.anchor || 'Each event') === 'Each event';
 
   const send = async body => {
     setBusy(true); setMsg(''); setErrors({});
@@ -254,7 +257,7 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
     alert(j.message); onDone();
   };
   const save = () => send({ action: isNew ? 'add' : 'save', row: step.row, before: orig,
-    step: { track: step.track, task: vals.task, assign_to: vals.assign_to, offset_days: offset(), details: vals.details, phase: vals.phase, anchor: vals.anchor || 'Each event', only_if: vals.only_if, active: vals.active } });
+    step: { track: step.track, task: vals.task, assign_to: vals.assign_to, offset_days: offset(), details: vals.details, phase: vals.phase, anchor: vals.anchor || 'Each event', only_if: vals.only_if, active: vals.active, ask_days: teacherStep ? vals.ask_days : '' } });
   const remove = () => { if (confirm(`Remove “${step.task}”? Sessions stop getting this step, and its open tasks close the next morning.`)) send({ action: 'remove', row: step.row, before: orig }); };
   const id = k => `wf-${k}-${step.row || 'new'}`;
   const row = (k, label, input, help) => (
@@ -273,7 +276,12 @@ function StepForm({ step, owners = WHO, onDone, onClose }) {
       {row('offset_days', 'When', <span className="wf-when">
         <input id={id('offset_days')} inputMode="numeric" aria-label="Days" value={vals.days} disabled={busy} onChange={e => set('days', e.target.value)} />
         <select aria-label="Before or after the session" value={vals.side} disabled={busy} onChange={e => set('side', e.target.value)}>
-          <option value="before">days before the session</option><option value="after">days after the session</option></select></span>, '0 = on the day.')}
+          <option value="before">days before the session</option><option value="after">days after the session</option></select></span>, teacherStep ? 'When it’s due. 0 = on the day.' : '0 = on the day.')}
+      {teacherStep && row('ask_days', 'Email the teacher', <span className="wf-when">
+        <input id={id('ask_days')} inputMode="numeric" aria-label="Days before the session to ask" placeholder="—" value={vals.ask_days} disabled={busy} onChange={e => set('ask_days', e.target.value.replace(/[^\d]/g, ''))} />
+        <span className="hint">days before the session</span></span>,
+        String(vals.ask_days).trim() ? `On that day the session’s teacher is emailed asking for this as soon as they can, with the due date above. On the due day they’re emailed again. Neither email goes once it’s done, and only the teacher named on that session gets them.`
+          : 'Leave blank for no emails. Fill in a day earlier than the due date to ask ahead: the teacher is emailed then, and again on the due day, unless it’s done.')}
       {row('anchor', 'Counted from', <select id={id('anchor')} value={vals.anchor || 'Each event'} disabled={busy} onChange={e => set('anchor', e.target.value)}>
         {ANCHORS.map(a => <option key={a} value={a}>{a === 'Each event' ? 'Each session' : a === 'Whole program' ? 'The whole program (once, from its first session)' : a === 'Term start' ? 'The start of the term (once per series)' : 'The first session each month'}</option>)}</select>,
         vals.anchor === 'Whole program' ? 'One task for the program as a whole, counted from its first session.'
