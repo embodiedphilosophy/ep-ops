@@ -4,6 +4,7 @@ import { canEditSite } from '@/lib/ops/nav';
 import * as A from '@/lib/ops/libraryactions';
 import { ensureEntry } from '@/lib/ops/programentry';
 import { pushEntry, publishEntry } from '@/lib/ops/entrycircle';
+import { publishEverywhere } from '@/lib/ops/publishall';
 import { canEditEvents } from '@/lib/ops/nav';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export const maxDuration = 60;
 //   skip / unskip { id }
 //   link { id, onboarding_id }  link to a teacher onboarding submission ("" unlinks)
 //   publish / update / unpublish { id }
+//   publish_all / update_all { id }   the website card, the member Library and Circle in one go (each step reported)
 //   seen { id }                 clear "Changed in Circle"
 //   map { circle_id, title, access, requires, unlock_note }   the access map
 //   add_url { url }             fallback when Circle lists no courses
@@ -39,6 +41,7 @@ export async function POST(req) {
       case 'link': return NextResponse.json(await A.link(b.id, b.onboarding_id, who));
       case 'publish': return NextResponse.json(await A.publish(b.id, who));
       case 'update': return NextResponse.json(await A.publish(b.id, who, { update: true }));
+      case 'publish_all': case 'update_all': return NextResponse.json(await publishEverywhere(b.id, who, { update: b.action === 'update_all', circle: canEditEvents(user) }));
       case 'unpublish': return NextResponse.json(await A.unpublish(b.id, who));
       case 'seen': return NextResponse.json(await A.markSeen(b.id, who));
       case 'map': return NextResponse.json(await A.setMap(b));
