@@ -72,5 +72,30 @@ await ok('only the uploader or a director removes', async () => {
   assert.equal((await U.listUploads()).length, 1);
 });
 
+await ok('categories and courses: needed to upload, old uploads sorted from their campaign, new ones added', async () => {
+  await assert.rejects(U.addUpload({ kind: 'image', url: BLOB }, 'x', { needSort: true }), /Choose a category/);
+  await assert.rejects(U.addUpload({ kind: 'image', url: 'https://example.com/a.jpg', category: 'Lead Campaign', course: 'Practice Report' }, 'x', { needSort: true }), /didn’t arrive/);
+  const x = await U.addUpload({ name: 'EA 1', kind: 'image', url: BLOB, category: 'Pay What You Can', course: 'Embodied Anatomy' }, jake.name, { needSort: true });
+  assert.equal(x.category, 'Pay What You Can'); assert.equal(x.course, 'Embodied Anatomy');
+  assert.deepEqual(U.sortOf({ for_campaign: 'PWYC 2: Embodied Anatomy' }), { category: 'Pay What You Can', course: 'Embodied Anatomy' });
+  assert.deepEqual(U.sortOf({ for_campaign: 'PWYC 5: Subtle Body Anatomy (Tias Little)' }), { category: 'Pay What You Can', course: 'Subtle Body Anatomy' });
+  assert.deepEqual(U.sortOf({ for_campaign: 'Meditation Resolution (MR27)' }), { category: 'Flagship Launch', course: 'Meditation Resolution' });
+  assert.deepEqual(U.sortOf({ for_campaign: '' }), { category: '', course: '' });
+  let s = await U.readSorting([]);
+  assert.deepEqual(s.map(c => c.nav), ['Pay What You Can', 'Lead Campaigns', 'Membership Programs', 'Flagship Launch']);
+  assert.deepEqual(s.find(c => c.name === 'Membership Drive').courses, []);
+  await U.addSorting({ category: 'Retreats' }, jake.name);
+  await U.addSorting({ category: 'retreats', course: 'Way of the Waves' }, jake.name);
+  await U.addSorting({ category: 'Membership Drive', course: 'Meditation Pass' }, jake.name);
+  await U.addSorting({ category: 'Membership Drive', course: 'meditation pass' }, jake.name);   // no doubles
+  await assert.rejects(U.addSorting({ category: ' ' }, jake.name), /Give the category a name/);
+  s = await U.readSorting([{ category: 'Lead Campaign', course: 'Practice Report' }]);
+  assert.deepEqual(s.find(c => c.name === 'Retreats').courses, ['Way of the Waves']);
+  assert.deepEqual(s.find(c => c.name === 'Membership Drive').courses, ['Meditation Pass']);
+  assert.deepEqual(s.find(c => c.name === 'Lead Campaign').courses, ['Practice Report']);
+  const moved = await U.editUpload(x.id, { category: 'Retreats', course: 'Way of the Waves' }, matt.name);
+  assert.equal(moved.category, 'Retreats');
+});
+
 if (fails) { console.log(`\n${fails} failed`); process.exit(1); }
 console.log('\nall passed');
