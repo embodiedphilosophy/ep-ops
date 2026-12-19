@@ -180,7 +180,7 @@ export default function Form({ initial, choices, changed, kalighat, topics = [] 
 
         <section className="ops-panel" aria-labelledby="details">
           <h2 id="details">Catalog details</h2>
-          <fieldset><legend>Programme <Req /> <span className="ops-help">Sets the colour band</span></legend><Chips name="Programme" dots={PROGRAMME_COLOURS} options={PROGRAMMES} value={o.programme} onChange={v => set('programme', v)} /></fieldset>
+          <fieldset><legend>Category <Req /> <span className="ops-help">Sets the colour band</span></legend><Chips name="Category" dots={PROGRAMME_COLOURS} options={PROGRAMMES} value={o.programme} onChange={v => set('programme', v)} /></fieldset>
           <label>Card label <Req /><input value={o.card_label} onChange={e => set('card_label', e.target.value)} placeholder="FALL 2026" maxLength={60} /></label>
           <fieldset><legend>Kind <Req /></legend><Chips name="Kind" options={KINDS} value={o.kind} onChange={v => set('kind', v)} /></fieldset>
           <fieldset><legend>Format</legend><Chips name="Format" options={FORMATS} value={o.format} onChange={v => set('format', v)} /></fieldset>

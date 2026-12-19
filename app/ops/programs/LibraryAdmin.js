@@ -89,3 +89,57 @@ export function MoveOldLibrary() {
     </section>
   );
 }
+
+// Re-sort into the categories, kinds and topics of Dec 19 2026 (Jake). Ops suggests each course's category, kind and topics; staff
+// check and change them here, tick the ones to save, and save them together. Nothing changes until "Save the ticked ones".
+const SHOW_RESORT = [['changed', 'Suggested changes'], ['all', 'Every course']];
+export function Resort() {
+  const router = useRouter();
+  const [rows, setRows] = useState(null), [ch, setCh] = useState(null), [busy, setBusy] = useState(''), [msg, setMsg] = useState('');
+  const [view, setView] = useState('changed'), [cat, setCat] = useState('');
+  const look = async () => {
+    setBusy('look'); setMsg('');
+    try { const j = await call({ action: 'resort_look' }); setCh(j.choices); setRows(j.rows.map(r => ({ ...r, tick: r.changed }))); }
+    catch (e) { setMsg(e.message); }
+    setBusy('');
+  };
+  const edit = (id, k, v) => setRows(rs => rs.map(r => r.id === id ? { ...r, [k]: v, tick: k === 'tick' ? v : true } : r));
+  const ticked = (rows || []).filter(r => r.tick);
+  const apply = async () => {
+    if (!ticked.length || !confirm(`Save the new category, kind and topics for ${ticked.length} course${ticked.length === 1 ? '' : 's'}? Live ones change on the website now.`)) return;
+    setBusy('save'); setMsg('');
+    try { const j = await call({ action: 'resort_apply', rows: ticked.map(({ id, programme, kind, topics }) => ({ id, programme, kind, topics })) }); setMsg(j.note); setRows(null); router.refresh(); }
+    catch (e) { setMsg(e.message); }
+    setBusy('');
+  };
+  const name = k => (ch?.programmes.find(p => p[0] === k) || [])[1] || k || 'none';
+  const shown = (rows || []).filter(r => (view === 'all' || r.changed) && (!cat || r.programme === cat));
+  return (
+    <div className="ops-resort">
+      <div className="bar">
+        <button type="button" className="chip" disabled={!!busy} onClick={look}>{busy === 'look' ? 'Looking…' : rows ? 'Suggest again' : 'Suggest for every course'}</button>
+        {rows && <button type="button" className="chip primary" disabled={!!busy || !ticked.length} onClick={apply}>{busy === 'save' ? 'Saving…' : `Save the ticked ones (${ticked.length})`}</button>}
+      </div>
+      {msg && <p className="ops-note" role="status">{msg}</p>}
+      {rows && <>
+        <nav className="ops-filters" aria-label="Which courses">
+          {SHOW_RESORT.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={view === k} onClick={() => setView(k)}>{l} <span className="chipn mono">{k === 'all' ? rows.length : rows.filter(r => r.changed).length}</span></button>)}
+          <select aria-label="Only this category" value={cat} onChange={e => setCat(e.target.value)}><option value="">Every category</option>{ch.programmes.map(([k, l]) => <option key={k} value={k}>{l} ({rows.filter(r => r.programme === k).length})</option>)}</select>
+        </nav>
+        {!shown.length && <p className="hint">Nothing to show here. Every course is already sorted this way.</p>}
+        <ul className="ops-resort-list">{shown.map(r => (
+          <li key={r.id} className={r.tick ? 'on' : ''}>
+            <label className="tick"><input type="checkbox" checked={!!r.tick} onChange={e => edit(r.id, 'tick', e.target.checked)} /><b>{r.title}</b>{r.status === 'published' && <span className="chip-pine">Live</span>}</label>
+            <p className="was">Now: {name(r.before.programme)} · {r.before.kind || 'no kind'} · {r.before.topics.join(', ') || 'no topics'}{r.why.length ? <> — <i>{r.why.join('; ')}</i></> : null}</p>
+            <div className="pick">
+              <label>Category<select value={r.programme} onChange={e => edit(r.id, 'programme', e.target.value)}><option value="">Choose…</option>{ch.programmes.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+              <label>Kind<select value={r.kind} onChange={e => edit(r.id, 'kind', e.target.value)}><option value="">Choose…</option>{ch.kinds.map(k => <option key={k}>{k}</option>)}</select></label>
+            </div>
+            <div className="ops-chips" role="group" aria-label={`Topics for ${r.title}`}>
+              {ch.topics.map(t => { const on = r.topics.includes(t); return <button key={t} type="button" className={`ops-chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit(r.id, 'topics', on ? r.topics.filter(x => x !== t) : ch.topics.filter(x => x === t || r.topics.includes(x)))}>{t}</button>; })}
+            </div>
+          </li>))}</ul>
+      </>}
+    </div>
+  );
+}

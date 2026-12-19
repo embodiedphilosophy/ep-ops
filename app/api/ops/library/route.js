@@ -20,6 +20,8 @@ export const maxDuration = 60;
 //   add_url { url }             fallback when Circle lists no courses
 //   library_add { title, library_topic, … }   an item only in the member Library
 //   library_topics { topics }   the order of the Library's topics (get_topics reads it)
+//   resort_look                 a suggested category, kind and topics for every entry (nothing changes)
+//   resort_apply { rows }       save the checked suggestions; live cards are rewritten on the website
 //   library_move { apply }      the old Library sheets onto the catalog (apply: false shows the plan)
 //   push_circle { id }          build the entry's course or space in Circle (hidden), or keep its names in step
 //   publish_circle { id }       its live sessions, lessons and spaces visible to members
@@ -47,6 +49,8 @@ export async function POST(req) {
       case 'push_circle': case 'publish_circle':
         if (!canEditEvents(user)) return NextResponse.json({ error: 'Only Jacob, Irene and Floss can change Circle from here' }, { status: 403 });
         return NextResponse.json(b.action === 'push_circle' ? await pushEntry(b.id, who) : await publishEntry(b.id, who));
+      case 'resort_look': return NextResponse.json(await A.resortPlan());
+      case 'resort_apply': return NextResponse.json(await A.resortApply(b.rows, who));
       case 'library_move': return NextResponse.json(await A.moveOldLibrary({ apply: !!b.apply }, who));
       default: return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }

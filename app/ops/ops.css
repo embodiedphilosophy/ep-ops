@@ -2046,6 +2046,20 @@
 .ops-shell .ops-lib-order li .bar { display: flex; gap: 4px }
 .ops-shell .ops-lib-order .inline { display: flex; gap: 8px; margin-bottom: 8px }
 .ops-shell .ops-lib-move { border: 1px solid var(--edge); border-radius: var(--r-panel); padding: 14px 16px; background: var(--panel) }
+/* Course Library: browse by category and topic (Library.js) */
+.ops-shell .ops-lib-cats { flex-wrap: wrap; gap: 2px 18px; margin-top: 6px }
+/* Course Library › Re-sort into the categories (LibraryAdmin.js Resort) */
+.ops-shell .ops-resort .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px }
+.ops-shell .ops-resort .ops-filters select { min-height: 34px; margin-left: auto }
+.ops-shell .ops-resort-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.ops-shell .ops-resort-list li { border: 1px solid var(--edge); border-radius: var(--r-panel); padding: 12px 14px; background: var(--panel) }
+.ops-shell .ops-resort-list li.on { border-color: var(--accent) }
+.ops-shell .ops-resort-list .tick { display: flex; align-items: center; gap: 8px; font-size: 14px }
+.ops-shell .ops-resort-list .was { margin: 4px 0 8px 26px; font-size: 12.5px; color: var(--ink-soft) }
+.ops-shell .ops-resort-list .pick { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 8px }
+.ops-shell .ops-resort-list .pick label { display: grid; gap: 2px; font-size: 12px; min-width: 200px }
+.ops-shell .ops-resort-list .ops-chip { min-height: 32px; font-size: 12.5px }
+@media (max-width: 640px) { .ops-shell .ops-resort-list .was { margin-left: 0 } .ops-shell .ops-resort-list .pick label { min-width: 0; flex: 1 1 100% } .ops-shell .ops-resort .ops-filters select { margin-left: 0 } }
 /* Course Library & Circle: course or space (app/ops/programs/ProgramEntry.js, the entry form) */
 .ops-shell .pg-home { border: 0; padding: 0; margin: 10px 0; display: grid; gap: 8px }
 .ops-shell .pg-home legend { font-weight: 600; font-size: 13px; margin-bottom: 4px }
