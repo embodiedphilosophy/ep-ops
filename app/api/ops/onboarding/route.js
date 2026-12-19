@@ -38,8 +38,10 @@ const lastSent = (all, email) => all.filter(s => lower(s.email) === lower(email)
 // A teacher's onboarding saved part-way in the editor (their Teachers row: onb_draft, JSON) → { copy, by, sel, at, who } or null
 const draftOf = prof => { try { const v = JSON.parse(String(prof?.onb_draft || '')); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 
-// The names an email from the team mailbox can go out under: Embodied Philosophy, or the signed-in person's own name
-const teamNamesFor = user => ['Embodied Philosophy', ...(user?.name && user.name !== 'Embodied Philosophy' ? [user.name] : [])];
+// The names an email from the team mailbox can go out under: Embodied Philosophy, the signed-in person's own name, and the people who send for
+// the team (Dec 19 2026: Floss Harry and Stephanie Corigliano; TEAM_SENDER_NAMES, comma-separated, replaces that list). The address stays team@.
+const TEAM_SENDER_NAMES = () => String(process.env.TEAM_SENDER_NAMES || 'Jacob Kyle, Floss Harry, Stephanie Corigliano').split(',').map(x => x.trim()).filter(Boolean);
+const teamNamesFor = user => [...new Set(['Embodied Philosophy', ...(user?.name ? [user.name] : []), ...TEAM_SENDER_NAMES()])];
 
 export async function GET(req) {
   const [user, denied] = await editor(); if (!user) return denied;
