@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/lib/ops/auth';
 import { isStaff, canEditSocial, canPublishSocial, canDeleteSocial, canApproveSocial } from '@/lib/ops/nav';
 import { readPlain, updatePlain, updatePlainMany, addPlain, ensureColumns, createTab, ConflictError } from '@/lib/ops/store';
-import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold, setFacets, setOf, inSetOrder } from '@/lib/ops/socialengine';
+import { viewOf, isLocked, checkSocial, thumbOf, mondayOf, postIdFor, eventLabel, hasText, inAds, timeKey, isFeed, displayStatus, V2_COLS, MIN_SLIDES, styleFacets, matchesStyle, remix, fold, setFacets, setOf, inSetOrder } from '@/lib/ops/socialengine';
 import { loadCalendar, loadTeam } from '@/lib/calendar';
 import { todayET } from '@/lib/events';
 import { refreshSite } from '@/lib/ops/refresh';
@@ -39,7 +39,7 @@ export async function GET(req) {
     if (url.searchParams.get('counts') && v.images) {
       const [img, vids] = await Promise.all([readPlain('Image Library', SHOW), readPlain('Upload Log', SHOW).catch(() => ({ rows: [] }))]);
       const n = fn => img.rows.filter(r => fn(r.values)).length;
-      return NextResponse.json({ counts: { art: n(x => !hasText(x)), promo: n(x => hasText(x) && String(x.type) !== 'Design'), designs: n(x => String(x.type) === 'Design'), videos: vids.rows.filter(r => r.values.kind === 'video' && String(r.values.retired).toUpperCase() !== 'TRUE').length } });
+      return NextResponse.json({ counts: { art: n(x => !hasText(x) && !inAds(x)), promo: n(x => hasText(x) && String(x.type) !== 'Design' && !inAds(x)), designs: n(x => String(x.type) === 'Design'), videos: vids.rows.filter(r => r.values.kind === 'video' && String(r.values.retired).toUpperCase() !== 'TRUE').length } });
     }
     // The concepts of the Sanskrit library, for "Insert a concept" (&q= search, &week= the post's Monday) or one of them (&concept=C001)
     if (url.searchParams.get('concepts') || url.searchParams.get('concept')) {
@@ -364,6 +364,26 @@ export async function POST(req) {
       }
       refreshSite();
       return NextResponse.json({ ok: true, weights: weightsOf((await readPlain('Rules', SHEET)).rows) });
+    }
+    // Send to Ad creative (Dec 19 2026): chosen Library pictures copied into Ad Campaigns › Ad creative for a campaign, then filed under the category
+    // "Ad creative" here, so they leave Art and Promo (the ads have them now). Directors and the Ads role.
+    if (body.sendToAds && v.images) {
+      const { canAds } = await import('@/lib/ops/nav');
+      if (!canAds(user)) return NextResponse.json({ error: 'Only directors and the Ads role can send pictures to Ad creative' }, { status: 403 });
+      const campaign = String(body.sendToAds.campaign || '').trim().slice(0, 160);
+      const table = await readPlain(v.tab, SHEET), rows = (Array.isArray(body.sendToAds.rows) ? body.sendToAds.rows : []).slice(0, 60).map(r => table.rows.find(x => x.row === Number(r.row))).filter(Boolean);
+      if (!rows.length) return NextResponse.json({ error: 'Choose the pictures to send' }, { status: 400 });
+      const { fromLibrary, storage } = await import('@/lib/ops/adsuploads'), { readImage, driveIdOf, DRIVE_ID } = await import('@/lib/ops/socialimages');
+      const where = storage();
+      if (where === 'none') return NextResponse.json({ error: 'File storage isn’t connected here, so nothing was sent.' }, { status: 503 });
+      const put = async (path, buf, type) => where === 'inline' ? `data:${type};base64,${buf.toString('base64')}`
+        : (await (await import('@vercel/blob')).put(path, buf, { access: 'public', addRandomSuffix: true, contentType: type })).url;
+      const pics = rows.map(r => ({ row: r.row, drive_id: DRIVE_ID.test(r.values.drive_file_id || '') ? r.values.drive_file_id : driveIdOf(r.values.public_url), name: r.values.file_name || r.values.image_id, width: Number(r.values.width) || 0, height: Number(r.values.height) || 0 })).filter(p => p.drive_id);
+      const res = await fromLibrary(pics, campaign, who, { read: readImage, put });
+      const done = new Set([...res.added, ...res.already]);
+      const n = await updatePlainMany(v.tab, pics.filter(p => done.has(p.name)).map(p => ({ row: p.row, changes: { category: 'Ad creative' } })), { who, ...SHEET });
+      refreshSite();
+      return NextResponse.json({ ok: true, added: res.added.length, already: res.already.length, failed: res.failed, moved: n ? done.size : 0 });
     }
     // Bulk edit in the Library: the same change to several pictures, each checked against what the editor showed
     if (body.bulk && v.images) {
