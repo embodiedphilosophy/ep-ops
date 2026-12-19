@@ -57,6 +57,26 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
   t('steps can be set for everyone in the program', all.ok && /in Test Retreat 2027/.test(all.message), all);
   await post('/api/ops/onboarding', { action: 'skip', email: T, name: 'Sam Speaker', skip: [] });
 
+  // New or returning: staff say which; the welcome follows
+  const auto = (await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`)).data;
+  t('worked out from what we hold to start with', auto.returningSet === false && auto.returning === false, [auto.returning, auto.returningSet]);
+  const rt = await post('/api/ops/onboarding', { action: 'returning', email: T, name: 'Sam Speaker', value: 'returning' });
+  const dr = await until(async () => { const d = (await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`)).data; return d.returning && d.returningSet ? d : null; });
+  t('marked as a returning teacher', rt.ok && /returning teacher/.test(rt.message) && !!dr, rt);
+  {
+    const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1440, height: 1000 } });
+    await c.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);
+    const p = await c.newPage(); await p.goto(`${B}/ops/teachers?view=onboarding&email=${encodeURIComponent(T)}`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('.ob-rail', { timeout: 60000 });
+    t('the editor’s Welcome step asks new or returning, with Returning chosen', /New or returning\?/.test(await p.locator('.ob-panel').innerText()) && await p.locator('.ob-panel [role=radio][aria-checked=true]', { hasText: 'Returning teacher' }).count() === 1);
+    t('the rail says so', /returning teacher/.test(await p.locator('.ob-rail').innerText()));
+    await p.locator('.ob-views button', { hasText: 'Preview' }).click(); await p.waitForSelector('.ob-frame .t-h1', { timeout: 30000 });
+    t('their welcome says Welcome back', /Welcome back/i.test(await p.locator('.ob-frame .eyebrow').first().innerText()));
+    await b.close();
+  }
+  await post('/api/ops/onboarding', { action: 'returning', email: T, name: 'Sam Speaker', value: '' });
+  t('and back to working it out', !!(await until(async () => !(await get(`/api/ops/onboarding?email=${encodeURIComponent(T)}`)).data.returningSet)));
+
   // What the teacher sees before sending: Your session, starting from what's there now
   {
     const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -141,6 +161,14 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
   await p.setViewportSize({ width: 390, height: 844 }); await wait(500);
   t('no sideways scroll on a phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   t('no page errors', !errs.length, errs);
+  // Teacher Outreach at a mid width: the panel sits at the top, beside the conversation, not under it; the button is Review onboarding
+  await p.setViewportSize({ width: 1182, height: 900 });
+  await p.goto(`${B}/ops/teachers?view=invitations`, { waitUntil: 'networkidle' });
+  for (const l of await p.locator('.ib-list li a').all()) { await l.click(); await p.waitForLoadState('networkidle'); if (await p.locator('.ib-seeob').count()) break; }
+  const rb = await p.locator('.ib-rail').boundingBox(), tb = await p.locator('.ib-thread').boundingBox();
+  t('mid width: the side panel is above the conversation, not at the bottom', rb && tb && rb.y < tb.y, [rb?.y, tb?.y]);
+  t('the button says Review onboarding', (await p.locator('.ib-seeob').innerText()).trim() === 'Review onboarding');
+  t('no empty first card on a conversation agreed outside Ops', !(await p.locator('.ib-msg').first().innerText()).match(/^\s*J\s*Jacob Kyle\s*to Sam Speaker\s*\S+ \d+ \S+\s*$/));
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

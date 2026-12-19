@@ -26,16 +26,20 @@ const NEW = 'abha.direct@example.com';
   await p.selectOption('#iv-off', opt); await p.fill('#iv-fee', '150');
   await p.getByRole('button', { name: 'Record their yes and open onboarding' }).click();
   await p.waitForURL(/ob=1/, { timeout: 40000 });
-  await p.waitForSelector('dialog[open] .ob-frame .t-h1', { timeout: 60000 });
-  t('it lands on their onboarding, over the conversation', /onboarding, step by step/.test(await p.locator('dialog[open] h2').innerText()));
+  await p.waitForSelector('dialog[open] .ob-rail', { timeout: 60000 });
+  t('it lands on their onboarding, over the conversation', /^Review .*’s onboarding$/.test(await p.locator('dialog[open] h2').first().innerText()));
+  await p.locator('dialog .ob-step', { has: p.locator('b', { hasText: /^Bio & headshot$/ }) }).click(); await p.waitForTimeout(400);
   t('what we already hold about them is offered', /Their profile under abha@example.com/.test(await p.locator('dialog .ob-fill').innerText()), await p.locator('dialog .ob-fill').innerText());
   await p.locator('dialog .ob-found-x').first().getByRole('button', { name: /Use this/ }).click();
   t('using it fills in the bio', /Devī traditions/.test(await p.locator('dialog .ob-fill textarea').inputValue()));
   await p.locator('dialog .ob-fill').getByRole('button', { name: 'Save to their profile' }).click();
   await p.waitForFunction(() => /Saved to/.test(document.querySelector('dialog [role=status]')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
-  let on = ''; for (let i = 0; i < 20; i++) { on = await p.locator('dialog .ob-filed').innerText().catch(() => ''); if (/✓ Bio on file/.test(on)) break; await wait(3000); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('dialog[open] .ob-filed', { timeout: 60000 }).catch(() => {}); }
+  // What we hold is shown under Check and send
+  const toSend = async () => { await p.waitForSelector('dialog[open] .ob-rail', { timeout: 60000 }).catch(() => {}); await p.locator('dialog .ob-step', { has: p.locator('b', { hasText: /^Check and send$/ }) }).click().catch(() => {}); await wait(400); };
+  await toSend();
+  let on = ''; for (let i = 0; i < 20; i++) { on = await p.locator('dialog .ob-filed').innerText().catch(() => ''); if (/✓ Bio on file/.test(on)) break; await wait(3000); await p.reload({ waitUntil: 'networkidle' }); await toSend(); }
   t('saved to their profile: the bio is now on file', /✓ Bio on file/.test(on), on);
-  t('… and the preview shows it as on file', /We have you on file/.test(await (async () => { await p.locator('dialog .ob-frame .t-rail button', { hasText: 'Bio & headshot' }).click(); await wait(500); return p.locator('dialog .ob-frame').innerText(); })()));
+  t('… and the preview shows it as on file', /We have you on file/.test(await (async () => { await p.locator('dialog .ob-head .ob-views button', { hasText: 'Preview' }).click(); await p.waitForSelector('dialog .ob-frame .t-rail', { timeout: 30000 }); await p.locator('dialog .ob-frame .t-rail button', { hasText: 'Bio & headshot' }).click(); await wait(500); return p.locator('dialog .ob-frame').innerText(); })()));
   await p.locator('dialog .close').click(); await wait(1500);
   const thread = await p.locator('article.ib-thread').innerText();
   t('the conversation says it was agreed outside Ops, with no invitation shown', /agreed outside Ops/i.test(thread) && !/THE INVITATION/i.test(thread), thread.slice(0, 600));
@@ -50,7 +54,7 @@ const NEW = 'abha.direct@example.com';
   await p.getByRole('button', { name: /They’ve agreed by email/ }).click();
   await p.waitForURL(/ob=1/, { timeout: 40000 });
   t('an open conversation becomes the yes, and opens onboarding', /inv%3AF|inv:F/.test(p.url()) && p.url().includes(ask.id));
-  await p.waitForSelector('dialog[open] .ob-frame', { timeout: 60000 });
+  await p.waitForSelector('dialog[open] .ob-rail', { timeout: 60000 });
   await p.screenshot({ path: O + '/onboard-direct.png' });
   t('no page errors', !errs.length, errs);
   const m = await b.newContext({ viewport: { width: 390, height: 900 } }); await m.addCookies([{ name: 'ep_ops', value: ck(J), domain: 'localhost', path: '/' }]);

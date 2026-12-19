@@ -190,6 +190,7 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
                 {!['draft', 'held'].includes(cur.inv.status) && <Composer thread={cur.id} from={cur.inv.sent_from || 'team@embodiedphilosophy.com'} name={cur.name.split(' ')[0]} draft={cur.draft} canSend={editor} snippet={SNIPPETS} />}
               </article>
               <aside className="ib-rail" aria-label="About this conversation">
+                <div className="ib-rail-a">
                 {onb && (
                   <>
                     <h4 className="ib-lab">Onboarding</h4>
@@ -200,10 +201,13 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
                     <h4 className="ib-lab">Onboarding</h4>
                     <ol className="ib-steps">{lite.map(x => <li key={x.title} className={x.done ? 'done' : x.next ? 'next' : ''}><i aria-hidden="true" /><span>{x.title}<small>{x.note}</small></span></li>)}</ol>
                   </>)}
-                {editor && cur.email && <a className="sf-btn ib-seeob" href={href({ t: cur.id, ob: '1' })}>See their onboarding, step by step</a>}
+                {editor && cur.email && <a className="sf-btn ib-seeob" href={href({ t: cur.id, ob: '1' })}>Review onboarding</a>}
+                </div>
+                <div className="ib-rail-b">
                 <ProgramBox cur={cur} />
                 <Rail thread={cur.id} offerHref={href({ t: cur.id, offer: '1' })} canEdit={editor} status={cur.inv.status} assigned={cur.assigned} team={names} archived={cur.archived} who={{ name: cur.name, email: String(cur.email || ''), offering: cur.inv.offering }} />
                 <a className="ib-person" href={href({ ab: '1', at: String(cur.email).toLowerCase(), t: cur.id })}>Their record in the address book →</a>
+                </div>
               </aside>
             </>) : <p className="td-none" style={{ gridColumn: 'span 2', padding: 16 }}>{list.length ? 'Pick a conversation.' : folder === 'inbox' ? 'No invitations yet. Start one with + Write to a teacher, or from Sessions to fill.' : 'No conversations in this folder.'}</p>}
         </div>
@@ -231,8 +235,8 @@ export default async function InboxView({ searchParams, invite, gaps: gapsView =
             write={offering => href({ for: offering, from: 'gaps', gp, go: go ? '1' : '', t: first(sp.t) })} waiting={href({ folder: 'waiting', t: '' })} />
         </InvitePop>)}
       {editor && cur && first(sp.ob) === '1' && !invite && !fill && !remData && !book && (
-        <InvitePop label="Their onboarding" wide closeHref={href({ t: cur.id })}>
-          <h2>{cur.name.split(' ')[0]}’s onboarding, step by step</h2>
+        <InvitePop label="Review onboarding" wide closeHref={href({ t: cur.id })}>
+          <h2>Review {cur.name.split(' ')[0]}’s onboarding</h2>
           <p className="when">In the Editor, go through the standard steps: switch off any {cur.name.split(' ')[0]} doesn’t need, and change what’s particular to them or the words. The Preview shows exactly what they’ll see. Then check and send.</p>
           <SeeOnboarding email={String(cur.email).toLowerCase()} name={cur.name} />
         </InvitePop>)}
@@ -260,12 +264,17 @@ async function onboardingFor(series, inv, user, today, rows = null) {
 
 // Where a teacher on a single talk or event is in onboarding itself (/teach): read from their profile and course pages, nothing written
 async function liteOnboarding(cur) {
-  const st = await onboardingState(cur.email), p = st.profile, signed = cur.inv.status === 'signed' || !!cur.inv.signed_at;
-  const pages = st.offerings.length ? st.offerings.length - st.pending.length : 0;
+  const { pageMode, skipsOf, siteTeacher } = await import('@/lib/teach');
+  const st = await onboardingState(cur.email), p = st.profile, signed = cur.inv.status === 'signed' || !!cur.inv.signed_at, skip = skipsOf(p);
+  // A talk inside a larger program describes its session; anything else writes its course page (Dec 19 2026)
+  const ses = st.offerings.length > 0 && st.offerings.every(o => pageMode(o, st.pages[o.key]) === 'session');
+  const done = st.offerings.length - st.pending.length;
+  const site = !p?.bio ? await siteTeacher(p?.name || cur.name).catch(() => null) : null;
   const steps = [
-    { title: 'Agreement signed', done: signed || !!p?.onboarded_on, note: signed ? 'With the invitation' : p?.onboarded_on ? 'Done' : 'In onboarding, or none needed' },
-    { title: 'Bio & headshot', done: !!(p?.bio && p?.photo_url), note: p?.bio && p?.photo_url ? `Saved ${p.updated_on || ''}`.trim() : p?.bio ? 'Bio in · no headshot yet' : p?.photo_url ? 'Headshot in · no bio yet' : 'Not yet' },
-    { title: 'Course page sent', done: st.offerings.length > 0 && !st.pending.length, note: !st.offerings.length ? 'Not on a session yet' : `${pages} of ${st.offerings.length} sent` },
+    { title: 'Agreement signed', done: signed || !!p?.onboarded_on || skip.includes('agreement'), note: signed ? 'With the invitation' : skip.includes('agreement') ? 'Left out of their onboarding' : p?.onboarded_on ? 'Done' : 'They sign it in onboarding' },
+    { title: 'Bio & headshot', done: !!(p?.bio && p?.photo_url) || skip.includes('profile'), note: skip.includes('profile') ? 'Left out of their onboarding' : p?.bio && p?.photo_url ? `Saved ${p.updated_on || ''}`.trim() : p?.bio ? 'Bio in · no headshot yet' : p?.photo_url ? 'Headshot in · no bio yet' : site?.bio ? 'On file from the website: they confirm it' : 'Not yet' },
+    { title: ses ? 'Session described' : 'Course page sent', done: st.offerings.length > 0 && !st.pending.length,
+      note: !st.offerings.length ? 'Not on a session yet' : skip.includes('course') ? 'Left out of their onboarding' : ses ? (st.pending.length ? 'Title and description not sent yet' : 'Title and description sent') : `${done} of ${st.offerings.length} sent` },
     { title: 'Finished onboarding', done: !!p?.onboarded_on, note: p?.onboarded_on ? `On ${p.onboarded_on}` : 'Not yet' },
   ];
   const nx = steps.find(x => !x.done); if (nx) nx.next = true;

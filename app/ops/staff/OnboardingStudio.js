@@ -6,7 +6,7 @@ import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel } from '@/lib/teachcopy-d
 // A teacher's onboarding exactly as they will see it, step by step (tried as them: the preview saves and sends nothing), with:
 // what we already hold for them and the checks to read before sending; the words on each step, for every program or only for
 // this teacher's program (Dec 18 2026, Jake); this teacher's course page draft; a test to yourself; and the button that sends the invitation.
-// Opened from People → Onboarding, a person's record, and Teacher Outreach (a conversation's "See their onboarding", fixed to that teacher).
+// Opened from People → Onboarding, a person's record, and Teacher Outreach (a conversation's "Review onboarding", fixed to that teacher).
 const API = '/api/ops/onboarding';
 const post = async body => {
   const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
@@ -178,6 +178,7 @@ function stepStatus(data, first) {
       if (!z && !c) return { state: 'na', can: true, note: 'Off: no Zoom link or Circle space' };
       return { state: 'on', can: true, note: z && c ? 'Zoom link and Circle space' : z ? 'Zoom link' : 'Circle space' };
     }
+    if (key === 'welcome' && !skip.includes(key)) return { state: 'on', can: true, note: data.returning ? 'Included · returning teacher' : 'Included · new teacher' };
     return skip.includes(key) ? { state: 'off', can: true, note: `Left out for ${first}` } : { state: 'on', can: true, note: 'Included' };
   };
 }
@@ -203,7 +204,7 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
   const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
   const body = {
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
-    welcome: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['program', 'owe']} {...props} />)}
+    welcome: <><Returning {...props} first={first} />{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['program', 'owe']} {...props} />)}
       {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
     agreement: <><ThisTeacher stepKey="agreement" {...props} />{ws(keysOf('agreement'))}</>,
     profile: <><ProfileFill {...props} />{ws(keysOf('profile'))}</>,
@@ -498,6 +499,26 @@ function ProfileFill({ d, email, reload, setMsg, setErr }) {
 // How one offering's onboarding works for this teacher (Dec 18 2026): the program name they see, whether they write a course page or the
 // offering already has one (a link), whether there's a Circle step (off: they teach on Zoom), and what they owe: untick to take it out.
 // Saved on the offering's Course Pages row, so it holds for every teacher of the offering; what's taken out makes no task and no request.
+// New or returning (Dec 19 2026, Jake: you can't always tell from what we hold): Welcome says "Welcome back" to a returning teacher
+function Returning({ d, email, reload, setMsg, setErr, first }) {
+  const data = d.data, [busy, setBusy] = useState('');
+  const set = async value => {
+    setBusy(value || 'auto'); setErr('');
+    try { const j = await post({ action: 'returning', email, name: d.name || data.nameGuess || '', value }); setMsg(j.message); await reload(); } catch (e) { setErr(e.message); }
+    setBusy('');
+  };
+  const guess = data.onFile ? 'returning (we hold a bio for them)' : 'new (we hold no bio for them)';
+  return (
+    <section className="ob-card">
+      <h3>New or returning?</h3>
+      <div className="ob-views ob-mode" role="radiogroup" aria-label={`Is ${first} new or returning?`}>
+        <button type="button" role="radio" aria-checked={!data.returning} className={!data.returning ? 'on' : ''} disabled={!!busy} onClick={() => set('new')}>{busy === 'new' ? 'Saving…' : 'New teacher'}</button>
+        <button type="button" role="radio" aria-checked={!!data.returning} className={data.returning ? 'on' : ''} disabled={!!busy} onClick={() => set('returning')}>{busy === 'returning' ? 'Saving…' : 'Returning teacher'}</button>
+      </div>
+      <p className="sub">{data.returningSet ? <>Set by the team. <button type="button" className="ob-linkbtn" disabled={!!busy} onClick={() => set('')}>Work it out from what we hold instead</button> (that would say {guess}).</> : `Worked out from what we hold: ${guess}. Choose if that’s wrong.`} A returning teacher is welcomed back; a new one gets the first-time welcome. Their bio step works from whatever we hold either way.</p>
+    </section>);
+}
+
 // One offering's settings, saved for the offering (or, for a talk inside a larger program, for the whole program: everyone teaching in it)
 function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
   const show = x => parts.includes(x);

@@ -149,6 +149,19 @@ export async function POST(req) {
 
     // The steps of the standard onboarding left out for this teacher (Dec 18 2026, the editor view): saved on their Teachers row
     // (made if they have none, with their name), so their own onboarding, the finish check and the daily task job all leave them out
+    // New or returning (Dec 19 2026): staff say which, when what we hold doesn't tell. value: 'new', 'returning', or '' to work it out again
+    if (b.action === 'returning') {
+      const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120), value = ['new', 'returning'].includes(b.value) ? b.value : '';
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      await ensureColumns('Teachers', ['onb_returning']);
+      const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email);
+      if (row) await updatePlain('Teachers', row.row, { onb_returning: value, ...(row.values.name || !name ? {} : { name }) }, { before: { onb_returning: String(row.values.onb_returning ?? '') }, who });
+      else { if (!name) return fail('Their name, please'); await addPlain('Teachers', { email, name, onb_returning: value, updated_on: todayET() }, { who }); }
+      refreshSite();
+      const first = (name || row?.values.name || 'They').split(' ')[0];
+      return NextResponse.json({ ok: true, message: value ? `Saved: ${first} is ${value === 'new' ? 'new to teaching with us' : 'a returning teacher'}. Their welcome says so.` : `Saved: worked out from what we hold for ${first}.` });
+    }
+
     // program: a series key, to set the same steps for everyone teaching in it (Dec 19 2026: "apply to all invitations for Meditation Resolution
     // 2027"): each of them gets exactly this list, the rest of their onboarding unchanged
     if (b.action === 'skip') {
