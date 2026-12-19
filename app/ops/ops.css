@@ -3193,3 +3193,17 @@
 .ops-shell .ob-head-acts { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-left: auto }
 .ops-shell .ob-draft { flex-basis: 100%; text-align: right; font-size: 12px; color: var(--ink-soft) }
 @media (max-width: 900px) { .ops-shell .ob-rail { max-height: none; overflow: visible } .ops-shell .ob-draft { text-align: left } }
+
+/* This Week: live enrollments for programs in launch, in the gap above the drawer (today/LaunchCount.js); absolute, so the drawer doesn't move */
+.ops-shell .tb-launch { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 5px; color: inherit; text-decoration: none; padding: 0 2px }
+.ops-shell .tb-launch-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
+.ops-shell .tb-launch-head i { width: 7px; height: 7px; border-radius: 50%; background: var(--pine); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pine) 18%, transparent); animation: tb-launch-pulse 2.4s ease-in-out infinite }
+@keyframes tb-launch-pulse { 50% { opacity: .35 } }
+@media (prefers-reduced-motion: reduce) { .ops-shell .tb-launch-head i { animation: none } }
+.ops-shell .tb-launch-row { display: flex; gap: 8px }
+.ops-shell .tb-launch-one { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; padding-left: 9px; border-left: 2px solid var(--line) }
+.ops-shell .tb-launch-one b { font-family: var(--serif); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink) }
+.ops-shell .tb-launch-one small { font-size: 11.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ops-shell .tb-launch-one em { font-style: normal; font-size: 11px; color: var(--ink-soft); white-space: nowrap }
+.ops-shell .tb-launch-one em.up { color: var(--pine); font-weight: 600 }
+.ops-shell .tb-launch:hover .tb-launch-one { border-left-color: var(--pine) }

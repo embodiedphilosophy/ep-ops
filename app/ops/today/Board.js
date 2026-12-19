@@ -1,14 +1,16 @@
 'use client';
 import { Suspense, use, useState, useRef, useEffect } from 'react';
 import ScheduleCalendar, { itemsOn, Item, readTime } from '../programs/ScheduleCalendar';
+import LaunchCount from './LaunchCount';
 
 const long = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '');
 
 // Today (17 Dec 2026, design "Ops Today — calendar-first layouts", option B): the Master Schedule calendar fills the page and a drawer
 // on the right holds the rest of Today in three tabs. Day follows the day clicked on the calendar; Needs you and Health are the lists
 // Today always had, rendered on the server and handed in. The calendar's items arrive as a promise, so the drawer never waits on them.
+// launches: staff see a live enrollment count for the programs in launch above the drawer (LaunchCount.js, Dec 19 2026)
 // calMode / calDay: the calendar's view and day from the address (?cal=month&d=2026-12-14), so an older Calendar link opens on the same month
-export default function Board({ calendar, today, needs, needsN = 0, health = null, healthN = null, todayExtra = null, add = null, calMode = '', calDay = '' }) {
+export default function Board({ calendar, today, needs, needsN = 0, health = null, healthN = null, todayExtra = null, add = null, calMode = '', calDay = '', launches = false }) {
   const [picked, setPicked] = useState(today);
   const tabs = [['day', picked === today ? 'Today' : long(picked).split(' ').slice(0, 2).join(' ')], ['needs', 'Needs you', needsN], ...(health ? [['health', 'Health', healthN]] : [])];
   const [tab, setTab] = useState('day');
@@ -35,6 +37,8 @@ export default function Board({ calendar, today, needs, needsN = 0, health = nul
         <Suspense fallback={<p className="ops-meta">Loading the calendar…</p>}><Cal calendar={calendar} today={today} picked={picked} onPick={pick} add={add} calMode={calMode} calDay={calDay} /></Suspense>
       </section>
       <div className="tb-side" style={lift ? { marginTop: lift } : undefined}>
+      {/* live enrollments for the programs in launch, in the gap above the drawer (beside the calendar's bar), so nothing moves down */}
+      {launches && lift >= 56 && <LaunchCount />}
       <aside className="tb-drawer" aria-label="This week">
         <div className="tb-tabs" role="tablist">
           {tabs.map(([k, label, n]) => (
