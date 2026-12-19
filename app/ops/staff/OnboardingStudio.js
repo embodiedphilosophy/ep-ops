@@ -254,7 +254,9 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
     agreement: d.data.agreement?.kind === 'talk'
       ? <>{(d.data.agreement.talks || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
         {ws(keysOf('agreement').filter(c => c[0].startsWith('talk_')))}</>
-      : <><ThisTeacher stepKey="agreement" {...props} />{ws(keysOf('agreement').filter(c => !c[0].startsWith('talk_')))}</>,
+      : <><ThisTeacher stepKey="agreement" {...props} />
+        {d.data.agreement?.status === 'needed' && (d.data.agreement.terms || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
+        {ws(keysOf('agreement').filter(c => !c[0].startsWith('talk_')))}</>,
     profile: <><ProfileFill {...props} />{ws(keysOf('profile'))}</>,
     course: <>{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['page']} {...props} />)}
       {pending.length > 0 && <PrefillPick offs={pending} {...props} />}
@@ -400,7 +402,7 @@ function MailPreview({ email, name, copy, by, edit }) {
 function ThisTeacher({ stepKey }) {
   if (stepKey === 'agreement') return (
     <section className="ob-card"><h3>For this teacher</h3>
-      <p className="sub">They haven’t signed an agreement yet, so they read and sign the General Teaching Agreement here, before their bio. It lists their current offerings; the fee reads “as agreed with EP in writing for each offering”. Jacob countersigns automatically and the signed copy is archived with their invitations.</p>
+      <p className="sub">They haven’t signed an agreement yet, so they read and sign the General Teaching Agreement here, before their bio. It lists their current offerings, each with the fee and session length you set below; where no fee is set, it reads “as agreed with EP in writing”. Jacob countersigns automatically and the signed copy is archived with their invitations, with a line for each fee so Payroll pays it.</p>
       <p className="sub">Teachers who signed an agreement with their invitation skip this step, and so do staff and contractors on the Team tab. To change the wording, add a row named “General Teaching Agreement” in <a href="/ops/settings?view=templates&s=contracts">Settings → Contracts</a>.</p>
     </section>);
   if (stepKey === 'promote') return (
@@ -588,6 +590,7 @@ function TalkTerms({ t, raw, email, d, reload, setMsg, setErr }) {
   const set = patch => setF(x => ({ ...x, ...patch }));
   const dirty = JSON.stringify(f) !== JSON.stringify(start());
   const name = d.data.onFile?.name || d.data.nameGuess || '', first = name.split(' ')[0] || 'They';
+  const off = t.kind === 'offering';
   const save = async all => {
     if (all && !confirm(`Use these terms for everyone teaching in ${t.whole}?\n\nEach of them gets the same fee, length and Q&A. You can still change anyone’s afterwards.`)) return;
     setBusy(all ? 'all' : 'one'); setErr('');
@@ -596,12 +599,12 @@ function TalkTerms({ t, raw, email, d, reload, setMsg, setErr }) {
   };
   return (
     <section className="ob-card ob-terms">
-      <h3>Terms for {first}’s talk<span className="sub"> · {t.title}{t.whole ? `, ${t.whole}` : ''}</span></h3>
-      <p className="sub">Instead of the full teaching agreement, they confirm these by typing their name. {t.from === 'invitation' ? 'The fee comes from their invitation; ' : ''}Confirming files them on Faculty Invitations with the fee, so Payroll pays it.</p>
+      <h3>{off ? 'Fee and session length' : `Terms for ${first}’s talk`}<span className="sub"> · {t.title}{t.whole ? `, ${t.whole}` : ''}</span></h3>
+      <p className="sub">{off ? 'Written into their agreement next to this offering. ' : 'Instead of the full teaching agreement, they confirm these by typing their name. '}{t.from === 'invitation' ? 'The fee comes from their invitation; ' : ''}{off ? 'Signing files the fee on Faculty Invitations, so Payroll pays it.' : 'Confirming files them on Faculty Invitations with the fee, so Payroll pays it.'}</p>
       <div className="ob-terms-grid">
         <label>Fee ($)<input inputMode="decimal" value={f.fee} onChange={e => set({ fee: e.target.value })} placeholder="e.g. 300" /></label>
-        <label>Paid<select value={f.unit} onChange={e => set({ unit: e.target.value })}><option value="flat">for the talk</option><option value="session">per session</option></select></label>
-        <label>Length (minutes)<input inputMode="numeric" value={f.minutes} onChange={e => set({ minutes: e.target.value })} placeholder="e.g. 60" /></label>
+        <label>Paid<select value={f.unit} onChange={e => set({ unit: e.target.value })}><option value="flat">{off ? 'for the whole offering' : 'for the talk'}</option><option value="session">per session</option></select></label>
+        <label>{off ? 'Each session (minutes)' : 'Length (minutes)'}<input inputMode="numeric" value={f.minutes} onChange={e => set({ minutes: e.target.value })} placeholder="e.g. 60" /></label>
       </div>
       <div className="ob-terms-qa" role="radiogroup" aria-label="Q&A">
         <span>Q&amp;A</span>

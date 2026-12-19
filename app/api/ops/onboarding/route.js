@@ -222,7 +222,7 @@ export async function POST(req) {
       const email = lower(b.email), name = String(b.name || '').trim().slice(0, 120);
       if (!EMAIL.test(email)) return fail('A valid email address, please');
       const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
-      if (!o) return fail('That talk isn’t on this teacher’s schedule');
+      if (!o) return fail('That isn’t on this teacher’s schedule');
       const { cleanTerms, parseTerms, termsReady } = await import('@/lib/ops/talkterms');
       const terms = cleanTerms(b.terms || {});
       if (b.terms?.fee && !terms.fee) return fail('The fee should be a number, like 300');
@@ -235,8 +235,10 @@ export async function POST(req) {
         if (!nm) return false;
         await addPlain('Teachers', { email: em, name: nm, onb_terms: text, updated_on: todayET() }, { who }); return true;
       };
-      const say = `${terms.fee ? `$${terms.fee} ${terms.unit === 'session' ? 'per session' : 'for the talk'}` : 'no fee yet'}, ${terms.minutes ? `${terms.minutes} minutes` : 'no length yet'}, ${terms.qa ? `with ${terms.qa_minutes || '?'} minutes of Q&A` : 'no Q&A'}`;
-      const ready = termsReady(terms) ? '' : ' They can’t confirm until the fee and the length are set (and how long the Q&A is, if there is one).';
+      // A talk inside a program (confirmed instead of the agreement) or another offering (its fee and session length go into the agreement)
+      const talk = (o.mode || (o.whole ? 'session' : 'course')) === 'session';
+      const say = `${terms.fee ? `$${terms.fee} ${terms.unit === 'session' ? 'per session' : talk ? 'for the talk' : 'for the whole offering'}` : 'no fee yet'}, ${terms.minutes ? `${terms.minutes} minutes` : 'no length yet'}, ${terms.qa ? `with ${terms.qa_minutes || '?'} minutes of Q&A` : 'no Q&A'}`;
+      const ready = termsReady(terms) || !talk ? '' : ' They can’t confirm until the fee and the length are set (and how long the Q&A is, if there is one).';
       if (b.all && o.series) {
         const cal = await loadCalendar({ fresh: true }), people = new Map();
         for (const e of cal.filter(e => e.series === o.series && (e.end_date || e.date) >= todayET())) {
@@ -384,7 +386,10 @@ async function readyChecks(data, team) {
   if (data.agreement?.kind === 'talk') out.push(ag === 'signed' ? ['ok', 'They’ve confirmed the terms for their talk, so that step is skipped.']
     : data.agreement.ready ? ['ok', 'They’ll confirm the terms for their talk (fee, length, Q&A) instead of the full agreement.']
     : ['warn', 'The terms for their talk aren’t complete: set the fee and the length (and the Q&A’s length, if there is one) in the Agreement step. Until then they can finish onboarding but not confirm.']);
-  else out.push(ag === 'needed' ? ['info', 'They haven’t signed an agreement, so they’ll sign the General Teaching Agreement in onboarding (Jacob countersigns automatically).']
+  else if (ag === 'needed' && (data.agreement.terms || []).some(t => !t.terms.fee)) {
+    const no = data.agreement.terms.filter(t => !t.terms.fee).map(t => t.title);
+    out.push(['warn', `They’ll sign the General Teaching Agreement in onboarding, but no fee is set for ${no.join(' · ')}, so it reads “as agreed with EP in writing” there. Set it in the Agreement step.`]);
+  } else out.push(ag === 'needed' ? ['info', `They haven’t signed an agreement, so they’ll sign the General Teaching Agreement in onboarding, with the fee and session length for each offering (Jacob countersigns automatically).`]
     : ag === 'signed' ? ['ok', 'Agreement already signed, so that step is skipped.']
     : data.agreement?.why === 'error' ? ['warn', 'Couldn’t check whether they’ve signed an agreement. Reopen before you send.']
     : ['info', 'No agreement step: they’re staff, or there’s no General Teaching Agreement switched on.']);
