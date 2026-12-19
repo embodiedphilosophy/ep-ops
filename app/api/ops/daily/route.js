@@ -16,7 +16,7 @@ import { loadInvites } from '@/lib/ops/faculty';
 import { readinessRows } from '@/lib/ops/readiness';
 import { entryFor } from '@/lib/ops/programentry';
 import { recipientsFor, whenFor, reminderEmail, slidesEmail, mailWords } from '@/lib/ops/teacherreminder';
-import { loadPages, droppedOf, offeringKey } from '@/lib/teach';
+import { loadPages, loadProfiles, droppedOf, offeringKey, parseOffers } from '@/lib/teach';
 import { logReminder, STAGE_OF } from '@/lib/ops/reminderlog';
 import { taskRemindersFor, taskReminderEmail } from '@/lib/ops/taskreminders';
 import { emailBook } from '@/lib/ops/teacheremails';
@@ -40,15 +40,18 @@ const joinUrl = (ev, seriesLinks, day) => joinUrlFor(ev, seriesLinks, undefined,
 // The day after a session: ask its teachers for their slides as a PDF (only for tracks whose Task Templates
 // have a Teacher "slides" row). EP staff on the Team tab (anyone whose type isn't teacher) are left out.
 // An offering whose onboarding has its slides taken out (Ops, Dec 18 2026) gets no request.
-function slidesDue(cal, tpls, byEmail, day, pages = []) {
+// profiles: their Teachers rows, for slides taken out (or kept) for one teacher only (onb_offer, Dec 19 2026), which holds for them over the program's
+function slidesDue(cal, tpls, byEmail, day, pages = [], profiles = []) {
   const slideRows = tpls.filter(t => /^teacher$/i.test(String(t.assign_to).trim()) && /slide/i.test(t.task));
   const tracks = new Set(slideRows.map(t => t.track.toUpperCase()));
   const noSlides = new Set(pages.filter(p => droppedOf(p).some(x => /slide/i.test(x))).map(p => p.offering));
+  const own = Object.fromEntries(profiles.filter(p => p.email && p.onb_offer).map(p => [String(p.email).trim().toLowerCase(), parseOffers(p.onb_offer)]));
   const out = [];
   for (const ev of cal) {
     if (!tracks.has(ev.track) || addDays(ev.end_date && ev.end_date > ev.date ? ev.end_date : ev.date, 1) !== day) continue;
-    if (noSlides.has(offeringKey(ev))) continue;
     for (const email of emailsOf(ev)) {
+      const mine = own[String(email).trim().toLowerCase()]?.[offeringKey(ev)]?.drop;
+      if (mine ? mine.some(x => /slide/i.test(x)) : noSlides.has(offeringKey(ev))) continue;
       const t = byEmail[email];
       if (t && String(t.type).toLowerCase() !== 'teacher') continue;
       out.push({ ev, email, name: t?.name || '' });
@@ -101,7 +104,7 @@ export async function GET(req) {
         const people = recipientsFor(ev, byEmail, find); if (!people.size) continue;
         items.push({ event: ev.title, event_id: ev.id, session_date: ev.date, when, to: [...people].map(([e, p]) => `${e} (${p.role})`), zoom_link: (await joinUrl(ev, seriesLinks, day)) || 'NONE: email will say the link will follow' });
       }
-      const slides = slidesDue(cal, await loadTemplates(), byEmail, day, await loadPages({ fresh: false }).catch(() => [])).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
+      const slides = slidesDue(cal, await loadTemplates(), byEmail, day, await loadPages({ fresh: false }).catch(() => []), await loadProfiles({ fresh: false }).catch(() => [])).map(x => ({ event: x.ev.title, event_id: x.ev.id, to: x.email, kind: 'slides request' }));
       const taskMail = taskRemindersFor(openTasks, day).map(r => ({ task: r.task.name, due: r.task.due, to: r.email, when: r.when }));
       if (items.length || slides.length || taskMail.length) days.push({ send_on: day, reminders: items, slide_requests: slides, task_reminders: taskMail });
     }
@@ -176,7 +179,7 @@ export async function GET(req) {
   }
   // 3) Slides requests, the day after each session
   try {
-    for (const x of slidesDue(cal, await loadTemplates({ fresh: true }), byEmail, today, await loadPages().catch(() => []))) {
+    for (const x of slidesDue(cal, await loadTemplates({ fresh: true }), byEmail, today, await loadPages().catch(() => []), await loadProfiles().catch(() => []))) {
       try { await sendEmail({ to: x.email, ...slidesEmail({ ...x, words: words(x.ev) }) }); out.reminders.push(`${x.email}: slides request for ${x.ev.title}`); }
       catch (e) { out.errors.push(`Slides ${x.email}: ${e.message}`); }
     }

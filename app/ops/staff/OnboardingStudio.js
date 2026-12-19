@@ -1,6 +1,7 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Onboarding from '../../teach/Onboarding';
+import { upload } from '@vercel/blob/client';
 import { COPY, DEFAULTS, fillCopy, copyFor, scopeLabel, spaceKeysOut } from '@/lib/teachcopy-defaults';
 
 // A teacher's onboarding exactly as they will see it, step by step (tried as them: the preview saves and sends nothing), with:
@@ -249,7 +250,7 @@ function StepPanel({ step, first, toggle, toggling, offs, firstLevels, levelsOf,
   const ws = (keys, levels = firstLevels, title = 'The words on this step') => <section className="ob-card"><h3>{title}</h3><WordSet keys={keys} levels={levels} {...words} bare /></section>;
   const body = {
     invite: <>{ws(keysOf('invite'), firstLevels, 'The invitation email')}<p className="sub">The email as it will go, with their name, is under Check and send.</p></>,
-    welcome: <><Returning {...props} first={first} />{offs.map(o => <OfferingSetup key={o.key} o={o} parts={['program', 'owe']} {...props} />)}
+    welcome: <><Returning {...props} first={first} />{offs.map(o => <Fragment key={o.key}><Assignment o={o} {...props} /><OfferingSetup o={o} parts={['program', 'owe']} {...props} /></Fragment>)}
       {!offs.length && <p className="sub">Not on any upcoming session. Add them to one in <a href="/ops/programs">Programming</a>, and their offering appears here.</p>}{ws(keysOf('welcome'))}</>,
     agreement: d.data.agreement?.kind === 'talk'
       ? <>{(d.data.agreement.talks || []).map(t => <TalkTerms key={t.key} t={t} raw={d.data.agreement.raw} {...props} />)}
@@ -716,8 +717,21 @@ function ZoomField({ o, reload, setMsg, setErr }) {
     : <div className="ob-zoom"><a href={cur} target="_blank" rel="noreferrer">{cur}</a><button type="button" className="chip" onClick={() => setOpen(true)}>Change</button></div>;
 }
 
-function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
-  const show = x => parts.includes(x);
+// The program name, what they owe and their teaching space can be saved just for this teacher (Dec 19 2026, Jake: "I don't want to save for all
+// of open sessions or all of practicum, I just want to save for this"), or for everyone teaching in the program; the course page part is the program's.
+function OfferingSetup({ o, email, d, reload, setMsg, setErr, parts = ['program', 'page', 'space', 'owe'] }) {
+  const show = x => parts.includes(x), canJust = !show('page');
+  const name = d?.data.onFile?.name || d?.data.nameGuess || '', first = name.split(' ')[0] || 'them';
+  const [busyJust, setBusyJust] = useState('');
+  const saveJust = async reset => {
+    setBusyJust(reset ? 'reset' : 'just'); setErr('');
+    const mine = reset ? {} : { ...(show('program') ? { program: f.program } : {}), ...(show('owe') ? { drop: f.drop } : {}), ...(show('space') ? { zoom: f.zoom, circle: f.circle } : {}) };
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'offering', email, name, offering: o.key, ...(reset ? { reset: true } : { just: true, ...mine }), offerRaw: d?.data.offerRaw || '' }) }).catch(() => null);
+    const j = await res?.json().catch(() => ({})) || {};
+    setBusyJust('');
+    if (!res?.ok) return setErr(j.error || 'Couldn’t save that.');
+    setMsg(j.message); await reload();
+  };
   const from = { program: o.programName || '', page_url: o.pageUrl || '', circle: !!o.circle, zoom: o.zoom !== false, drop: o.dropped || [], mode: o.mode || 'course', titles: (o.titleOptions || []).join('\n') };
   const [f, setF] = useState(from), [busy, setBusy] = useState(false), [own, setOwn] = useState(!!o.pageUrl);
   const all = o.allDeliverables || [], keep = t => !f.drop.includes(t);
@@ -767,8 +781,64 @@ function OfferingSetup({ o, email, reload, setMsg, setErr, parts = ['program', '
         {all.length ? all.map(t => <label key={t.task} className="ob-check"><input type="checkbox" checked={keep(t.task)} onChange={e => setF({ ...f, drop: e.target.checked ? f.drop.filter(x => x !== t.task) : [...f.drop, t.task] })} /> {t.task}</label>)
           : <span className="sub">Nothing, for this track.</span>}
         <span className="sub">Untick what you don’t need: it leaves their onboarding and dashboard, and no task, reminder or slides request asks for it.{own && !session ? ' With a page already, the title and email blurbs aren’t asked for either.' : ''}</span></div>}
-      <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || (own && !f.page_url.trim())} onClick={save}>{busy ? 'Saving…' : o.whole ? `Save for all of ${o.whole}` : 'Save for this offering'}</button>
-        {dirty && <button type="button" className="chip" onClick={() => { setF(from); setOwn(!!o.pageUrl); }}>Undo</button>}</span>
-      <p className="sub">Saved for {holds}, so it holds for everyone teaching in it.</p>
+      {canJust ? <>
+        <span className="ob-acts"><button type="button" className="chip primary" disabled={!!busyJust || busy || !dirty} onClick={() => saveJust(false)}>{busyJust === 'just' ? 'Saving…' : `Save just for ${first}`}</button>
+          <button type="button" className="chip" disabled={!!busyJust || busy || !dirty} onClick={save}>{busy ? 'Saving…' : 'Save for everyone teaching in it'}</button>
+          {dirty && <button type="button" className="chip" onClick={() => setF(from)}>Undo</button>}</span>
+        <p className="sub">{o.ownSet ? <>Set just for {first}; everyone else in {holds} keeps its own settings. <button type="button" className="ob-linkbtn" disabled={!!busyJust} onClick={() => saveJust(true)}>{busyJust === 'reset' ? 'Saving…' : `Use the program’s settings for ${first} again`}</button></> : `${first === 'them' ? 'They follow' : `${first} follows`} the settings for ${holds} until you save something just for ${first === 'them' ? 'them' : first}.`}</p>
+      </> : <>
+        <span className="ob-acts"><button type="button" className="chip primary" disabled={busy || !dirty || (own && !f.page_url.trim())} onClick={save}>{busy ? 'Saving…' : o.whole ? `Save for all of ${o.whole}` : 'Save for this offering'}</button>
+          {dirty && <button type="button" className="chip" onClick={() => { setF(from); setOwn(!!o.pageUrl); }}>Undo</button>}</span>
+        <p className="sub">Saved for {holds}, so it holds for everyone teaching in it.</p>
+      </>}
+    </section>);
+}
+
+// Their teaching assignment (Dec 19 2026): a summary and a description to remind them what they're teaching, and documents to read, just for
+// this teacher in this offering. They see it on the Welcome step of their onboarding. Documents upload to our Blob store (assignments/…).
+function Assignment({ o, email, d, reload, setMsg, setErr }) {
+  const a = o.assignment || {}, start = () => ({ summary: a.summary || '', description: a.description || '', docs: (a.docs || []).map(x => ({ ...x })) });
+  const [f, setF] = useState(start), [busy, setBusy] = useState(''), fileRef = useRef(null);
+  const dirty = JSON.stringify(f) !== JSON.stringify(start());
+  const name = d?.data.onFile?.name || d?.data.nameGuess || '', first = name.split(' ')[0] || 'them';
+  const add = async e => {
+    const files = [...(e.target.files || [])]; e.target.value = '';
+    if (!files.length) return;
+    setBusy('upload'); setErr('');
+    try {
+      const got = [];
+      for (const file of files) {
+        const blob = await upload(`assignments/${o.key.replace(/[^a-z0-9-]+/gi, '-')}/${file.name}`, file, { access: 'public', handleUploadUrl: '/api/teach/upload' });
+        got.push({ name: file.name.replace(/\.[a-z0-9]+$/i, ''), url: blob.url });
+      }
+      setF(x => ({ ...x, docs: [...x.docs, ...got] }));
+    } catch (err) { setErr(`Upload didn’t work: ${err.message}`); }
+    setBusy('');
+  };
+  const save = async () => {
+    setBusy('save'); setErr('');
+    try { const j = await post({ action: 'assignment', email, name, offering: o.key, ...f, offerRaw: d?.data.offerRaw || '' }); setMsg(j.message); await reload(); } catch (err) { setErr(err.message); }
+    setBusy('');
+  };
+  return (
+    <section className="ob-card">
+      <h3>Teaching assignment<span className="sub"> · {o.whole ? o.talk || o.title : o.title}, just for {first}</span></h3>
+      <p className="sub">What {first === 'them' ? 'they’re' : `${first} is`} teaching and anything to read first. {first === 'them' ? 'They see' : `${first} sees`} it at the start of onboarding.</p>
+      <label className="ob-f"><span className="cap">Summary</span>
+        <input value={f.summary} maxLength={300} placeholder="One line, e.g. Lead the Saturday Open Session on 9 January: a 90-minute teaching with practice" onChange={e => setF({ ...f, summary: e.target.value })} /></label>
+      <label className="ob-f"><span className="cap">Description</span>
+        <textarea rows={5} value={f.description} maxLength={4000} placeholder="What the session is for, who will be there, how it fits the series, what to prepare…" onChange={e => setF({ ...f, description: e.target.value })} /></label>
+      <div className="ob-f"><span className="cap">Documents to read</span>
+        {f.docs.map((x, i) => (
+          <div key={x.url} className="ob-zoom">
+            <input aria-label="Document name" value={x.name} onChange={e => setF({ ...f, docs: f.docs.map((y, j) => j === i ? { ...y, name: e.target.value } : y) })} />
+            <a className="chip" href={x.url} target="_blank" rel="noreferrer">Open</a>
+            <button type="button" className="chip" onClick={() => setF({ ...f, docs: f.docs.filter((_, j) => j !== i) })}>Remove</button>
+          </div>))}
+        <input ref={fileRef} type="file" multiple hidden accept=".pdf,.doc,.docx,.pptx,.txt,.jpg,.jpeg,.png,.mp3,.m4a" onChange={add} />
+        <span className="ob-acts"><button type="button" className="chip" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy === 'upload' ? 'Uploading…' : 'Upload documents'}</button></span>
+        <span className="sub">PDF, Word, PowerPoint, text, images or audio. Give each one the name {first === 'them' ? 'they' : first} should see.</span></div>
+      <span className="ob-acts"><button type="button" className="chip primary" disabled={!!busy || !dirty} onClick={save}>{busy === 'save' ? 'Saving…' : `Save for ${first}`}</button>
+        {dirty && <button type="button" className="chip" onClick={() => setF(start())}>Undo</button>}</span>
     </section>);
 }

@@ -4,7 +4,7 @@ import { canEditEvents } from '@/lib/ops/nav';
 import { readPlain, addPlain, updatePlain, createTab, ensureColumns, ConflictError } from '@/lib/ops/store';
 import { loadCalendar } from '@/lib/calendar';
 import { todayET, emailsOf } from '@/lib/events';
-import { onboardingState, profileFor, offeringsFor, circleGroupsFor, usesCircle, pageMode, SKIPPABLE } from '@/lib/teach';
+import { onboardingState, profileFor, offeringsFor, circleGroupsFor, usesCircle, pageMode, SKIPPABLE, cleanOffer, parseOffers, hasOwn, OWN_KEYS } from '@/lib/teach';
 import { circleConfigured } from '@/lib/circle';
 import { scopeOf, scopesOf, scopeLabel } from '@/lib/teachcopy-defaults';
 import { onboardingData } from '@/lib/teachdata';
@@ -23,6 +23,21 @@ const PAGES = 'Course Pages';
 const lower = s => String(s || '').trim().toLowerCase();
 const EMAIL = /^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/i;
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
+// Change one offering's entry in a teacher's own settings (their Teachers row, onb_offer: JSON keyed by offering): fn(theirs) → the new entry
+// (empty: removed). before: the onb_offer text the editor showed (undefined: no check). A teacher with no row yet gets one, under their name.
+async function putOwn(email, name, key, fn, before, who) {
+  await ensureColumns('Teachers', ['onb_offer']);
+  const t = await readPlain('Teachers'), row = t.rows.find(r => lower(r.values.email) === email);
+  const all = parseOffers(row?.values.onb_offer), next = cleanOffer(fn(all[key] || {}));
+  const out = { ...all, [key]: next };
+  if (!Object.keys(next).length) delete out[key];
+  const text = Object.keys(out).length ? JSON.stringify(out) : '';
+  if (row) { await updatePlain('Teachers', row.row, { onb_offer: text, ...(row.values.name || !name ? {} : { name }) }, before === undefined ? { who } : { before: { onb_offer: String(before ?? '') }, who }); return null; }
+  if (!text) return null;
+  if (!name) return fail('Their name, please');
+  await addPlain('Teachers', { email, name, onb_offer: text, updated_on: todayET() }, { who });
+  return null;
+}
 const PREFILL = ['title', 'subtitle', 'summary', 'explore', 'audience'];
 
 async function editor() {
@@ -140,6 +155,24 @@ export async function POST(req) {
       const email = lower(b.email);
       const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
       if (!o) return fail('That offering isn’t on this teacher’s schedule');
+      // Just for this teacher (Dec 19 2026): the program name, what they owe, Zoom and Circle, on their Teachers row; reset: back to the program's
+      if (b.just || b.reset) {
+        const own = {};
+        if (!b.reset) {
+          if (b.program !== undefined) own.program = String(b.program || '');
+          if (b.drop !== undefined) own.drop = Array.isArray(b.drop) ? b.drop : [];
+          if (b.zoom !== undefined) own.zoom = b.zoom === false ? 'off' : '';
+          if (b.circle !== undefined) own.circle = b.circle === false ? 'off' : b.circle === true ? 'on' : '';
+        }
+        const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), o.key, mine => {
+          const keep = Object.fromEntries(Object.entries(mine).filter(([k]) => !OWN_KEYS.includes(k)));
+          return b.reset ? keep : { ...keep, ...own };
+        }, b.offerRaw, who);
+        if (r) return r;
+        refreshSite();
+        const first = (String(b.name || '').trim() || 'their').split(' ')[0];
+        return NextResponse.json({ ok: true, message: b.reset ? `${first === 'their' ? 'They' : first} now follow${first === 'their' ? '' : 's'} the settings for ${o.whole || o.title} again.` : `Saved just for ${first === 'their' ? 'them' : first} in ${o.whole || o.title}. Everyone else teaching in it keeps the program’s settings. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
+      }
       const url = String(b.page_url || '').trim();
       if (url && !/^https?:\/\/\S+$/.test(url)) return fail('The page link needs to be a web address (https://…)');
       const drop = (Array.isArray(b.drop) ? b.drop : []).map(x => String(x).replace(/\|/g, '/').trim()).filter(Boolean).slice(0, 30);
@@ -154,10 +187,34 @@ export async function POST(req) {
       const before = Object.fromEntries(Object.keys(fields).filter(k => b.before && k in b.before).map(k => [k, String(b.before[k] ?? '')]));
       if (row) await updatePlain(PAGES, row.row, fields, { before, who });
       else await addPlain(PAGES, { offering: o.key, track: o.track, teacher_emails: email, status: 'draft', ...fields }, { who });
+      // This teacher had their own settings: saving for everyone puts them back on the program's (their teaching assignment stays)
+      const prof = (await readPlain('Teachers').catch(() => ({ rows: [] }))).rows.find(r => lower(r.values.email) === email);
+      if (hasOwn(parseOffers(prof?.values.onb_offer)[o.key])) await putOwn(email, '', o.key, mine => Object.fromEntries(Object.entries(mine).filter(([k]) => !OWN_KEYS.includes(k))), undefined, who);
       refreshSite();
       const many = (await loadCalendar().catch(() => [])).filter(e => (e.series || e.id) === o.key).flatMap(e => emailsOf(e));
       const others = new Set(many.map(lower)).size - 1;
       return NextResponse.json({ ok: true, message: `Saved for ${o.whole || o.title}${others > 0 ? `, so it holds for all ${others + 1} teachers on it` : ''}. The preview shows it now; their tasks follow from tomorrow morning’s run.` });
+    }
+
+    // Their teaching assignment (Dec 19 2026, Jake: "add a summary and description to remind her and upload documents that she can read and
+    // help her understand what the teaching assignment is"): just for this teacher in this offering, on their Teachers row (onb_offer).
+    // docs: [{ name, url }], uploaded to our Blob store from the editor. offerRaw: the onb_offer text the editor showed, for the conflict check.
+    if (b.action === 'assignment') {
+      const email = lower(b.email);
+      if (!EMAIL.test(email)) return fail('A valid email address, please');
+      const o = (await offeringsFor(email, { fresh: true })).find(x => x.key === b.offering);
+      if (!o) return fail('That offering isn’t on this teacher’s schedule');
+      const docs = Array.isArray(b.docs) ? b.docs : [];
+      if (docs.some(d => !/^https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\//i.test(String(d?.url || '')))) return fail('Upload documents here rather than pasting links');
+      const a = cleanOffer({ summary: b.summary, description: b.description, docs });
+      const r = await putOwn(email, String(b.name || '').trim().slice(0, 120), o.key, mine => {
+        const rest = Object.fromEntries(Object.entries(mine).filter(([k]) => !['summary', 'description', 'docs'].includes(k)));
+        return { ...rest, ...a };
+      }, b.offerRaw, who);
+      if (r) return r;
+      refreshSite();
+      const first = (String(b.name || '').trim() || 'them').split(' ')[0], n = (a.docs || []).length;
+      return NextResponse.json({ ok: true, message: `Saved ${first === 'them' ? 'their' : `${first}’s`} teaching assignment for ${o.whole ? o.talk || o.title : o.title}${n ? `, with ${n} document${n === 1 ? '' : 's'} to read` : ''}. They see it at the start of their onboarding.` });
     }
 
     // Promotion (Dec 19 2026): the picture groups (heading, description, pictures), the wording versions, and whether any of it is offered.

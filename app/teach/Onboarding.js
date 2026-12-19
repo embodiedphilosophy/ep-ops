@@ -236,6 +236,13 @@ function Welcome({ data, first, next }) {
             <div><dt>When</dt><dd>{dateRange(o)}{o.time ? ` · ${o.time}` : ''}{o.sessions.length > 1 ? ` · ${o.sessions.length} sessions` : ''}</dd></div>
             <div><dt>Course host</dt><dd>{o.course_host || 'EP team'}</dd></div>
           </dl>
+          {(o.assignment?.summary || o.assignment?.description || o.assignment?.docs?.length > 0) && <div className="t-stack" style={{ gap: 8, margin: '4px 0 18px' }}>
+            <h3 className="t-h3">Your teaching assignment</h3>
+            {o.assignment.summary && <p><b>{o.assignment.summary}</b></p>}
+            {o.assignment.description && <p style={{ whiteSpace: 'pre-line' }}>{o.assignment.description}</p>}
+            {o.assignment.docs?.length > 0 && <><p className="t-small">To read before you teach:</p>
+              <ul className="t-tasks">{o.assignment.docs.map(x => <li key={x.url}><div className="t"><a href={x.url} target="_blank" rel="noreferrer">{x.name}</a></div><span className="t-pill">Open</span></li>)}</ul></>}
+          </div>}
           <h3 className="t-h3">What we need from you</h3>
           <ul className="t-tasks">
             {o.deliverables.map(d => (
