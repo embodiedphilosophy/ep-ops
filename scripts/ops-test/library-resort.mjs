@@ -10,7 +10,7 @@ t('six kinds', KINDS.join('|') === 'Live Online|Workshop|Course|Thematic Sādhan
 t('the ten new topics are all there', ['Buddhism', 'Western Philosophy', 'Divine Feminine', 'Somatic Approaches', 'Tantra', 'Yoga Philosophy', 'Meditation', 'Breathwork', 'Skills for Yoga Teachers', 'Sanskrit & Mantra'].every(x => TOPICS.includes(x)));
 t('every category has a website name', PROGRAMMES.every(([k, l]) => SITE_PROGRAMME[k] === l));
 t('old keys read as new', programmeKey('meditation_mondays') === 'meditation_pass' && programmeKey('seasonal') === 'sadhana_school' && programmeKey('nope') === '');
-t('old kinds read as new', kindName('Live practice') === 'Live Online' && kindName('Certificate') === 'Certificate Programs' && kindName('workshop') === 'Workshop');
+t('old kinds read as new', kindName('Live practice') === 'Live Online' && kindName('Certificate') === 'Certificate Programs' && kindName('Season') === 'Thematic Sādhanas' && kindName('workshop') === 'Workshop');
 t('old topics fold together', JSON.stringify(topicNames(['Mantra', 'Sanskrit', 'Yoga philosophy'])) === JSON.stringify(['Sanskrit & Mantra', 'Yoga Philosophy']));
 t('new tracks map to new keys', programmeForTrack('MM') === 'meditation_pass' && programmeForTrack('SEASON') === 'sadhana_school' && programmeForTrack('WS') === 'wisdom_school');
 const n = inNewNames({ programme: 'meditation_mondays', kind: 'Live practice', topics: ['Meditation'] });
@@ -21,6 +21,16 @@ const s = o => suggestSorting({ offering_id: 'x', title: '', topics: [], ...o })
 const cert = s({ title: 'Awakened Body Certificate', programme: 'learning_pathways', kind: 'Certificate' });
 t('a certificate goes to Specialization, Certificate Programs', cert.programme === 'specialization' && cert.kind === 'Certificate Programs', JSON.stringify(cert));
 t('…with Somatic Approaches from its words', cert.topics.includes('Somatic Approaches'));
+const swan = s({ title: 'Summer Swan Song: a 21-Day Haṃsa Sādhana', programme: 'on_demand', kind: 'Course' });
+t('the 21-day haṃsa sādhana is a Seasonal Sādhana', swan.kind === 'Seasonal Sādhanas', JSON.stringify(swan));
+const term = s({ title: 'The Heart of Recognition', card_label: 'Fall 2026', programme: 'sadhana_school', kind: 'Season' });
+t('a Sādhana School term (old kind Season) is a Thematic Sādhana', term.kind === 'Thematic Sādhanas' && term.programme === 'sadhana_school', JSON.stringify(term));
+const term24 = s({ title: 'Sādhana School Spring 2024: The Body of Sound', programme: 'on_demand', kind: 'Course' });
+t('…and so is a past term named as one', term24.kind === 'Thematic Sādhanas', JSON.stringify(term24));
+const chakra = s({ title: '30-Day Chakra Sādhanā', programme: 'on_demand', kind: 'Course' });
+t('another multi-day sādhana stays a Course', chakra.kind === 'Course', JSON.stringify(chakra));
+const kept = s({ title: 'Śiva Sūtras', programme: 'on_demand', kind: 'Thematic Sādhanas' });
+t('a kind staff already chose is kept', kept.kind === 'Thematic Sādhanas', JSON.stringify(kept));
 const devi = s({ title: 'Devī Gītā: Song of the Goddess', description: 'Nine nights of Navarātri sādhana with mantra.', programme: 'seasonal', kind: 'Course', topics: ['Mantra'] });
 t('a Navarātri sādhana is Seasonal Sādhanas, Divine Feminine, Sanskrit & Mantra', devi.kind === 'Seasonal Sādhanas' && devi.topics.includes('Divine Feminine') && devi.topics.includes('Sanskrit & Mantra'), JSON.stringify(devi));
 const mm = s({ title: 'Meditation Mondays', programme: 'meditation_mondays', kind: 'Live practice', topics: ['Meditation'] });
