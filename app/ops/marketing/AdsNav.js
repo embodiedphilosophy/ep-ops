@@ -6,7 +6,7 @@ import './marketing.css';
 const GROUPS = ['Running', 'Planning', 'Learning', 'Settings'];
 
 export default function AdsNav({ views, current }) {
-  const href = v => (v.hidden ? `/ops/campaigns?view=${v.key}` : '/ops/campaigns');
+  const href = v => (v.href ? v.href : v.hidden ? `/ops/campaigns?view=${v.key}` : '/ops/campaigns');
   const link = v => <a key={v.key} href={href(v)} aria-current={v.key === current ? 'page' : undefined}>{v.label}</a>;
   const top = views.filter(v => !v.group);
   return (

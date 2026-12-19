@@ -5,6 +5,8 @@ import { fold, UNSORTED } from '@/lib/ops/socialengine';
 import BulkAdd from './BulkAdd';
 import SocialEngine from '../content/SocialEngine';
 import PassagePicker from './PassagePicker';
+import Uploads from '../ads/Uploads';
+import '../marketing/marketing.css';
 
 // Promo graphics (pictures with words on them) left the Library in Dec 2026 (the old ones are kept in the sheet's Image Library Archive tab);
 // Promo came back on Dec 19 2026 for a program's own promo pictures (Meditation Resolution's countdown), in a folder per program. A program's
@@ -15,14 +17,17 @@ const TABS = [['art', 'Art'], ['promo', 'Promo'], ['videos', 'Video'], ['designs
 const WORDS = [['quotes', 'Quotes'], ['captions', 'Captions'], ['texts', 'Texts & translations']];
 const TABLES = [['categories', 'Categories'], ['sources', 'Folders']];
 const MEDIA = TABS.map(([k]) => k);
+// Ad creative (Dec 19 2026): the pictures and videos for the ads are a Library tab for directors and the Ads role, not a page of their own;
+// Marketing › Ad Campaigns › Ad creative opens the Library on it
+const ADS = ['ads', 'Ad creative'];
 const T = v => String(v ?? '').toUpperCase() === 'TRUE';
 const ago = d => { if (!d) return 'never'; const n = Math.round((Date.now() - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };
 const licenceOf = v => String(v.license || v.licence || '').trim();
 const creditOf = v => String(v.credit_line || '').trim() || (licenceOf(v) ? [v.artist, v.source_institution].filter(Boolean).join(', ') : '');
 
 // The Library (design: "Media library"): filters on the left, the pictures in the middle, provenance on the right
-export default function LibraryPage({ canEdit, director = false, onClose = null, initialTab = 'art' }) {
-  const tabs = [...TABS, ...WORDS, ...(director ? TABLES : [])];
+export default function LibraryPage({ canEdit, director = false, ads: canAdsTab = false, onClose = null, initialTab = 'art' }) {
+  const tabs = [...TABS.slice(0, 4), ...(canAdsTab ? [ADS] : []), ...TABS.slice(4), ...WORDS, ...(director ? TABLES : [])];
   const [tab, setTabState] = useState(tabs.some(([k]) => k === initialTab) ? initialTab : 'art');
   // On its own page the address follows the tab, so a link to Quotes or Folders opens there
   const setTab = k => { setTabState(k); if (!onClose) { try { history.replaceState(null, '', `/ops/publish?view=library${k === 'art' ? '' : `&s=${k}`}`); } catch {} } };
@@ -76,7 +81,7 @@ export default function LibraryPage({ canEdit, director = false, onClose = null,
   useEffect(() => { if (picking && ads === null) fetch('/api/ops/ads-uploads').then(r => r.ok ? r.json() : null).then(j => setAds(j ? j.campaigns || [] : false)).catch(() => setAds(false)); }, [picking, ads]);
   const sendToAds = async () => {
     const list = rows.filter(r => picked[r.row]).map(r => ({ row: r.row }));
-    if (!window.confirm(`Send ${list.length} picture${list.length === 1 ? '' : 's'} to Ad creative${adsFor ? ` for ${adsFor}` : ''}?\n\nEach is copied into Ad Campaigns › Ad creative, and filed here under the category “Ad creative”, so it leaves Art and Promo.`)) return;
+    if (!window.confirm(`Send ${list.length} picture${list.length === 1 ? '' : 's'} to Ad creative${adsFor ? ` for ${adsFor}` : ''}?\n\nEach is copied into the Ad creative tab, and filed here under the category “Ad creative”, so it leaves Art and Promo.`)) return;
     setSending(true);
     const j = await api({ view, sendToAds: { rows: list, campaign: adsFor } });
     setSending(false);
@@ -118,7 +123,8 @@ export default function LibraryPage({ canEdit, director = false, onClose = null,
       </header>
       <nav className="ops-soc-tabs lib-tabs" aria-label="Library">{tabs.map(([k, l]) => (
         <a key={k} href={`#${k}`} className={k === WORDS[0][0] || k === TABLES[0][0] ? 'lib-tab-sep' : undefined} aria-current={k === tab ? 'page' : undefined} onClick={e => { e.preventDefault(); setTab(k); }}>{l}{counts && counts[k] != null && <span className="mono n"> {counts[k]}</span>}</a>))}</nav>
-      {tab === 'texts' ? <PassagePicker inline onPick={startFromPassage} onClose={() => setTab('art')} />
+      {tab === 'ads' ? <div className="lib-ads"><p className="sub">Pictures and videos for the ads. Upload them here with a note; whoever builds the ads uses them and marks them used. Pictures also show up when choosing a campaign’s pictures.</p><Uploads /></div>
+        : tab === 'texts' ? <PassagePicker inline onPick={startFromPassage} onClose={() => setTab('art')} />
         : !isMedia ? <SocialEngine key={tab} director={director} keys={[tab]} />
         : <div className="lib-cols">
         <aside className="lib-filters" aria-label="Filters">
