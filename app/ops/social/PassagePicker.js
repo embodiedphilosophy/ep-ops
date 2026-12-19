@@ -10,7 +10,8 @@ import { splitSentences, MAX_CARD_TEXT } from '@/lib/ops/sentences';
 const get = async url => { const r = await fetch(url).catch(() => null); const j = await r?.json().catch(() => ({})) || {}; return r?.ok ? j : { error: j.error || 'Couldn’t load that. Try again.' }; };
 const unit = (n, u) => (n ? `${n} ${u}${n === 1 ? '' : 's'}` : '');
 
-export default function PassagePicker({ mode = 'any', type = '', value = null, onPick, onClose }) {
+// inline (Dec 19 2026): the same reader as a tab of the Library, to browse the texts and translations; "Use this" there starts a post
+export default function PassagePicker({ mode = 'any', type = '', value = null, onPick, onClose, inline = false }) {
   const api = p => `/api/ops/social/passages?${new URLSearchParams({ mode, ...p })}`;
   const [sources, setSources] = useState(null), [src, setSrc] = useState(value?.src || ''), [box, setBox] = useState(null);
   const [cat, setCat] = useState(''), [group, setGroup] = useState(value?.group || ''), [part, setPart] = useState(null), [read, setRead] = useState(false);
@@ -50,7 +51,7 @@ export default function PassagePicker({ mode = 'any', type = '', value = null, o
     const tm = setTimeout(() => get(api({ src: all ? 'all' : src, q: t })).then(j => setFound(j.error ? { error: j.error } : j)), 250);
     return () => clearTimeout(tm);
   }, [q, all, src]);
-  useEffect(() => { const k = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }; document.addEventListener('keydown', k, true); return () => document.removeEventListener('keydown', k, true); }, []);
+  useEffect(() => { if (inline) return undefined; const k = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }; document.addEventListener('keydown', k, true); return () => document.removeEventListener('keydown', k, true); }, []);
 
   const groups = (box?.groups || []).filter(g => !cat || g.cat === cat);
   const pos = groups.findIndex(g => g.id === group);
@@ -74,16 +75,16 @@ export default function PassagePicker({ mode = 'any', type = '', value = null, o
     </button></li>);
 
   return (
-    <div className="pp" role="dialog" aria-modal="true" aria-label="Choose the passage">
+    <div className={`pp${inline ? ' inline' : ''}`} role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : 'true'} aria-label={inline ? 'Texts and translations' : 'Choose the passage'}>
       <div className="pp-box">
         <header className="pp-head">
-          <div><span className="eyebrow">{mode === 'verse' ? 'A verse with its Sanskrit' : 'Any passage'}</span><h2>Choose the passage</h2></div>
+          <div><span className="eyebrow">{mode === 'verse' ? 'A verse with its Sanskrit' : 'Any passage'}</span><h2>{inline ? 'Texts & translations' : 'Choose the passage'}</h2></div>
           <div className="pp-tools">
             <label className="pp-search"><span className="sr-only">Search</span>
-              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={all ? 'Search every source…' : `Search ${S?.name || ''}…`} autoFocus /></label>
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={all ? 'Search every source…' : `Search ${S?.name || ''}…`} autoFocus={!inline} /></label>
             <button type="button" className={`soc-btn small${all ? ' primary' : ''}`} aria-pressed={all} onClick={() => setAll(!all)}>Every source</button>
             <button type="button" className="soc-btn small" onClick={surprise} disabled={!box}>Surprise me</button>
-            <button type="button" className="soc-btn small" onClick={onClose}>Close</button>
+            {!inline && <button type="button" className="soc-btn small" onClick={onClose}>Close</button>}
           </div>
         </header>
         <div className="pp-sources" role="tablist" aria-label="Where the words come from">
@@ -158,8 +159,8 @@ export default function PassagePicker({ mode = 'any', type = '', value = null, o
                 {sel.text.length > MAX_CARD_TEXT ? (() => {
                   const part = span && splitSentences(sel.text).slice(span[0], span[1] + 1).join(' ');
                   return <button type="button" className="soc-btn primary" disabled={!part || part.length > MAX_CARD_TEXT} onClick={() => onPick({ ...sel, id: `${sel.id}~${span[0]}-${span[1]}`, text: part, excerpt: true })}>
-                    {!part ? 'Choose the sentences' : part.length > MAX_CARD_TEXT ? 'Still too long' : 'Use these sentences'}</button>;
-                })() : <button type="button" className="soc-btn primary" onClick={() => onPick(sel)}>Use this</button>}</div>
+                    {!part ? 'Choose the sentences' : part.length > MAX_CARD_TEXT ? 'Still too long' : (inline ? 'Start a post with these sentences' : 'Use these sentences')}</button>;
+                })() : <button type="button" className="soc-btn primary" onClick={() => onPick(sel)}>{inline ? 'Start a post with this' : 'Use this'}</button>}</div>
             </>) : <div className="pp-empty"><b>Read before you choose</b><span>Click a passage to see it whole, with where it comes from.</span></div>}
           </aside>
         </div>

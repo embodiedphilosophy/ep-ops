@@ -161,6 +161,24 @@
 .ops-shell .lib-filters .chk { display: flex; align-items: center; gap: 8px; font-size: 13px } .ops-shell .lib-filters .chk input { width: auto; min-height: 0 }
 .ops-shell .dropz { margin-top: 14px; border: 1.5px dashed var(--ochre2); border-radius: 10px; padding: 14px 10px; text-align: center; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft) } .ops-shell .dropz b { color: var(--ink); font-size: 13px }
 .ops-shell .lib-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px }
+/* the words and the tables, set a little apart from the media tabs */
+.ops-shell .lib-tabs { flex-wrap: wrap }
+.ops-shell .lib-tabs .lib-tab-sep { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line2) }
+/* One search for the Library (Dec 19 2026): suggestions under the box, one "Showing" line, the order beside the count */
+.ops-shell .lib-search { position: relative }
+.ops-shell .lib-sugg { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: max(100%, 320px); max-width: calc(100vw - 32px); margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line2); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 40, 30, .12) }
+.ops-shell .lib-sugg li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer }
+.ops-shell .lib-sugg li.on { background: var(--sand2) }
+.ops-shell .lib-sugg small { display: inline-block; min-width: 62px; font-size: 11px; color: var(--ink-soft) }
+.ops-shell .lib-sugg .n { font-size: 11px; color: var(--ink-soft) }
+.ops-shell .lib-showing { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px }
+.ops-shell .lib-showing .chip { font: inherit; font-size: 12.5px; padding: 4px 10px; min-height: 30px; border-radius: 999px; border: 1px solid var(--pine); background: var(--pine); color: #FAF5EB; cursor: pointer }
+.ops-shell .lib-showing .cap { font-size: 11px; color: var(--ink-soft); margin-right: 2px }
+.ops-shell .lib-showing .link, .ops-shell .lib-main .ops-empty .link { border: 0; background: none; color: var(--terra-d); cursor: pointer; font: inherit; font-size: 13px; padding: 4px }
+.ops-shell .lib-order { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden }
+.ops-shell .lib-order button { border: 0; background: #fff; font: inherit; font-size: 12px; padding: 0 12px; min-height: 30px; cursor: pointer; color: var(--ink) }
+.ops-shell .lib-order button[aria-pressed=true] { background: var(--pine); color: #FAF5EB }
+.ops-shell .lib-bar .soc-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 /* Promo's folders, one per program (Dec 19 2026) */
 .ops-shell .lib-folders { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px }
 .ops-shell .lib-folders button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink) }
@@ -591,6 +609,9 @@
 /* The passage picker (Dec 17 2026; design: the "Quote picker for social posts" canvas): over the post maker, the whole window */
 .ops-shell .pp { position: fixed; inset: 0; z-index: 60; background: rgba(30, 26, 20, .55); display: flex; align-items: stretch; justify-content: center; padding: 24px }
 .ops-shell .pp-box { width: min(1360px, 100%); background: var(--side, #FBF9F4); border-radius: var(--r-panel); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .25) }
+/* the reader as a Library tab (Dec 19 2026) */
+.ops-shell .pp.inline { position: static; inset: auto; z-index: auto; background: none; padding: 0; display: block }
+.ops-shell .pp.inline .pp-box { width: 100%; height: min(780px, 78vh); box-shadow: none; border: 1px solid var(--line2) }
 .ops-shell .pp .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 .ops-shell .pp .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent) }
 .ops-shell .pp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 20px; padding: 18px 24px 12px }
