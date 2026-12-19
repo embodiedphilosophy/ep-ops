@@ -1180,6 +1180,14 @@ http.createServer(async (req, res) => {
         { id: 14, subject: '[E005] Draft promo' }, ...kitExtra, ...(ins.broadcasts ? kitSent.map(({ id, subject, published_at }) => ({ id, subject, published_at })) : []), ...lw.broadcasts.map(({ id, subject, description, published_at }) => ({ id, subject, description, published_at, send_at: published_at, status: 'completed' })), ...kitDrafts.map(d => ({ created_at: new Date().toISOString(), published_at: null, send_at: null, ...d }))], pagination: {} });
       return send(res, 200, {});
     }
+    // "+ Meeting" (lib/ops/teamcal.js): a new event on the team calendar joins the made-up list and is logged; nobody is invited
+    if (p.startsWith('/calendar/v3/') && req.method === 'POST') {
+      const b = await body(req); const id = `mock-${meetings.length + 1}`;
+      const ev = { id, ...b, htmlLink: `https://calendar.google.com/event?eid=${id}`, ...(b.conferenceData ? { hangoutLink: `https://meet.google.com/mock-${id}` } : {}) };
+      meetings.push(ev);
+      log('CALENDAR EVENT CREATED', b.summary, b.start?.dateTime, '| guests', (b.attendees || []).length, '| sendUpdates', url.searchParams.get('sendUpdates'));
+      return send(res, 200, ev);
+    }
     if (p.startsWith('/calendar/v3/')) return send(res, 200, { items: meetings });
     // MOCK_TASKS=1: made-up tasks for the Open Sessions program (no call to Motion), so the Plan's timeline has something to draw
     if (process.env.MOCK_TASKS && req.method === 'GET' && p.startsWith('/motion/workspaces')) return send(res, 200, { workspaces: [{ id: 'mock-ws' }] });

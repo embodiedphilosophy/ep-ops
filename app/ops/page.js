@@ -4,6 +4,7 @@ import { loadCalendar } from '@/lib/calendar';
 import { meetingsFor, loadTeam, dedupe, needsOwner, needsYouFor, groupByEvent, addDays, ESCALATE_DAYS } from '@/lib/ops/tasks';
 import { eventOptions, staffNames } from '@/lib/ops/pickers';
 import AddTask from './AddTask';
+import AddMeeting from './AddMeeting';
 import { withOrigins } from '@/lib/ops/taskoriginread';
 import { waitingOnYou, kindsLine } from '@/lib/ops/waiting';
 import { overnightLog } from '@/lib/ops/overnight';
@@ -127,8 +128,9 @@ export default async function Home({ searchParams }) {
   }
   const things = waitN + needsYou.length;
 
-  // One-off tasks are added here (Dec 18 2026); the whole list is a click away
-  const add = isStaff(user) && own && <><AddTask team={teamNames} me={user.name} events={eventOptions(cal)} workflows={canEditEvents(user)} /><a className="chip" href="/ops/tasks?view=all">All tasks</a></>;
+  // One-off tasks and team meetings are added here (Dec 2026: "+ Meeting" replaced the All tasks link, still a click away from each task)
+  const staffPeople = allTeam.filter(m => String(m.type).toLowerCase() !== 'teacher' && m.email).map(m => ({ name: m.name, email: m.email }));
+  const add = isStaff(user) && own && <><AddTask team={teamNames} me={user.name} events={eventOptions(cal)} workflows={canEditEvents(user)} /><AddMeeting team={staffPeople} me={user.email} /></>;
   // "+ Task" sits on the calendar's bar, after Month / Week / Day (Board → ScheduleCalendar actions)
   const head = user.director && (<>
     {user.director && <form className="ops-view" action="/ops">
@@ -204,7 +206,7 @@ export default async function Home({ searchParams }) {
       eyebrow={own ? dayLong(todayET()) : 'Viewing as'} title={own ? `${greeting()}, ${first}` : viewing.name} head={head || null}>
       <AwayBanner away={away} />
       {error && <p className="ops-note">Couldn’t load tasks right now ({error}).</p>}
-      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} add={add || null}
+      <Board calendar={calendar} today={todayET()} needs={needs} needsN={things} health={healthBody || null} healthN={healthN} todayExtra={todayExtra} add={add || null} launches={isStaff(user)}
         calMode={/^(month|week|day)$/.test(String(sp?.cal || '')) ? String(sp.cal) : ''} calDay={/^\d{4}-\d{2}-\d{2}$/.test(String(sp?.d || '')) ? String(sp.d) : ''} />
     </Shell>
   );
