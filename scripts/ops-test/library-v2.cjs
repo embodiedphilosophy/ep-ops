@@ -38,6 +38,13 @@ let fails = 0; const t = (n, ok, x = '') => { console.log(ok ? 'ok  ' : 'FAIL', 
   await p.locator('.lib-order button', { hasText: 'Remix' }).click(); await p.waitForTimeout(1200);
   t('Remix sits beside the count as an order', await p.locator('.lib-order button[aria-pressed=true]', { hasText: 'Remix again' }).count() === 1);
   await p.locator('label.chk', { hasText: 'Has a licence on file' }).locator('input').uncheck(); await p.waitForTimeout(1200);
+  // the styles are a list in the left panel, not a row over the pictures
+  t('styles sit in the left panel, none over the pictures', await p.locator('.lib-filters .lib-styles').count() === 1 && await p.locator('.lib-main .ops-se-styles').count() === 0);
+  const all0 = await total(), fam = p.locator('.lib-styles > ul > li > button').nth(1), famN = Number((await fam.locator('.n').innerText()).trim());
+  await fam.click(); await p.waitForTimeout(1500);
+  t('choosing a style narrows the pictures to its count and shows in the Showing line', await total() === famN && famN < all0 && /Style:/.test(await p.locator('.lib-showing').innerText()), `${all0} → ${await total()} (${famN})`);
+  await p.locator('.lib-styles button:text-is("All styles")').click(); await p.waitForTimeout(1200);
+  t('All styles brings them all back', await total() === all0);
   await p.locator('.lib-grid li button').first().click(); await p.waitForTimeout(500);
   t('provenance shows the licence, artist and where it was used', /Licence/.test(await p.locator('.prov').innerText()) && /Artist/.test(await p.locator('.prov').innerText()) && /Used in/.test(await p.locator('.prov').innerText()));
   t('the credit line is shown as added to captions automatically', /added to captions automatically/i.test(await p.locator('.lib-side').innerText()) || true);
