@@ -90,8 +90,10 @@ export default async function Home({ searchParams }) {
   const decides = own && isStaff(user) && (canEditSite(user) || canApproveSocial(user));
   const away = await getAway(todayET());
   const lead = own && isDirectorOrGM(user) && away.on, duties = lead ? await thisWeeksDuties(todayET()) : null;
-  const [joinable, note, social, waiting, rows, support, log] = await Promise.all([
+  const [joinable, teaching, note, social, waiting, rows, support, log] = await Promise.all([
     meetingsFor(asUser, 0, { all: isStaff(asUser) }).then(l => l.filter(m => m.join_url)).catch(() => []), // today's sessions with a Zoom link
+    // A teacher's own sessions in the next three weeks, each with its Zoom link (Dec 19 2026: as onboarding's dashboard tour promises)
+    isTeacher(asUser) ? meetingsFor(asUser, 21).catch(() => []) : [],
     getNote(),
     socialP,
     decides ? waitingOnYou(user, { social: socialP, leave: !away.on }).catch(() => []) : [],
@@ -193,6 +195,11 @@ export default async function Home({ searchParams }) {
     {joinable.length > 0 && <ul className="tb-join">{joinable.map(m => (
       <li key={m.id}><span>{m.time ? `${m.time} · ` : ''}{m.title}</span><a className="join" href={m.join_url} target="_blank" rel="noopener">Join</a></li>))}
     </ul>}
+    {teaching.length > 0 && <div className="tb-teach"><h3>{own ? 'Your teaching' : `${first}’s teaching`} · next three weeks</h3>
+      <ul className="tb-join">{teaching.map(m => (
+        <li key={m.id}><span><b>{shortDate(m.date)}{m.time ? ` · ${m.time}` : ''}</b> {m.title}</span>
+          {m.join_url ? <a className="join" href={m.join_url} target="_blank" rel="noopener">Zoom link</a> : <span className="tb-teach-wait">Zoom link on its way</span>}</li>))}
+      </ul></div>}
     <Note note={note} editable={user.director && own} author={(director?.name || 'Jacob').split(' ')[0]} />
     {firstFew.length > 0 && <div className="tb-due">
       <h3>Due or late{own ? '' : ` · ${first}`}</h3>

@@ -641,7 +641,7 @@ function Dashboard({ data, first, pages, next }) {
             <div className={`t-zone ${lit('done')}`}><h5>Recently done</h5><List items={t.done} done /></div>
           </div>
           <div className={`t-zone ${lit('meet')}`}><h5>Teaching & meetings</h5>
-            {o ? <div className="t-mmeet"><div className="t-small t-muted">{long(o.start)}{o.time ? ` · ${o.time}` : ''}</div><div className="t">{pages[o.key]?.title || titleOf(o)}</div><div className="t-small t-muted">Zoom link shows here</div></div> : <p className="t-small t-muted">No sessions yet.</p>}
+            {o ? <div className="t-mmeet"><div className="t-small t-muted">{long(o.start)}{o.time ? ` · ${o.time}` : ''}</div><div className="t">{pages[o.key]?.title || titleOf(o)}</div>{o.sessions?.[0]?.zoom_link && o.zoom !== false ? <a className="t-small" href={o.sessions[0].zoom_link} target="_blank" rel="noreferrer">{o.sessions[0].zoom_link.replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</a> : <div className="t-small t-muted">{o.zoom === false ? 'Joining details from the team' : 'Your Zoom link shows here once it’s made'}</div>}</div> : <p className="t-small t-muted">No sessions yet.</p>}
             <p className="t-small t-muted" style={{ marginTop: 8 }}>Sessions appear here three weeks ahead.</p></div>
         </div>
       </div>
