@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
 
 // Ad Campaigns › Ad creative: upload pictures and videos for whoever builds the ads, sorted by category (Pay What You Can, Lead Campaign,
-// Membership Drive, Flagship Launch, or one staff add) and then course or program, with a note; they mark each one used or set aside.
+// Membership Drive, Flagship Launch, Special Event, or one staff add) and then course or program, with a note; they mark each one used or set aside.
 // (Dec 19 2026, Jake) Nothing uploads until a category and a course are chosen; the menu along the top is All creative, then one
 // drop-down per category listing All and each of its courses. API: /api/ops/ads-uploads (list, add, edit, remove) and ./blob (the file goes straight to Blob).
 const API = '/api/ops/ads-uploads';
@@ -125,6 +125,8 @@ export default function Uploads() {
   const countCourse = (c, k) => designs(inSort(c, k));
   const title = x => x.cat ? `${x.course || 'No course given'}` : (x.course ? `Not sorted yet: ${x.course}` : 'Not sorted yet');
   const choose = (c, k) => { setView({ cat: c, course: k }); setMenu(''); if (c !== null && k !== null) { setCat(c); setCourse(k); setAdding(''); } else if (c !== null && !cat) setCat(c); };
+  // A whole course filed under the wrong category moves in one go, keeping its name
+  const moveCourse = (x, to) => { const list = inSort(x.cat, x.course); if (!to || !list.length) return; many(list, u => ({ action: 'edit', id: u.id, category: to, course: x.course }), `Moved ${x.course || 'these'} to ${to}.`).then(() => setView(v => (v.cat === x.cat ? { cat: to, course: v.course } : v))); };
   const moveTo = (list, v) => { const [c, k] = v ? v.split('\u0001') : ['', '']; many(list, u => ({ action: 'edit', id: u.id, category: c, course: k, for_campaign: k ? campaignFor(k) : '' }), k ? `Moved to ${k}.` : 'Moved to Not sorted yet.'); };
   const many = (list, body, done) => (async () => { try { for (const u of list) await post(body(u)); setMsg(done || ''); await load(); } catch (e) { setMsg(e.message); } })();
 
@@ -186,7 +188,15 @@ export default function Uploads() {
       {shownSecs.length === 0 ? <p className="mk-note">{show === 'new' ? (d.uploads.length ? 'Nothing new: everything uploaded has been used or set aside.' : 'Nothing uploaded yet. Pictures and videos you drop above show here for whoever builds the ads.') : view.cat !== null ? 'Nothing here yet.' : 'Nothing here.'}</p>
         : shownSecs.map(x => { const rows = styles(inSort(x.cat, x.course)), n = rows.reduce((t, r) => t + r.items.length, 0), key = sortKey(x.cat, x.course); return (
         <section key={key} className="mk-cg" aria-label={title(x)}>
-          <h3 className="mk-h3 cg">{x.cat && <span className="kicker">{x.cat}</span>}{title(x)} <small>{rows.length} {rows.length === 1 ? 'design' : 'designs'}, {n} {n === 1 ? 'file' : 'files'}</small></h3>
+          <div className="cg-head">
+            <h3 className="mk-h3 cg">{x.cat && <span className="kicker">{x.cat}</span>}{title(x)} <small>{rows.length} {rows.length === 1 ? 'design' : 'designs'}, {n} {n === 1 ? 'file' : 'files'}</small></h3>
+            {x.course && <label className="cg-move">In the wrong category? Move all of it to
+              <select value="" aria-label={`Move ${x.course} to another category`} onChange={e => moveCourse(x, e.target.value)}>
+                <option value="">Choose a category…</option>
+                {sorting.filter(c => c.name !== x.cat).map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+              </select>
+            </label>}
+          </div>
           <ul className="mk-styles">{rows.map(r => {
             const st = [...new Set(r.items.map(u => u.status))], one = st.length === 1 ? st[0] : '';
             const open = r.items.find(u => u.id === sel);
@@ -196,10 +206,10 @@ export default function Uploads() {
                   <b>{r.label}</b>
                   <span className={`mk-pill ${one === 'new' ? 'risk' : one === 'used' ? 'ok' : ''}`}>{one === 'used' ? `Used${r.items[0].used_in ? ` in ${r.items[0].used_in}` : ''}` : one === 'new' ? 'New' : one === 'set_aside' ? 'Set aside' : 'Mixed'}</span>
                   <span className="acts">
-                    <select aria-label={`Course or program for ${r.label}`} value={r.items.every(u => u.category === r.items[0].category && u.course === r.items[0].course) && r.items[0].category ? sortKey(r.items[0].category, r.items[0].course) : ''} onChange={e => moveTo(r.items, e.target.value)}>
+                    <label className="mv">Move to<select aria-label={`Course or program for ${r.label}`} value={r.items.every(u => u.category === r.items[0].category && u.course === r.items[0].course) && r.items[0].category ? sortKey(r.items[0].category, r.items[0].course) : ''} onChange={e => moveTo(r.items, e.target.value)}>
                       <option value="">Not sorted yet</option>
                       {sorting.map(c => <optgroup key={c.name} label={c.name}>{[...new Set([...c.courses, ...(r.items[0].category === c.name && r.items[0].course && !c.courses.includes(r.items[0].course) ? [r.items[0].course] : [])])].map(k => <option key={k} value={sortKey(c.name, k)}>{k}</option>)}</optgroup>)}
-                    </select>
+                    </select></label>
                     {one !== 'used' && <button type="button" className="btn btn-ghost" onClick={() => { const w = window.prompt('Which campaign was it used in?', r.items[0].for_campaign || r.items[0].course || ''); if (w !== null) many(r.items, u => ({ action: 'edit', id: u.id, status: 'used', used_in: w }), 'Marked used.'); }}>Mark used</button>}
                     {one === 'new' && <button type="button" className="btn btn-ghost" onClick={() => many(r.items, u => ({ action: 'edit', id: u.id, status: 'set_aside' }), 'Set aside.')}>Set aside</button>}
                     {one !== 'new' && <button type="button" className="mk-link" onClick={() => many(r.items, u => ({ action: 'edit', id: u.id, status: 'new' }), 'Back to new.')}>Back to new</button>}

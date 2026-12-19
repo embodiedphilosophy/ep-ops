@@ -79,10 +79,10 @@ await ok('categories and courses: needed to upload, old uploads sorted from thei
   assert.equal(x.category, 'Pay What You Can'); assert.equal(x.course, 'Embodied Anatomy');
   assert.deepEqual(U.sortOf({ for_campaign: 'PWYC 2: Embodied Anatomy' }), { category: 'Pay What You Can', course: 'Embodied Anatomy' });
   assert.deepEqual(U.sortOf({ for_campaign: 'PWYC 5: Subtle Body Anatomy (Tias Little)' }), { category: 'Pay What You Can', course: 'Subtle Body Anatomy' });
-  assert.deepEqual(U.sortOf({ for_campaign: 'Meditation Resolution (MR27)' }), { category: 'Flagship Launch', course: 'Meditation Resolution' });
+  assert.deepEqual(U.sortOf({ for_campaign: 'Meditation Resolution (MR27)' }), { category: 'Special Event', course: 'Meditation Resolution' });
   assert.deepEqual(U.sortOf({ for_campaign: '' }), { category: '', course: '' });
   let s = await U.readSorting([]);
-  assert.deepEqual(s.map(c => c.nav), ['Pay What You Can', 'Lead Campaigns', 'Membership Programs', 'Flagship Launch']);
+  assert.deepEqual(s.map(c => c.nav), ['Pay What You Can', 'Lead Campaigns', 'Membership Programs', 'Flagship Launch', 'Special Events']);
   assert.deepEqual(s.find(c => c.name === 'Membership Drive').courses, []);
   await U.addSorting({ category: 'Retreats' }, jake.name);
   await U.addSorting({ category: 'retreats', course: 'Way of the Waves' }, jake.name);

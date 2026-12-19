@@ -35,7 +35,7 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   ck('Upload Ad Images waits for a category and a course', await p.locator('.mk-drop button', { hasText: 'Upload Ad Images' }).isDisabled() && /Choose what they’re for first/.test(await p.locator('.mk-drop').innerText()));
   ck('the course list waits for a category', await p.locator('.mk-drop select').nth(1).isDisabled());
   const cats = await p.locator('.mk-drop select').first().locator('option').allInnerTexts();
-  ck('the four categories, and a way to add one', ['Pay What You Can', 'Lead Campaign', 'Membership Drive', 'Flagship Launch', '+ New category…'].every(c => cats.includes(c)), cats.join('|'));
+  ck('the four categories, and a way to add one', ['Pay What You Can', 'Lead Campaign', 'Membership Drive', 'Flagship Launch', 'Special Event', '+ New category…'].every(c => cats.includes(c)), cats.join('|'));
   await p.locator('.mk-drop select').first().selectOption('Pay What You Can');
   const courses = await p.locator('.mk-drop select').nth(1).locator('option').allInnerTexts();
   ck('its courses to choose from, and a way to add one', courses.includes('Embodied Anatomy') && courses.includes('+ Add a new one…'), courses.join('|'));
@@ -109,7 +109,7 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
     ck(`added ${n}`, r.status === 200, JSON.stringify(r.j).slice(0, 120)); }
   await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-cg');
   const chips = (await p.locator('.mk-camps > a, .mk-camps .mk-menu > a').allInnerTexts()).map(x => x.replace(/\s*▾$/, ''));
-  ck('the menu: All creative, then a drop-down per category', chips.slice(0, 5).join('|') === 'All creative|Pay What You Can|Lead Campaigns|Membership Programs|Flagship Launch', chips.join('|'));
+  ck('the menu: All creative, then a drop-down per category', chips.slice(0, 6).join('|') === 'All creative|Pay What You Can|Lead Campaigns|Membership Programs|Flagship Launch|Special Events', chips.join('|'));
   await p.locator('.mk-camps .mk-menu > a', { hasText: 'Lead Campaigns' }).click();
   ck('Lead Campaigns lists All and Practice Report', (await p.locator('.mk-menu .list').innerText()).includes('Practice Report'));
   await p.locator('.mk-camps .mk-menu > a', { hasText: 'Membership Programs' }).click();
@@ -128,6 +128,14 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
   ck('moving the row moves every placement', list.uploads.filter(u => /^T1_/.test(u.name)).every(u => u.course === 'Embodied Anatomy' && u.category === 'Pay What You Can' && u.for_campaign === EA),
     JSON.stringify(list.uploads.map(u => [u.name, u.for_campaign])) + ' | ' + (await p.locator('.lib-ads [role=status]').allInnerTexts()).join(' '));
+  // a whole course in the wrong category moves in one go (Dec 19 2026)
+  await p.locator('.mk-camps > a', { hasText: 'All creative' }).click();
+  const sec = p.locator('.mk-cg', { hasText: 'Embodied Anatomy' });
+  await sec.locator('.cg-move select').selectOption('Membership Drive');
+  await p.locator('.lib-ads [role=status]', { hasText: 'Moved Embodied Anatomy' }).waitFor({ timeout: 15000 }).catch(() => {});
+  list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
+  ck('moving a course to another category moves all of it and keeps its name', list.uploads.filter(u => /^T1_/.test(u.name)).every(u => u.category === 'Membership Drive' && u.course === 'Embodied Anatomy'), JSON.stringify(list.uploads.map(u => [u.name, u.category, u.course])));
+  ck('and the menu finds it there', list.sorting.find(c => c.name === 'Membership Drive').courses.includes('Embodied Anatomy'));
   for (const u of list.uploads.filter(x => /^T1_/.test(x.name))) await call('POST', '/api/ops/ads-uploads', DIR, { action: 'remove', id: u.id });
 
   // 6. phone width

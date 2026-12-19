@@ -253,6 +253,10 @@
 @media (max-width: 800px) { .ops-shell .mk-drop > .with { padding: 0 18px } .ops-shell .mk-drop > .say { margin: 0 18px } .ops-shell .mk-drop .top { padding: 14px 18px } }
 .ops-shell .mk-add { display: flex; gap: 8px; align-items: center; width: 100% }
 .ops-shell .mk-add input { flex: 1; min-height: 36px; font: inherit; font-size: 13.5px }
+.ops-shell .mk-cg .cg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px }
+.ops-shell .mk-cg .cg-move { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mute) }
+.ops-shell .mk-cg .cg-move select { font: inherit; font-size: 13px; min-height: 34px; color: var(--ink) }
+.ops-shell .mk-style .head label.mv { flex-direction: row; align-items: center; gap: 6px; width: auto; border: 0; padding: 0; background: none; box-shadow: none; min-height: 0; font-size: 12px; font-weight: 600; color: var(--mute) }
 .ops-shell .mk-cg .mk-h3 .kicker { display: block; font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-bottom: 2px }
 .ops-shell .mk-cg { display: flex; flex-direction: column; gap: 10px }
 .ops-shell .mk h3.mk-h3.cg { font: 600 19px var(--serif) }
