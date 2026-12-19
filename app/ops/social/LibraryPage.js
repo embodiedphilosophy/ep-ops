@@ -18,7 +18,7 @@ const WORDS = [['quotes', 'Quotes'], ['captions', 'Captions'], ['texts', 'Texts 
 const TABLES = [['categories', 'Categories'], ['sources', 'Folders']];
 const MEDIA = TABS.map(([k]) => k);
 // Ad creative (Dec 19 2026): the pictures and videos for the ads are a Library tab for directors and the Ads role, not a page of their own;
-// Marketing › Ad Campaigns › Ad creative opens the Library on it
+// Marketing › Ad Campaigns › Ad creative shows the same uploads inside Ad Campaigns (app/ops/ads/UploadsView.js)
 const ADS = ['ads', 'Ad creative'];
 const T = v => String(v ?? '').toUpperCase() === 'TRUE';
 const ago = d => { if (!d) return 'never'; const n = Math.round((Date.now() - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };

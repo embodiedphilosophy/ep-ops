@@ -69,10 +69,14 @@ const get = (u, ck = DIRECTOR) => fetch(B + u, { redirect: 'manual', headers: { 
     const r = await get(`/ops/campaigns?panel=${p}&part=x`), loc = r.headers.get('location') || '', g = loc && new URL(loc, B);
     t(`/ops/campaigns?panel=${p} redirects once to ?view=${p}`, r.status === 307 && g && g.searchParams.get('view') === p && g.searchParams.get('part') === 'x', `${r.status} ${loc}`);
   }
-  for (const [v, label] of [['', 'Check on the ads'], ['live', 'Live in Meta'], ['calendar', 'The plan'], ['campaigns', 'Build a campaign'], ['build', 'Build dashboard'], ['next', 'Ideas to try'], ['works', 'What works'], ['how', 'How the ads work'], ['rules', 'Rules &amp; automation']]) {
+  for (const [v, label] of [['', 'Check on the ads'], ['live', 'Live in Meta'], ['calendar', 'The plan'], ['campaigns', 'Build a campaign'], ['uploads', 'Ad creative'], ['next', 'Ideas to try'], ['works', 'What works'], ['how', 'How the ads work'], ['rules', 'Rules &amp; automation']]) {
     const h = await (await get('/ops/campaigns' + (v ? `?view=${v}` : ''))).text(), lit = (h.match(/<nav class="mk-side"[\s\S]*?aria-current="page"[^>]*>([^<]+)</) || [])[1];
     t(`Ad Campaigns › ${label}: the menu is there with it lit, and it is the title`, lit === label && h.includes(`<h1>${label}`), `${lit} ${(h.match(/<h1>[^<]*/) || [''])[0]}`);
   }
+  // Build a campaign's Template (Dec 19 2026): a toggle at the top of Build a campaign, not an entry of its own in the menu
+  { const h = await (await get('/ops/campaigns?view=build')).text(), lit = (h.match(/<nav class="mk-side"[\s\S]*?aria-current="page"[^>]*>([^<]+)</) || [])[1];
+    const tog = [...(h.match(/aria-label="Build a campaign"[\s\S]*?<\/nav>/) || [''])[0].matchAll(/>([^<>]+)<\/a>/g)].map(m => m[1]);
+    t('Ad Campaigns › Template: Build a campaign stays lit, the toggle shows Build|Template', lit === 'Build a campaign' && tog.join('|') === 'Build|Template' && !/class="mk-side"[\s\S]*?>Build dashboard</.test(h), `${lit} ${tog.join('|')}`); }
   for (const [u, to] of [['/ops/programs?view=launches&id=L1', '/ops/emails?view=launches&id=L1'], ['/ops/ads?view=calendar', '/ops/campaigns?view=calendar'], ['/ops/ads?view=campaigns', '/ops/campaigns?view=campaigns'], ['/ops/ads?view=suggestions', '/ops/campaigns?view=next&part=suggestions']]) {
     const r = await get(u), loc = r.headers.get('location') || '', g = loc && new URL(loc, B);
     t(`${u} goes to ${to}`, r.status === 307 && g && g.pathname + g.search === to, `${r.status} ${loc}`); }

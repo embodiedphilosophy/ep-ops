@@ -38,6 +38,7 @@ const LOADERS = {
     overview: () => import('./marketing/AdsView'), live: () => import('./ads/LiveView'), works: () => import('./ads/WorksView'), rules: () => import('./ads/SettingsView'),
     how: () => import('./marketing/AdsHow'),
     build: () => import('./marketing/BuildView'), calendar: () => import('./ads/CalendarView'), campaigns: () => import('./ads/CampaignsView'), next: () => import('./ads/NextView'),
+    uploads: () => import('./ads/UploadsView'),
   },
   teachers: { reminders: () => import('./teachers/RemindersView'), planning: () => import('./teachers/PlanningView'), directory: () => import('./teachers/DirectoryView'), sessions: () => import('./teachers/SessionsView'), invitations: () => import('./staff/InvitationsView'), onboarding: () => import('./staff/OnboardingView'), review: () => import('./staff/ReviewView'), match: () => import('./teachers/MatchView') },
   staff: { directory: () => import('./staff/Directory'), hours: () => import('./staff/Hours') },
@@ -67,6 +68,7 @@ const CAMPAIGN_DESC = {
   live: 'What is running in your Meta account, whether it is making money, and the buttons to pause or change it.',
   next: 'Ideas that can become drafts, and tests worth running.',
   works: 'Read from the ads already run: patterns, not proof. Nothing here changes anything in Meta.',
+  uploads: 'Pictures and videos for the ads. Upload them here with a note; whoever builds the ads uses them and marks them used.',
   rules: 'What changes by itself each morning, who does it, and the defaults every new campaign gets.',
 };
 const RENAME = { campaigns: { title: 'Ad Campaigns', eyebrow: 'Marketing' }, ads: { title: 'Performance', eyebrow: 'Marketing' }, emails: { title: 'Email Promotions', eyebrow: 'Marketing' } };
@@ -123,8 +125,6 @@ function movedTo(place, sp) {
   const all = () => Object.fromEntries(Object.entries(sp).map(([k, x]) => [k, first(x)]));
   // Replays stopped being a Program Design tab (Dec 15 2026): one that didn't post is a notice on Today
   if (place === 'programs' && v === 'recordings') return '/ops#replays';
-  // Ad creative became a tab of the Library (Dec 19 2026)
-  if (place === 'campaigns' && v === 'uploads') return '/ops/publish?view=library&s=ads';
   if (MOVED_TO[place]?.[v]) { const [to, view] = MOVED_TO[place][v]; const q = qs({ ...all(), view }); return `/ops/${to}${q ? `?${q}` : ''}`; }
   if (place === 'programs' && !v && (LAYOUT_TO[first(sp.layout)] || first(sp.by) === 'session')) {
     const q = qs({ ...all(), layout: first(sp.layout) === 'list' ? 'list' : '', by: '', view: first(sp.by) === 'session' ? 'sessions' : LAYOUT_TO[first(sp.layout)] });   // ?layout=list keeps the plain table
@@ -184,7 +184,14 @@ export async function renderPlace(place, { searchParams, params } = {}) {
     // Ad Campaigns (Dec 18 2026): its own menu down the left of every view, the view's name as the title, and no back link (the menu is the way back)
     if (place === 'campaigns') {
       const own = { ...named, eyebrow: 'Ad Campaigns', title: view.key === 'overview' ? p.title : view.label, desc: CAMPAIGN_DESC[view.key] || p.desc };
-      return <Shell {...p} {...own} current={place}><div className="mk-sidewrap"><AdsNav views={views} current={view.key} /><div className="mk-sidemain">{subnav}{p.children}</div></div></Shell>;
+      // Build a campaign and its Template are one menu entry with a toggle at the top (Dec 19 2026)
+      const base = views.find(v => v.key === view.toggleOf) || view, pair = [base, ...views.filter(v => v.toggleOf === base.key)];
+      const toggle = pair.length > 1 && (
+        <nav className="sf-chips ops-parts" aria-label={base.label} key="toggle">
+          {pair.map(v => <a key={v.key} href={`/ops/campaigns?${qs({ view: v.key })}`} aria-current={v.key === view.key ? 'page' : undefined}>{v === base ? 'Build' : v.label}</a>)}
+        </nav>);
+      if (view.toggleOf) own.title = base.label;
+      return <Shell {...p} {...own} current={place}><div className="mk-sidewrap"><AdsNav views={views} current={base.key} /><div className="mk-sidemain">{toggle}{subnav}{p.children}</div></div></Shell>;
     }
     // All tasks belongs to This Week in the sidebar; Workflows is its own place under Programming
     const lights = place === 'tasks' && view.key === 'all' ? 'home' : place;
