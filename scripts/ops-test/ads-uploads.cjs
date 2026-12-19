@@ -36,11 +36,12 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   await p.locator('.mk-drop select').selectOption('PWYC 2: Embodied Anatomy');
   await p.locator('.mk-drop textarea').fill('For the cold audiences');
   await p.locator('.mk-drop input[type=file]').setInputFiles(path.join(here, 'out/upload-test.png'));
-  await p.waitForSelector('.mk-cre li', { timeout: 20000 });
-  const card = await p.locator('.mk-cre li').first().innerText();
+  await p.waitForSelector('.mk-style', { timeout: 20000 });
+  await p.locator('.mk-style .slot').first().click();   // its details open under the row
+  const card = await p.locator('.mk-style').first().innerText();
   ck('the picture shows as New, from Jacob, with its size', /New/.test(card) && /Picture · \d+×\d+/.test(card) && /Jacob/.test(card), card.replace(/\n/g, ' | '));
-  ck('its campaign and note came with it', (await p.locator('.mk-cre li select').first().inputValue()) === 'PWYC 2: Embodied Anatomy' && (await p.locator('.mk-cre li textarea').first().inputValue()) === 'For the cold audiences');
-  ck('the picture itself is shown', await p.locator('.mk-cre li img').first().evaluate(i => i.complete && i.naturalWidth > 0));
+  ck('its campaign and note came with it', (await p.locator('.mk-style .head select').first().inputValue()) === 'PWYC 2: Embodied Anatomy' && (await p.locator('.mk-style .one textarea').first().inputValue()) === 'For the cold audiences');
+  ck('the picture itself is shown', await p.locator('.mk-style .slot img').first().evaluate(i => i.complete && i.naturalWidth > 0));
 
   // 3. the check page asks for it
   await p.goto(`${B}/ops/campaigns`, { waitUntil: 'networkidle' });
@@ -70,27 +71,51 @@ const ck = (n, c, x = '') => { if (c) console.log('ok  ', n); else { bad++; cons
   await p.waitForSelector('.mk-orders');
   ck('New is empty now and says why', /Nothing new/.test(await p.locator('.lib-ads').innerText()));
   await p.locator('.mk-orders a', { hasText: 'Used' }).click();
-  ck('Used shows it with its campaign', /Used in Creative test launch|Used in /.test(await p.locator('.mk-cre li').first().innerText()));
-  await p.locator('.mk-cre button', { hasText: 'Back to new' }).click(); await p.waitForTimeout(800);
+  ck('Used shows it with its campaign', /Used in Creative test launch|Used in /.test(await p.locator('.mk-style').first().innerText()));
+  await p.locator('.mk-style button', { hasText: 'Back to new' }).click(); await p.waitForTimeout(800);
   await p.locator('.mk-orders a', { hasText: 'New' }).click();
-  await p.locator('.mk-cre button', { hasText: 'Mark used' }).click(); await p.waitForTimeout(800);   // the prompt answers "Meditation Pass"
+  await p.locator('.mk-style button', { hasText: 'Mark used' }).click(); await p.waitForTimeout(800);   // the prompt answers "Meditation Pass"
   list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
   ck('Mark used asks where and keeps it', list.uploads[0].status === 'used' && list.uploads[0].used_in === 'Meditation Pass');
   await call('POST', '/api/ops/ads-uploads', DIR, { action: 'edit', id: list.uploads[0].id, status: 'new' });
   ck('Rebecka can’t remove Jacob’s upload', /Only the person/.test((await call('POST', '/api/ops/ads-uploads', cookie('rebecka@example.com'), { action: 'remove', id: list.uploads[0].id })).j.error || ''));
 
+  // 5b. by campaign, one row per design (Dec 19 2026): three placements of one design sit on one row, with a gap for the missing one
+  const png = fs.readFileSync(path.join(here, 'out/upload-test.png')).toString('base64');
+  for (const [n, w, h] of [['T1_Ad01_Test-design_Story-9x16', 1080, 1920], ['T1_Ad01_Test-design_Feed-4x5', 1080, 1350], ['T1_Ad01_Test-design_Link-1.91x1', 1200, 628]]) {
+    const r = await call('POST', '/api/ops/ads-uploads', DIR, { action: 'add', name: n, kind: 'image', type: 'image/png', data: png, width: w, height: h, size_bytes: 1000, for_campaign: 'Meditation Pass' });
+    ck(`added ${n}`, r.status === 200, JSON.stringify(r.j).slice(0, 120)); }
+  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-cg');
+  const chips = await p.locator('.mk-camps a').allInnerTexts();
+  ck('the campaigns are chips, with how many designs each', chips[0] === 'All campaigns' && chips.some(x => x === 'Meditation Pass (1)'), chips.join('|'));
+  await p.locator('.mk-camps a', { hasText: 'Meditation Pass' }).click();
+  const sects = await p.locator('.mk-cg').count(), row = p.locator('.mk-style').first();
+  ck('picking one shows only that campaign', sects === 1 && /Meditation Pass/.test(await p.locator('.mk-cg h3').innerText()));
+  ck('the three placements are one row, named for the design', (await p.locator('.mk-style').count()) === 1 && /Ad 1 · Test design/.test(await row.locator('.head b').innerText()), await row.innerText());
+  const labels = await row.locator('.slot > span').allInnerTexts();
+  ck('in Meta’s order, with the missing 1:1 shown as a gap', labels.join('|') === 'Story · 9:16|Feed · 4:5|1:1|Link · 1.91:1' && (await row.locator('.slot.gap').count()) === 1, labels.join('|'));
+  const hgt = await row.locator('.slot img').first().evaluate(i => i.getBoundingClientRect().height);
+  ck('the pictures are small', hgt > 60 && hgt <= 110, String(hgt));
+  await row.locator('.head select').selectOption('PWYC 2: Embodied Anatomy');
+  await p.locator('.lib-ads [role=status]', { hasText: 'Moved to' }).waitFor({ timeout: 15000 }).catch(() => {});   // three saves, one after another
+  list = (await call('GET', '/api/ops/ads-uploads', DIR)).j;
+  ck('moving the row moves every placement', list.uploads.filter(u => /^T1_/.test(u.name)).every(u => u.for_campaign === 'PWYC 2: Embodied Anatomy'),
+    JSON.stringify(list.uploads.map(u => [u.name, u.for_campaign])) + ' | ' + (await p.locator('.lib-ads [role=status]').allInnerTexts()).join(' '));
+  for (const u of list.uploads.filter(x => /^T1_/.test(x.name))) await call('POST', '/api/ops/ads-uploads', DIR, { action: 'remove', id: u.id });
+
   // 6. phone width
   const ph = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ph.addCookies([{ name: 'ep_ops', value: DIR, domain: 'localhost', path: '/' }]);
   const q = await ph.newPage(); q.on('pageerror', e => errs.push(e.message));
-  await q.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await q.waitForSelector('.mk-cre li');
+  await q.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await q.waitForSelector('.mk-style');
   ck('phone: no sideways scrolling', !(await q.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
   await q.screenshot({ path: path.join(here, 'out/ads-uploads-phone.png'), fullPage: true });
   await p.screenshot({ path: path.join(here, 'out/ads-uploads-desktop.png'), fullPage: true });
 
   // 7. remove (the uploader)
-  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-cre li');
-  await p.locator('.mk-cre button', { hasText: 'Remove' }).click(); await p.waitForTimeout(800);
+  await p.goto(`${B}/ops/campaigns?view=uploads`, { waitUntil: 'networkidle' }); await p.waitForSelector('.mk-style');
+  await p.locator('.mk-style .slot').first().click();
+  await p.locator('.mk-style button', { hasText: 'Remove' }).click(); await p.waitForTimeout(800);
   ck('Remove takes it away', (await call('GET', '/api/ops/ads-uploads', DIR)).j.uploads.length === 0);
   ck('no page errors', errs.length === 0, errs.join('; '));
   await b.close();

@@ -222,16 +222,31 @@
 .ops-shell .mk-drop.over { border-color: var(--pine); background: #EEF3F0 }
 .ops-shell .mk-drop .say, .ops-shell .mk-drop .with { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--ink-soft) }
 .ops-shell .mk-drop .say b { font: 600 22px var(--serif); color: var(--ink) }
-.ops-shell .mk-drop label, .ops-shell .mk-cre label { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: 12px; font-weight: 600; color: var(--mute) }
-.ops-shell .mk-drop select, .ops-shell .mk-drop textarea, .ops-shell .mk-cre select, .ops-shell .mk-cre textarea { font: inherit; font-size: 13.5px; font-weight: 400; color: var(--ink); min-height: 38px; box-sizing: border-box; width: 100% }
+.ops-shell .mk-drop label, .ops-shell .mk-style label { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: 12px; font-weight: 600; color: var(--mute) }
+.ops-shell .mk-drop select, .ops-shell .mk-drop textarea, .ops-shell .mk-style select, .ops-shell .mk-style textarea { font: inherit; font-size: 13.5px; font-weight: 400; color: var(--ink); min-height: 38px; box-sizing: border-box; width: 100% }
 @media (max-width: 800px) { .ops-shell .mk-drop { grid-template-columns: 1fr } }
 .ops-shell .mk-going { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px }
-.ops-shell .mk-cre { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px }
-.ops-shell .mk-cre li { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden }
-.ops-shell .mk-cre li.new { border-color: #E3B7A4 }
-.ops-shell .mk-cre .pic { background: var(--ground); display: flex; align-items: center; justify-content: center; height: 220px }
-.ops-shell .mk-cre .pic img, .ops-shell .mk-cre .pic video { max-width: 100%; max-height: 220px; object-fit: contain; display: block }
-.ops-shell .mk-cre .body { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 14px }
-.ops-shell .mk-cre .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start } .ops-shell .mk-cre .top b { font-size: 14px; overflow-wrap: anywhere }
-.ops-shell .mk-cre .sub { font-size: 12px; color: var(--mute) }
-.ops-shell .mk-cre .acts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center }
+/* Ad creative (Dec 19 2026): by campaign, one row per design with its placements side by side, small */
+.ops-shell .mk-camps { flex-wrap: wrap }
+.ops-shell .mk-cg { display: flex; flex-direction: column; gap: 10px }
+.ops-shell .mk h3.mk-h3.cg { font: 600 19px var(--serif) }
+.ops-shell .mk-cg .mk-h3 small { font: 400 12.5px var(--sans); color: var(--mute); margin-left: 6px }
+.ops-shell .mk-styles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px }
+.ops-shell .mk-style { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel) }
+.ops-shell .mk-style.new { border-color: #E3B7A4 }
+.ops-shell .mk-style .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px }
+.ops-shell .mk-style .head b { font-size: 14px; overflow-wrap: anywhere }
+.ops-shell .mk-style .acts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-left: auto }
+.ops-shell .mk-style .head select { width: auto; max-width: 240px; min-height: 34px }
+.ops-shell .mk-style .slots { display: flex; gap: 10px; align-items: flex-end; overflow-x: auto; padding-bottom: 2px }
+.ops-shell .mk-style .slot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; border-radius: var(--r-ctl); cursor: pointer; font: inherit }
+.ops-shell .mk-style .slot:hover, .ops-shell .mk-style .slot[aria-pressed=true] { border-color: var(--pine) }
+.ops-shell .mk-style .slot img, .ops-shell .mk-style .slot video { height: 104px; width: auto; max-width: 200px; object-fit: contain; display: block; background: var(--ground) }
+.ops-shell .mk-style .slot > span { font-size: 11.5px; color: var(--mute) }
+.ops-shell .mk-style .slot.gap { cursor: default }
+.ops-shell .mk-style .slot.gap i { display: flex; align-items: center; justify-content: center; height: 104px; width: 70px; border: 1px dashed var(--edge); font-size: 11px; font-style: normal; color: var(--mute); text-align: center }
+.ops-shell .mk-style .one { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line) }
+.ops-shell .mk-style .one .sub { font-size: 12px; color: var(--mute) }
+.ops-shell .mk-style .one .acts { margin-left: 0 }
+.ops-shell .mk-style .one video { max-width: 100%; max-height: 320px }
+@media (max-width: 700px) { .ops-shell .mk-style .acts { margin-left: 0 } .ops-shell .mk-style .slot img, .ops-shell .mk-style .slot video { height: 84px } .ops-shell .mk-style .slot.gap i { height: 84px; width: 56px } }
