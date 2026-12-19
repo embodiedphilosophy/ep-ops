@@ -49,6 +49,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
   t('every email is previewed', ['invite', 'welcome', 'remind--7', 'remind--1', 'remind-0'].every(k => mails.some(m => m.key === k)), mails.map(m => m.key));
   const wk = mails.find(m => m.key === 'remind--7');
   t('the reminder carries the session’s Zoom link and their name', wk && /82204960970/.test(wk.html) && /Sam/.test(wk.html), wk?.html?.slice(0, 300));
+  const tips = k => { const m = mails.find(x => x.key === k); return !!m && /Before you go live/.test(m.html) && /Lighting/.test(m.html) && /Avoiding disturbances/.test(m.html); };
+  t('the day-before and day-of reminders carry the Zoom best practices; the week-before one doesn’t', tips('remind--1') && tips('remind-0') && !tips('remind--7'));
   const typed = await post('/api/ops/onboarding', { action: 'mails', email: T, name: 'Sam Speaker', copy: { ...d0.data.copy, invite_subject: 'Unsaved subject for {first}' }, by: {} });
   t('the preview uses words not saved yet', typed.mails?.[0]?.subject === 'Unsaved subject for Sam', typed.mails?.[0]?.subject);
 

@@ -160,6 +160,11 @@
 .ops-shell .lib-filters .chk { display: flex; align-items: center; gap: 8px; font-size: 13px } .ops-shell .lib-filters .chk input { width: auto; min-height: 0 }
 .ops-shell .dropz { margin-top: 14px; border: 1.5px dashed var(--ochre2); border-radius: 10px; padding: 14px 10px; text-align: center; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft) } .ops-shell .dropz b { color: var(--ink); font-size: 13px }
 .ops-shell .lib-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px }
+/* Promo's folders, one per program (Dec 19 2026) */
+.ops-shell .lib-folders { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px }
+.ops-shell .lib-folders button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink) }
+.ops-shell .lib-folders button[aria-pressed=true] { background: var(--pine); border-color: var(--pine); color: #FAF5EB }
+.ops-shell .lib-folders .n { opacity: .7; margin-left: 4px }
 .ops-shell .lib-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: var(--sand2); border-radius: 8px; margin-bottom: 10px }
 .ops-shell .lib-bulk input, .ops-shell .lib-bulk select { min-height: 36px; width: auto; max-width: 160px }
 .ops-shell .lib-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }

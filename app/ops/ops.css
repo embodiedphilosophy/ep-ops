@@ -994,6 +994,8 @@
 .ops-shell .ob-pv { margin-bottom: 10px }
 .ops-shell .ob-mode { margin: 4px 0 6px }
 .ops-shell .ob-linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer }
+.ops-shell .ob-promo { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px }
+.ops-shell .ob-promo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--line); border-radius: 4px }
 .ops-shell .ob-now { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px }
 .ops-shell .ob-now p { margin: 0 }
 .ops-shell .ob-confirm .ob-chk { margin-top: 4px }

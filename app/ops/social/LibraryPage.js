@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useView, api, day, Row, StyleChips, SetChips, newSeed } from '../content/SocialEngine';
 import BulkAdd from './BulkAdd';
 
-// Promo graphics (pictures with words on them) left the Library in Dec 2026: they're kept in the sheet's Image Library Archive tab
-const TABS = [['art', 'Art'], ['videos', 'Video'], ['designs', 'Designs'], ['canva', 'Canva archive']];
+// Promo graphics (pictures with words on them) left the Library in Dec 2026 (the old ones are kept in the sheet's Image Library Archive tab);
+// Promo came back on Dec 19 2026 for a program's own promo pictures (Meditation Resolution's countdown), in a folder per program. A program's
+// Promo pictures are offered to its teachers in onboarding to share with their own audience (lib/ops/promoimages.js).
+const TABS = [['art', 'Art'], ['promo', 'Promo'], ['videos', 'Video'], ['designs', 'Designs'], ['canva', 'Canva archive']];
 const T = v => String(v ?? '').toUpperCase() === 'TRUE';
 const ago = d => { if (!d) return 'never'; const n = Math.round((Date.now() - Date.parse(String(d).slice(0, 10) + 'T12:00:00Z')) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };
 const licenceOf = v => String(v.license || v.licence || '').trim();
@@ -23,7 +25,7 @@ export default function LibraryPage({ canEdit, director = false, onClose = null 
   const [sel, setSel] = useState(null);           // the row whose provenance is open
   const [picking, setPicking] = useState(false);  // bulk-select mode
   const [picked, setPicked] = useState({});
-  const [bulk, setBulk] = useState({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', style: '' });
+  const [bulk, setBulk] = useState({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', has_text: '', style: '' });
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState('');
   const [counts, setCounts] = useState(null);
@@ -54,7 +56,7 @@ export default function LibraryPage({ canEdit, director = false, onClose = null 
     const list = rows.filter(r => picked[r.row]).map(r => ({ row: r.row, before: r.values }));
     const j = await api({ view, bulk: { rows: list, changes } });
     setMsg(j.ok ? `Changed ${j.changed} picture${j.changed === 1 ? '' : 's'}${j.skipped?.length ? `; ${j.skipped.length} were changed by someone else and left alone` : ''}.` : (j.errors ? Object.values(j.errors).join(' ') : j.error));
-    if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', style: '' }); setOffset(0); reload(); }
+    if (j.ok) { setPicked({}); setBulk({ category: '', program: '', deity: '', hidden: '', reuse_ok: '', has_text: '', style: '' }); setOffset(0); reload(); }
   };
   const pickedN = Object.values(picked).filter(Boolean).length;
 
@@ -106,10 +108,16 @@ export default function LibraryPage({ canEdit, director = false, onClose = null 
                 <input placeholder="Deity" aria-label="Deity" value={bulk.deity} onChange={e => setBulk({ ...bulk, deity: e.target.value })} />
                 <select aria-label="Style" value={bulk.style} onChange={e => setBulk({ ...bulk, style: e.target.value })}><option value="">Style: no change</option>{(styleFacets?.styles || []).filter(f => f.name !== 'Not sorted yet').map(f => <optgroup key={f.name} label={f.name}>{f.styles.filter(x => x.name !== 'Not sorted yet').map(x => <option key={x.name} value={x.name}>{x.name}</option>)}</optgroup>)}</select>
                 <select aria-label="Reuse" value={bulk.reuse_ok} onChange={e => setBulk({ ...bulk, reuse_ok: e.target.value })}><option value="">Reuse: no change</option><option value="TRUE">Reuse OK</option><option value="FALSE">Not for reuse</option></select>
+                <select aria-label="Move to" value={bulk.has_text} onChange={e => setBulk({ ...bulk, has_text: e.target.value })}><option value="">Move: no change</option><option value="TRUE">Move to Promo (words on it)</option><option value="FALSE">Move to Art (no words)</option></select>
                 <select aria-label="Planner" value={bulk.hidden} onChange={e => setBulk({ ...bulk, hidden: e.target.value })}><option value="">Planner: no change</option><option value="TRUE">Hide from the planner</option><option value="FALSE">Show to the planner</option></select>
                 <button className="soc-btn small" onClick={applyBulk} disabled={!Object.values(bulk).some(Boolean)}>Apply to {pickedN}</button>
               </div>)}
             {msg && <p className="hint" role="status">{msg}</p>}
+            {tab === 'promo' && (facets.program || []).length > 0 && (
+              <nav className="lib-folders" aria-label="Promo folders, one per program">
+                <button type="button" aria-pressed={!program} onClick={() => setProgram('')}>All promo</button>
+                {facets.program.map(f => <button key={f.name} type="button" aria-pressed={program === f.name} onClick={() => setProgram(program === f.name ? '' : f.name)}>{f.name} <span className="mono n">{f.n}</span></button>)}
+              </nav>)}
             {data?.error ? <p className="ops-empty">{data.error}</p> : !data ? <p className="ops-empty">Loading…</p> : !rows.length ? <p className="ops-empty">Nothing matches these filters.</p> : (
               <ul className="lib-grid">{rows.map(r => { const fl = tileFlag(r); return (
                 <li key={r.row} className={`${sel === r.row ? 'on' : ''}${T(r.values.hidden) ? ' off' : ''}`}>
